@@ -3,6 +3,7 @@
 
 use leptos::prelude::*;
 use vestige_core::ProviderId;
+use vestige_core::explain::{Explainer as _, Subject};
 use vestige_core::scan::{EmailOutcome, LookupProblem, PasswordOutcome, ScanResult};
 
 use super::format::date_time;
@@ -136,7 +137,7 @@ pub(crate) fn Results(scan: ScanResult, show_why: RwSignal<bool>) -> impl IntoVi
                     {move || {
                         let items: Vec<String> = scan.with_value(|s| {
                             tr.with(|i18n| {
-                                s.summary.key_exposures.iter().map(|k| i18n.key_exposure(k)).collect()
+                                s.summary.key_exposures.iter().map(|k| i18n.explain(Subject::KeyExposure(k))).collect()
                             })
                         });
                         if items.is_empty() {
@@ -187,7 +188,7 @@ pub(crate) fn Results(scan: ScanResult, show_why: RwSignal<bool>) -> impl IntoVi
 }
 
 fn get_summary(i18n: &vestige_i18n::I18n, scan: &StoredValue<ScanResult>) -> String {
-    scan.with_value(|s| i18n.summary(&s.summary))
+    scan.with_value(|s| i18n.explain(Subject::Summary(&s.summary)))
 }
 
 /// Every factor and finding, with its points and plain-language reason.

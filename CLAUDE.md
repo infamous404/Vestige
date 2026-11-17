@@ -122,6 +122,10 @@ Design principles:
 - `core` is pure and deterministic (input findings → score + report). Easy to unit-test, shared with
   the WASM frontend for types.
 - App and CLI are thin shells over the same crates. No business logic in Tauri commands or UI.
+- Plain-language explanations (report summary, "Is this normal?") go through one interface,
+  `Explainer` in `vestige-core`. The default and only v1.0 implementation is the templates
+  and rules. Keep this boundary clean so an optional local model (LATER item A) can be added
+  without a rewrite. No AI in v1.0.
 - Future MCP server (NOT in v1): a separate, read-only, opt-in, local-only binary using the official
   `rmcp` crate, exposing only redacted data (no raw emails, passwords, or full profile URLs). Keep
   `core`/`storage` APIs read-friendly so this can be added without refactoring.
@@ -179,6 +183,10 @@ Until then, use a plain text wordmark "Vestige".
   (never live APIs in CI).
 - CI: fmt, clippy, tests, `cargo audit`, `cargo deny`, guide schema validation, SBOM (CycloneDX).
 - Release: GitHub Actions builds a Windows NSIS installer + SHA-256 checksums. Unsigned at first.
+- **Definition of done for every step** (owner, 2026-11-17): tests, clippy, fmt, `cargo deny`
+  and `cargo xtask privacy-scan` pass; fr and en complete; `docs/threat-model.md` and
+  `docs/egress.md` updated; connections re-measured in a throwaway folder
+  (`cargo xtask netcheck`); a short report that says what was not verified.
 
 ## Order of work
 
@@ -227,6 +235,56 @@ Build one step at a time; stop for review between steps. Ask before big technica
 Also later, unordered: password CSV import, MCP server, code signing (SignPath / Azure
 Artifact Signing).
 
+**Keep in mind (owner, 2026-11-17) — build none of it in v1.0:**
+
+- **A. Optional local AI "brain" (v1.2+).** Off by default. Vestige ships no model and never
+  downloads one. It talks only to a runtime already on this PC (Ollama, llama.cpp) over
+  loopback or a local socket. Every non-loopback address is refused: there is no remote-URL
+  option at all, and this is enforced in the egress allowlist with a test. The model only
+  explains: no tools, no actions, no effect on scores, plans or any decision. It receives
+  redacted data only (masked emails, no passwords, no raw usernames), because scan data, host
+  names and email headers can carry prompt injection. Every output is labelled
+  "AI-generated, may be wrong" / « Généré par IA, peut être inexact ». What is sent is shown
+  in a local log. Docs say the local runtime itself may connect out and that this is outside
+  Vestige's control. Check the licence of any model we mention. It plugs in behind the
+  `Explainer` boundary (see Architecture); the templates stay the default.
+- **B. Sovereignty indicator (v1.1+, Advanced section).** Measured relative to the user's own
+  chosen country, never as a verdict.
+  - The user picks a "home country" (any country) in Advanced settings, and optionally other
+    trusted countries or a group (e.g. "France + EU"). Stored locally only. **Never** detected
+    from the IP address or location.
+  - It shows how "home" the user's digital footprint is, in separate layers, each with its
+    coverage ("placed 41 of 52"):
+    1. Connections: share going to servers in the home or trusted countries (DB-IP country
+       from My connections; keep that data reusable).
+    2. Apps: share of the programs on this PC whose publisher is based in the home or trusted
+       countries. Investigate a sourced approach first: the publisher in each program's
+       digital signature, read offline (may be unavailable without admin; the certificate's
+       country is not always where the company is based). Fallback: a reviewed list with
+       sources. Unknown stays unknown.
+    3. Possibly later: services from profile and breach data, with a sourced list of
+       operator countries.
+  - Method written in `docs/`: private addresses excluded; "unknown" is never counted as
+    foreign; every number links to the connections or programs behind it.
+  - Country level only, no regions: "Canada" is possible, "Quebec" alone is not. The UI says so.
+  - Honest limits in the app: hosting country and publisher country are approximate, and are
+    not ownership or control (CDNs, foreign-owned servers located at home).
+  - Never a verdict, never a legal claim, no scare scoring; no country is treated as bad. It
+    only measures closeness to the user's chosen home.
+- **C. "Canada and Quebec" section of the best-practices page (v1.0, step 4).** Official
+  sources first (Canadian Centre for Cyber Security, Canadian Anti-Fraud Centre, CAI Québec,
+  OPC). A Quebec sovereignty project or company (Données Souveraines Québec, Fleurdelix,
+  Oriso, ...) is listed only after checking what it is, its licence, its maintenance, a source
+  URL and a `last_verified` date. Nothing unverified is listed.
+- **D. Self-hosting and open alternatives (v1.1+).** Text-only guide cards (file sync, office
+  suite, video calls, YunoHost, Nextcloud), each with selection criteria, a source and a
+  `last_verified` date. No affiliate links or sponsors. Suggested only when Vestige has a real
+  finding that relates to them.
+- **E. Already listed above:** metadata stripper, "Check what you received" local tools,
+  optional online lookups (VirusTotal etc.), Canadian rights kit, passphrases, proxy/Tor
+  setting, optional encrypted DNS, optional packet-capture add-on, device check, business
+  tab, optional MCP server.
+
 ## To-do (cross-step, do not drop)
 
 - [ ] **Attribution and licensing notice**: done in the app (next to results, Settings → Data
@@ -249,6 +307,10 @@ Artifact Signing).
       executable runs under the production CSP (UI, fonts, IPC).
 - [ ] **Every step:** re-measure the release build's outbound connections, WebView2 child
       processes included (`cargo xtask netcheck`), and update `docs/threat-model.md`.
+- [ ] `cargo audit` follow-up: RUSTSEC-2026-0543 (`chrono` unmaintained, warning only, no fix
+      available). Seen 2026-11-17; `chrono` is an old entry in `Cargo.lock` that `cargo tree`
+      does not reach from any Vestige crate. Find out why it stays in the lock file and drop it
+      if possible; add it to `deny.toml` ignores only with a reason.
 - [ ] Re-check remediation cards against their sources from time to time (menus change); update
       `last_verified`. Unverified French steps: re-check when platforms publish French pages.
 
@@ -334,6 +396,11 @@ Artifact Signing).
 | 2026-11-17 | Wi-Fi card: protection type, encryption, signal bars only. **Never** read or show the network name, BSSID or channel; **never** request location. My connections: live snapshot only; never saved to disk, history, PDF or logs; no reverse DNS, no network lookups; demo mode and screenshots use fake connection data only. |
 | 2026-11-17 | Repository privacy (owner, blocking before any push): no personal or machine detail in any tracked file, any commit of any branch, or any build output (user name, PC name, absolute user paths, IP/MAC, Wi-Fi names, emails, real results, keys). Measurement entries in docs may name the remote service, never the owner's machine, hardware, Windows build or network. Guard: personal-data scan as pre-push hook and in CI; release builds remap paths. |
 | 2026-11-17 | Owner: git history rewritten into **one fresh first commit** from the clean state (older commits held machine details and exact server addresses). Full old history (all branches, spike included) saved first as a git bundle outside the repository (location not recorded here); then reflog expired and objects garbage-collected. Commit identity: author and committer `infamous404` with the GitHub noreply address (set in the repo's local git config; the privacy scan ignores exactly that handle). `spike/my-connections` deleted; its findings live in `docs/design/my-connections.md` with fake examples only. |
+
+| 2026-11-17 | Owner: native checklist has no VM/installer part; the installer test goes into CI (Windows runner: silent install, check the files, uninstall), plus a "no internet" test. Docker and WSL2 may be used to build and test the Linux version **only after asking the owner each time**: throwaway data only, never mount the home or real data folders, no network beyond package downloads, report what was run. Local AI and the Sovereignty indicator are LATER (items A and B), not v1.0. |
+| 2026-11-17 | v1.0 order (owner), review after each: 1. password generator (now, while the owner tests); 2. My connections review 1 (list, "Is this normal?", Advanced toggle, written reviewed list of known programs, no guessing), only after the native checklist results; 3. review 2 (DB-IP Lite country and network owner after reading DB-IP's terms, attribution, "approximate, never proof", database bundled per release, no in-app download, neutral "Where does it go?" summary by country and network operator, never saved, country data reusable by the later indicator); 4. best-practices page with a "Canada and Quebec" section; 5. README en/fr and repo files; 6. CLI, masked by default; 7. CI on Windows and Linux (build, tests, clippy, deny, audit, privacy-scan, allowlist guard, installer silent test, checksums, actions pinned to SHAs); 8. final native pass and privacy scan; 9. private push, then public, only on the owner's word. |
+| 2026-11-17 | Architecture: one `Explainer` interface for plain-language explanations; templates and rules are the default; no AI in v1.0. |
+| 2026-11-17 | Explainer built: `vestige_core::explain::{Explainer, Subject}`; `impl Explainer for I18n` is the only implementation; the dashboard, the PDF and the tests go through it (the template methods are crate-private). |
 
 ## Commands
 
@@ -432,7 +499,7 @@ Artifact Signing).
       owner's choice, then purged); author `infamous404` with the GitHub noreply address;
       `spike/my-connections` deleted, findings in `docs/design/my-connections.md` (no real
       measurements). Still nothing pushed.
-- [ ] Next: the owner runs `docs/native-test-checklist.md` and reports bugs; then the v1.0
-      features one at a time with a review after each (password generator, My connections in
-      two reviews, best-practices page).
+- [x] `Explainer` boundary (2026-11-17).
+- [ ] Now: the owner runs `docs/native-test-checklist.md` and reports bugs by section number. Then the rest of the
+      v1.0 order in the decisions log (2026-11-17), one at a time with a review after each.
 - [ ] Branding (logo refinement) still pending, in the separate logo session.

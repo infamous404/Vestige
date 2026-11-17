@@ -8,11 +8,28 @@ use std::fmt::Write as _;
 use fluent_bundle::FluentResource;
 use fluent_syntax::ast::Entry;
 use vestige_core::BreachDate;
+use vestige_core::explain::{Explainer as _, Subject};
+use vestige_core::report::{KeyExposure as Exposure, ReportSummary};
 use vestige_core::scoring::{
     BreachRef, Factor, Level, Reason, ReasonArg, ReasonKey, ReasonNote, ScoringWeights, examples,
     score,
 };
 use vestige_i18n::{I18n, Locale};
+
+/// The tests go through the same boundary as the app.
+trait ExplainExt {
+    fn explain_summary(&self, summary: &ReportSummary) -> String;
+    fn explain_key_exposure(&self, exposure: &Exposure) -> String;
+}
+
+impl ExplainExt for I18n {
+    fn explain_summary(&self, summary: &ReportSummary) -> String {
+        self.explain(Subject::Summary(summary))
+    }
+    fn explain_key_exposure(&self, exposure: &Exposure) -> String {
+        self.explain(Subject::KeyExposure(exposure))
+    }
+}
 
 const DOCS: &str = include_str!("../../../docs/scoring.md");
 
@@ -296,6 +313,7 @@ fn numeric_messages() {
 }
 
 mod summaries {
+    use super::ExplainExt as _;
     use vestige_core::report::{KeyExposure, Risk};
     use vestige_core::scan::{PasswordOutcome, demo_result};
     use vestige_core::scoring::{ExposureKind, ScoringWeights, examples, score};
@@ -311,8 +329,12 @@ mod summaries {
     #[test]
     fn typical_summary_reads_well_in_both_languages() {
         let demo = demo_result();
-        let en = I18n::new(Locale::EnCa).unwrap().summary(&demo.summary);
-        let fr = I18n::new(Locale::FrCa).unwrap().summary(&demo.summary);
+        let en = I18n::new(Locale::EnCa)
+            .unwrap()
+            .explain_summary(&demo.summary);
+        let fr = I18n::new(Locale::FrCa)
+            .unwrap()
+            .explain_summary(&demo.summary);
         clean(&en);
         clean(&fr);
         assert!(
@@ -368,7 +390,7 @@ mod summaries {
             &report,
             Some(PasswordOutcome::Checked { times_seen: 0 }),
         );
-        let en = I18n::new(Locale::EnCa).unwrap().summary(&summary);
+        let en = I18n::new(Locale::EnCa).unwrap().explain_summary(&summary);
         assert_eq!(
             en,
             "None of the email addresses you checked appear in known breaches. \
@@ -381,19 +403,19 @@ mod summaries {
         let report = score(&examples::clean().input(), &ScoringWeights::DEFAULT);
         let mut summary = vestige_core::report::summarize(&report, None);
         summary.unchecked_emails = 1;
-        let en = I18n::new(Locale::EnCa).unwrap().summary(&summary);
+        let en = I18n::new(Locale::EnCa).unwrap().explain_summary(&summary);
         assert_eq!(
             en,
             "One email address could not be checked yet, so this summary is incomplete."
         );
-        let fr = I18n::new(Locale::FrCa).unwrap().summary(&summary);
+        let fr = I18n::new(Locale::FrCa).unwrap().explain_summary(&summary);
         assert!(!fr.contains("Aucune"), "{fr}");
         assert!(fr.contains("incomplet"), "{fr}");
 
         // With breaches found for another address, the gap is still stated.
         let mut typical = demo_result().summary;
         typical.unchecked_emails = 2;
-        let en = I18n::new(Locale::EnCa).unwrap().summary(&typical);
+        let en = I18n::new(Locale::EnCa).unwrap().explain_summary(&typical);
         assert!(
             en.contains("2 email addresses could not be checked yet"),
             "{en}"
@@ -416,52 +438,53 @@ mod summaries {
 
         summary.profiles = Some(line(0, 0, 0, true));
         assert!(
-            en.summary(&summary)
+            en.explain_summary(&summary)
                 .contains("No public profile was found for your usernames on the sites checked."),
             "{}",
-            en.summary(&summary)
+            en.explain_summary(&summary)
         );
 
         // Nothing confirmed, but some sites gave no clear answer: not "clean".
         summary.profiles = Some(line(0, 0, 3, true));
-        let text = en.summary(&summary);
+        let text = en.explain_summary(&summary);
         assert!(!text.contains("was found"), "{text}");
         assert!(
             text.contains("No public profile was confirmed for your usernames. 3 sites could not be checked reliably"),
             "{text}"
         );
-        clean(&fr.summary(&summary));
+        clean(&fr.explain_summary(&summary));
 
         // Stopped early.
         summary.profiles = Some(line(1, 0, 0, false));
-        let text = en.summary(&summary);
+        let text = en.explain_summary(&summary);
         assert!(
             text.contains("Your usernames match one public profile. The username check was stopped before the end"),
             "{text}"
         );
         assert!(
-            fr.summary(&summary).contains("arrêtée avant la fin"),
+            fr.explain_summary(&summary)
+                .contains("arrêtée avant la fin"),
             "{}",
-            fr.summary(&summary)
+            fr.explain_summary(&summary)
         );
 
         summary.profiles = Some(line(4, 2, 0, true));
         assert!(
-            en.summary(&summary)
+            en.explain_summary(&summary)
                 .contains("match 4 public profiles, 2 of them on sensitive sites."),
             "{}",
-            en.summary(&summary)
+            en.explain_summary(&summary)
         );
         assert!(
-            fr.summary(&summary)
+            fr.explain_summary(&summary)
                 .contains("4 profils publics, dont 2 sur des sites sensibles."),
             "{}",
-            fr.summary(&summary)
+            fr.explain_summary(&summary)
         );
 
         // Only usernames checked so far.
         summary.emails_not_checked = true;
-        let text = en.summary(&summary);
+        let text = en.explain_summary(&summary);
         assert!(
             text.starts_with("Your email addresses have not been checked yet"),
             "{text}"
@@ -475,7 +498,7 @@ mod summaries {
             let i18n = I18n::new(locale).unwrap();
             for kind in ExposureKind::ALL {
                 i18n.try_text(kind.label_message_id(), None).unwrap();
-                let text = i18n.key_exposure(&KeyExposure::Data {
+                let text = i18n.explain_key_exposure(&KeyExposure::Data {
                     kind,
                     breaches: vec![vestige_core::scoring::BreachRef {
                         title: "FakeShop".into(),
@@ -489,9 +512,9 @@ mod summaries {
                 i18n.try_text(risk.message_id(), None).unwrap();
             }
             for exposure in demo_result().summary.key_exposures {
-                clean(&i18n.key_exposure(&exposure));
+                clean(&i18n.explain_key_exposure(&exposure));
             }
-            clean(&i18n.summary(&demo_result().summary));
+            clean(&i18n.explain_summary(&demo_result().summary));
         }
     }
 

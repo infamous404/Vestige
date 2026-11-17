@@ -3,6 +3,7 @@
 //! Email addresses are masked unless the caller passes the full ones, and profile addresses
 //! (which contain the username) are left out unless `full_details` is set.
 
+use vestige_core::explain::{Explainer as _, Subject};
 use vestige_core::plan::PlanStep;
 use vestige_core::scan::ScanResult;
 use vestige_core::scoring::Level;
@@ -107,11 +108,13 @@ pub fn build(
         }),
     });
     out.push(Block::Heading(t("card-summary-title")));
-    out.push(Block::Paragraph(i18n.summary(&result.summary)));
+    out.push(Block::Paragraph(
+        i18n.explain(Subject::Summary(&result.summary)),
+    ));
     if !result.summary.key_exposures.is_empty() {
         out.push(Block::Subheading(t("card-key-exposures")));
         for exposure in &result.summary.key_exposures {
-            out.push(Block::Bullet(i18n.key_exposure(exposure)));
+            out.push(Block::Bullet(i18n.explain(Subject::KeyExposure(exposure))));
         }
     }
 

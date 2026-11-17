@@ -2,15 +2,26 @@
 //! using the templates in `locales/*/main.ftl`.
 
 use fluent_bundle::{FluentArgs, FluentValue};
+use vestige_core::explain::{Explainer, Subject};
 use vestige_core::report::{KeyExposure, PasswordLine, ProfileLine, ReportSummary};
 use vestige_core::scoring::RecencyBucket;
 
 use crate::I18n;
 
+/// The v1.0 explainer: templates and rules, no model.
+impl Explainer for I18n {
+    fn explain(&self, subject: Subject<'_>) -> String {
+        match subject {
+            Subject::Summary(summary) => self.summary(summary),
+            Subject::KeyExposure(exposure) => self.key_exposure(exposure),
+        }
+    }
+}
+
 impl I18n {
     /// The report summary paragraph.
     #[must_use]
-    pub fn summary(&self, summary: &ReportSummary) -> String {
+    pub(crate) fn summary(&self, summary: &ReportSummary) -> String {
         let mut sentences: Vec<String> = Vec::new();
 
         if summary.emails_not_checked {
@@ -102,7 +113,7 @@ impl I18n {
 
     /// One "Key exposures" bullet.
     #[must_use]
-    pub fn key_exposure(&self, exposure: &KeyExposure) -> String {
+    pub(crate) fn key_exposure(&self, exposure: &KeyExposure) -> String {
         match exposure {
             KeyExposure::Password { times_seen } => {
                 self.with_count("key-exposure-password", *times_seen, &[])

@@ -1,0 +1,30 @@
+//! The one boundary for plain-language explanations.
+//!
+//! Every sentence that explains a result to the user in prose (the report summary, the
+//! "Key exposures" bullets, and later "Is this normal?") is produced through [`Explainer`].
+//! The default and only v1.0 implementation is the template-and-rules renderer in
+//! `vestige-i18n` (`impl Explainer for I18n`). An optional local model could be added later as
+//! another implementation without touching the callers.
+//!
+//! Rules for every implementation:
+//! - A [`Subject`] carries structured, already-reduced data only: masked emails, counts, breach
+//!   names, data kinds. Never a password, a full email address or a raw username.
+//! - An explanation only explains. It never changes a score, a plan step or any decision; those
+//!   are computed before the explainer is called and do not depend on its output.
+
+use crate::report::{KeyExposure, ReportSummary};
+
+/// What can be explained in plain language.
+#[derive(Debug, Clone, Copy)]
+pub enum Subject<'a> {
+    /// The report summary paragraph.
+    Summary(&'a ReportSummary),
+    /// One "Key exposures" bullet.
+    KeyExposure(&'a KeyExposure),
+}
+
+/// Turns a [`Subject`] into text in the implementation's language.
+pub trait Explainer {
+    /// The explanation, one paragraph or one bullet.
+    fn explain(&self, subject: Subject<'_>) -> String;
+}
