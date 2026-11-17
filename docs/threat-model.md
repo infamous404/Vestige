@@ -384,9 +384,21 @@ Chromium's network stack show an address but no host name.
   when Vestige closes, the clipboard is cleared only if it still holds Vestige's copy. The copy
   is not flushed, so it does not outlive Vestige. The copy command accepts only text the
   generator could have made (length 8 to 128, its characters only).
+- **How Vestige knows the clipboard still holds its copy.** Each copy carries a private
+  clipboard format, `Vestige.GeneratedPassword`. Before clearing, Vestige asks Windows only
+  whether that format is on the clipboard (`DataPackageView.Contains`), which looks at the
+  list of formats on offer; it never asks for any data, so it never reads, logs or keeps what
+  another app copied. If that format is present, Vestige empties the clipboard; if anything
+  else was copied since, the format is gone and the clipboard is left alone.
+  Why not the clipboard sequence number (the usual way to tell whether the clipboard
+  changed): the only call that gives it, `GetClipboardSequenceNumber`, is an `unsafe` function
+  in the `windows` crate, and the project keeps `unsafe` to the four blocks in `app/webview2`
+  (owner's decision, 2026-11-17). The marker gives the same answer without reading content.
+  Microsoft's API is built so that asking about a format transfers no data; this is on the
+  native checklist (A15) and not yet confirmed on a running system.
 - Not verified yet on the running app: that Windows clipboard history and cloud sync honour
-  the request, and that the 30-second clear works natively (the flow tests use a stand-in
-  clipboard). Other clipboard managers may ignore the request and keep a copy; the page says
+  the request, that the 30-second clear works natively, and that the format check transfers
+  no data (the flow tests use a stand-in clipboard). Other clipboard managers may ignore the request and keep a copy; the page says
   so.
 
 ## Outside Vestige's control

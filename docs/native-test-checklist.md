@@ -165,6 +165,11 @@ Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 - [ ] Copy, then close Vestige at once: the password can no longer be pasted.
 - [ ] Leave the page and come back: a new password (the old one is gone). Close and reopen:
       your options are kept.
+- [ ] The clear check reads nothing another app copied. Copy in Vestige, then copy a large
+      picture in Paint (or several MB of text) before 30 seconds. At 30 seconds: the
+      picture can still be pasted, Paint shows no "clipboard" delay or prompt, and Vestige
+      shows no spike in Task Manager's memory column (it only asks Windows which formats are
+      on offer, never for the data).
 - [ ] Network ledger: nothing new after using the generator.
 - [ ] Narrator (Ctrl+Win+Enter) reads the labels of the slider and switches, and says "New
       password generated" (it does not read the password unless you move to it).
