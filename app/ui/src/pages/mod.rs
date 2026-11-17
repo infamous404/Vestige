@@ -4,6 +4,7 @@ mod consent;
 mod dashboard;
 #[cfg(debug_assertions)]
 mod design_preview;
+mod generator;
 mod history;
 mod ledger;
 mod plan;

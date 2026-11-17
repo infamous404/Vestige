@@ -80,6 +80,8 @@ pub enum SettingKey {
     /// "true" when the username check also visits sites that put the username in the host
     /// name (off by default: the DNS resolver and the network would see the username).
     UsernameHostSites,
+    /// The password generator's options as JSON (length and character kinds; never a password).
+    GeneratorOptions,
 }
 
 impl SettingKey {
@@ -96,6 +98,7 @@ impl SettingKey {
             Self::UsernameNotice => "notice.usernames",
             Self::WebviewNotice => "notice.webview",
             Self::UsernameHostSites => "check.username_host_sites",
+            Self::GeneratorOptions => "generator.options",
         }
     }
 }

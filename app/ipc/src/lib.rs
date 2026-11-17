@@ -42,7 +42,15 @@ pub mod cmd {
     pub const SET_USERNAME_HOST_SITES: &str = "set_username_host_sites";
     pub const GET_LEDGER: &str = "get_ledger";
     pub const CLEAR_LEDGER: &str = "clear_ledger";
+    pub const GENERATE_PASSWORD: &str = "generate_password";
+    pub const COPY_PASSWORD: &str = "copy_password";
 }
+
+/// A copied password is removed from the clipboard after this many seconds (if it is still
+/// Vestige's copy).
+pub const CLIPBOARD_CLEAR_SECS: u32 = 30;
+/// The generator page forgets the password it shows after this many seconds.
+pub const PASSWORD_HIDE_SECS: u32 = 300;
 
 /// Vestige is a self-check for one person: a profile holds at most this many email addresses
 /// and this many usernames. It also bounds what a misbehaving window could ask the backend to
@@ -137,6 +145,9 @@ pub struct AppStatus {
     /// user's real data. The UI says so.
     #[serde(default)]
     pub test_data: bool,
+    /// The password generator's last options (never a password).
+    #[serde(default)]
+    pub generator: vestige_core::generator::GeneratorOptions,
 }
 
 /// Answer of [`cmd::USERNAME_CHECK_STATUS`], polled by the UI while a check runs. Counts only.
@@ -213,6 +224,7 @@ mod tests {
             username_host_sites: false,
             username_host_site_count: 21,
             test_data: false,
+            generator: vestige_core::generator::GeneratorOptions::default(),
         };
         let json = serde_json::to_string(&status).unwrap();
         assert!(
@@ -289,6 +301,32 @@ impl Drop for ScanRequest {
     }
 }
 
+/// Answer of [`cmd::GENERATE_PASSWORD`] and payload of [`cmd::COPY_PASSWORD`]: one generated
+/// password. Redacted in `Debug`, wiped from memory when dropped. Never saved or logged.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GeneratedPassword {
+    pub password: String,
+}
+
+impl std::fmt::Debug for GeneratedPassword {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("GeneratedPassword(<redacted>)")
+    }
+}
+
+impl Drop for GeneratedPassword {
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(&mut self.password);
+    }
+}
+
+/// Answer of [`cmd::COPY_PASSWORD`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CopyResult {
+    /// Seconds until the clipboard is cleared (if it still holds this copy).
+    pub clear_after_secs: u32,
+}
+
 /// Payload of [`cmd::SET_OFFLINE`] / [`cmd::SET_DEMO`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SetFlag {
@@ -315,6 +353,8 @@ pub enum IpcError {
     NoResults,
     /// The PDF could not be written to the Downloads folder.
     ExportFailed,
+    /// The clipboard could not be used (another program holds it, or no clipboard support).
+    Clipboard,
     Storage,
     Internal,
 }
@@ -336,6 +376,7 @@ impl IpcError {
             Self::Storage => "error-storage",
             Self::NoResults => "error-no-results",
             Self::ExportFailed => "error-export",
+            Self::Clipboard => "error-clipboard",
             Self::ConsentRequired | Self::Internal => "error-internal",
         }
     }

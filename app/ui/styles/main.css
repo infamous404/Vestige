@@ -1867,3 +1867,148 @@ details > summary {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ---------- Password generator ---------- */
+
+.pw-output {
+  /* Inter's disambiguation set (I, l, 0 ...), slashed zero and equal-width digits. */
+  font-feature-settings: "ss02", "zero", "tnum";
+  font-size: 2.25rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  min-height: 2.5em;
+  margin: 0 0 8px;
+  /* Copy through the button: it keeps the copy out of clipboard history and clears it. */
+  user-select: none;
+}
+
+.pw-empty {
+  font-size: 1rem;
+  color: var(--text-3);
+  letter-spacing: normal;
+}
+
+/* Kinds differ by colour and by shape: letters plain, digits underlined, symbols bold. */
+.pw-letter {
+  color: var(--text);
+}
+
+.pw-digit {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+
+.pw-symbol {
+  color: var(--warning-text);
+  font-weight: 800;
+}
+
+.pw-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0 0 16px;
+  font-size: 0.85rem;
+}
+
+.generator-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--divider);
+}
+
+.strength {
+  flex: 1 1 320px;
+}
+
+.strength p {
+  margin: 0;
+}
+
+.generator-bar .btn-row {
+  flex: none;
+}
+
+.generator-bar .btn {
+  white-space: nowrap;
+}
+
+.strength-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.strength-bits {
+  font-weight: 400;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.strength-basic .icon {
+  color: var(--warning);
+}
+
+.strength-good .icon {
+  color: var(--accent-text);
+}
+
+.strength-strong .icon,
+.strength-very-strong .icon {
+  color: var(--low-text);
+}
+
+.length-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+
+.length-control input[type="range"] {
+  width: min(320px, 40vw);
+  accent-color: var(--accent);
+}
+
+.length-number {
+  width: 4.5em;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.length-control input:focus-visible,
+.length-number:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.hint {
+  margin: 4px 0 8px;
+  padding-left: 10px;
+  border-left: 3px solid var(--accent-text);
+  color: var(--text-2);
+}
+
+.plain-list {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.plain-list li + li {
+  margin-top: 6px;
+}

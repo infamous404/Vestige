@@ -148,6 +148,27 @@ Try each on several pages, including with the cursor in a text field.
 - [ ] Task Manager: no `msedgewebview2.exe` left from Vestige a few seconds after closing
       (other apps that use WebView2 have their own; look at the command line column if unsure).
 
+### A15. Password generator (added later: do it before A13)
+
+Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
+
+- [ ] Sidebar → **Password generator**: a 20-character password shows at once; letters plain,
+      digits underlined (blue), symbols bold (amber).
+- [ ] Slider, number box and each switch change the password and the bits at once; under 12
+      characters a calm hint appears; "Avoid look-alike characters" removes O, 0, l, 1, I.
+- [ ] Keyboard only: Tab reaches the slider (arrow keys change it), the number box, each
+      switch (Space), **New password** and **Copy** (Enter); focus is visible.
+- [ ] **Copy**, then paste in Notepad: same password. Win+V: the password is **not** in
+      clipboard history (turn history on first in Windows Settings if it is off).
+- [ ] After 30 seconds, paste again: nothing is pasted. Copy again, then copy some other text
+      in Notepad before 30 seconds: that other text is still there afterwards.
+- [ ] Copy, then close Vestige at once: the password can no longer be pasted.
+- [ ] Leave the page and come back: a new password (the old one is gone). Close and reopen:
+      your options are kept.
+- [ ] Network ledger: nothing new after using the generator.
+- [ ] Narrator (Ctrl+Win+Enter) reads the labels of the slider and switches, and says "New
+      password generated" (it does not read the password unless you move to it).
+
 ## Part B: development build (restart checks)
 
 ```powershell

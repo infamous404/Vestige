@@ -27,6 +27,8 @@ pub(crate) enum Icon {
     Palette,
     Info,
     Sparkles,
+    Refresh,
+    Copy,
 }
 
 fn paths(kind: Icon) -> &'static [&'static str] {
@@ -105,6 +107,13 @@ fn paths(kind: Icon) -> &'static [&'static str] {
             "M12 4l1.8 4.2L18 10l-4.2 1.8L12 16l-1.8-4.2L6 10l4.2-1.8z",
             "M19 16l.7 1.5L21 18l-1.3.5L19 20l-.7-1.5L17 18l1.3-.5z",
         ],
+        Icon::Refresh => &[
+            "M20 11a8 8 0 0 0-14.7-4.3",
+            "M4 4v4h4",
+            "M4 13a8 8 0 0 0 14.7 4.3",
+            "M20 20v-4h-4",
+        ],
+        Icon::Copy => &["M9 9h11v11H9z", "M5 15H4V4h11v1"],
     }
 }
 

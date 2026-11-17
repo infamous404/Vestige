@@ -401,6 +401,7 @@ Artifact Signing).
 | 2026-11-17 | v1.0 order (owner), review after each: 1. password generator (now, while the owner tests); 2. My connections review 1 (list, "Is this normal?", Advanced toggle, written reviewed list of known programs, no guessing), only after the native checklist results; 3. review 2 (DB-IP Lite country and network owner after reading DB-IP's terms, attribution, "approximate, never proof", database bundled per release, no in-app download, neutral "Where does it go?" summary by country and network operator, never saved, country data reusable by the later indicator); 4. best-practices page with a "Canada and Quebec" section; 5. README en/fr and repo files; 6. CLI, masked by default; 7. CI on Windows and Linux (build, tests, clippy, deny, audit, privacy-scan, allowlist guard, installer silent test, checksums, actions pinned to SHAs); 8. final native pass and privacy scan; 9. private push, then public, only on the owner's word. |
 | 2026-11-17 | Architecture: one `Explainer` interface for plain-language explanations; templates and rules are the default; no AI in v1.0. |
 | 2026-11-17 | Explainer built: `vestige_core::explain::{Explainer, Subject}`; `impl Explainer for I18n` is the only implementation; the dashboard, the PDF and the tests go through it (the template methods are crate-private). |
+| 2026-11-17 | Password generator (v1.0 step 1): rules in `vestige_core::generator` (alphabet, unbiased pick, exact entropy with inclusion-exclusion for "one of each", strength levels <64 / 64–79 / 80–127 / 128+ bits); random bytes from `getrandom` in the backend (`generate_password`); symbols `!#$%&*+-.:=?@^_~`; length 8–128, default 20; only options saved (`generator.options`). Page clears the password on leave, regenerate or after 5 min. Copy through the backend: WinRT clipboard via the `windows` crate (features `ApplicationModel_DataTransfer`, `Foundation`; same 0.62 already in the tree, no new crate in Cargo.lock), history and cloud sync excluded, private marker, cleared after 30 s and at exit only if still Vestige's copy; the copy command accepts only generator-shaped text. Password text not selectable on the page (copy button only). |
 
 ## Commands
 
@@ -499,7 +500,8 @@ Artifact Signing).
       owner's choice, then purged); author `infamous404` with the GitHub noreply address;
       `spike/my-connections` deleted, findings in `docs/design/my-connections.md` (no real
       measurements). Still nothing pushed.
-- [x] `Explainer` boundary (2026-11-17).
+- [x] `Explainer` boundary and password generator (2026-11-17). **Waiting for the owner's
+      review**; native checks are in `docs/native-test-checklist.md` A15.
 - [ ] Now: the owner runs `docs/native-test-checklist.md` and reports bugs by section number. Then the rest of the
       v1.0 order in the decisions log (2026-11-17), one at a time with a review after each.
 - [ ] Branding (logo refinement) still pending, in the separate logo session.

@@ -12,6 +12,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use tauri::Manager;
@@ -30,6 +31,7 @@ use vestige_providers::rate_limit::RateRule;
 use wiremock::matchers::{method, path, path_regex};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
+use crate::clipboard::FakeClipboard;
 use crate::commands as cmd;
 use crate::commands_data as data;
 use crate::datadir::{DataLocation, DataMode};
@@ -50,6 +52,7 @@ const PWNED_RANGE: &str =
 
 struct Flow {
     tmp: tempfile::TempDir,
+    clipboard: Arc<FakeClipboard>,
     server: MockServer,
     app: tauri::App<MockRuntime>,
 }
@@ -100,11 +103,14 @@ impl Flow {
             egress: Egress::hosts(["127.0.0.1"]).with_subdomains_of("localhost"),
             ..local(profiles::http_config(&sites))
         };
+        let clipboard = Arc::new(FakeClipboard::default());
         let wiring = Wiring {
             lookup: local(HttpConfig::default()),
             xposedornot: Some(base.clone()),
             pwned_passwords: Some(base),
             sites: Some((sites, profile_config)),
+            clipboard: clipboard.clone(),
+            clipboard_clear_after: Duration::from_millis(200),
         };
         let location = DataLocation {
             dir: tmp.path().join("data"),
@@ -113,7 +119,12 @@ impl Flow {
         crate::datadir::prepare(&location).unwrap();
         let app = tauri::test::mock_app();
         app.manage(AppState::open_wired(location, wiring));
-        Self { tmp, server, app }
+        Self {
+            tmp,
+            clipboard,
+            server,
+            app,
+        }
     }
 
     fn state(&self) -> tauri::State<'_, AppState> {
@@ -1088,4 +1099,86 @@ async fn the_network_ledger_lists_what_was_sent_and_nothing_personal() {
     data::delete_all_data(flow.state(), DeleteAll { confirmed: true }).unwrap();
     let view = data::get_ledger(flow.state());
     assert!(view.entries.is_empty() && !view.host_sites_on);
+}
+
+#[tokio::test]
+async fn generated_passwords_follow_the_options_and_only_the_options_are_kept() {
+    use vestige_core::generator::{CharClass, GeneratorOptions};
+    use vestige_ipc::GeneratedPassword;
+
+    let flow = Flow::start().await;
+    let options = GeneratorOptions {
+        length: 31,
+        symbols: false,
+        avoid_look_alikes: true,
+        ..GeneratorOptions::default()
+    };
+    let first = crate::commands_generator::generate_password(flow.state(), options).unwrap();
+    let second = crate::commands_generator::generate_password(flow.state(), options).unwrap();
+    assert_eq!(first.password.len(), 31);
+    assert_ne!(first.password, second.password);
+    assert!(
+        first
+            .password
+            .chars()
+            .all(|c| CharClass::of(c) != CharClass::Symbol)
+    );
+    assert!(!first.password.contains(['O', '0', 'l', '1', 'I']));
+    assert_eq!(format!("{first:?}"), "GeneratedPassword(<redacted>)");
+
+    // The options come back in the status (length out of range is clamped); no password is
+    // stored anywhere in the data folder.
+    assert_eq!(cmd::app_status(flow.state()).generator, options);
+    let _ = crate::commands_generator::generate_password(
+        flow.state(),
+        GeneratorOptions {
+            length: 250,
+            ..options
+        },
+    )
+    .unwrap();
+    assert_eq!(cmd::app_status(flow.state()).generator.length, 128);
+    let password = first.password.clone();
+    // (The instance lock file is held open by the app and holds no data.)
+    for file in files_under(&flow.data_dir())
+        .into_iter()
+        .filter(|f| !f.ends_with("vestige.lock"))
+    {
+        assert!(
+            !contains(&std::fs::read(&file).unwrap(), &password),
+            "{}",
+            file.display()
+        );
+    }
+    // No network at all: nothing in the ledger.
+    assert!(data::get_ledger(flow.state()).entries.is_empty());
+
+    // Copy: on the clipboard, then cleared after the delay. Text the generator could not have
+    // made is refused.
+    let copied = crate::commands_generator::copy_password(
+        flow.app.handle().clone(),
+        flow.state(),
+        GeneratedPassword {
+            password: password.clone(),
+        },
+    )
+    .unwrap();
+    assert_eq!(copied.clear_after_secs, 30);
+    assert_eq!(
+        flow.clipboard.content.lock().unwrap().as_deref(),
+        Some(password.as_str())
+    );
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    assert_eq!(*flow.clipboard.content.lock().unwrap(), None);
+    assert_eq!(
+        crate::commands_generator::copy_password(
+            flow.app.handle().clone(),
+            flow.state(),
+            GeneratedPassword {
+                password: "not from the generator <script>".into(),
+            },
+        )
+        .unwrap_err(),
+        IpcError::Internal
+    );
 }

@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 
 use super::dashboard::Dashboard;
+use super::generator::GeneratorPage;
 use super::history::HistoryPage;
 use super::ledger::LedgerPage;
 use super::plan::ActionPlanPage;
@@ -20,6 +21,8 @@ pub(crate) enum Page {
     Profiles,
     ActionPlan,
     History,
+    /// Random password generator (nothing saved).
+    Generator,
     /// What Vestige sent over the network this session.
     Ledger,
     Settings,
@@ -31,11 +34,12 @@ pub(crate) enum Page {
 #[derive(Clone, Copy)]
 pub(crate) struct Nav(pub(crate) RwSignal<Page>);
 
-const NAV: [(Page, &str, Icon); 6] = [
+const NAV: [(Page, &str, Icon); 7] = [
     (Page::Dashboard, "nav-dashboard", Icon::Dashboard),
     (Page::Profiles, "nav-profiles", Icon::Profiles),
     (Page::ActionPlan, "nav-action-plan", Icon::ActionPlan),
     (Page::History, "nav-history", Icon::History),
+    (Page::Generator, "nav-generator", Icon::Key),
     (Page::Ledger, "nav-ledger", Icon::Globe),
     (Page::Settings, "nav-settings", Icon::Settings),
 ];
@@ -66,6 +70,7 @@ pub(crate) fn MainShell() -> impl IntoView {
         Some("profiles") => Page::Profiles,
         Some("plan") => Page::ActionPlan,
         Some("history") => Page::History,
+        Some("generator") => Page::Generator,
         Some("ledger") => Page::Ledger,
         Some("settings") => Page::Settings,
         Some("design") if cfg!(debug_assertions) => Page::DesignPreview,
@@ -164,6 +169,7 @@ pub(crate) fn MainShell() -> impl IntoView {
                     Page::Profiles => view! { <ProfilesPage /> }.into_any(),
                     Page::ActionPlan => view! { <ActionPlanPage /> }.into_any(),
                     Page::History => view! { <HistoryPage /> }.into_any(),
+                    Page::Generator => view! { <GeneratorPage /> }.into_any(),
                     Page::Ledger => view! { <LedgerPage /> }.into_any(),
                     Page::Settings => view! { <Settings /> }.into_any(),
                     Page::DesignPreview => design_preview().into_any(),

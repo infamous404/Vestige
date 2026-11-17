@@ -2,9 +2,11 @@
 //! logic lives here.
 
 mod cache;
+mod clipboard;
 mod clock;
 mod commands;
 mod commands_data;
+mod commands_generator;
 mod datadir;
 mod export;
 #[cfg(test)]
@@ -100,12 +102,15 @@ pub fn run() {
             commands_data::clear_ledger,
             commands::dismiss_webview_notice,
             commands::set_username_host_sites,
+            commands_generator::generate_password,
+            commands_generator::copy_password,
         ])
         .build(tauri::generate_context!());
 
     match result {
         Ok(app) => app.run(|handle, event| {
             if matches!(event, RunEvent::Exit) {
+                clear_clipboard_on_exit(handle);
                 clear_webview_data_on_exit(handle);
             }
         }),
@@ -113,6 +118,15 @@ pub fn run() {
             tracing::error!(error = %err, "Vestige could not start");
             std::process::exit(1);
         }
+    }
+}
+
+/// A copied password does not outlive the app (runs on the main thread, as the clipboard needs).
+fn clear_clipboard_on_exit(handle: &tauri::AppHandle) {
+    if let Some(state) = handle.try_state::<state::AppState>()
+        && state.clipboard.clear_if_ours().is_err()
+    {
+        tracing::warn!("clipboard could not be cleared at exit");
     }
 }
 

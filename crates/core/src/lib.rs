@@ -7,6 +7,7 @@ pub mod breach;
 pub mod date;
 pub mod email;
 pub mod explain;
+pub mod generator;
 pub mod history;
 pub mod ledger;
 pub mod password;

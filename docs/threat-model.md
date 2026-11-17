@@ -53,6 +53,7 @@ Everything below is in the encrypted database, on your computer only.
 | Saved breach lookups (used when the service cannot be reached) | 30 days after they were fetched, then deleted automatically. Stored under a keyed digest, never under the address. |
 | "Resolved" marks of the action plan, settings | You delete all data. |
 | A password you check | Never stored. |
+| A generated password (password generator) | Never stored, logged, added to the history, the PDF or the Network ledger. Only the generator's options (length, character kinds) are saved, in the encrypted database. |
 
 Retention is applied when Vestige starts and after each check.
 
@@ -243,6 +244,15 @@ WebView2 connection at all in 120 seconds (Vestige 0, Chromium's log 0 outside h
 the run-to-run variation described above, not a change: nothing in that step touches the
 window. Do not read it as "the connection is gone".
 
+**Measurement of 2026-11-17, after the password generator** (`cargo xtask release --no-bundle`,
+then `cargo xtask netcheck --seconds 60`, throwaway data folder): Vestige 0 connections,
+Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`, WebView2 0 connections in
+60 seconds; all 8 flags present, profile inside the throwaway folder and deleted at exit, real
+data folder unchanged. 60 seconds is shorter than the earlier 120-second runs and can miss the
+Microsoft connection described above. The generator itself was not used during the run (the
+measurement starts no action); it makes no network request by design (flow test: Network
+ledger stays empty).
+
 A fourth run, after the Network ledger page was added, also showed no WebView2 connection in
 120 seconds (Vestige 0, Chromium's log 0 outside hosts). Two quiet runs in a row are still
 within the variation seen so far (one earlier 45-second run was quiet too).
@@ -337,7 +347,7 @@ and read its `--user-data-dir`.
 ### How to measure again (after every step)
 
 ```powershell
-cargo tauri build                      # release build, production CSP
+cargo xtask release --no-bundle       # release build, production CSP, no machine paths
 cargo xtask netcheck --seconds 120     # writes target\tmp\netcheck\report.md
 ```
 
@@ -354,6 +364,30 @@ the new build on the real database and migrated it. Since 2026-11-16 no test, de
 measurement can open the real data: see `docs/development.md`.) Limits: a
 connection that opens and closes within 250 ms can be missed, and connections made outside
 Chromium's network stack show an address but no host name.
+
+## The password generator
+
+- Made in Vestige's process with the operating system's secure random generator
+  (`getrandom`, which calls `ProcessPrng` on Windows), with unbiased selection: a random byte
+  is used only below the largest multiple of the alphabet size that fits in a byte, so every
+  character has exactly the same chance (tested over all 256 byte values). "At least one of each
+  kind" draws again until the rule is met, so every qualifying password stays equally likely
+  and the strength shown (bits) is exact, computed from the real options.
+- No network at all. Nothing is saved but the options.
+- The password is handed to the window once. The page keeps it in its state only, and clears
+  it when the user leaves the page, makes a new one, or after 5 minutes. The backend wipes its
+  own copies (`zeroize`). Copies made by the IPC layer and the web engine (JavaScript strings,
+  the rendered text) cannot be wiped with certainty; see "Memory of the window" below.
+- **Copy** goes through the backend, not the page: the WinRT clipboard API (safe calls in the
+  `windows` crate, no plugin). Each copy asks Windows to keep it out of clipboard history
+  (Win+V) and out of cloud clipboard sync, and carries a private marker. After 30 seconds, and
+  when Vestige closes, the clipboard is cleared only if it still holds Vestige's copy. The copy
+  is not flushed, so it does not outlive Vestige. The copy command accepts only text the
+  generator could have made (length 8 to 128, its characters only).
+- Not verified yet on the running app: that Windows clipboard history and cloud sync honour
+  the request, and that the 30-second clear works natively (the flow tests use a stand-in
+  clipboard). Other clipboard managers may ignore the request and keep a copy; the page says
+  so.
 
 ## Outside Vestige's control
 
@@ -372,7 +406,8 @@ Chromium's network stack show an address but no host name.
 - **Memory of the window.** A password you type exists in the web view (the input field, then
   the message passed to Vestige's process), and so does an email address at the moment you
   add it. Vestige wipes its own copies, empties the field at once and keeps neither in the
-  page's state, but it cannot wipe the web view's memory.
+  page's state, but it cannot wipe the web view's memory. The same holds for a generated
+  password while it is shown, and for clipboard tools other than Windows' own history.
 - **WebView2's own diagnostic data and updates** (see "How the window is locked down").
 - **A crash of Vestige itself.** Vestige makes no crash report. But if its own process crashes
   hard, Windows Error Reporting may create a report and send it to Microsoft according to

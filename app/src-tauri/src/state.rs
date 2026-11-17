@@ -2,7 +2,10 @@
 //! offline switch, and the cache key.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU64};
+use std::time::Duration;
+
+use crate::clipboard::Clipboard;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use vestige_core::remediation::Card;
@@ -39,6 +42,9 @@ pub(crate) struct Wiring {
     pub(crate) pwned_passwords: Option<tauri::Url>,
     /// The username-check site list and its client settings; `None` means the bundled list.
     pub(crate) sites: Option<(SiteList, HttpConfig)>,
+    /// Where copied passwords go, and how long until they are cleared.
+    pub(crate) clipboard: Arc<dyn Clipboard>,
+    pub(crate) clipboard_clear_after: Duration,
 }
 
 impl Wiring {
@@ -48,6 +54,10 @@ impl Wiring {
             xposedornot: None,
             pwned_passwords: None,
             sites: None,
+            clipboard: crate::clipboard::system(),
+            clipboard_clear_after: Duration::from_secs(u64::from(
+                vestige_ipc::CLIPBOARD_CLEAR_SECS,
+            )),
         }
     }
 }
@@ -84,6 +94,11 @@ pub(crate) struct AppState {
     pub(crate) demo_resolved: Mutex<std::collections::BTreeSet<String>>,
     /// Every request the clients send, for the Network ledger page. In memory only.
     pub(crate) ledger: Arc<Ledger>,
+    /// The clipboard for copied passwords; copies are numbered so only the latest copy's
+    /// timer clears it.
+    pub(crate) clipboard: Arc<dyn Clipboard>,
+    pub(crate) clipboard_copies: Arc<AtomicU64>,
+    pub(crate) clipboard_clear_after: Duration,
     /// Lookup service addresses when they are not the real ones (tests only).
     xposedornot_url: Option<tauri::Url>,
     pwned_passwords_url: Option<tauri::Url>,
@@ -243,6 +258,9 @@ impl AppState {
             })),
             demo_resolved: Mutex::new(std::collections::BTreeSet::new()),
             ledger,
+            clipboard: wiring.clipboard,
+            clipboard_copies: Arc::new(AtomicU64::new(0)),
+            clipboard_clear_after: wiring.clipboard_clear_after,
             xposedornot_url: wiring.xposedornot,
             pwned_passwords_url: wiring.pwned_passwords,
         }

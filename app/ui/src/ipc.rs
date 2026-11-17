@@ -96,6 +96,7 @@ thread_local! {
             username_host_sites: preview_flag("host-sites"),
             username_host_site_count: PREVIEW_HOST_SITES,
             test_data: preview_flag("test-data"),
+            generator: vestige_core::generator::GeneratorOptions::default(),
         },
         profile: Profile {
             emails: vec![ProfileEmail {
@@ -872,5 +873,46 @@ fn preview_ledger(cleared: bool) -> vestige_ipc::LedgerView {
         username_hosts: (0..40).map(|i| format!("site{i}.example.com")).collect(),
         username_host_patterns: vec!["*.example.org".into(), "*.example.net".into()],
         host_sites_on,
+    }
+}
+
+/// A new password from the backend (the operating system's secure random generator). Never
+/// saved by the backend; only the options are remembered.
+pub(crate) async fn generate_password(
+    options: vestige_core::generator::GeneratorOptions,
+) -> IpcResult<vestige_ipc::GeneratedPassword> {
+    if in_tauri() {
+        call(cmd::GENERATE_PASSWORD, Some(options)).await
+    } else {
+        // Browser preview: the browser's secure generator (`crypto.getRandomValues`), so even
+        // a preview password is random. Nothing is saved.
+        preview(|p| p.status.generator = options.normalized());
+        let crypto = web_sys::window()
+            .and_then(|w| w.crypto().ok())
+            .ok_or(IpcError::Internal)?;
+        let mut source = |buf: &mut [u8]| {
+            crypto
+                .get_random_values_with_u8_array(buf)
+                .map(|_| ())
+                .map_err(|_| vestige_core::generator::GenerateError::Random)
+        };
+        let mut password = vestige_core::generator::generate(&options, &mut source)
+            .map_err(|_| IpcError::Internal)?;
+        Ok(vestige_ipc::GeneratedPassword {
+            password: std::mem::take(&mut *password),
+        })
+    }
+}
+
+/// Copies the password; the backend clears the clipboard after the returned delay.
+pub(crate) async fn copy_password(password: String) -> IpcResult<vestige_ipc::CopyResult> {
+    let payload = vestige_ipc::GeneratedPassword { password };
+    if in_tauri() {
+        call(cmd::COPY_PASSWORD, Some(&payload)).await
+    } else {
+        // Browser preview: the clipboard is not touched.
+        Ok(vestige_ipc::CopyResult {
+            clear_after_secs: vestige_ipc::CLIPBOARD_CLEAR_SECS,
+        })
     }
 }

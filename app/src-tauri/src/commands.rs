@@ -49,7 +49,7 @@ pub(crate) fn storage_err(err: vestige_storage::StorageError) -> IpcError {
     IpcError::Storage
 }
 
-fn save(db: &Database, key: SettingKey, value: &str) -> CmdResult<()> {
+pub(crate) fn save(db: &Database, key: SettingKey, value: &str) -> CmdResult<()> {
     db.set_setting(key, value).map_err(storage_err)
 }
 
@@ -85,6 +85,7 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
             username_host_sites: false,
             username_host_site_count: host_site_count(state),
             test_data,
+            generator: vestige_core::generator::GeneratorOptions::default(),
         };
     };
     let consent_accepted = consent_current(db);
@@ -107,6 +108,12 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
         username_host_sites: flag(db, SettingKey::UsernameHostSites),
         username_host_site_count: host_site_count(state),
         test_data,
+        generator: read(db, SettingKey::GeneratorOptions)
+            .and_then(|json| {
+                serde_json::from_str::<vestige_core::generator::GeneratorOptions>(&json).ok()
+            })
+            .map(vestige_core::generator::GeneratorOptions::normalized)
+            .unwrap_or_default(),
     }
 }
 

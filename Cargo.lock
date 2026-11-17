@@ -6388,6 +6388,7 @@ name = "vestige-app"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "getrandom 0.4.3",
  "secrecy",
  "serde",
  "serde_json",
@@ -6405,6 +6406,7 @@ dependencies = [
  "vestige-report",
  "vestige-storage",
  "vestige-webview2",
+ "windows",
  "wiremock",
  "zeroize",
 ]
@@ -6518,6 +6520,7 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "zeroize",
 ]
 
 [[package]]
