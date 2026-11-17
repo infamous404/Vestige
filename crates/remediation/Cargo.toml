@@ -1,0 +1,18 @@
+[package]
+name = "vestige-remediation"
+description = "Vestige remediation cards (YAML, fr + en): loader and validation."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+vestige-core.workspace = true
+serde.workspace = true
+serde-saphyr.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,560 @@
+//! fr-CA and en-CA must stay complete and in sync, and every score reason must render cleanly.
+
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use std::collections::BTreeSet;
+use std::fmt::Write as _;
+
+use fluent_bundle::FluentResource;
+use fluent_syntax::ast::Entry;
+use vestige_core::BreachDate;
+use vestige_core::scoring::{
+    BreachRef, Factor, Level, Reason, ReasonArg, ReasonKey, ReasonNote, ScoringWeights, examples,
+    score,
+};
+use vestige_i18n::{I18n, Locale};
+
+const DOCS: &str = include_str!("../../../docs/scoring.md");
+
+fn message_ids(locale: Locale) -> BTreeSet<String> {
+    let resource = FluentResource::try_new(locale.source().to_owned()).unwrap();
+    resource
+        .entries()
+        .filter_map(|e| match e {
+            Entry::Message(m) => Some(m.id.name.to_owned()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn every_locale_parses() {
+    for locale in Locale::ALL {
+        I18n::new(locale).unwrap_or_else(|e| panic!("{e}"));
+    }
+}
+
+#[test]
+fn both_languages_define_the_same_messages() {
+    let fr = message_ids(Locale::FrCa);
+    let en = message_ids(Locale::EnCa);
+    let only_fr: Vec<_> = fr.difference(&en).collect();
+    let only_en: Vec<_> = en.difference(&fr).collect();
+    assert!(
+        only_fr.is_empty() && only_en.is_empty(),
+        "only in fr: {only_fr:?}; only in en: {only_en:?}"
+    );
+}
+
+/// Sample arguments for a reason key, with `count` chosen to exercise plural forms.
+fn sample_reason(key: ReasonKey, count: u64) -> Reason {
+    let args = key
+        .arg_names()
+        .iter()
+        .map(|name| {
+            let value = match *name {
+                "count" => ReasonArg::Count(count),
+                "breaches" => ReasonArg::Breaches(
+                    (1..=count)
+                        .map(|i| BreachRef {
+                            title: format!("FakeBreach{i}"),
+                            verified: true,
+                        })
+                        .collect(),
+                ),
+                "breach" => ReasonArg::Breaches(vec![BreachRef {
+                    title: "FakeBreach1".into(),
+                    verified: true,
+                }]),
+                "date" => ReasonArg::Date(BreachDate::parse("2025-03")),
+                _ => ReasonArg::Text("ExampleSite".into()),
+            };
+            (*name, value)
+        })
+        .collect();
+    Reason {
+        key,
+        args,
+        notes: Vec::new(),
+    }
+}
+
+#[test]
+fn every_reason_renders_in_both_languages() {
+    for locale in Locale::ALL {
+        let i18n = I18n::new(locale).unwrap();
+        for key in ReasonKey::ALL {
+            for count in [1, 2, 5, 3_120] {
+                let text = i18n
+                    .try_reason(&sample_reason(key, count))
+                    .unwrap_or_else(|e| panic!("{} {key:?}: {e}", locale.tag()));
+                assert!(!text.contains('{') && !text.contains('$'), "{text}");
+                assert!(text.len() > 20, "suspiciously short: {text}");
+            }
+        }
+    }
+}
+
+#[test]
+fn factors_levels_and_fragments_exist() {
+    for locale in Locale::ALL {
+        let i18n = I18n::new(locale).unwrap();
+        for f in Factor::ALL {
+            i18n.try_text(f.message_id(), None).unwrap();
+            i18n.try_text(f.help_message_id(), None).unwrap();
+        }
+        for l in Level::ALL {
+            i18n.try_text(l.message_id(), None).unwrap();
+        }
+        assert!(i18n.has("date-unknown") && i18n.has("list-and-more"));
+    }
+}
+
+#[test]
+fn plurals_follow_each_language() {
+    let en = I18n::new(Locale::EnCa).unwrap();
+    let fr = I18n::new(Locale::FrCa).unwrap();
+    let one = sample_reason(ReasonKey::DataPhone, 1);
+    let two = sample_reason(ReasonKey::DataPhone, 2);
+    assert!(en.reason(&one).contains("in one breach (FakeBreach1)"));
+    assert!(
+        en.reason(&two)
+            .contains("in 2 breaches (FakeBreach1, FakeBreach2)")
+    );
+    assert!(fr.reason(&one).contains("dans une fuite (FakeBreach1)"));
+    assert!(
+        fr.reason(&two)
+            .contains("dans 2 fuites (FakeBreach1, FakeBreach2)")
+    );
+
+    let seen = |n| Reason {
+        key: ReasonKey::PasswordExposed,
+        args: vec![("count", ReasonArg::Count(n))],
+        notes: Vec::new(),
+    };
+    assert!(en.reason(&seen(1)).contains("appears once"));
+    assert!(en.reason(&seen(42)).contains("appears 42 times"));
+    assert!(fr.reason(&seen(1)).contains("apparaît une fois"));
+    assert!(fr.reason(&seen(42)).contains("apparaît 42 fois"));
+}
+
+/// The plain-language explanation of the "typical" worked example, as the dashboard will
+/// show it, must match `docs/scoring.md` in both languages.
+#[test]
+fn docs_show_the_typical_example_in_both_languages() {
+    let ex = examples::typical();
+    let report = score(&ex.input(), &ScoringWeights::DEFAULT);
+    let mut expected_all = String::new();
+    let mut mismatched = Vec::new();
+    for locale in Locale::ALL {
+        let i18n = I18n::new(locale).unwrap();
+        let mut s = String::new();
+        writeln!(
+            s,
+            "{} {}/100 ({})",
+            score_label(locale),
+            report.score,
+            i18n.level(report.level)
+        )
+        .unwrap();
+        writeln!(s).unwrap();
+        for f in report
+            .factors
+            .iter()
+            .filter(|f| !f.contributions.is_empty())
+        {
+            writeln!(
+                s,
+                "- **{}** (+{})",
+                i18n.factor(f.factor),
+                i18n.points(f.points)
+            )
+            .unwrap();
+            for c in &f.contributions {
+                writeln!(
+                    s,
+                    "  - +{} – {}",
+                    i18n.points(c.points),
+                    i18n.reason(&c.finding.reason())
+                )
+                .unwrap();
+            }
+        }
+        let name = format!("reasons:typical:{}", locale.tag());
+        if docs_block(&name).map(|b| b.replace("\r\n", "\n")) != Some(s.clone()) {
+            mismatched.push(name.clone());
+        }
+        writeln!(
+            expected_all,
+            "<!-- BEGIN {name} -->\n{s}<!-- END {name} -->\n"
+        )
+        .unwrap();
+    }
+    if !mismatched.is_empty() {
+        let path =
+            std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("scoring_reasons_expected.md");
+        std::fs::write(&path, &expected_all).unwrap();
+        panic!(
+            "docs/scoring.md is out of date for {mismatched:?}. Expected blocks written to {}",
+            path.display()
+        );
+    }
+}
+
+fn score_label(locale: Locale) -> &'static str {
+    match locale {
+        Locale::FrCa => "Score de risque\u{a0}:",
+        Locale::EnCa => "Risk score:",
+    }
+}
+
+fn docs_block(name: &str) -> Option<&'static str> {
+    let begin = format!("<!-- BEGIN {name} -->\n");
+    let end = format!("<!-- END {name} -->");
+    let start = DOCS.find(&begin)? + begin.len();
+    let len = DOCS[start..].find(&end)?;
+    Some(&DOCS[start..start + len])
+}
+
+/// fr-CA typography: non-breaking space before ':' (never a plain space), typographic
+/// apostrophes. Comments are ignored.
+#[test]
+fn french_typography() {
+    for (n, line) in Locale::FrCa.source().lines().enumerate() {
+        if line.trim_start().starts_with('#') {
+            continue;
+        }
+        assert!(
+            !line.contains(" :"),
+            "line {}: use a non-breaking space before ':'",
+            n + 1
+        );
+        assert!(!line.contains('\''), "line {}: use ’ instead of '", n + 1);
+    }
+}
+
+/// Unverified breaches are labelled in both languages and their note says "half weight".
+#[test]
+fn unverified_breaches_are_labelled_in_both_languages() {
+    // The note text says "half": keep it in sync with the weights.
+    assert_eq!(ScoringWeights::DEFAULT.unverified_percent, 50);
+
+    let reason = Reason {
+        key: ReasonKey::DataPhone,
+        args: vec![
+            ("count", ReasonArg::Count(2)),
+            (
+                "breaches",
+                ReasonArg::Breaches(vec![
+                    BreachRef {
+                        title: "FakeShop".into(),
+                        verified: true,
+                    },
+                    BreachRef {
+                        title: "FakeForum".into(),
+                        verified: false,
+                    },
+                ]),
+            ),
+        ],
+        notes: vec![ReasonNote::UnverifiedOnly],
+    };
+    let en = I18n::new(Locale::EnCa)
+        .unwrap()
+        .try_reason(&reason)
+        .unwrap();
+    let fr = I18n::new(Locale::FrCa)
+        .unwrap()
+        .try_reason(&reason)
+        .unwrap();
+    assert!(en.contains("(FakeShop, FakeForum (unverified))"), "{en}");
+    assert!(en.ends_with("so it counts at half weight."), "{en}");
+    assert!(fr.contains("(FakeShop, FakeForum (non vérifiée))"), "{fr}");
+    assert!(fr.ends_with("compte pour la moitié des points."), "{fr}");
+
+    for locale in Locale::ALL {
+        let i18n = I18n::new(locale).unwrap();
+        for note in ReasonNote::ALL {
+            i18n.try_text(note.message_id(), None).unwrap();
+        }
+    }
+}
+
+#[test]
+fn numeric_messages() {
+    let en = I18n::new(Locale::EnCa).unwrap();
+    let fr = I18n::new(Locale::FrCa).unwrap();
+    let args = [("current", 2), ("total", 4)];
+    assert_eq!(
+        en.text_with_counts("walkthrough-step", &args),
+        "Step 2 of 4"
+    );
+    assert_eq!(
+        fr.text_with_counts("walkthrough-step", &args),
+        "Étape 2 sur 4"
+    );
+}
+
+mod summaries {
+    use vestige_core::report::{KeyExposure, Risk};
+    use vestige_core::scan::{PasswordOutcome, demo_result};
+    use vestige_core::scoring::{ExposureKind, ScoringWeights, examples, score};
+    use vestige_i18n::{I18n, Locale};
+
+    fn clean(text: &str) {
+        assert!(
+            !text.contains('{') && !text.contains('[') && !text.contains('$'),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn typical_summary_reads_well_in_both_languages() {
+        let demo = demo_result();
+        let en = I18n::new(Locale::EnCa).unwrap().summary(&demo.summary);
+        let fr = I18n::new(Locale::FrCa).unwrap().summary(&demo.summary);
+        clean(&en);
+        clean(&fr);
+        assert!(
+            en.starts_with("Your email addresses appear in 3 known breaches."),
+            "{en}"
+        );
+        assert!(en.contains("One of them is unverified"), "{en}");
+        assert!(en.contains("7 kinds of personal data were exposed, including passwords, phone numbers and home addresses."), "{en}");
+        assert!(en.contains("appears 3,120 times"), "{en}");
+        assert!(
+            en.contains("SampleTravel (2026-08-02), is less than a year old"),
+            "{en}"
+        );
+        assert!(
+            en.contains(
+                "Your usernames match 3 public profiles, one of them on a sensitive site. \
+                 2 sites could not be checked reliably: they count neither as found nor as clean."
+            ),
+            "{en}"
+        );
+        assert!(
+            en.ends_with(
+                "This combination makes account takeover, identity theft, blackmail and phishing \
+                 more likely."
+            ),
+            "{en}"
+        );
+        assert!(
+            fr.contains(
+                "Vos noms d’utilisateur correspondent à 3 profils publics, dont un sur un site \
+                 sensible. 2 sites n’ont pas pu être vérifiés de façon fiable."
+            ),
+            "{fr}"
+        );
+        assert!(
+            fr.starts_with("Vos adresses courriel figurent dans 3 fuites connues."),
+            "{fr}"
+        );
+        assert!(
+            fr.contains(
+                "dont des mots de passe, des numéros de téléphone et des adresses postales"
+            ),
+            "{fr}"
+        );
+        assert!(fr.contains("3\u{a0}120 fois"), "{fr}");
+        assert!(fr.contains("plus probables."), "{fr}");
+    }
+
+    #[test]
+    fn nothing_found_summary() {
+        let report = score(&examples::clean().input(), &ScoringWeights::DEFAULT);
+        let summary = vestige_core::report::summarize(
+            &report,
+            Some(PasswordOutcome::Checked { times_seen: 0 }),
+        );
+        let en = I18n::new(Locale::EnCa).unwrap().summary(&summary);
+        assert_eq!(
+            en,
+            "None of the email addresses you checked appear in known breaches. \
+             The password you checked was not found in known breach lists."
+        );
+    }
+
+    #[test]
+    fn unchecked_addresses_are_never_called_clean() {
+        let report = score(&examples::clean().input(), &ScoringWeights::DEFAULT);
+        let mut summary = vestige_core::report::summarize(&report, None);
+        summary.unchecked_emails = 1;
+        let en = I18n::new(Locale::EnCa).unwrap().summary(&summary);
+        assert_eq!(
+            en,
+            "One email address could not be checked yet, so this summary is incomplete."
+        );
+        let fr = I18n::new(Locale::FrCa).unwrap().summary(&summary);
+        assert!(!fr.contains("Aucune"), "{fr}");
+        assert!(fr.contains("incomplet"), "{fr}");
+
+        // With breaches found for another address, the gap is still stated.
+        let mut typical = demo_result().summary;
+        typical.unchecked_emails = 2;
+        let en = I18n::new(Locale::EnCa).unwrap().summary(&typical);
+        assert!(
+            en.contains("2 email addresses could not be checked yet"),
+            "{en}"
+        );
+    }
+
+    #[test]
+    fn username_check_sentences_never_call_uncertain_sites_clean() {
+        use vestige_core::report::ProfileLine;
+        let report = score(&examples::clean().input(), &ScoringWeights::DEFAULT);
+        let mut summary = vestige_core::report::summarize(&report, None);
+        let en = I18n::new(Locale::EnCa).unwrap();
+        let fr = I18n::new(Locale::FrCa).unwrap();
+        let line = |found, sensitive, uncertain, complete| ProfileLine {
+            found,
+            sensitive,
+            uncertain,
+            complete,
+        };
+
+        summary.profiles = Some(line(0, 0, 0, true));
+        assert!(
+            en.summary(&summary)
+                .contains("No public profile was found for your usernames on the sites checked."),
+            "{}",
+            en.summary(&summary)
+        );
+
+        // Nothing confirmed, but some sites gave no clear answer: not "clean".
+        summary.profiles = Some(line(0, 0, 3, true));
+        let text = en.summary(&summary);
+        assert!(!text.contains("was found"), "{text}");
+        assert!(
+            text.contains("No public profile was confirmed for your usernames. 3 sites could not be checked reliably"),
+            "{text}"
+        );
+        clean(&fr.summary(&summary));
+
+        // Stopped early.
+        summary.profiles = Some(line(1, 0, 0, false));
+        let text = en.summary(&summary);
+        assert!(
+            text.contains("Your usernames match one public profile. The username check was stopped before the end"),
+            "{text}"
+        );
+        assert!(
+            fr.summary(&summary).contains("arrêtée avant la fin"),
+            "{}",
+            fr.summary(&summary)
+        );
+
+        summary.profiles = Some(line(4, 2, 0, true));
+        assert!(
+            en.summary(&summary)
+                .contains("match 4 public profiles, 2 of them on sensitive sites."),
+            "{}",
+            en.summary(&summary)
+        );
+        assert!(
+            fr.summary(&summary)
+                .contains("4 profils publics, dont 2 sur des sites sensibles."),
+            "{}",
+            fr.summary(&summary)
+        );
+
+        // Only usernames checked so far.
+        summary.emails_not_checked = true;
+        let text = en.summary(&summary);
+        assert!(
+            text.starts_with("Your email addresses have not been checked yet"),
+            "{text}"
+        );
+        assert!(!text.contains("None of the email addresses"), "{text}");
+    }
+
+    #[test]
+    fn every_key_exposure_and_risk_renders() {
+        for locale in Locale::ALL {
+            let i18n = I18n::new(locale).unwrap();
+            for kind in ExposureKind::ALL {
+                i18n.try_text(kind.label_message_id(), None).unwrap();
+                let text = i18n.key_exposure(&KeyExposure::Data {
+                    kind,
+                    breaches: vec![vestige_core::scoring::BreachRef {
+                        title: "FakeShop".into(),
+                        verified: false,
+                    }],
+                });
+                clean(&text);
+                assert!(text.contains("FakeShop"), "{text}");
+            }
+            for risk in Risk::ALL {
+                i18n.try_text(risk.message_id(), None).unwrap();
+            }
+            for exposure in demo_result().summary.key_exposures {
+                clean(&i18n.key_exposure(&exposure));
+            }
+            clean(&i18n.summary(&demo_result().summary));
+        }
+    }
+
+    #[test]
+    fn join_and_in_both_languages() {
+        let en = I18n::new(Locale::EnCa).unwrap();
+        let fr = I18n::new(Locale::FrCa).unwrap();
+        let items: Vec<String> = ["a", "b", "c"].map(String::from).to_vec();
+        assert_eq!(en.join_and(&items[..1]), "a");
+        assert_eq!(en.join_and(&items[..2]), "a and b");
+        assert_eq!(en.join_and(&items), "a, b and c");
+        assert_eq!(fr.join_and(&items), "a, b et c");
+        assert_eq!(en.join_and(&[]), "");
+    }
+
+    /// English times end with "a.m." or "p.m.", so a date placed right before a period would
+    /// print "a.m..". Status messages keep dates inside the sentence.
+    #[test]
+    fn dates_never_end_a_sentence() {
+        let ids = [
+            "outcome-offline",
+            "outcome-limited",
+            "outcome-limited-none",
+            "outcome-down",
+            "password-outcome-limited",
+            "scan-checked-at",
+            "scan-from-cache",
+        ];
+        for locale in [Locale::EnCa, Locale::FrCa] {
+            let i18n = I18n::new(locale).unwrap();
+            for id in ids {
+                let text = i18n.text_with_strings(
+                    id,
+                    &[
+                        ("email", "j•••@e•••.com".to_owned()),
+                        ("when", "Nov 15, 2026, 7:00 a.m.".to_owned()),
+                        ("retry", "Nov 15, 2026, 8:00 a.m.".to_owned()),
+                    ],
+                );
+                clean(&text);
+                assert!(!text.contains(".."), "{locale:?} {id}: {text}");
+            }
+        }
+    }
+}
+
+/// Texts must describe the app as it is: nothing may still announce a feature that exists
+/// ("arrives in a later version"), and the notice about WebView2 says its French menu names
+/// are unverified.
+#[test]
+fn no_text_announces_a_feature_that_already_exists() {
+    for locale in [Locale::EnCa, Locale::FrCa] {
+        let source = locale.source().to_lowercase();
+        for stale in [
+            "later version",
+            "version ultérieure",
+            "next time vestige starts",
+            "au prochain démarrage de vestige",
+        ] {
+            assert!(!source.contains(stale), "{locale:?} still says `{stale}`");
+        }
+    }
+    let fr = I18n::new(Locale::FrCa).unwrap();
+    assert!(fr.text("webview-notice-tip", None).contains("non vérifiés"));
+    assert!(fr.text("profile-usernames-help", None).contains("Profils"));
+}

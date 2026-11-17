@@ -1,0 +1,592 @@
+//! Profiles page: the username check (one-time notice, progress, Cancel) and its results:
+//! confirmed profiles by group with a details panel, and uncertain sites listed apart (never as
+//! found, never as clean).
+
+use std::time::Duration;
+
+use leptos::prelude::*;
+use leptos::task::spawn_local;
+use vestige_core::profile::{CheckStop, ProfileGroup, ProfileHit, ProfileScan, UncertainReason};
+use vestige_core::remediation::{ActionKind, Card};
+use vestige_core::scan::ScanResult;
+use vestige_ipc::{IpcError, Profile, UsernameCheckStatus};
+
+use super::dashboard::format::date_time;
+use super::plan::card_view;
+use crate::app::{Errors, StatusCtx};
+use crate::i18n::{Tr, use_tr};
+use crate::icons::{Icon, icon, icon_with_class};
+use crate::ipc;
+
+/// The verified cards that cover username-check sites, loaded once for the details panel.
+#[derive(Clone, Copy)]
+struct ProfileCards(RwSignal<Vec<Card>>);
+
+/// How often the page asks for progress while a check runs.
+const POLL: Duration = Duration::from_millis(500);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Filter {
+    All,
+    Group(ProfileGroup),
+}
+
+impl Filter {
+    fn matches(self, hit: &ProfileHit) -> bool {
+        match self {
+            Self::All => true,
+            Self::Group(g) => hit.group() == g,
+        }
+    }
+}
+
+/// Asks for progress until the check ends, then loads the saved result. Stops by itself if the
+/// page was left (its signals are gone).
+fn poll_status(
+    check: RwSignal<UsernameCheckStatus>,
+    scan: RwSignal<Option<ScanResult>>,
+    error: RwSignal<Option<IpcError>>,
+) {
+    set_timeout(
+        move || {
+            spawn_local(async move {
+                let Ok(status) = ipc::username_check_status().await else {
+                    return;
+                };
+                let running = status.running;
+                let failed = status.error;
+                if check.try_set(status).is_some() {
+                    return; // page closed
+                }
+                if running {
+                    poll_status(check, scan, error);
+                } else {
+                    if let Some(err) = failed {
+                        error.try_set(Some(err));
+                    }
+                    if let Ok(latest) = ipc::latest_scan().await {
+                        scan.try_set(latest);
+                    }
+                }
+            });
+        },
+        POLL,
+    );
+}
+
+#[component]
+pub(crate) fn ProfilesPage() -> impl IntoView {
+    let tr = use_tr();
+    let StatusCtx(status) = expect_context::<StatusCtx>();
+    let profile = RwSignal::new(Profile::default());
+    let scan = RwSignal::new(None::<ScanResult>);
+    let check = RwSignal::new(UsernameCheckStatus::default());
+    let error = RwSignal::new(None::<IpcError>);
+    let show_notice = RwSignal::new(false);
+    let understood = RwSignal::new(false);
+    let filter = RwSignal::new(Filter::All);
+    let selected = RwSignal::new(None::<(String, String)>);
+    let cards = RwSignal::new(Vec::<Card>::new());
+    let errors = Errors::get();
+    provide_context(ProfileCards(cards));
+
+    spawn_local(async move {
+        if let Some(p) = errors.loaded(ipc::get_profile().await) {
+            profile.set(p);
+        }
+        if let Some(latest) = errors.loaded(ipc::latest_scan().await) {
+            scan.set(latest);
+        }
+        if let Some(c) = errors.loaded(ipc::profile_cards().await) {
+            cards.set(c);
+        }
+        // A check may already be running (the page was left and opened again).
+        if let Some(s) = errors.loaded(ipc::username_check_status().await) {
+            let running = s.running;
+            check.set(s);
+            if running {
+                poll_status(check, scan, error);
+            }
+        }
+    });
+
+    let demo = move || {
+        status.get().is_some_and(|s| s.demo) || scan.with(|s| s.as_ref().is_some_and(|s| s.demo))
+    };
+    let offline = move || status.get().is_some_and(|s| s.offline);
+    let running = move || check.get().running;
+    let sites = move || check.get().sites;
+    let can_check =
+        move || !running() && !demo() && !offline() && !profile.get().usernames.is_empty();
+
+    let start = move || {
+        error.set(None);
+        spawn_local(async move {
+            match ipc::check_usernames().await {
+                Ok(()) => {
+                    check.update(|c| c.running = true);
+                    poll_status(check, scan, error);
+                }
+                Err(err) => error.set(Some(err)),
+            }
+        });
+    };
+    let on_check = move |_| {
+        if status
+            .get_untracked()
+            .is_some_and(|s| s.username_notice_accepted)
+        {
+            start();
+        } else {
+            understood.set(false);
+            show_notice.set(true);
+        }
+    };
+    let on_confirm = move |_| {
+        spawn_local(async move {
+            match ipc::accept_username_notice().await {
+                Ok(new_status) => {
+                    status.set(Some(new_status));
+                    show_notice.set(false);
+                    start();
+                }
+                Err(err) => error.set(Some(err)),
+            }
+        });
+    };
+    let on_cancel = move |_| {
+        spawn_local(async move {
+            let _ = ipc::cancel_username_check().await;
+        });
+    };
+
+    let profiles = move || scan.with(|s| s.as_ref().and_then(|s| s.profiles.clone()));
+
+    view! {
+        <div class="page-head">
+            <h1>{move || tr.t("nav-profiles")}</h1>
+            <Show
+                when=running
+                fallback=move || {
+                    view! {
+                        <button
+                            type="button"
+                            class="btn btn-primary"
+                            disabled=move || !can_check()
+                            on:click=on_check
+                        >
+                            {move || tr.t("profiles-check")}
+                        </button>
+                    }
+                }
+            >
+                <button type="button" class="btn btn-outline" on:click=on_cancel>
+                    {move || tr.t("profiles-cancel")}
+                </button>
+            </Show>
+        </div>
+
+        <div class="stack">
+            <Show when=demo>
+                <p class="banner banner-warning" role="note">
+                    {icon(Icon::Sparkles)} <span>{move || tr.t("profiles-demo")}</span>
+                </p>
+            </Show>
+            <Show when=move || offline() && !demo()>
+                <p class="banner banner-info" role="note">
+                    {icon(Icon::Info)} <span>{move || tr.t("profiles-offline")}</span>
+                </p>
+            </Show>
+            {move || {
+                error
+                    .get()
+                    .map(|err| {
+                        view! {
+                            <p class="banner banner-danger" role="alert">
+                                {icon(Icon::Warning)} <span>{tr.t(err.message_id())}</span>
+                            </p>
+                        }
+                    })
+            }}
+
+            <Show when=move || show_notice.get()>
+                <section class="card notice-card" aria-labelledby="notice-title">
+                    <h2 id="notice-title">{move || tr.t("notice-title")}</h2>
+                    <p>
+                        {move || {
+                            tr.t_strings("notice-body", &[("sites", sites().to_string())])
+                        }}
+                    </p>
+                    <p class="subtle">{move || tr.t("notice-body-2")}</p>
+                    <label class="checkbox">
+                        <input
+                            type="checkbox"
+                            prop:checked=move || understood.get()
+                            on:change=move |ev| understood.set(event_target_checked(&ev))
+                        />
+                        <span>{move || tr.t("notice-confirm")}</span>
+                    </label>
+                    <div class="btn-row">
+                        <button
+                            type="button"
+                            class="btn btn-outline"
+                            on:click=move |_| show_notice.set(false)
+                        >
+                            {move || tr.t("notice-cancel")}
+                        </button>
+                        <button
+                            type="button"
+                            class="btn btn-primary"
+                            disabled=move || !understood.get()
+                            on:click=on_confirm
+                        >
+                            {move || tr.t("notice-start")}
+                        </button>
+                    </div>
+                </section>
+            </Show>
+
+            <Show when=running>
+                <section class="card progress-card" aria-live="polite">
+                    <h2>{move || tr.t("progress-title")}</h2>
+                    <progress
+                        class="progress"
+                        max=move || check.get().planned.max(1).to_string()
+                        value=move || check.get().done.to_string()
+                    ></progress>
+                    <p class="subtle">
+                        {move || {
+                            let c = check.get();
+                            tr.t_strings(
+                                "progress-count",
+                                &[("done", c.done.to_string()), ("planned", c.planned.to_string())],
+                            )
+                        }}
+                    </p>
+                    <p class="subtle">
+                        {move || {
+                            let c = check.get();
+                            tr.t_strings(
+                                "progress-outcomes",
+                                &[
+                                    ("found", c.found.to_string()),
+                                    ("uncertain", c.uncertain.to_string()),
+                                ],
+                            )
+                        }}
+                    </p>
+                </section>
+            </Show>
+
+            <section class="card" aria-labelledby="usernames-title">
+                <h2 id="usernames-title">{move || tr.t("profiles-usernames-title")}</h2>
+                {move || {
+                    let names = profile.get().usernames;
+                    if names.is_empty() {
+                        view! { <p class="subtle">{tr.t("profiles-usernames-none")}</p> }
+                            .into_any()
+                    } else {
+                        view! {
+                            <ul class="chips">
+                                {names
+                                    .into_iter()
+                                    .map(|n| view! { <li class="chip">{n}</li> })
+                                    .collect_view()}
+                            </ul>
+                            <p class="note">{tr.t("profiles-usernames-help")}</p>
+                        }
+                            .into_any()
+                    }
+                }}
+                <p class="subtle">
+                    {move || tr.t_strings("profiles-about", &[("sites", sites().to_string())])}
+                </p>
+                <p class="note">{move || tr.t("profiles-archived")}</p>
+            </section>
+
+            {move || match profiles() {
+                None => {
+                    view! {
+                        <section class="card">
+                            <p class="empty-note">{tr.t("profiles-not-checked")}</p>
+                        </section>
+                    }
+                        .into_any()
+                }
+                Some(p) => {
+                    // Demo results are fake: never compare them with the real profile.
+                    let current_users = if demo() { 0 } else { profile.with(|pr| pr.usernames.len()) };
+                    results(tr, p, current_users, filter, selected).into_any()
+                }
+            }}
+        </div>
+    }
+}
+
+/// The result of the latest check.
+fn results(
+    tr: Tr,
+    p: ProfileScan,
+    current_users: usize,
+    filter: RwSignal<Filter>,
+    selected: RwSignal<Option<(String, String)>>,
+) -> impl IntoView {
+    let found: Vec<ProfileHit> = p.found().cloned().collect();
+    let uncertain: Vec<ProfileHit> = p.uncertain().cloned().collect();
+    let checked_at = p.checked_at;
+    let site_count = p.sites;
+    let stopped = p.stopped;
+    // Results only ever cover current usernames, so fewer tallies means some are new.
+    let new_usernames = current_users > p.usernames.len();
+    let count = {
+        let found = found.clone();
+        move |f: Filter| found.iter().filter(|h| f.matches(h)).count()
+    };
+    let pills: Vec<(Filter, &'static str, usize)> = std::iter::once((Filter::All, "profiles-all"))
+        .chain(
+            ProfileGroup::ALL
+                .into_iter()
+                .map(|g| (Filter::Group(g), g.message_id())),
+        )
+        .map(|(f, key)| (f, key, count(f)))
+        .collect();
+    let found = StoredValue::new(found);
+    let shown = move || {
+        found.with_value(|all| {
+            all.iter()
+                .filter(|h| filter.get().matches(h))
+                .cloned()
+                .collect::<Vec<_>>()
+        })
+    };
+    let current = move || {
+        let list = shown();
+        let key = selected.get();
+        list.iter()
+            .find(|h| {
+                key.as_ref()
+                    .is_some_and(|(s, u)| *s == h.site && *u == h.user_ref)
+            })
+            .or_else(|| list.first())
+            .cloned()
+    };
+
+    view! {
+        <section class="card profiles-card" aria-labelledby="profiles-title">
+            <h2 id="profiles-title">{move || tr.t("card-profiles-title")}</h2>
+            <p class="subtle small">
+                {move || {
+                    tr.t_strings(
+                        "profiles-checked",
+                        &[
+                            ("when", date_time(checked_at, tr.locale.get())),
+                            ("sites", site_count.to_string()),
+                        ],
+                    )
+                }}
+            </p>
+            {new_usernames
+                .then(|| {
+                    view! {
+                        <p class="banner banner-info" role="note">
+                            {icon(Icon::Info)} <span>{move || tr.t("profiles-new-usernames")}</span>
+                        </p>
+                    }
+                })}
+            {stopped
+                .map(|s| {
+                    let key = match s {
+                        CheckStop::Cancelled => "profiles-stopped-cancelled",
+                        CheckStop::Offline => "profiles-stopped-offline",
+                    };
+                    view! {
+                        <p class="banner banner-warning" role="status">
+                            {icon(Icon::Warning)} <span>{move || tr.t(key)}</span>
+                        </p>
+                    }
+                })}
+            <div class="filters" role="group" aria-labelledby="profiles-title">
+                {pills
+                    .into_iter()
+                    .map(|(f, key, n)| {
+                        view! {
+                            <button
+                                type="button"
+                                class="filter-pill"
+                                class:active=move || filter.get() == f
+                                aria-pressed=move || (filter.get() == f).to_string()
+                                on:click=move |_| filter.set(f)
+                            >
+                                {move || tr.t(key)}
+                                <span class="count">{n}</span>
+                            </button>
+                        }
+                    })
+                    .collect_view()}
+            </div>
+            {move || {
+                let list = shown();
+                if list.is_empty() {
+                    return view! { <p class="empty-note">{tr.t("profiles-none-found")}</p> }
+                        .into_any();
+                }
+                view! {
+                    <div class="profiles-layout">
+                        <div class="profile-list">
+                            {list
+                                .into_iter()
+                                .map(|h| {
+                                    let key = StoredValue::new((h.site.clone(), h.user_ref.clone()));
+                                    let is_selected = move || {
+                                        key.with_value(|(site, user)| {
+                                            current()
+                                                .is_some_and(|c| c.site == *site && c.user_ref == *user)
+                                        })
+                                    };
+                                    view! {
+                                        <button
+                                            type="button"
+                                            class="profile-row"
+                                            class:selected=is_selected
+                                            aria-pressed=move || is_selected().to_string()
+                                            on:click=move |_| selected.set(Some(key.get_value()))
+                                        >
+                                            <span class="site-icon">{icon(Icon::Globe)}</span>
+                                            <span class="who">
+                                                <strong>{h.site.clone()}</strong>
+                                                <span>
+                                                    {if h.sensitive {
+                                                        h.username.clone()
+                                                    } else {
+                                                        format!("{} · {}", tr.t(h.group().message_id()), h.username)
+                                                    }}
+                                                </span>
+                                            </span>
+                                            {h
+                                                .sensitive
+                                                .then(|| {
+                                                    view! {
+                                                        <span class="tag tag-danger">
+                                                            {tr.t("profiles-sensitive-tag")}
+                                                        </span>
+                                                    }
+                                                })}
+                                            <span class="link">
+                                                {icon_with_class(Icon::ChevronRight, "icon icon-sm")}
+                                            </span>
+                                        </button>
+                                    }
+                                })
+                                .collect_view()}
+                        </div>
+                        {move || current().map(|h| details(tr, h))}
+                    </div>
+                }
+                    .into_any()
+            }}
+            {(!uncertain.is_empty()).then(|| uncertain_list(tr, uncertain))}
+            <p class="attribution">{move || tr.t("attribution-wmn")}</p>
+        </section>
+    }
+}
+
+/// Details of one confirmed profile.
+fn details(tr: Tr, h: ProfileHit) -> impl IntoView {
+    // The verified card for this site, if Vestige has one.
+    let card = use_context::<ProfileCards>().and_then(|c| {
+        c.0.with(|cards| {
+            cards
+                .iter()
+                .find(|c| c.wmn_sites.contains(&h.site))
+                .cloned()
+        })
+    });
+    let group = h.group().message_id();
+    view! {
+        <aside class="card card-raised details-panel" aria-label=h.site.clone()>
+            <h3>{h.site.clone()}</h3>
+            <div class="tags">
+                {if h.sensitive {
+                    view! { <span class="tag tag-danger">{tr.t("profiles-sensitive-tag")}</span> }
+                        .into_any()
+                } else {
+                    view! { <span class="tag">{move || tr.t(group)}</span> }.into_any()
+                }}
+            </div>
+            <p class="subtle">{move || tr.t("profiles-possible-match")}</p>
+            <p class="section-label">{move || tr.t("profiles-risk-title")}</p>
+            <div class="risk-item">
+                <p>{move || tr.t("profiles-risk-public")}</p>
+            </div>
+            {h
+                .sensitive
+                .then(|| {
+                    view! {
+                        <div class="risk-item">
+                            <p>{tr.t("profiles-risk-sensitive")}</p>
+                        </div>
+                    }
+                })}
+            <p class="section-label">{move || tr.t("profiles-steps-title")}</p>
+            {match card {
+                // A card checked against the site's official help pages.
+                Some(card) => {
+                    card_view(tr, card, &[ActionKind::Privacy, ActionKind::Delete]).into_any()
+                }
+                // No card for this site: general advice only, never a guessed menu path.
+                None => {
+                    view! {
+                        <div class="step-item">
+                            <p>{move || tr.t("profiles-step-generic")}</p>
+                        </div>
+                        <div class="step-item">
+                            <p>{move || tr.t("profiles-step-generic-delete")}</p>
+                        </div>
+                    }
+                        .into_any()
+                }
+            }}
+            <p class="section-label">{move || tr.t("profiles-url")}</p>
+            <code class="profile-url">{h.url.clone()}</code>
+        </aside>
+    }
+}
+
+/// Sites without a clear answer, grouped by reason.
+fn uncertain_list(tr: Tr, hits: Vec<ProfileHit>) -> impl IntoView {
+    let total = hits.len() as u64;
+    let groups: Vec<(UncertainReason, Vec<String>)> = UncertainReason::ALL
+        .into_iter()
+        .filter_map(|reason| {
+            let mut sites: Vec<String> = hits
+                .iter()
+                .filter(|h| h.uncertain_reason() == Some(reason))
+                .map(|h| h.site.clone())
+                .collect();
+            sites.dedup();
+            (!sites.is_empty()).then_some((reason, sites))
+        })
+        .collect();
+    view! {
+        <details class="uncertain">
+            <summary>
+                {move || tr.t_counts("profiles-uncertain-title", &[("count", total)])}
+            </summary>
+            <p class="subtle">{move || tr.t("profiles-uncertain-help")}</p>
+            {groups
+                .into_iter()
+                .map(|(reason, sites)| {
+                    view! {
+                        <p class="section-label">{move || tr.t(reason.message_id())}</p>
+                        <ul class="tags">
+                            {sites
+                                .into_iter()
+                                .map(|s| view! { <li class="tag">{s}</li> })
+                                .collect_view()}
+                        </ul>
+                    }
+                })
+                .collect_view()}
+        </details>
+    }
+}

@@ -1,0 +1,78 @@
+# LinkedIn. Paths checked against LinkedIn's official help pages (linkedin.com/help), desktop
+# version, in English and French (lang=fr). Menus change often: re-check before editing.
+id: linkedin
+name: LinkedIn
+domains: [linkedin.com]
+wmn_sites: []
+last_verified: 2026-11-15
+sources:
+  - id: password-en
+    url: https://www.linkedin.com/help/linkedin/answer/a1379143?lang=en
+    lang: en
+    title: Change your password
+    checked: 2026-11-15
+  - id: password-fr
+    url: https://www.linkedin.com/help/linkedin/answer/a1379143?lang=fr
+    lang: fr
+    title: Modifier votre mot de passe
+    checked: 2026-11-15
+  - id: twofactor-en
+    url: https://www.linkedin.com/help/linkedin/answer/a1381088?lang=en
+    lang: en
+    title: Turn two-factor authentication on and off
+    checked: 2026-11-15
+  - id: twofactor-fr
+    url: https://www.linkedin.com/help/linkedin/answer/a1381088?lang=fr
+    lang: fr
+    title: Activer et désactiver l’authentification à deux facteurs
+    checked: 2026-11-15
+  - id: close-en
+    url: https://www.linkedin.com/help/linkedin/answer/a1379064?lang=en
+    lang: en
+    title: Close and delete your LinkedIn account
+    checked: 2026-11-15
+  - id: close-fr
+    url: https://www.linkedin.com/help/linkedin/answer/a1379064?lang=fr
+    lang: fr
+    title: Fermer et supprimer votre compte LinkedIn
+    checked: 2026-11-15
+actions:
+  - id: password
+    kind: password
+    title:
+      en: Change your LinkedIn password
+      fr: Changer votre mot de passe LinkedIn
+    body:
+      en: Click the Me icon at the top of your homepage. Enter your current password, then the new one twice. You can choose to require all devices to sign in again with the new password.
+      fr: Cliquez sur l’icône Vous en haut de votre page d’accueil. Entrez votre mot de passe actuel, puis le nouveau deux fois. Vous pouvez exiger que tous les appareils se reconnectent avec le nouveau mot de passe.
+    path:
+      en: [Me, Settings & Privacy, Sign in & security, Change password]
+      fr: [Vous, Préférences et confidentialité, Identification et sécurité, Changer le mot de passe]
+    verified: { en: true, fr: true }
+    sources: [password-en, password-fr]
+  - id: two-factor
+    kind: two_factor
+    title:
+      en: Turn on two-factor authentication
+      fr: Activer l’authentification à deux facteurs
+    body:
+      en: LinkedIn may ask for your password and a code. Then choose your preferred method, such as an authenticator app.
+      fr: LinkedIn peut demander votre mot de passe et un code. Choisissez ensuite votre méthode préférée, par exemple une application d’authentification.
+    path:
+      en: [Me, Settings & Privacy, Sign in & security, Two-factor authentication, Turn on]
+      fr: [Vous, Préférences et confidentialité, Identification et sécurité, Authentification à deux facteurs, Activer]
+    verified: { en: true, fr: true }
+    sources: [twofactor-en, twofactor-fr]
+  - id: close
+    kind: delete
+    title:
+      en: Close your LinkedIn account
+      fr: Fermer votre compte LinkedIn
+    body:
+      en: You lose access to your connections and everything you added, and your profile stops being visible on LinkedIn. Search engines may still show your information for a while.
+      fr: Vous perdez l’accès à vos relations et à tout ce que vous avez ajouté, et votre profil n’est plus visible sur LinkedIn. Les moteurs de recherche peuvent encore afficher vos renseignements pendant un certain temps.
+    path:
+      en: [Me, Settings & Privacy, Account preferences, Account management, Close account]
+      fr: [Vous, Préférences et confidentialité, Préférences du compte, Gestion du compte, Fermer le compte]
+    verified: { en: true, fr: true }
+    sources: [close-en, close-fr]

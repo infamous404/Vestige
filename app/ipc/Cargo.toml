@@ -1,0 +1,20 @@
+[package]
+name = "vestige-ipc"
+description = "Types shared by the Vestige Tauri backend and the Leptos frontend (IPC contract)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+vestige-core.workspace = true
+serde.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

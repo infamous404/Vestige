@@ -1,0 +1,32 @@
+[package]
+name = "vestige-webview2"
+description = "Vestige: the few WebView2 COM calls Tauri does not expose (crash reporting, shortcuts). The only crate with unsafe code."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+# Same versions as Tauri's own (wry 0.57): the types must match exactly.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
+windows = { version = "0.62", features = ["Win32_System_Com"] }
+
+# Like the workspace lints, except `unsafe_code`: WebView2 is a COM API, and every call into it
+# is unsafe in Rust. Each unsafe block here is small and commented.
+[lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+undocumented_unsafe_blocks = "deny"

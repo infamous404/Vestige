@@ -1,0 +1,22 @@
+[package]
+name = "vestige-i18n"
+description = "Vestige translations (Fluent): fr-CA and en-CA. wasm-safe."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+vestige-core.workspace = true
+fluent-bundle.workspace = true
+
+unic-langid.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+fluent-syntax.workspace = true
+
+[lints]
+workspace = true

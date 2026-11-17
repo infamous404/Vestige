@@ -1,0 +1,257 @@
+//! Root component: loads the app status, then shows consent → walkthrough → main shell.
+
+use leptos::prelude::*;
+use leptos::task::spawn_local;
+use vestige_i18n::Locale;
+use vestige_ipc::{AppStatus, StorageProblem, Theme};
+
+use crate::i18n::{Tr, system_locale, use_tr};
+use crate::icons::{Icon, icon};
+use crate::ipc;
+use crate::pages::{ConsentScreen, MainShell, StorageErrorScreen, Walkthrough};
+
+/// The active theme, provided as context.
+#[derive(Clone, Copy)]
+pub(crate) struct ThemeCtx(pub(crate) RwSignal<Theme>);
+
+/// The app status loaded at start-up (version, storage details), provided as context.
+#[derive(Clone, Copy)]
+pub(crate) struct StatusCtx(pub(crate) RwSignal<Option<AppStatus>>);
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Phase {
+    Loading,
+    LoadFailed,
+    Storage(StorageProblem),
+    Consent,
+    Walkthrough,
+    Main,
+}
+
+#[component]
+pub(crate) fn App() -> impl IntoView {
+    let tr = Tr::new(system_locale());
+    provide_context(tr);
+    let theme = RwSignal::new(Theme::Dark);
+    provide_context(ThemeCtx(theme));
+
+    let status = RwSignal::new(None::<AppStatus>);
+    provide_context(StatusCtx(status));
+    let load_failed = RwSignal::new(false);
+    lock_browser_shortcuts();
+
+    spawn_local(async move {
+        match ipc::app_status().await {
+            Ok(s) => {
+                if let Some(locale) = s.locale.as_deref().and_then(Locale::from_tag) {
+                    tr.locale.set(locale);
+                }
+                theme.set(s.theme);
+                status.set(Some(s));
+            }
+            Err(_) => load_failed.set(true),
+        }
+    });
+
+    // Keep <html data-theme> and <html lang> in sync for CSS and screen readers.
+    Effect::new(move |_| {
+        let (t, l) = (theme.get(), tr.locale.get());
+        if let Some(root) = document().document_element() {
+            let _ = root.set_attribute("data-theme", t.as_str());
+            let _ = root.set_attribute("lang", l.tag());
+        }
+    });
+
+    let phase = Memo::new(move |_| {
+        if load_failed.get() {
+            return Phase::LoadFailed;
+        }
+        match status.get() {
+            None => Phase::Loading,
+            Some(s) => match s.storage_problem {
+                Some(problem) => Phase::Storage(problem),
+                None if !s.consent_accepted => Phase::Consent,
+                None if !s.walkthrough_done => Phase::Walkthrough,
+                None => Phase::Main,
+            },
+        }
+    });
+
+    let on_consent = Callback::new(move |()| {
+        status.update(|s| {
+            if let Some(s) = s {
+                s.consent_accepted = true;
+            }
+        });
+    });
+    let on_walkthrough_done = Callback::new(move |()| {
+        status.update(|s| {
+            if let Some(s) = s {
+                s.walkthrough_done = true;
+            }
+        });
+    });
+
+    view! {
+        <Show when=move || !ipc::in_tauri()>
+            <div class="preview-banner" role="note">{move || tr.t("preview-banner")}</div>
+        </Show>
+        <Show when=move || status.get().is_some_and(|s| s.test_data)>
+            <div class="preview-banner" role="note">{move || tr.t("test-data-banner")}</div>
+        </Show>
+        {move || match phase.get() {
+            Phase::Loading => {
+                view! {
+                    <div class="center-screen">
+                        <p class="muted">{move || tr.t("loading")}</p>
+                    </div>
+                }
+                    .into_any()
+            }
+            Phase::LoadFailed => view! { <StorageErrorScreen problem=StorageProblem::Other /> }.into_any(),
+            Phase::Storage(problem) => view! { <StorageErrorScreen problem=problem /> }.into_any(),
+            Phase::Consent => view! { <ConsentScreen on_accepted=on_consent /> }.into_any(),
+            Phase::Walkthrough => view! { <Walkthrough on_done=on_walkthrough_done /> }.into_any(),
+            Phase::Main => view! { <MainShell /> }.into_any(),
+        }}
+    }
+}
+
+/// Release builds inside the app window: the page ignores the browser's own shortcuts (reload,
+/// print, save, view source, downloads, history, developer tools) and its context menu outside
+/// text fields. A second lock behind the WebView2 setting that turns these keys off; editing
+/// keys (copy, paste, select all, undo) are untouched.
+fn lock_browser_shortcuts() {
+    use wasm_bindgen::JsCast;
+
+    if cfg!(debug_assertions) || !ipc::in_tauri() {
+        return;
+    }
+    // The listeners live as long as the page: their handles are dropped, not removed.
+    drop(window_event_listener(leptos::ev::keydown, |event| {
+        let key = event.key().to_lowercase();
+        let ctrl = event.ctrl_key() || event.meta_key();
+        let blocked = matches!(key.as_str(), "f5" | "f7" | "f12")
+            || (ctrl && matches!(key.as_str(), "r" | "p" | "s" | "u" | "o" | "j" | "h"))
+            || (ctrl && event.shift_key() && key == "i");
+        if blocked {
+            event.prevent_default();
+        }
+    }));
+    drop(window_event_listener(leptos::ev::contextmenu, |event| {
+        let in_text_field = event
+            .target()
+            .and_then(|target| target.dyn_into::<web_sys::Element>().ok())
+            .is_some_and(|element| matches!(element.tag_name().as_str(), "INPUT" | "TEXTAREA"));
+        if !in_text_field {
+            event.prevent_default();
+        }
+    }));
+}
+
+/// Text wordmark until the refined logo lands (step 3b).
+#[component]
+pub(crate) fn Wordmark() -> impl IntoView {
+    view! { <span class="wordmark" translate="no">"Vestige"</span> }
+}
+
+/// FR / EN switch. Saves the choice.
+#[component]
+pub(crate) fn LanguageSwitch() -> impl IntoView {
+    let tr = use_tr();
+    let errors = Errors::get();
+    let choose = move |locale: Locale| {
+        tr.locale.set(locale);
+        spawn_local(async move {
+            if ipc::set_locale(locale.tag()).await.is_err() {
+                errors.save_failed();
+            }
+        });
+    };
+    let button = move |locale: Locale, short: &'static str, name_key: &'static str| {
+        view! {
+            <button
+                type="button"
+                class="seg-btn"
+                class:active=move || tr.locale.get() == locale
+                aria-pressed=move || (tr.locale.get() == locale).to_string()
+                aria-label=move || tr.t(name_key)
+                lang=locale.tag()
+                on:click=move |_| choose(locale)
+            >
+                {short}
+            </button>
+        }
+    };
+    view! {
+        <div class="segmented" role="group" aria-label=move || tr.t("lang-label")>
+            {button(Locale::FrCa, "FR", "lang-fr")}
+            {button(Locale::EnCa, "EN", "lang-en")}
+        </div>
+    }
+}
+
+/// Dark / light toggle. Saves the choice.
+#[component]
+pub(crate) fn ThemeToggle() -> impl IntoView {
+    let tr = use_tr();
+    let ThemeCtx(theme) = expect_context::<ThemeCtx>();
+    let errors = Errors::get();
+    let toggle = move |_| {
+        let next = match theme.get() {
+            Theme::Dark => Theme::Light,
+            Theme::Light => Theme::Dark,
+        };
+        theme.set(next);
+        spawn_local(async move {
+            if ipc::set_theme(next).await.is_err() {
+                errors.save_failed();
+            }
+        });
+    };
+    view! {
+        <button
+            type="button"
+            class="icon-btn"
+            on:click=toggle
+            aria-label=move || match theme.get() {
+                Theme::Dark => tr.t("theme-switch-to-light"),
+                Theme::Light => tr.t("theme-switch-to-dark"),
+            }
+            title=move || match theme.get() {
+                Theme::Dark => tr.t("theme-switch-to-light"),
+                Theme::Light => tr.t("theme-switch-to-dark"),
+            }
+        >
+            {move || match theme.get() {
+                Theme::Dark => icon(Icon::Sun).into_any(),
+                Theme::Light => icon(Icon::Moon).into_any(),
+            }}
+        </button>
+    }
+}
+
+/// A save or a load that failed. The main shell shows it as a banner, so a failure is never
+/// silent (a switch that looks "on" while nothing was saved would be worse than an error).
+#[derive(Clone, Copy)]
+pub(crate) struct Errors(pub(crate) RwSignal<Option<&'static str>>);
+
+impl Errors {
+    /// The shared error banner, or a detached one on screens without the main shell.
+    pub(crate) fn get() -> Self {
+        use_context::<Self>().unwrap_or_else(|| Self(RwSignal::new(None)))
+    }
+
+    pub(crate) fn save_failed(self) {
+        self.0.set(Some("error-save"));
+    }
+
+    pub(crate) fn load_failed(self) {
+        self.0.set(Some("error-load"));
+    }
+
+    /// Passes a loaded value through; reports a failed load.
+    pub(crate) fn loaded<T, E>(self, result: Result<T, E>) -> Option<T> {
+        result.inspect_err(|_| self.load_failed()).ok()
+    }
+}

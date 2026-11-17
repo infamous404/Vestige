@@ -1,0 +1,17 @@
+# Trunk builds the Leptos UI (app/ui) to WebAssembly. Tauri runs `trunk serve` / `trunk build`
+# from this folder (the parent of src-tauri).
+
+[build]
+target = "index.html"
+dist = "dist"
+# Never download tools: use the locally installed wasm-bindgen-cli (version pinned in
+# app/ui/Cargo.toml, installed with `cargo install wasm-bindgen-cli --version ...`).
+offline = true
+
+[watch]
+watch = ["index.html", "ui", "ipc", "../crates/i18n", "../crates/core"]
+
+[serve]
+addresses = ["127.0.0.1"]
+port = 1420
+open = false

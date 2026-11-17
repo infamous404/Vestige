@@ -1,0 +1,56 @@
+# Dailymotion. Paths checked against Dailymotion's official help centre (faq.dailymotion.com),
+# Dailymotion Studio version, in English and French. No official page about two-step
+# verification for user accounts was found. Menus change often: re-check before editing.
+id: dailymotion
+name: Dailymotion
+domains: [dailymotion.com]
+wmn_sites: [Dailymotion]
+last_verified: 2026-11-15
+sources:
+  - id: password-en
+    url: https://faq.dailymotion.com/hc/en-us/articles/13999035329554-Update-your-password-from-the-Dailymotion-Studio
+    lang: en
+    title: Update your password from the Dailymotion Studio
+    checked: 2026-11-15
+  - id: password-fr
+    url: https://faq.dailymotion.com/hc/fr/articles/13999035329554-Modifier-votre-mot-de-passe-depuis-le-Dailymotion-Studio
+    lang: fr
+    title: Modifier votre mot de passe depuis le Dailymotion Studio
+    checked: 2026-11-15
+  - id: delete-en
+    url: https://faq.dailymotion.com/hc/en-us/articles/360011642280-Delete-my-Dailymotion-account
+    lang: en
+    title: Delete my Dailymotion account
+    checked: 2026-11-15
+  - id: delete-fr
+    url: https://faq.dailymotion.com/hc/fr/articles/360011642280-Supprimer-mon-compte-Dailymotion
+    lang: fr
+    title: Supprimer mon compte Dailymotion
+    checked: 2026-11-15
+actions:
+  - id: password
+    kind: password
+    title:
+      en: Change your Dailymotion password
+      fr: Changer votre mot de passe Dailymotion
+    body:
+      en: In the Dailymotion Studio side menu, enter your current password, then the new one twice. Dailymotion asks for at least 8 characters with a letter, a number and a symbol.
+      fr: Dans le menu latéral du Dailymotion Studio, entrez votre mot de passe actuel, puis le nouveau deux fois. Dailymotion demande au moins 8 caractères, avec une lettre, un chiffre et un symbole.
+    path:
+      en: [Settings, Account, Security]
+      fr: [Réglages, Compte, Sécurité]
+    verified: { en: true, fr: true }
+    sources: [password-en, password-fr]
+  - id: delete
+    kind: delete
+    title:
+      en: Delete your Dailymotion account
+      fr: Supprimer votre compte Dailymotion
+    body:
+      en: In the Dailymotion Studio, the button is at the bottom of the page; you confirm with your password. Uploads, playlists and subscriptions are deleted at once. Dailymotion says it must archive personal data for 12 months after deletion. Creator accounts must first end their partner contract.
+      fr: Dans le Dailymotion Studio, le bouton est au bas de la page; vous confirmez avec votre mot de passe. Les vidéos, listes de lecture et abonnements sont supprimés immédiatement. Dailymotion indique devoir archiver les données personnelles pendant 12 mois après la suppression. Les comptes de créateur doivent d’abord mettre fin à leur contrat de partenaire.
+    path:
+      en: [Settings, Account, Personal details, Delete my account]
+      fr: [Réglages, Compte, Informations personnelles, Supprimer mon compte]
+    verified: { en: true, fr: true }
+    sources: [delete-en, delete-fr]

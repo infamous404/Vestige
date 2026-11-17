@@ -1,0 +1,80 @@
+# Dropbox. Paths checked against Dropbox's official help centre (help.dropbox.com), dropbox.com
+# version, in English and French (fr-fr; the fr-ca pages are in English). Deletion steps are for
+# Dropbox Basic, Plus, Professional and Essentials accounts; team accounts follow other steps.
+# Menus change often: re-check the sources before changing a path.
+id: dropbox
+name: Dropbox
+domains: [dropbox.com]
+wmn_sites: []
+last_verified: 2026-11-15
+sources:
+  - id: password-en
+    url: https://help.dropbox.com/security/password-reset
+    lang: en
+    title: How to change or reset your Dropbox password
+    checked: 2026-11-15
+  - id: password-fr
+    url: https://help.dropbox.com/fr-fr/security/password-reset
+    lang: fr
+    title: Comment modifier ou réinitialiser votre mot de passe Dropbox
+    checked: 2026-11-15
+  - id: twofactor-en
+    url: https://help.dropbox.com/account-access/enable-2-factor-authentication
+    lang: en
+    title: How to turn 2-factor authentication on and off
+    checked: 2026-11-15
+  - id: twofactor-fr
+    url: https://help.dropbox.com/fr-fr/account-access/enable-2-factor-authentication
+    lang: fr
+    title: Comment activer et désactiver l’authentification à deux facteurs ?
+    checked: 2026-11-15
+  - id: delete-en
+    url: https://help.dropbox.com/account-access/delete-account
+    lang: en
+    title: How to delete your Dropbox account
+    checked: 2026-11-15
+  - id: delete-fr
+    url: https://help.dropbox.com/fr-fr/account-access/delete-account
+    lang: fr
+    title: Comment supprimer votre compte Dropbox
+    checked: 2026-11-15
+actions:
+  - id: password
+    kind: password
+    title:
+      en: Change your Dropbox password
+      fr: Changer votre mot de passe Dropbox
+    body:
+      en: Sign in at dropbox.com and click your avatar. Dropbox emails a reset link to the address you used to create the account; open it to choose the new password.
+      fr: Connectez-vous sur dropbox.com et cliquez sur votre avatar. Dropbox envoie un lien de réinitialisation à l’adresse utilisée pour créer le compte; ouvrez-le pour choisir le nouveau mot de passe.
+    path:
+      en: [Settings, Security, Change password]
+      fr: [Paramètres, Sécurité, Modifier le mot de passe]
+    verified: { en: true, fr: true }
+    sources: [password-en, password-fr]
+  - id: two-factor
+    kind: two_factor
+    title:
+      en: Turn on 2-factor authentication
+      fr: Activer l’authentification à deux facteurs
+    body:
+      en: Re-enter your password, then choose to get codes by text message or from an authenticator app. Accounts managed by single sign-on are handled by the team admin.
+      fr: Entrez de nouveau votre mot de passe, puis choisissez de recevoir les codes par message texte ou par une application d’authentification. Les comptes gérés par l’authentification unique relèvent de l’administrateur de l’équipe.
+    path:
+      en: [Settings, Security, 2-factor authentication]
+      fr: [Paramètres, Sécurité, Authentification à deux facteurs]
+    verified: { en: true, fr: true }
+    sources: [twofactor-en, twofactor-fr]
+  - id: delete
+    kind: delete
+    title:
+      en: Delete your Dropbox account
+      fr: Supprimer votre compte Dropbox
+    body:
+      en: Deletion cannot be undone and removes your account and file data; files already synced to your computer stay there. You are asked to cancel any active subscription first.
+      fr: La suppression est irréversible et efface votre compte et les données de vos fichiers; les fichiers déjà synchronisés sur votre ordinateur y restent. On vous demande d’abord de résilier tout abonnement actif.
+    path:
+      en: [Settings, General, Delete account]
+      fr: [Paramètres, Général, Supprimer le compte]
+    verified: { en: true, fr: true }
+    sources: [delete-en, delete-fr]

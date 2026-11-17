@@ -1,0 +1,57 @@
+# Deezer. Paths checked against Deezer's official help centre (support.deezer.com), app version,
+# in English and French. The English and French deletion pages give different menu names; each
+# language shows its own page's labels. No official page about two-step verification was found.
+# Menus change often: re-check the sources before changing a path.
+id: deezer
+name: Deezer
+domains: [deezer.com]
+wmn_sites: []
+last_verified: 2026-11-15
+sources:
+  - id: password-en
+    url: https://support.deezer.com/hc/en-gb/articles/360009302738-Change-Your-Deezer-Username-Email-Or-Password
+    lang: en
+    title: Change Your Deezer Username, Email Or Password
+    checked: 2026-11-15
+  - id: password-fr
+    url: https://support.deezer.com/hc/fr/articles/360009302738-Modifier-votre-pseudo-votre-adresse-email-ou-votre-mot-de-passe-Deezer
+    lang: fr
+    title: Modifier votre pseudo, votre adresse email ou votre mot de passe Deezer
+    checked: 2026-11-15
+  - id: delete-en
+    url: https://support.deezer.com/hc/en-gb/articles/201168742-Delete-Your-Deezer-Account
+    lang: en
+    title: Delete Your Deezer Account
+    checked: 2026-11-15
+  - id: delete-fr
+    url: https://support.deezer.com/hc/fr/articles/201168742-Suppression-De-Votre-Compte-Deezer
+    lang: fr
+    title: Suppression de votre compte Deezer
+    checked: 2026-11-15
+actions:
+  - id: password
+    kind: password
+    title:
+      en: Change your Deezer password
+      fr: Changer votre mot de passe Deezer
+    body:
+      en: In the app, open your settings with your profile icon at the top left. Deezer emails a six-digit code (valid 10 minutes); enter it, then your new password twice.
+      fr: Dans l’application, ouvrez vos paramètres avec l’icône de votre profil en haut à gauche. Deezer envoie par courriel un code à six chiffres (valide 10 minutes); entrez-le, puis votre nouveau mot de passe deux fois.
+    path:
+      en: [Account, Change password, SEND CODE]
+      fr: [Compte, Changer le mot de passe, ENVOYER LE CODE]
+    verified: { en: true, fr: true }
+    sources: [password-en, password-fr]
+  - id: delete
+    kind: delete
+    title:
+      en: Delete your Deezer account
+      fr: Supprimer votre compte Deezer
+    body:
+      en: Cancel any active subscription first and wait until the account is back on the free plan. Open the profile icon, then the settings cog; you confirm with a code sent by email. Everything, including playlists and any remaining subscription time, is deleted for good.
+      fr: Annulez d’abord tout abonnement actif et attendez que le compte revienne à l’offre gratuite. Ouvrez l’icône de profil, puis la roue crantée des paramètres; vous confirmez avec un code envoyé par courriel. Tout, y compris les listes de lecture et le temps d’abonnement restant, est supprimé définitivement.
+    path:
+      en: [Settings, Account, Delete my account]
+      fr: [Paramètres, "Gérer l'offre", Supprimer mon compte]
+    verified: { en: true, fr: true }
+    sources: [delete-en, delete-fr]

@@ -1,0 +1,50 @@
+# Rust build output
+/target/
+**/target/
+
+# Trunk / frontend build output
+/app/dist/
+
+# Tauri generated
+/app/src-tauri/gen/
+
+# Local env / editor
+.env
+*.local
+.vscode/
+.idea/
+*.swp
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Never commit local databases or exports
+*.db
+*.sqlite
+*.sqlite3
+*.pdf
+
+# Local Claude Code tooling (preview launcher)
+.claude/
+
+# Third-party UI screenshots used only as visual reference. Never commit.
+design-reference/
+
+# Measurement output, captures, logs and crash dumps: they describe this machine. Never commit.
+# (cargo xtask netcheck writes only under target/tmp/.)
+*.log
+netlog*.json
+*.etl
+*.pcap
+*.pcapng
+*.har
+*.dmp
+*.pdb
+
+# Vestige data folders, if ever created inside the repo by mistake
+.vestige-throwaway
+vestige.lock
+EBWebView/
+*.db-wal
+*.db-shm

@@ -1,0 +1,876 @@
+//! Calls into the Tauri backend.
+//!
+//! Outside Tauri (the page opened in a normal browser, for UI work and screenshots), an
+//! in-memory stand-in answers instead: nothing is saved, nothing leaves the machine, and scans
+//! return the fake "Typical" example. A banner says so.
+
+use std::cell::RefCell;
+
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use vestige_core::EmailAddress;
+use vestige_core::profile::{CheckStop, ProfileScan};
+use vestige_core::scan::{BreachCheck, LookupProblem, PasswordOutcome, ScanResult, demo_result};
+use vestige_core::scoring::ScoringWeights;
+use vestige_ipc::{
+    AcceptConsent, ActionPlanView, AppStatus, CONSENT_VERSION, EmailPayload, EmailRef, IpcError,
+    Profile, ProfileEmail, ResetStorage, ScanRequest, SetFlag, SetLocale, SetTheme, StepResolved,
+    StorageProblem, Theme, UsernameCheckStatus, UsernamePayload, cmd, normalize_username,
+};
+use wasm_bindgen::prelude::*;
+
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_namespace = ["window", "__TAURI__", "core"], js_name = invoke)]
+    async fn tauri_invoke(cmd: &str, args: JsValue) -> Result<JsValue, JsValue>;
+}
+
+/// True inside the Tauri window (the global API is injected by Tauri).
+pub(crate) fn in_tauri() -> bool {
+    web_sys::window()
+        .is_some_and(|w| js_sys::Reflect::has(&w, &JsValue::from_str("__TAURI__")).unwrap_or(false))
+}
+
+#[derive(Serialize)]
+struct Payload<T> {
+    payload: T,
+}
+
+type IpcResult<T> = Result<T, IpcError>;
+
+async fn call<A: Serialize, R: DeserializeOwned>(
+    command: &str,
+    payload: Option<A>,
+) -> IpcResult<R> {
+    let args = match payload {
+        Some(payload) => {
+            serde_wasm_bindgen::to_value(&Payload { payload }).map_err(|_| IpcError::Internal)?
+        }
+        None => JsValue::UNDEFINED,
+    };
+    let value = tauri_invoke(command, args)
+        .await
+        .map_err(|e| serde_wasm_bindgen::from_value::<IpcError>(e).unwrap_or(IpcError::Internal))?;
+    serde_wasm_bindgen::from_value(value).map_err(|_| IpcError::Internal)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Browser-preview stand-in (never used inside Tauri)
+// ---------------------------------------------------------------------------------------------
+
+struct Preview {
+    status: AppStatus,
+    profile: Profile,
+    scan: Option<ScanResult>,
+    /// Simulated username check: site checks done so far.
+    check: Option<u32>,
+    /// Resolved plan steps (preview only).
+    resolved: std::collections::BTreeSet<String>,
+    /// "Clear history" was pressed (preview only).
+    history_cleared: bool,
+    /// "Clear" was pressed on the Network ledger page (preview only).
+    ledger_cleared: bool,
+}
+
+thread_local! {
+    /// Lost on reload, never persisted.
+    static PREVIEW: RefCell<Preview> = RefCell::new(Preview {
+        status: AppStatus {
+            app_version: env!("CARGO_PKG_VERSION").to_owned(),
+            storage_problem: preview_storage_problem(),
+            cipher_version: None,
+            consent_accepted: preview_flag("skip-intro"),
+            walkthrough_done: preview_flag("skip-intro"),
+            theme: if preview_flag("light") { Theme::Light } else { Theme::Dark },
+            locale: if preview_flag("fr") {
+                Some("fr-CA".to_owned())
+            } else if preview_flag("en") {
+                Some("en-CA".to_owned())
+            } else {
+                None
+            },
+            offline: preview_flag("offline"),
+            demo: preview_flag("demo"),
+            username_notice_accepted: preview_flag("notice"),
+            webview_notice_due: preview_flag("webview-notice"),
+            username_host_sites: preview_flag("host-sites"),
+            username_host_site_count: PREVIEW_HOST_SITES,
+            test_data: preview_flag("test-data"),
+        },
+        profile: Profile {
+            emails: vec![ProfileEmail {
+                id: 1,
+                masked: "s•••@e•••.com".to_owned(),
+            }],
+            usernames: vec!["sample_user".to_owned()],
+        },
+        scan: preview_scan(),
+        check: (preview_value("check").as_deref() == Some("running")).then_some(260),
+        resolved: std::collections::BTreeSet::new(),
+        history_cleared: false,
+        ledger_cleared: false,
+    });
+}
+
+fn preview<R>(f: impl FnOnce(&mut Preview) -> R) -> R {
+    PREVIEW.with(|p| f(&mut p.borrow_mut()))
+}
+
+/// Browser-preview shortcuts in the URL hash, e.g. `#skip-intro&light&fr&page=settings`.
+/// Ignored inside Tauri: the real app always starts from its saved state.
+fn preview_tokens() -> Vec<String> {
+    if in_tauri() {
+        return Vec::new();
+    }
+    web_sys::window()
+        .and_then(|w| w.location().hash().ok())
+        .map(|hash| {
+            hash.trim_start_matches('#')
+                .split('&')
+                .filter(|t| !t.is_empty())
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+pub(crate) fn preview_flag(name: &str) -> bool {
+    preview_tokens().iter().any(|t| t == name)
+}
+
+/// Value of a `key=value` preview shortcut (browser preview only).
+pub(crate) fn preview_value(key: &str) -> Option<String> {
+    preview_tokens()
+        .into_iter()
+        .find_map(|t| t.strip_prefix(&format!("{key}=")).map(str::to_owned))
+}
+
+/// `#storage=wrong-key` etc. shows the storage error screen in the browser preview.
+fn preview_storage_problem() -> Option<StorageProblem> {
+    match preview_value("storage").as_deref() {
+        Some("key-missing") => Some(StorageProblem::KeyMissing),
+        Some("wrong-key") => Some(StorageProblem::WrongKey),
+        Some("keychain") => Some(StorageProblem::Keychain),
+        Some("too-new") => Some(StorageProblem::TooNew),
+        Some("in-use") => Some(StorageProblem::InUse),
+        Some("other") => Some(StorageProblem::Other),
+        _ => None,
+    }
+}
+
+/// `#scan=typical|limited|down|offline|none-limited` starts the preview with a (fake) scan in
+/// that state, to review every banner.
+fn preview_scan() -> Option<ScanResult> {
+    let state = preview_value("scan")?;
+    let mut result = demo_result();
+    let email = &mut result.emails[0];
+    match state.as_str() {
+        "typical" => return Some(result),
+        "limited" => {
+            email.from_cache = true;
+            email.problem = Some(LookupProblem::RateLimited {
+                retry_after_secs: Some(1_800),
+            });
+        }
+        "down" => {
+            email.from_cache = true;
+            email.problem = Some(LookupProblem::Unavailable);
+        }
+        "offline" => {
+            email.from_cache = true;
+            email.problem = Some(LookupProblem::Offline);
+            result.password = Some(PasswordOutcome::NotChecked {
+                problem: LookupProblem::Offline,
+            });
+        }
+        "none-limited" => {
+            email.provider = None;
+            email.breach_count = 0;
+            email.fetched_at = None;
+            email.problem = Some(LookupProblem::RateLimited {
+                retry_after_secs: None,
+            });
+            // No saved result means no breach data: score only what was checked.
+            result = ScanResult::build(
+                result.scanned_at,
+                result.as_of,
+                Some(BreachCheck {
+                    checked_at: result.scanned_at,
+                    emails: result.emails,
+                    password: result.password,
+                    breaches: Vec::new(),
+                }),
+                result.profiles,
+                &ScoringWeights::DEFAULT,
+            );
+        }
+        _ => return None,
+    }
+    result.demo = false;
+    Some(result)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Commands
+// ---------------------------------------------------------------------------------------------
+
+pub(crate) async fn app_status() -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(cmd::APP_STATUS, None::<()>).await
+    } else {
+        Ok(preview(|p| p.status.clone()))
+    }
+}
+
+pub(crate) async fn accept_consent(own_data: bool) -> IpcResult<()> {
+    if in_tauri() {
+        let payload = AcceptConsent {
+            own_data,
+            version: CONSENT_VERSION,
+        };
+        call(cmd::ACCEPT_CONSENT, Some(payload)).await
+    } else if own_data {
+        preview(|p| p.status.consent_accepted = true);
+        Ok(())
+    } else {
+        Err(IpcError::ConsentRequired)
+    }
+}
+
+pub(crate) async fn finish_walkthrough() -> IpcResult<()> {
+    if in_tauri() {
+        call(cmd::FINISH_WALKTHROUGH, None::<()>).await
+    } else {
+        preview(|p| p.status.walkthrough_done = true);
+        Ok(())
+    }
+}
+
+pub(crate) async fn set_theme(theme: Theme) -> IpcResult<()> {
+    if in_tauri() {
+        call(cmd::SET_THEME, Some(SetTheme { theme })).await
+    } else {
+        preview(|p| p.status.theme = theme);
+        Ok(())
+    }
+}
+
+pub(crate) async fn set_locale(locale: &str) -> IpcResult<()> {
+    if in_tauri() {
+        let payload = SetLocale {
+            locale: locale.to_owned(),
+        };
+        call(cmd::SET_LOCALE, Some(payload)).await
+    } else {
+        preview(|p| p.status.locale = Some(locale.to_owned()));
+        Ok(())
+    }
+}
+
+/// "Start fresh": deletes unreadable data and its key (only with the user's confirmation).
+pub(crate) async fn reset_storage(confirmed: bool) -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(cmd::RESET_STORAGE, Some(ResetStorage { confirmed })).await
+    } else if confirmed {
+        Ok(preview(|p| {
+            p.status.storage_problem = None;
+            p.status.consent_accepted = false;
+            p.status.walkthrough_done = false;
+            p.status.clone()
+        }))
+    } else {
+        Err(IpcError::Internal)
+    }
+}
+
+pub(crate) async fn get_profile() -> IpcResult<Profile> {
+    if in_tauri() {
+        call(cmd::GET_PROFILE, None::<()>).await
+    } else {
+        Ok(preview(|p| p.profile.clone()))
+    }
+}
+
+pub(crate) async fn add_email(email: String) -> IpcResult<Profile> {
+    if in_tauri() {
+        call(cmd::ADD_EMAIL, Some(EmailPayload { email })).await
+    } else {
+        let parsed = EmailAddress::parse(&email).map_err(|_| IpcError::InvalidEmail)?;
+        preview(|p| {
+            let id = p.profile.emails.iter().map(|e| e.id).max().unwrap_or(0) + 1;
+            p.profile.emails.push(ProfileEmail {
+                id,
+                masked: parsed.masked(),
+            });
+            Ok(p.profile.clone())
+        })
+    }
+}
+
+/// Removes an address, named by its id: the window never holds the address itself.
+pub(crate) async fn remove_email(id: i64) -> IpcResult<Profile> {
+    if in_tauri() {
+        call(cmd::REMOVE_EMAIL, Some(EmailRef { id })).await
+    } else {
+        Ok(preview(|p| {
+            p.profile.emails.retain(|e| e.id != id);
+            p.profile.clone()
+        }))
+    }
+}
+
+pub(crate) async fn add_username(username: String) -> IpcResult<Profile> {
+    if in_tauri() {
+        call(cmd::ADD_USERNAME, Some(UsernamePayload { username })).await
+    } else {
+        let name = normalize_username(&username).ok_or(IpcError::InvalidUsername)?;
+        preview(|p| {
+            if p.profile.usernames.contains(&name) {
+                return Err(IpcError::AlreadyAdded);
+            }
+            p.profile.usernames.push(name);
+            Ok(p.profile.clone())
+        })
+    }
+}
+
+pub(crate) async fn remove_username(username: String) -> IpcResult<Profile> {
+    if in_tauri() {
+        call(cmd::REMOVE_USERNAME, Some(UsernamePayload { username })).await
+    } else {
+        Ok(preview(|p| {
+            p.profile.usernames.retain(|u| *u != username);
+            p.profile.clone()
+        }))
+    }
+}
+
+/// "New scan". The password, if any, goes straight to the backend (in-process IPC, never over
+/// the network) and is never stored.
+pub(crate) async fn run_scan(password: Option<String>) -> IpcResult<ScanResult> {
+    if in_tauri() {
+        call(cmd::RUN_SCAN, Some(ScanRequest { password })).await
+    } else {
+        drop(ScanRequest { password });
+        let result = demo_result();
+        preview(|p| p.scan = Some(result.clone()));
+        Ok(result)
+    }
+}
+
+pub(crate) async fn latest_scan() -> IpcResult<Option<ScanResult>> {
+    if in_tauri() {
+        call(cmd::LATEST_SCAN, None::<()>).await
+    } else {
+        Ok(preview(|p| {
+            if p.status.demo {
+                Some(demo_result())
+            } else {
+                p.scan.clone()
+            }
+        }))
+    }
+}
+
+pub(crate) async fn set_offline(enabled: bool) -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(cmd::SET_OFFLINE, Some(SetFlag { enabled })).await
+    } else {
+        Ok(preview(|p| {
+            p.status.offline = enabled;
+            p.status.clone()
+        }))
+    }
+}
+
+/// Settings: also check sites that put the username in their host name.
+pub(crate) async fn set_username_host_sites(enabled: bool) -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(cmd::SET_USERNAME_HOST_SITES, Some(SetFlag { enabled })).await
+    } else {
+        Ok(preview(|p| {
+            p.status.username_host_sites = enabled;
+            p.status.clone()
+        }))
+    }
+}
+
+pub(crate) async fn set_demo(enabled: bool) -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(cmd::SET_DEMO, Some(SetFlag { enabled })).await
+    } else {
+        Ok(preview(|p| {
+            p.status.demo = enabled;
+            p.status.clone()
+        }))
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Username check
+// ---------------------------------------------------------------------------------------------
+
+/// Sites in the preview's fake list (the real count comes from the backend).
+/// Sites checked by default, and the ones with the username in the host name (off by default).
+const PREVIEW_SITES: u32 = 632;
+const PREVIEW_HOST_SITES: u32 = 21;
+
+/// The user read the one-time notice about WebView2 diagnostic data.
+pub(crate) async fn dismiss_webview_notice() -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(cmd::DISMISS_WEBVIEW_NOTICE, None::<()>).await
+    } else {
+        Ok(preview(|p| {
+            p.status.webview_notice_due = false;
+            p.status.clone()
+        }))
+    }
+}
+
+pub(crate) async fn accept_username_notice() -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(cmd::ACCEPT_USERNAME_NOTICE, None::<()>).await
+    } else {
+        Ok(preview(|p| {
+            p.status.username_notice_accepted = true;
+            p.status.clone()
+        }))
+    }
+}
+
+/// Starts the check in the background; poll [`username_check_status`].
+pub(crate) async fn check_usernames() -> IpcResult<()> {
+    if in_tauri() {
+        call(cmd::CHECK_USERNAMES, None::<()>).await
+    } else {
+        preview(|p| {
+            if p.status.demo {
+                return Ok(());
+            }
+            if p.status.offline {
+                return Err(IpcError::Offline);
+            }
+            if !p.status.username_notice_accepted {
+                return Err(IpcError::NoticeRequired);
+            }
+            if p.profile.usernames.is_empty() {
+                return Err(IpcError::NoUsernames);
+            }
+            if p.check.is_some() {
+                return Err(IpcError::ScanInProgress);
+            }
+            p.check = Some(0);
+            Ok(())
+        })
+    }
+}
+
+pub(crate) async fn username_check_status() -> IpcResult<UsernameCheckStatus> {
+    if in_tauri() {
+        call(cmd::USERNAME_CHECK_STATUS, None::<()>).await
+    } else {
+        Ok(preview(|p| {
+            let planned = PREVIEW_SITES;
+            let mut status = UsernameCheckStatus {
+                sites: PREVIEW_SITES,
+                dataset: "WhatsMyName 2026-11-09".into(),
+                ..UsernameCheckStatus::default()
+            };
+            let Some(done) = p.check else {
+                return status;
+            };
+            // Each poll advances the fake check; it ends after a few seconds.
+            let done = (done + 41).min(planned);
+            if done >= planned {
+                p.check = None;
+                p.scan = Some(preview_with_profiles(p.scan.as_ref(), None, planned));
+                return status;
+            }
+            p.check = Some(done);
+            status.running = true;
+            status.planned = planned;
+            status.done = done;
+            status.found = done * 3 / planned;
+            status.uncertain = done * 2 / planned;
+            status
+        }))
+    }
+}
+
+pub(crate) async fn cancel_username_check() -> IpcResult<()> {
+    if in_tauri() {
+        call(cmd::CANCEL_USERNAME_CHECK, None::<()>).await
+    } else {
+        preview(|p| {
+            if let Some(done) = p.check.take() {
+                p.scan = Some(preview_with_profiles(
+                    p.scan.as_ref(),
+                    Some(CheckStop::Cancelled),
+                    done,
+                ));
+            }
+        });
+        Ok(())
+    }
+}
+
+/// Preview only: the fake example's profiles combined with the current (fake) breach part.
+fn preview_with_profiles(
+    current: Option<&ScanResult>,
+    stopped: Option<CheckStop>,
+    checked: u32,
+) -> ScanResult {
+    let mut profiles: ProfileScan = demo_result().profiles.unwrap_or_else(|| ProfileScan {
+        checked_at: 0,
+        dataset: String::new(),
+        sites: 0,
+        planned: 0,
+        checked: 0,
+        stopped: None,
+        usernames: vec![],
+        hits: vec![],
+    });
+    profiles.stopped = stopped;
+    profiles.checked = checked.min(profiles.planned);
+    let breach = current.and_then(|s| {
+        s.breach_checked_at().map(|checked_at| BreachCheck {
+            checked_at,
+            emails: s.emails.clone(),
+            password: s.password,
+            breaches: s.breaches.clone(),
+        })
+    });
+    let base = demo_result();
+    ScanResult::build(
+        base.scanned_at,
+        base.as_of,
+        breach,
+        Some(profiles),
+        &ScoringWeights::DEFAULT,
+    )
+}
+
+// ---------------------------------------------------------------------------------------------
+// Action plan
+// ---------------------------------------------------------------------------------------------
+
+pub(crate) async fn get_action_plan() -> IpcResult<ActionPlanView> {
+    if in_tauri() {
+        call(cmd::GET_ACTION_PLAN, None::<()>).await
+    } else {
+        Ok(preview(|p| {
+            let scan = if p.status.demo {
+                Some(demo_result())
+            } else {
+                p.scan.clone()
+            };
+            let Some(scan) = scan else {
+                return ActionPlanView::default();
+            };
+            let cards = vec![preview_card()];
+            let plan = vestige_core::plan::build_plan(&scan, &cards);
+            ActionPlanView {
+                steps: plan.steps,
+                cards,
+                resolved: p.resolved.iter().cloned().collect(),
+                demo: scan.demo,
+                has_scan: true,
+            }
+        }))
+    }
+}
+
+pub(crate) async fn set_step_resolved(key: String, resolved: bool) -> IpcResult<()> {
+    if in_tauri() {
+        call(cmd::SET_STEP_RESOLVED, Some(StepResolved { key, resolved })).await
+    } else {
+        preview(|p| {
+            if resolved {
+                p.resolved.insert(key);
+            } else {
+                p.resolved.remove(&key);
+            }
+        });
+        Ok(())
+    }
+}
+
+/// Cards covering username-check sites (Profiles details panel).
+pub(crate) async fn profile_cards() -> IpcResult<Vec<vestige_core::remediation::Card>> {
+    if in_tauri() {
+        call(cmd::PROFILE_CARDS, None::<()>).await
+    } else {
+        let mut card = preview_card();
+        card.id = "examplesocial".into();
+        card.name = "ExampleSocial".into();
+        card.wmn_sites = vec!["ExampleSocial".into()];
+        Ok(vec![card])
+    }
+}
+/// Preview only: a fake card for the fake "ExampleShop" breach, to review the card layout
+/// (one step verified in English only, to show the "Not verified" badge). Never in the app.
+fn preview_card() -> vestige_core::remediation::Card {
+    use vestige_core::remediation::{
+        ActionKind, Card, CardAction, CardSource, Localized, LocalizedPath, Verified,
+    };
+    let text = |en: &str, fr: &str| Localized {
+        en: en.into(),
+        fr: fr.into(),
+    };
+    Card {
+        id: "exampleshop".into(),
+        name: "ExampleShop".into(),
+        domains: vec!["exampleshop.test".into()],
+        wmn_sites: vec![],
+        last_verified: "2026-11-15".into(),
+        sources: vec![CardSource {
+            id: "help-en".into(),
+            url: "https://help.exampleshop.test/account/password".into(),
+            lang: "en".into(),
+            title: "Change your password".into(),
+            checked: "2026-11-15".into(),
+        }],
+        actions: vec![
+            CardAction {
+                id: "password".into(),
+                kind: ActionKind::Password,
+                title: text("Change your password", "Changer votre mot de passe"),
+                body: text(
+                    "Choose a new password you do not use anywhere else.",
+                    "Choisissez un nouveau mot de passe que vous n’utilisez nulle part ailleurs.",
+                ),
+                path: Some(LocalizedPath {
+                    en: vec!["Account".into(), "Security".into(), "Password".into()],
+                    fr: vec!["Compte".into(), "Sécurité".into(), "Mot de passe".into()],
+                }),
+                verified: Verified {
+                    en: true,
+                    fr: false,
+                },
+                sources: vec!["help-en".into()],
+            },
+            CardAction {
+                id: "delete".into(),
+                kind: ActionKind::Delete,
+                title: text("Delete your account", "Supprimer votre compte"),
+                body: text(
+                    "If you no longer shop there, close the account.",
+                    "Si vous n’y magasinez plus, fermez le compte.",
+                ),
+                path: None,
+                verified: Verified {
+                    en: true,
+                    fr: false,
+                },
+                sources: vec!["help-en".into()],
+            },
+        ],
+    }
+}
+
+// ----- Step 6: history, PDF export, delete all -----
+
+fn preview_history(demo: bool) -> vestige_ipc::HistoryView {
+    let entries = vestige_core::history::demo_history()
+        .into_iter()
+        .enumerate()
+        .map(|(i, entry)| vestige_ipc::HistoryItem {
+            id: i64::try_from(i).unwrap_or(0),
+            entry,
+        })
+        .collect();
+    vestige_ipc::HistoryView {
+        entries,
+        demo,
+        retention_months: 24,
+    }
+}
+
+/// Past results, oldest first.
+pub(crate) async fn get_history() -> IpcResult<vestige_ipc::HistoryView> {
+    if in_tauri() {
+        call(cmd::GET_HISTORY, None::<()>).await
+    } else {
+        Ok(preview(|p| {
+            if p.status.demo || p.scan.as_ref().is_some_and(|s| s.demo) {
+                preview_history(true)
+            } else if p.scan.is_some() && !p.history_cleared {
+                preview_history(false)
+            } else {
+                vestige_ipc::HistoryView {
+                    retention_months: 24,
+                    ..Default::default()
+                }
+            }
+        }))
+    }
+}
+
+pub(crate) async fn delete_history_entry(id: i64) -> IpcResult<vestige_ipc::HistoryView> {
+    if in_tauri() {
+        call(
+            cmd::DELETE_HISTORY_ENTRY,
+            Some(vestige_ipc::HistoryDelete { id }),
+        )
+        .await
+    } else {
+        // The preview keeps no real history: deleting one entry is not simulated.
+        get_history().await
+    }
+}
+
+pub(crate) async fn clear_history() -> IpcResult<vestige_ipc::HistoryView> {
+    if in_tauri() {
+        call(cmd::CLEAR_HISTORY, None::<()>).await
+    } else {
+        preview(|p| p.history_cleared = !p.status.demo);
+        get_history().await
+    }
+}
+
+/// Writes the PDF report to the Downloads folder; returns where.
+pub(crate) async fn export_pdf(
+    locale: &str,
+    full_details: bool,
+) -> IpcResult<vestige_ipc::ExportedPdf> {
+    if in_tauri() {
+        call(
+            cmd::EXPORT_PDF,
+            Some(vestige_ipc::ExportPdf {
+                locale: locale.to_owned(),
+                full_details,
+            }),
+        )
+        .await
+    } else if preview(|p| p.scan.is_some() || p.status.demo) {
+        // Nothing is written in the preview: a made-up name shows the layout.
+        Ok(vestige_ipc::ExportedPdf {
+            file_name: "Vestige-report-2026-11-15.pdf".to_owned(),
+        })
+    } else {
+        Err(IpcError::NoResults)
+    }
+}
+
+/// "Delete all my data". Returns the status of the fresh, empty app.
+pub(crate) async fn delete_all_data(confirmed: bool) -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(
+            cmd::DELETE_ALL_DATA,
+            Some(vestige_ipc::DeleteAll { confirmed }),
+        )
+        .await
+    } else if confirmed {
+        Ok(preview(|p| {
+            p.profile = Profile::default();
+            p.scan = None;
+            p.resolved.clear();
+            p.status.consent_accepted = false;
+            p.status.walkthrough_done = false;
+            p.status.offline = false;
+            p.status.demo = false;
+            p.status.username_notice_accepted = false;
+            p.status.theme = Theme::Dark;
+            p.status.locale = None;
+            p.status.clone()
+        }))
+    } else {
+        Err(IpcError::Internal)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Network ledger
+// ---------------------------------------------------------------------------------------------
+
+/// The requests Vestige sent this session and the hosts it can contact.
+pub(crate) async fn get_ledger() -> IpcResult<vestige_ipc::LedgerView> {
+    if in_tauri() {
+        call(cmd::GET_LEDGER, None::<()>).await
+    } else {
+        Ok(preview_ledger(preview(|p| p.ledger_cleared)))
+    }
+}
+
+pub(crate) async fn clear_ledger() -> IpcResult<vestige_ipc::LedgerView> {
+    if in_tauri() {
+        call(cmd::CLEAR_LEDGER, None::<()>).await
+    } else {
+        preview(|p| p.ledger_cleared = true);
+        Ok(preview_ledger(true))
+    }
+}
+
+/// A made-up ledger for the browser preview (fake hosts under `example.com`, except the two
+/// real lookup services, which are not contacted).
+fn preview_ledger(cleared: bool) -> vestige_ipc::LedgerView {
+    use vestige_core::ledger::{LedgerEntry, Purpose};
+    let host_sites_on = preview(|p| p.status.username_host_sites);
+    let entry = |at: u64, host: &str, purpose, sent, received, status| LedgerEntry {
+        at,
+        host: host.to_owned(),
+        purpose,
+        bytes_sent: sent,
+        bytes_received: received,
+        status,
+    };
+    let start = 1_794_725_000;
+    let mut entries = vec![
+        entry(
+            start,
+            "api.xposedornot.com",
+            Purpose::BreachLookup,
+            148,
+            2_310,
+            Some(200),
+        ),
+        entry(
+            start + 1,
+            "api.pwnedpasswords.com",
+            Purpose::PasswordCheck,
+            121,
+            38_400,
+            Some(200),
+        ),
+    ];
+    for i in 0..40_u32 {
+        entries.push(entry(
+            start + 60 + u64::from(i),
+            &format!("site{i}.example.com"),
+            Purpose::UsernameCheck,
+            130 + i,
+            if i % 9 == 0 { 0 } else { 18_000 + 317 * i },
+            (i % 9 != 0).then_some(if i % 4 == 0 { 404 } else { 200 }),
+        ));
+    }
+    if host_sites_on {
+        entries.push(entry(
+            start + 120,
+            "*.example.org",
+            Purpose::UsernameCheck,
+            118,
+            9_200,
+            Some(200),
+        ));
+    }
+    if cleared || preview_flag("ledger-empty") {
+        entries.clear();
+    }
+    vestige_ipc::LedgerView {
+        entries,
+        dropped: 0,
+        lookup_hosts: vec![
+            vestige_ipc::AllowedHost {
+                host: "api.xposedornot.com".into(),
+                purpose: Some(Purpose::BreachLookup),
+            },
+            vestige_ipc::AllowedHost {
+                host: "api.pwnedpasswords.com".into(),
+                purpose: Some(Purpose::PasswordCheck),
+            },
+        ],
+        username_hosts: (0..40).map(|i| format!("site{i}.example.com")).collect(),
+        username_host_patterns: vec!["*.example.org".into(), "*.example.net".into()],
+        host_sites_on,
+    }
+}

@@ -1,0 +1,170 @@
+//! CI guards for two workspace rules:
+//!
+//! 1. **Throwaway data only.** Every measurement, test and demo runs the app with a throwaway
+//!    data folder, never the user's real data. xtask starts the app only through
+//!    `sandbox::Sandbox::command`, and development builds never use the real folder.
+//! 2. **No unsafe code**, except in `app/webview2` (the WebView2 COM calls Tauri does not
+//!    expose).
+//!
+//! A failure here means a change needs the owner's approval before it can land.
+
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
+}
+
+fn read(rel: &str) -> String {
+    fs::read_to_string(root().join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))
+}
+
+/// The string between the first pair of quotes after `const <name>`.
+fn const_value(source: &str, name: &str) -> String {
+    let at = source
+        .find(&format!("const {name}"))
+        .unwrap_or_else(|| panic!("const {name} not found"));
+    source[at..].split('"').nth(1).unwrap().to_owned()
+}
+
+#[test]
+fn xtask_starts_the_app_only_with_a_throwaway_data_folder() {
+    let sandbox = read("xtask/src/sandbox.rs");
+    let app = read("app/src-tauri/src/datadir.rs");
+    assert_eq!(
+        const_value(&sandbox, "DATA_DIR_ENV"),
+        const_value(&app, "DATA_DIR_ENV"),
+        "xtask and the app must agree on the variable name"
+    );
+    assert!(sandbox.contains(".env(DATA_DIR_ENV, &self.dir)"));
+
+    // Every other xtask file may only start fixed tools (cargo, taskkill), never a path it
+    // was given: the app's path goes through `Sandbox::command`.
+    for entry in fs::read_dir(root().join("xtask/src")).unwrap().flatten() {
+        let path = entry.path();
+        if path.file_name().is_some_and(|n| n == "sandbox.rs") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).unwrap();
+        for (i, _) in text.match_indices("Command::new(") {
+            let arg = &text[i + "Command::new(".len()..];
+            assert!(
+                arg.starts_with('"') || arg.starts_with("cargo()"),
+                "{}: starts a program outside the sandbox: Command::new({}",
+                path.display(),
+                arg.chars().take(30).collect::<String>()
+            );
+        }
+    }
+
+    let netcheck = read("xtask/src/netcheck.rs");
+    assert!(
+        netcheck.contains("sandbox\n        .command(&opts.exe)")
+            || netcheck.contains("sandbox.command(&opts.exe)")
+    );
+    assert!(netcheck.contains("RealData::snapshot()"));
+    assert!(netcheck.contains("verify_unchanged()"));
+    assert!(
+        !netcheck.contains("WEBVIEW2_USER_DATA_FOLDER"),
+        "the WebView2 profile must stay inside the throwaway data folder"
+    );
+}
+
+#[test]
+fn the_app_resolves_its_data_folder_through_the_guard() {
+    let lib = read("app/src-tauri/src/lib.rs");
+    assert!(lib.contains("datadir::resolve("));
+    assert!(lib.contains("datadir::prepare("));
+    // The real keychain is only reachable through `datadir::secret_store`.
+    for file in ["lib.rs", "state.rs", "commands.rs", "commands_data.rs"] {
+        let text = read(&format!("app/src-tauri/src/{file}"));
+        assert!(
+            !text.contains("OsKeychain"),
+            "{file} opens the OS keychain directly: use datadir::secret_store"
+        );
+    }
+}
+
+#[test]
+fn unsafe_code_is_forbidden_everywhere_but_the_webview2_crate() {
+    let workspace = read("Cargo.toml");
+    assert!(workspace.contains("unsafe_code = \"forbid\""));
+
+    let members: Vec<String> = workspace
+        .split("members = [")
+        .nth(1)
+        .unwrap()
+        .split(']')
+        .next()
+        .unwrap()
+        .split(',')
+        .map(|m| m.trim().trim_matches('"').to_owned())
+        .filter(|m| !m.is_empty())
+        .collect();
+    assert!(members.len() >= 12, "{members:?}");
+    for member in members {
+        let manifest = read(&format!("{member}/Cargo.toml"));
+        if member == "app/webview2" {
+            assert!(
+                manifest.contains("unsafe_code = \"deny\"")
+                    && manifest.contains("undocumented_unsafe_blocks = \"deny\""),
+                "app/webview2 must keep unsafe denied by default and documented"
+            );
+            let source = read("app/webview2/src/lib.rs");
+            assert_eq!(
+                source.matches("#[allow(unsafe_code)]").count(),
+                source.matches("// SAFETY:").count(),
+                "every unsafe block in app/webview2 needs a SAFETY comment"
+            );
+            assert!(
+                source.matches("#[allow(unsafe_code)]").count() <= 4,
+                "app/webview2 grew: new unsafe code needs the owner's approval"
+            );
+        } else {
+            assert!(
+                manifest.contains("[lints]\nworkspace = true")
+                    || manifest.contains("[lints]\r\nworkspace = true"),
+                "{member}/Cargo.toml must use the workspace lints (unsafe_code = forbid)"
+            );
+        }
+    }
+}
+
+/// Rule 3, repository privacy: measurement output describes the machine it ran on, so xtask
+/// writes it only under the ignored `target/` folder; and the personal-data scan runs before
+/// every push (hook) and in CI, over the whole history.
+#[test]
+fn measurements_stay_out_of_tracked_files_and_the_privacy_scan_guards_pushes() {
+    let netcheck = read("xtask/src/netcheck.rs");
+    assert!(netcheck.contains(r#"Path::new("target/tmp/netcheck")"#));
+    for source in ["xtask/src/netcheck.rs", "xtask/src/sandbox.rs"] {
+        let text = read(source);
+        for tracked in ["\"docs/", "\"README", "\"CLAUDE.md", "\"crates/", "\"app/"] {
+            assert!(
+                !text.contains(tracked),
+                "{source} names the tracked path {tracked}: measurement output belongs in target/"
+            );
+        }
+    }
+    assert!(read("xtask/src/sandbox.rs").contains(r#"Path::new("target/tmp")"#));
+    let ignore = read(".gitignore");
+    for pattern in [
+        "/target/",
+        "netlog*.json",
+        "*.pcap",
+        "*.dmp",
+        "*.db",
+        "*.pdf",
+    ] {
+        assert!(
+            ignore.lines().any(|l| l.trim() == pattern),
+            ".gitignore lacks {pattern}"
+        );
+    }
+    assert!(read(".githooks/pre-push").contains("cargo xtask privacy-scan --history"));
+    let ci = read(".github/workflows/ci.yml");
+    assert!(ci.contains("cargo xtask privacy-scan --history"));
+    assert!(ci.contains("fetch-depth: 0"));
+}

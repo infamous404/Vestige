@@ -1,0 +1,80 @@
+# SoundCloud. Paths checked against SoundCloud's official help centre (help.soundcloud.com),
+# website version, in English and French. Its pages do not document changing the password while
+# signed in, so the card has no password step (the action plan then shows the general steps).
+# Menus change often: re-check the sources before changing a path.
+id: soundcloud
+name: SoundCloud
+domains: [soundcloud.com]
+wmn_sites: [SoundCloud]
+last_verified: 2026-11-15
+sources:
+  - id: twofactor-en
+    url: https://help.soundcloud.com/hc/en-us/articles/20707203094043-Two-Factor-Authentication
+    lang: en
+    title: Two Factor Authentication
+    checked: 2026-11-15
+  - id: twofactor-fr
+    url: https://help.soundcloud.com/hc/fr/articles/20707203094043-Authentification-%C3%A0-deux-facteurs
+    lang: fr
+    title: Authentification à deux facteurs
+    checked: 2026-11-15
+  - id: revoke-en
+    url: https://help.soundcloud.com/hc/en-us/articles/360010050653-Revoking-Access-To-Your-Account
+    lang: en
+    title: Revoking Access To Your Account
+    checked: 2026-11-15
+  - id: revoke-fr
+    url: https://help.soundcloud.com/hc/fr/articles/360010050653-R%C3%A9voquer-l-acc%C3%A8s-%C3%A0-votre-compte
+    lang: fr
+    title: Révoquer l’accès à votre compte
+    checked: 2026-11-15
+  - id: delete-en
+    url: https://help.soundcloud.com/hc/en-us/articles/115003563188-How-can-I-delete-my-account
+    lang: en
+    title: How can I delete my account?
+    checked: 2026-11-15
+  - id: delete-fr
+    url: https://help.soundcloud.com/hc/fr/articles/115003563188-Comment-puis-je-supprimer-mon-compte
+    lang: fr
+    title: Comment puis-je supprimer mon compte ?
+    checked: 2026-11-15
+actions:
+  - id: two-factor
+    kind: two_factor
+    title:
+      en: Turn on two-factor authentication
+      fr: Activer l’authentification à deux facteurs
+    body:
+      en: Only on the website, but it then protects the apps too. Scan the QR code with an authenticator app (SoundCloud does not use text messages) and store the backup codes safely.
+      fr: Seulement sur le site Web, mais elle protège ensuite aussi les applications. Scannez le code QR avec une application d’authentification (SoundCloud n’utilise pas les messages texte) et rangez les codes de secours en lieu sûr.
+    path:
+      en: [Settings, Two-Factor Authentication]
+      fr: [Paramètres, Authentification à deux facteurs]
+    verified: { en: true, fr: true }
+    sources: [twofactor-en, twofactor-fr]
+  - id: sign-out-everywhere
+    kind: review
+    title:
+      en: Sign out of every device
+      fr: Vous déconnecter de tous les appareils
+    body:
+      en: If someone else may have used your account, revoke access for all connected apps and devices; you are then signed out everywhere.
+      fr: Si quelqu’un d’autre a pu utiliser votre compte, révoquez l’accès de toutes les applications et de tous les appareils connectés; vous êtes alors déconnecté partout.
+    path:
+      en: [Settings, Connected applications, Revoke all, Revoke all and sign out]
+      fr: [Paramètres, Applications connectées, Révoquer tout, Révoquer tout et se déconnecter]
+    verified: { en: true, fr: true }
+    sources: [revoke-en, revoke-fr]
+  - id: delete
+    kind: delete
+    title:
+      en: Delete your SoundCloud account
+      fr: Supprimer votre compte SoundCloud
+    body:
+      en: You must be signed in. All data linked to the account, including your uploads, is deleted and may not be recoverable.
+      fr: Vous devez être connecté. Toutes les données liées au compte, y compris vos sons téléversés, sont supprimées et pourraient être irrécupérables.
+    path:
+      en: [Account Settings, delete account]
+      fr: [Paramètres de compte, supprimer le compte]
+    verified: { en: true, fr: true }
+    sources: [delete-en, delete-fr]

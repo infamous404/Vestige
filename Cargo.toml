@@ -1,0 +1,91 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/core",
+    "crates/i18n",
+    "crates/providers",
+    "crates/storage",
+    "crates/remediation",
+    "crates/report",
+    "crates/wmn-data",
+    "app/ipc",
+    "app/src-tauri",
+    "app/ui",
+    "app/webview2",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+authors = ["The Vestige contributors"]
+publish = false
+
+[workspace.dependencies]
+# Internal crates
+vestige-core = { path = "crates/core" }
+vestige-i18n = { path = "crates/i18n" }
+vestige-ipc = { path = "app/ipc" }
+vestige-providers = { path = "crates/providers" }
+vestige-remediation = { path = "crates/remediation" }
+vestige-report = { path = "crates/report" }
+vestige-storage = { path = "crates/storage" }
+vestige-webview2 = { path = "app/webview2" }
+vestige-wmn-data = { path = "crates/wmn-data" }
+
+# Shared third-party crates (one version for the whole workspace)
+async-trait = "0.1.92"
+fastrand = "2.5.0"
+futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
+fluent-bundle = "0.16.0"
+fluent-syntax = "0.12.0"
+getrandom = "0.4.3"
+resvg = "0.50.0"
+hex = "0.4.3"
+hmac = "0.13.0"
+keyring-core = "1.0.1"
+serde-saphyr = { version = "=2.0.0" }
+rusqlite = { version = "0.42.0", default-features = false, features = ["bundled-sqlcipher-vendored-openssl"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2", "charset", "system-proxy", "json"] }
+secrecy = "0.10.3"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha1 = "0.11.0"
+sha2 = "0.11.1"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", default-features = false }
+tempfile = "3.27.0"
+tracing = "0.1.44"
+unic-langid = "0.9.6"
+url = "2.5.8"
+wiremock = "0.6.5"
+windows-native-keyring-store = "1.1.0"
+zeroize = { version = "1.9.1", features = ["derive"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+# Vendored OpenSSL (SQLCipher) ships no PDB debug files, so MSVC prints LNK4099 notes when
+# linking debug builds. Linker *errors* still fail the build.
+linker_messages = "allow"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+# The UI's WebAssembly keeps its `target_features` section: wasm-bindgen reads it, and its own
+# output drops debug data anyway.
+[profile.release.package.vestige-ui]
+strip = false

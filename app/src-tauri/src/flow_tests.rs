@@ -1,0 +1,1091 @@
+//! The whole app flow, end to end, through the real commands: first run, scan, username check,
+//! action plan, history, PDF export, offline mode, provider down, rate limit, removing an
+//! address, "Delete all my data".
+//!
+//! Rules of these tests (the same as for every measurement and demo):
+//! - a **throwaway data folder** (a temporary folder, keys in memory, never the OS keychain);
+//! - **no real network**: the lookup services and the "websites" are one local mock server;
+//! - **fake data only** (`example.com` addresses, an obviously fake username).
+//!
+//! The commands run against Tauri's mock runtime: no window and no WebView2 are created.
+
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use tauri::Manager;
+use tauri::test::MockRuntime;
+use vestige_core::plan::StepKind;
+use vestige_core::profile::SiteStatus;
+use vestige_core::scan::{LookupProblem, PasswordOutcome, ScanResult};
+use vestige_core::scoring::Points;
+use vestige_ipc::{
+    AcceptConsent, CONSENT_VERSION, DeleteAll, EmailPayload, EmailRef, ExportPdf, HistoryDelete,
+    IpcError, ScanRequest, SetFlag, StepResolved, UsernamePayload,
+};
+use vestige_providers::http::{Egress, HttpConfig};
+use vestige_providers::profiles::{self, SiteList, SitePolicy};
+use vestige_providers::rate_limit::RateRule;
+use wiremock::matchers::{method, path, path_regex};
+use wiremock::{Mock, MockServer, ResponseTemplate};
+
+use crate::commands as cmd;
+use crate::commands_data as data;
+use crate::datadir::{DataLocation, DataMode};
+use crate::state::{AppState, Wiring};
+
+/// Fake people. Never real addresses.
+const EMAIL: &str = "jane.doe@example.com";
+const EMAIL_2: &str = "john.roe@example.org";
+/// A fake username.
+const USER: &str = "zzsampleuser";
+/// The fixture is the real range answer for this (famously leaked) password.
+const PASSWORD: &str = "password";
+
+const XON_FOUND: &str =
+    include_str!("../../../crates/providers/tests/fixtures/xon_analytics_found.json");
+const PWNED_RANGE: &str =
+    include_str!("../../../crates/providers/tests/fixtures/pwned_range_5BAA6.txt");
+
+struct Flow {
+    tmp: tempfile::TempDir,
+    server: MockServer,
+    app: tauri::App<MockRuntime>,
+}
+
+impl Flow {
+    /// A fresh app in a throwaway folder, wired to a local mock server that answers like the
+    /// lookup services on a good day.
+    async fn start() -> Self {
+        let server = MockServer::start().await;
+        let flow = Self::with_server(server, tempfile::tempdir().unwrap());
+        flow.services_up().await;
+        flow
+    }
+
+    fn with_server(server: MockServer, tmp: tempfile::TempDir) -> Self {
+        let base = tauri::Url::parse(&server.uri()).unwrap();
+        let port = server.address().port();
+        let site = |name: &str, uri: String, cat: &str| {
+            serde_json::json!({
+                "name": name, "uri_check": uri, "e_code": 200, "e_string": "class=\"profile\"",
+                "m_string": "No such user", "m_code": 404, "known": ["someone"], "cat": cat
+            })
+        };
+        let json = serde_json::json!({ "license": [], "authors": [], "categories": [], "sites": [
+            site("FoundSite", format!("http://127.0.0.1:{port}/found/{{account}}"), "social"),
+            site("MissingSite", format!("http://127.0.0.1:{port}/missing/{{account}}"), "social"),
+            site("BlockedSite", format!("http://127.0.0.1:{port}/blocked/{{account}}"), "social"),
+            // The username in the host name: skipped unless the user turns it on.
+            site("HostSite", format!("http://{{account}}.localhost:{port}/"), "social"),
+        ]});
+        let sites = SiteList::parse(
+            &json.to_string(),
+            "WhatsMyName test",
+            SitePolicy { https_only: false },
+        )
+        .unwrap();
+        let local = |config: HttpConfig| HttpConfig {
+            https_only: false, // the mock server speaks plain http on 127.0.0.1
+            backoff_base: Duration::from_millis(1),
+            default_rate_rule: RateRule::UNLIMITED,
+            egress: Egress::hosts(["127.0.0.1"]),
+            ..config
+        };
+        // The stand-in for a site list's own allowlist: its egress, over plain local http.
+        let profile_config = HttpConfig {
+            timeout: Duration::from_secs(3),
+            // Like the real list: its own hosts, and `<username>.<parent>` for the opt-in site.
+            egress: Egress::hosts(["127.0.0.1"]).with_subdomains_of("localhost"),
+            ..local(profiles::http_config(&sites))
+        };
+        let wiring = Wiring {
+            lookup: local(HttpConfig::default()),
+            xposedornot: Some(base.clone()),
+            pwned_passwords: Some(base),
+            sites: Some((sites, profile_config)),
+        };
+        let location = DataLocation {
+            dir: tmp.path().join("data"),
+            mode: DataMode::Throwaway,
+        };
+        crate::datadir::prepare(&location).unwrap();
+        let app = tauri::test::mock_app();
+        app.manage(AppState::open_wired(location, wiring));
+        Self { tmp, server, app }
+    }
+
+    fn state(&self) -> tauri::State<'_, AppState> {
+        self.app.state::<AppState>()
+    }
+
+    fn data_dir(&self) -> PathBuf {
+        self.tmp.path().join("data")
+    }
+
+    /// The lookup services and the three "websites" answer normally.
+    async fn services_up(&self) {
+        self.server.reset().await;
+        Mock::given(method("GET"))
+            .and(path("/v1/breach-analytics"))
+            .respond_with(ResponseTemplate::new(200).set_body_string(XON_FOUND))
+            .mount(&self.server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path_regex("^/range/"))
+            .respond_with(ResponseTemplate::new(200).set_body_string(PWNED_RANGE))
+            .mount(&self.server)
+            .await;
+        Mock::given(path_regex("^/found/"))
+            .respond_with(ResponseTemplate::new(200).set_body_string("<p class=\"profile\">"))
+            .mount(&self.server)
+            .await;
+        Mock::given(path_regex("^/missing/"))
+            .respond_with(ResponseTemplate::new(404).set_body_string("No such user"))
+            .mount(&self.server)
+            .await;
+        Mock::given(path_regex("^/blocked/"))
+            .respond_with(ResponseTemplate::new(403).set_body_string("Access denied"))
+            .mount(&self.server)
+            .await;
+    }
+
+    /// Every lookup answers with this status.
+    async fn services_answer(&self, template: ResponseTemplate) {
+        self.server.reset().await;
+        Mock::given(method("GET"))
+            .respond_with(template)
+            .mount(&self.server)
+            .await;
+    }
+
+    /// Paths (with query) of the requests the mock server received since the last reset.
+    async fn requests(&self) -> Vec<String> {
+        self.server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .map(|r| match r.url.query() {
+                Some(q) => format!("{}?{q}", r.url.path()),
+                None => r.url.path().to_owned(),
+            })
+            .collect()
+    }
+
+    fn first_run(&self) {
+        cmd::accept_consent(
+            self.state(),
+            AcceptConsent {
+                own_data: true,
+                version: CONSENT_VERSION,
+            },
+        )
+        .unwrap();
+        cmd::finish_walkthrough(self.state()).unwrap();
+    }
+
+    fn add_email(&self, email: &str) -> Result<vestige_ipc::Profile, IpcError> {
+        cmd::add_email(
+            self.state(),
+            EmailPayload {
+                email: email.into(),
+            },
+        )
+    }
+
+    async fn scan(&self, password: Option<&str>) -> Result<ScanResult, IpcError> {
+        cmd::run_scan(
+            self.state(),
+            ScanRequest {
+                password: password.map(str::to_owned),
+            },
+        )
+        .await
+    }
+
+    /// Starts a username check and waits for it to end.
+    async fn check_usernames(&self) -> Result<(), IpcError> {
+        cmd::check_usernames(self.state())?;
+        for _ in 0..400 {
+            if !cmd::username_check_status(self.state()).running {
+                return Ok(());
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!("the username check did not end");
+    }
+
+    /// Ready to check: consent given, one address and one username, notice confirmed.
+    fn ready(&self) {
+        self.first_run();
+        self.add_email(EMAIL).unwrap();
+        cmd::add_username(
+            self.state(),
+            UsernamePayload {
+                username: USER.into(),
+            },
+        )
+        .unwrap();
+        cmd::accept_username_notice(self.state()).unwrap();
+    }
+}
+
+/// Everything the window receives, as it crosses: JSON text.
+fn wire<T: serde::Serialize>(value: &T) -> String {
+    serde_json::to_string(value).unwrap()
+}
+
+fn files_under(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+            } else {
+                out.push(path);
+            }
+        }
+    }
+    out
+}
+
+fn contains(haystack: &[u8], needle: &str) -> bool {
+    haystack
+        .windows(needle.len())
+        .any(|w| w.eq_ignore_ascii_case(needle.as_bytes()))
+}
+
+// ---------------------------------------------------------------------------------------------
+
+#[tokio::test(flavor = "multi_thread")]
+async fn first_run_needs_consent_before_any_lookup() {
+    let flow = Flow::start().await;
+    let status = cmd::app_status(flow.state());
+    assert!(!status.consent_accepted && !status.walkthrough_done);
+    assert!(
+        status.test_data,
+        "a throwaway folder is flagged as test data"
+    );
+    assert_eq!(status.storage_problem, None);
+
+    flow.add_email(EMAIL).unwrap();
+    assert_eq!(flow.scan(None).await.err(), Some(IpcError::ConsentRequired));
+    assert_eq!(
+        cmd::check_usernames(flow.state()).err(),
+        Some(IpcError::ConsentRequired)
+    );
+    // A wrong version or an unticked box is not consent.
+    for (own_data, version) in [(false, CONSENT_VERSION), (true, CONSENT_VERSION + 1)] {
+        assert!(cmd::accept_consent(flow.state(), AcceptConsent { own_data, version }).is_err());
+    }
+    assert!(flow.requests().await.is_empty(), "nothing left the machine");
+
+    flow.first_run();
+    let status = cmd::app_status(flow.state());
+    assert!(status.consent_accepted && status.walkthrough_done);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_window_never_gets_a_full_email_back() {
+    let flow = Flow::start().await;
+    flow.first_run();
+    assert_eq!(
+        flow.add_email("not an email").err(),
+        Some(IpcError::InvalidEmail)
+    );
+    let profile = flow.add_email(EMAIL).unwrap();
+    assert_eq!(flow.add_email(EMAIL).err(), Some(IpcError::AlreadyAdded));
+    let profile_2 = flow.add_email(EMAIL_2).unwrap();
+    assert_eq!(profile.emails.len(), 1);
+    assert_eq!(profile_2.emails.len(), 2);
+    assert_ne!(profile_2.emails[0].id, profile_2.emails[1].id);
+
+    let scan = flow.scan(Some(PASSWORD)).await.unwrap();
+    let plan = cmd::get_action_plan(flow.state()).unwrap();
+    let history = data::get_history(flow.state()).unwrap();
+    let latest = cmd::latest_scan(flow.state()).unwrap();
+    let crossed = [
+        wire(&profile_2),
+        wire(&cmd::get_profile(flow.state()).unwrap()),
+        wire(&scan),
+        wire(&latest),
+        wire(&plan),
+        wire(&history),
+        wire(&cmd::app_status(flow.state())),
+    ]
+    .join("\n");
+    // (The password itself is the word "password", which is also a field name: its absence
+    // from requests and storage is checked in the other tests.)
+    for secret in ["jane.doe", "john.roe", "jane", "roe@", "5BAA6", "5baa6"] {
+        assert!(
+            !crossed.contains(secret),
+            "`{secret}` reached the window:\n{crossed}"
+        );
+    }
+    assert!(crossed.contains("j\u{2022}\u{2022}\u{2022}@e\u{2022}\u{2022}\u{2022}.com"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_scan_sends_exactly_what_the_threat_model_says() {
+    let flow = Flow::start().await;
+    flow.first_run();
+    assert_eq!(flow.scan(None).await.err(), Some(IpcError::NoEmails));
+    flow.add_email(EMAIL).unwrap();
+
+    let scan = flow.scan(Some(PASSWORD)).await.unwrap();
+    assert!(!scan.demo);
+    assert_eq!(scan.emails.len(), 1);
+    assert_eq!(scan.emails[0].problem, None);
+    assert!(!scan.emails[0].from_cache);
+    assert_eq!(scan.breaches.len(), 2, "the fixture has two breaches");
+    assert!(
+        matches!(scan.password, Some(PasswordOutcome::Checked { times_seen }) if times_seen > 0)
+    );
+    assert!(scan.report.total > Points::ZERO);
+
+    let requests = flow.server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 2, "one breach lookup, one password range");
+    let lookup = &requests[0];
+    assert_eq!(lookup.url.path(), "/v1/breach-analytics");
+    assert_eq!(
+        lookup.url.query(),
+        Some("email=jane.doe%40example.com"),
+        "the address and nothing else"
+    );
+    let range = &requests[1];
+    assert_eq!(
+        range.url.path(),
+        "/range/5BAA6",
+        "five characters of the hash"
+    );
+    assert_eq!(range.url.query(), None);
+    assert_eq!(range.headers["add-padding"], "true");
+    for request in &requests {
+        let everything = format!("{} {:?}", request.url, request.headers);
+        assert!(!everything.contains(PASSWORD), "{everything}");
+        assert!(request.body.is_empty());
+        let mut names: Vec<&str> = request.headers.keys().map(|n| n.as_str()).collect();
+        names.retain(|n| !matches!(*n, "host" | "accept" | "user-agent" | "add-padding"));
+        assert!(names.is_empty(), "unexpected headers: {names:?}");
+    }
+
+    // No password: no range request at all.
+    flow.services_up().await;
+    let scan = flow.scan(None).await.unwrap();
+    assert_eq!(scan.password, None);
+    assert_eq!(flow.requests().await.len(), 1);
+    // An empty password field is "no password", not an error and not a request.
+    flow.services_up().await;
+    let scan = flow.scan(Some("")).await.unwrap();
+    assert_eq!(scan.password, None);
+    assert_eq!(flow.requests().await.len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn history_and_plan_follow_the_checks() {
+    let flow = Flow::start().await;
+    flow.ready();
+    assert!(data::get_history(flow.state()).unwrap().entries.is_empty());
+    let empty_plan = cmd::get_action_plan(flow.state()).unwrap();
+    assert!(!empty_plan.has_scan && empty_plan.steps.is_empty());
+
+    let scan = flow.scan(Some(PASSWORD)).await.unwrap();
+    let history = data::get_history(flow.state()).unwrap();
+    assert_eq!(history.entries.len(), 1);
+    let entry = &history.entries[0].entry;
+    assert_eq!(Points::whole(u16::from(entry.score)), scan.report.total);
+    assert_eq!(entry.password_found, Some(true));
+    assert_eq!(entry.breaches.len(), 2);
+    assert_eq!((entry.emails_checked, entry.emails_total), (1, 1));
+
+    // The plan: the leaked password is always step 1; resolving a step never moves the score.
+    let plan = cmd::get_action_plan(flow.state()).unwrap();
+    assert!(plan.has_scan && !plan.demo);
+    assert!(matches!(
+        plan.steps[0].kind,
+        StepKind::LeakedPassword { .. }
+    ));
+    let key = plan.steps[0].key.clone();
+    cmd::set_step_resolved(
+        flow.state(),
+        StepResolved {
+            key: key.clone(),
+            resolved: true,
+        },
+    )
+    .unwrap();
+    let plan = cmd::get_action_plan(flow.state()).unwrap();
+    assert_eq!(plan.resolved, vec![key.clone()]);
+    let after = cmd::latest_scan(flow.state()).unwrap().unwrap();
+    assert_eq!(after.report.total, scan.report.total);
+    for bad in ["", "line\nbreak", &"x".repeat(301)] {
+        let payload = StepResolved {
+            key: bad.to_owned(),
+            resolved: true,
+        };
+        assert!(cmd::set_step_resolved(flow.state(), payload).is_err());
+    }
+
+    // A second check adds a second entry; deleting one leaves the other and the latest result.
+    flow.scan(None).await.unwrap();
+    let history = data::get_history(flow.state()).unwrap();
+    assert_eq!(history.entries.len(), 2);
+    assert_eq!(history.entries[1].entry.password_found, None);
+    let first_id = history.entries[0].id;
+    let history = data::delete_history_entry(flow.state(), HistoryDelete { id: first_id }).unwrap();
+    assert_eq!(history.entries.len(), 1);
+    assert!(cmd::latest_scan(flow.state()).unwrap().is_some());
+    assert!(
+        data::clear_history(flow.state())
+            .unwrap()
+            .entries
+            .is_empty()
+    );
+    assert!(cmd::latest_scan(flow.state()).unwrap().is_some());
+    // The mark survives new checks: it belongs to the finding, not to one result.
+    assert_eq!(
+        cmd::get_action_plan(flow.state()).unwrap().resolved,
+        vec![key]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn username_check_finds_counts_and_keeps_the_breach_part() {
+    let flow = Flow::start().await;
+    flow.first_run();
+    flow.add_email(EMAIL).unwrap();
+    assert_eq!(
+        cmd::check_usernames(flow.state()).err(),
+        Some(IpcError::NoticeRequired)
+    );
+    cmd::accept_username_notice(flow.state()).unwrap();
+    assert_eq!(
+        cmd::check_usernames(flow.state()).err(),
+        Some(IpcError::NoUsernames)
+    );
+    for bad in ["", "two words", &"x".repeat(65)] {
+        let payload = UsernamePayload {
+            username: bad.to_owned(),
+        };
+        assert_eq!(
+            cmd::add_username(flow.state(), payload).err(),
+            Some(IpcError::InvalidUsername)
+        );
+    }
+    cmd::add_username(
+        flow.state(),
+        UsernamePayload {
+            username: USER.into(),
+        },
+    )
+    .unwrap();
+
+    let breach_part = flow.scan(Some(PASSWORD)).await.unwrap();
+    flow.services_up().await;
+    flow.check_usernames().await.unwrap();
+    let status = cmd::username_check_status(flow.state());
+    assert_eq!(status.error, None);
+    assert_eq!(status.sites, 3);
+
+    let mut requests = flow.requests().await;
+    requests.sort();
+    assert_eq!(
+        requests,
+        [
+            format!("/blocked/{USER}"),
+            format!("/found/{USER}"),
+            format!("/missing/{USER}")
+        ],
+        "one request per site, for the public page only"
+    );
+
+    let result = cmd::latest_scan(flow.state()).unwrap().unwrap();
+    let profiles = result.profiles.clone().expect("the check was saved");
+    assert_eq!((profiles.planned, profiles.checked), (3, 3));
+    assert_eq!(profiles.stopped, None);
+    let found: Vec<_> = profiles.found().collect();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].site, "FoundSite");
+    assert_eq!(found[0].status, SiteStatus::Found);
+    assert_eq!(
+        profiles.uncertain().count(),
+        1,
+        "a 403 is uncertain, never found or clean"
+    );
+    assert_eq!(profiles.usernames[0].not_found, 1);
+    // The breach part of the earlier scan is still there, and the profile adds points.
+    assert_eq!(result.breaches, breach_part.breaches);
+    assert_eq!(result.password, breach_part.password);
+    assert!(result.report.total >= breach_part.report.total);
+    assert_eq!(data::get_history(flow.state()).unwrap().entries.len(), 2);
+    let entry = &data::get_history(flow.state()).unwrap().entries[1].entry;
+    assert_eq!(entry.profile_sites, ["FoundSite"]);
+    assert!(
+        !wire(entry).contains(USER),
+        "history never holds a username"
+    );
+
+    // Removing the username drops its results (and their points) at once.
+    cmd::remove_username(
+        flow.state(),
+        UsernamePayload {
+            username: USER.into(),
+        },
+    )
+    .unwrap();
+    let result = cmd::latest_scan(flow.state()).unwrap().unwrap();
+    assert_eq!(result.profiles, None);
+    assert_eq!(result.report.total, breach_part.report.total);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn offline_mode_sends_nothing_and_says_so() {
+    let flow = Flow::start().await;
+    flow.ready();
+    let online = flow.scan(Some(PASSWORD)).await.unwrap();
+
+    flow.services_up().await;
+    let status = cmd::set_offline(flow.state(), SetFlag { enabled: true }).unwrap();
+    assert!(status.offline);
+    let offline = flow.scan(Some(PASSWORD)).await.unwrap();
+    assert_eq!(offline.emails[0].problem, Some(LookupProblem::Offline));
+    assert!(offline.emails[0].from_cache, "the saved result is shown");
+    assert_eq!(offline.breaches, online.breaches);
+    assert_eq!(
+        offline.password,
+        Some(PasswordOutcome::NotChecked {
+            problem: LookupProblem::Offline
+        })
+    );
+    assert_eq!(
+        cmd::check_usernames(flow.state()).err(),
+        Some(IpcError::Offline)
+    );
+    assert!(
+        flow.requests().await.is_empty(),
+        "offline mode: not a single request"
+    );
+
+    // Offline with nothing saved: the summary must not call the address clean.
+    let fresh = Flow::start().await;
+    fresh.ready();
+    cmd::set_offline(fresh.state(), SetFlag { enabled: true }).unwrap();
+    let nothing = fresh.scan(None).await.unwrap();
+    assert_eq!(nothing.emails[0].problem, Some(LookupProblem::Offline));
+    assert_eq!(nothing.emails[0].fetched_at, None);
+    assert_eq!(nothing.summary.unchecked_emails, 1);
+    assert!(fresh.requests().await.is_empty());
+
+    // Back online: lookups work again.
+    cmd::set_offline(flow.state(), SetFlag { enabled: false }).unwrap();
+    let back = flow.scan(None).await.unwrap();
+    assert_eq!(back.emails[0].problem, None);
+    assert_eq!(flow.requests().await.len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn provider_down_falls_back_to_the_saved_result() {
+    let flow = Flow::start().await;
+    flow.ready();
+    let good = flow.scan(Some(PASSWORD)).await.unwrap();
+
+    flow.services_answer(ResponseTemplate::new(503)).await;
+    let down = flow.scan(Some(PASSWORD)).await.unwrap();
+    assert_eq!(down.emails[0].problem, Some(LookupProblem::Unavailable));
+    assert!(down.emails[0].from_cache);
+    assert_eq!(down.breaches, good.breaches, "the saved lookup is used");
+    assert_eq!(
+        down.password,
+        Some(PasswordOutcome::NotChecked {
+            problem: LookupProblem::Unavailable
+        })
+    );
+    // Retries are bounded: 1 + 2 attempts for each of the two lookups.
+    assert_eq!(flow.requests().await.len(), 6);
+    // The username check does not fail either: every site is uncertain.
+    flow.services_answer(ResponseTemplate::new(503)).await;
+    flow.check_usernames().await.unwrap();
+    let profiles = cmd::latest_scan(flow.state())
+        .unwrap()
+        .unwrap()
+        .profiles
+        .unwrap();
+    assert_eq!(profiles.found().count(), 0);
+    assert_eq!(profiles.uncertain().count(), 3);
+
+    // Garbage instead of JSON is "unavailable" too, never a crash and never "no breaches".
+    flow.services_answer(ResponseTemplate::new(200).set_body_string("<html>maintenance</html>"))
+        .await;
+    let garbage = flow.scan(Some(PASSWORD)).await.unwrap();
+    assert_eq!(garbage.emails[0].problem, Some(LookupProblem::Unavailable));
+    assert_eq!(garbage.breaches, good.breaches);
+    assert!(matches!(
+        garbage.password,
+        Some(PasswordOutcome::NotChecked { .. })
+    ));
+
+    // Down with nothing saved: incomplete, not clean.
+    let fresh = Flow::start().await;
+    fresh.ready();
+    fresh.services_answer(ResponseTemplate::new(500)).await;
+    let nothing = fresh.scan(None).await.unwrap();
+    assert_eq!(nothing.emails[0].problem, Some(LookupProblem::Unavailable));
+    assert!(nothing.breaches.is_empty());
+    assert_eq!(nothing.summary.unchecked_emails, 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn rate_limit_is_reported_with_its_retry_time() {
+    let flow = Flow::start().await;
+    flow.ready();
+    let good = flow.scan(None).await.unwrap();
+
+    flow.services_answer(ResponseTemplate::new(429).insert_header("retry-after", "1800"))
+        .await;
+    let limited = flow.scan(Some(PASSWORD)).await.unwrap();
+    assert_eq!(
+        limited.emails[0].problem,
+        Some(LookupProblem::RateLimited {
+            retry_after_secs: Some(1800)
+        })
+    );
+    assert!(limited.emails[0].from_cache);
+    assert_eq!(limited.breaches, good.breaches);
+    assert!(matches!(
+        limited.password,
+        Some(PasswordOutcome::NotChecked {
+            problem: LookupProblem::RateLimited { .. }
+        })
+    ));
+    assert_eq!(
+        flow.requests().await.len(),
+        2,
+        "a rate limit is not retried"
+    );
+
+    flow.services_answer(ResponseTemplate::new(429)).await;
+    let limited = flow.scan(None).await.unwrap();
+    assert_eq!(
+        limited.emails[0].problem,
+        Some(LookupProblem::RateLimited {
+            retry_after_secs: None
+        })
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pdf_export_writes_one_new_file_and_returns_only_its_name() {
+    let flow = Flow::start().await;
+    flow.ready();
+    let downloads = flow.tmp.path().join("Downloads");
+    let export = |locale: &str, full_details: bool| {
+        data::export_to(
+            &flow.state(),
+            &ExportPdf {
+                locale: locale.into(),
+                full_details,
+            },
+            &downloads,
+        )
+    };
+    assert_eq!(export("fr-CA", false).err(), Some(IpcError::NoResults));
+    assert!(!downloads.exists() || files_under(&downloads).is_empty());
+
+    flow.scan(Some(PASSWORD)).await.unwrap();
+    flow.check_usernames().await.unwrap();
+    flow.services_up().await;
+    assert_eq!(export("xx-XX", false).err(), Some(IpcError::Internal));
+
+    let first = export("fr-CA", false).unwrap();
+    let second = export("en-CA", true).unwrap();
+    assert!(first.file_name.starts_with("Vestige-report-") && first.file_name.ends_with(".pdf"));
+    assert_ne!(first.file_name, second.file_name, "never overwrites");
+    for name in [&first.file_name, &second.file_name] {
+        assert!(
+            !name.contains(['/', '\\', ':']),
+            "only a file name reaches the window: {name}"
+        );
+        let bytes = std::fs::read(downloads.join(name)).unwrap();
+        assert!(bytes.starts_with(b"%PDF-"));
+        // File properties: no date, no author, no user or computer name.
+        for field in ["/CreationDate", "/ModDate", "/Author", "xmp:CreateDate"] {
+            assert!(!contains(&bytes, field), "{name} has {field}");
+        }
+    }
+    assert_eq!(files_under(&downloads).len(), 2);
+    assert!(
+        flow.requests().await.is_empty(),
+        "exporting makes no request"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn removing_an_address_removes_what_was_known_about_it() {
+    let flow = Flow::start().await;
+    flow.first_run();
+    flow.add_email(EMAIL).unwrap();
+    let profile = flow.add_email(EMAIL_2).unwrap();
+    let scan = flow.scan(None).await.unwrap();
+    assert_eq!(scan.emails.len(), 2);
+
+    flow.services_up().await;
+    let second = profile.emails[1].clone();
+    let profile = cmd::remove_email(flow.state(), EmailRef { id: second.id })
+        .await
+        .unwrap();
+    assert_eq!(profile.emails.len(), 1);
+    let latest = cmd::latest_scan(flow.state()).unwrap().unwrap();
+    assert_eq!(latest.emails.len(), 1);
+    assert_ne!(latest.emails[0].masked, second.masked);
+    // An id that no longer exists changes nothing.
+    let same = cmd::remove_email(flow.state(), EmailRef { id: second.id })
+        .await
+        .unwrap();
+    assert_eq!(same, profile);
+    let last = cmd::remove_email(
+        flow.state(),
+        EmailRef {
+            id: profile.emails[0].id,
+        },
+    )
+    .await
+    .unwrap();
+    assert!(last.emails.is_empty());
+    let latest = cmd::latest_scan(flow.state()).unwrap().unwrap();
+    assert!(latest.emails.is_empty() && latest.breaches.is_empty());
+    assert_eq!(latest.report.total, Points::ZERO);
+    assert!(flow.requests().await.is_empty(), "removal makes no request");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn delete_all_my_data_returns_to_first_run_and_leaves_nothing() {
+    let flow = Flow::start().await;
+    flow.ready();
+    flow.scan(Some(PASSWORD)).await.unwrap();
+    flow.check_usernames().await.unwrap();
+    cmd::set_offline(flow.state(), SetFlag { enabled: true }).unwrap();
+    cmd::dismiss_webview_notice(flow.state()).unwrap();
+
+    // Nothing readable in the data folder, whatever the app stored.
+    for file in files_under(&flow.data_dir()) {
+        // The lock file is empty and held (locked) by the open database.
+        if file.file_name().is_some_and(|n| n == "vestige.lock") {
+            continue;
+        }
+        let bytes = std::fs::read(&file).unwrap();
+        for needle in ["jane.doe", "example.com", USER, "ExampleShop", "FoundSite"] {
+            assert!(
+                !contains(&bytes, needle),
+                "{} holds readable `{needle}`",
+                file.display()
+            );
+        }
+    }
+
+    assert!(data::delete_all_data(flow.state(), DeleteAll { confirmed: false }).is_err());
+    assert!(cmd::latest_scan(flow.state()).unwrap().is_some());
+    let status = data::delete_all_data(flow.state(), DeleteAll { confirmed: true }).unwrap();
+    assert!(!status.consent_accepted && !status.walkthrough_done);
+    assert!(!status.offline && !status.demo && !status.username_notice_accepted);
+    assert_eq!(status.storage_problem, None);
+    let profile = cmd::get_profile(flow.state()).unwrap();
+    assert!(profile.emails.is_empty() && profile.usernames.is_empty());
+    assert_eq!(cmd::latest_scan(flow.state()).unwrap(), None);
+    assert!(data::get_history(flow.state()).unwrap().entries.is_empty());
+    assert!(
+        cmd::get_action_plan(flow.state())
+            .unwrap()
+            .resolved
+            .is_empty()
+    );
+    assert_eq!(flow.scan(None).await.err(), Some(IpcError::ConsentRequired));
+
+    // The app works again from scratch, and the earlier saved lookup is gone with the old key:
+    // with the service down there is nothing to fall back on.
+    flow.ready();
+    flow.services_answer(ResponseTemplate::new(503)).await;
+    let scan = flow.scan(None).await.unwrap();
+    assert_eq!(scan.emails[0].fetched_at, None);
+    assert!(scan.breaches.is_empty());
+}
+
+/// Vestige checks one person. A profile is capped, so neither a user nor a misbehaving window
+/// can turn it into a bulk lookup tool.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_profile_is_capped() {
+    let flow = Flow::start().await;
+    flow.first_run();
+    for i in 0..vestige_ipc::MAX_PROFILE_EMAILS {
+        flow.add_email(&format!("sample.user{i}@example.com"))
+            .unwrap();
+    }
+    assert_eq!(
+        flow.add_email("one.too.many@example.com").err(),
+        Some(IpcError::ProfileFull)
+    );
+    // A duplicate is still reported as a duplicate, even when the profile is full.
+    assert_eq!(
+        flow.add_email("sample.user0@example.com").err(),
+        Some(IpcError::AlreadyAdded)
+    );
+    let username =
+        |name: String| cmd::add_username(flow.state(), UsernamePayload { username: name });
+    for i in 0..vestige_ipc::MAX_PROFILE_USERNAMES {
+        username(format!("zzsampleuser{i}")).unwrap();
+    }
+    assert_eq!(
+        username("zzonetoomany".into()).err(),
+        Some(IpcError::ProfileFull)
+    );
+    assert_eq!(
+        username("zzsampleuser0".into()).err(),
+        Some(IpcError::AlreadyAdded)
+    );
+    let profile = cmd::get_profile(flow.state()).unwrap();
+    assert_eq!(profile.emails.len(), vestige_ipc::MAX_PROFILE_EMAILS);
+    assert_eq!(profile.usernames.len(), vestige_ipc::MAX_PROFILE_USERNAMES);
+    // One scan sends one lookup per address, and no more.
+    flow.scan(None).await.unwrap();
+    assert_eq!(flow.requests().await.len(), vestige_ipc::MAX_PROFILE_EMAILS);
+}
+
+/// The window cannot store arbitrary text as "resolved" marks: only steps of the current plan.
+#[tokio::test(flavor = "multi_thread")]
+async fn only_steps_of_the_plan_can_be_marked_resolved() {
+    let flow = Flow::start().await;
+    flow.ready();
+    let mark = |key: &str, resolved: bool| {
+        cmd::set_step_resolved(
+            flow.state(),
+            StepResolved {
+                key: key.to_owned(),
+                resolved,
+            },
+        )
+    };
+    // No scan yet: there is no plan, so nothing can be marked.
+    assert!(mark("password:leaked", true).is_err());
+    flow.scan(Some(PASSWORD)).await.unwrap();
+    assert!(mark("anything-else", true).is_err());
+    assert!(mark("breach:NotInThePlan", true).is_err());
+    assert!(
+        cmd::get_action_plan(flow.state())
+            .unwrap()
+            .resolved
+            .is_empty()
+    );
+
+    mark("password:leaked", true).unwrap();
+    mark("breach:ExampleShop", true).unwrap();
+    assert_eq!(
+        cmd::get_action_plan(flow.state()).unwrap().resolved.len(),
+        2
+    );
+    mark("password:leaked", false).unwrap();
+    // Removing a mark always works, even for a step that is no longer in the plan.
+    mark("breach:Gone", false).unwrap();
+    assert_eq!(
+        cmd::get_action_plan(flow.state()).unwrap().resolved,
+        ["breach:ExampleShop"]
+    );
+}
+
+/// One check at a time, and the data cannot be deleted under a running check.
+#[tokio::test(flavor = "multi_thread")]
+async fn checks_never_overlap_and_block_deletion() {
+    let flow = Flow::start().await;
+    flow.ready();
+    // The "websites" answer slowly, so the username check is still running below.
+    flow.services_answer(ResponseTemplate::new(404).set_delay(Duration::from_millis(600)))
+        .await;
+    cmd::check_usernames(flow.state()).unwrap();
+    assert!(cmd::username_check_status(flow.state()).running);
+    assert_eq!(flow.scan(None).await.err(), Some(IpcError::ScanInProgress));
+    assert_eq!(
+        cmd::check_usernames(flow.state()).err(),
+        Some(IpcError::ScanInProgress)
+    );
+    assert_eq!(
+        data::delete_all_data(flow.state(), DeleteAll { confirmed: true }).err(),
+        Some(IpcError::ScanInProgress)
+    );
+
+    // Cancel: the check ends early, is saved as incomplete, and frees the slot.
+    cmd::cancel_username_check(flow.state());
+    for _ in 0..200 {
+        if !cmd::username_check_status(flow.state()).running {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert!(!cmd::username_check_status(flow.state()).running);
+    let profiles = cmd::latest_scan(flow.state())
+        .unwrap()
+        .unwrap()
+        .profiles
+        .unwrap();
+    assert_eq!(
+        profiles.stopped,
+        Some(vestige_core::profile::CheckStop::Cancelled)
+    );
+    assert!(profiles.checked < profiles.planned);
+    flow.services_up().await;
+    flow.scan(None).await.unwrap();
+}
+
+/// Sites that put the username in the host name (`<username>.example.com`) are skipped by
+/// default: the DNS resolver and the network would see the username. The user can turn them on.
+#[tokio::test(flavor = "multi_thread")]
+async fn username_in_host_sites_are_skipped_unless_turned_on() {
+    let flow = Flow::start().await;
+    flow.ready();
+    let status = cmd::app_status(flow.state());
+    assert!(!status.username_host_sites, "off by default");
+    assert_eq!(status.username_host_site_count, 1);
+    assert_eq!(cmd::username_check_status(flow.state()).sites, 3);
+
+    flow.check_usernames().await.unwrap();
+    let profiles = cmd::latest_scan(flow.state())
+        .unwrap()
+        .unwrap()
+        .profiles
+        .unwrap();
+    assert_eq!((profiles.sites, profiles.planned), (3, 3));
+    assert!(profiles.hits.iter().all(|hit| hit.site != "HostSite"));
+    let hosts = |requests: Vec<wiremock::Request>| -> Vec<String> {
+        requests
+            .iter()
+            .filter_map(|r| {
+                r.headers
+                    .get("host")
+                    .and_then(|h| h.to_str().ok())
+                    .map(str::to_owned)
+            })
+            .collect()
+    };
+    let seen = hosts(flow.server.received_requests().await.unwrap());
+    assert_eq!(seen.len(), 3);
+    assert!(
+        seen.iter().all(|host| !host.contains(USER)),
+        "no host name carried the username: {seen:?}"
+    );
+
+    // Turned on: the site is part of the check, and of the count shown before starting.
+    flow.services_up().await;
+    let status = cmd::set_username_host_sites(flow.state(), SetFlag { enabled: true }).unwrap();
+    assert!(status.username_host_sites);
+    assert_eq!(cmd::username_check_status(flow.state()).sites, 4);
+    flow.check_usernames().await.unwrap();
+    let profiles = cmd::latest_scan(flow.state())
+        .unwrap()
+        .unwrap()
+        .profiles
+        .unwrap();
+    assert_eq!((profiles.sites, profiles.planned), (4, 4));
+
+    // Off again: back to the default list.
+    cmd::set_username_host_sites(flow.state(), SetFlag { enabled: false }).unwrap();
+    flow.services_up().await;
+    flow.check_usernames().await.unwrap();
+    let profiles = cmd::latest_scan(flow.state())
+        .unwrap()
+        .unwrap()
+        .profiles
+        .unwrap();
+    assert_eq!(profiles.planned, 3);
+    // "Delete all my data" puts the setting back to its default.
+    cmd::set_username_host_sites(flow.state(), SetFlag { enabled: true }).unwrap();
+    let status = data::delete_all_data(flow.state(), DeleteAll { confirmed: true }).unwrap();
+    assert!(!status.username_host_sites);
+}
+
+/// The network ledger shows every request Vestige sent (and only those), with no personal
+/// data, and lists the hosts it can contact, the opt-in ones included.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_network_ledger_lists_what_was_sent_and_nothing_personal() {
+    use vestige_core::ledger::Purpose;
+
+    let flow = Flow::start().await;
+    flow.ready();
+    let view = data::get_ledger(flow.state());
+    assert!(view.entries.is_empty(), "nothing sent yet");
+    assert!(!view.host_sites_on);
+    assert_eq!(view.username_hosts, ["127.0.0.1"]);
+    assert_eq!(view.username_host_patterns, ["*.localhost"]);
+    assert_eq!(view.lookup_hosts.len(), 1);
+
+    // A scan: one breach lookup and one password range request, in that order.
+    flow.scan(Some(PASSWORD)).await.unwrap();
+    let view = data::get_ledger(flow.state());
+    let purposes: Vec<Purpose> = view.entries.iter().map(|e| e.purpose).collect();
+    assert_eq!(purposes, [Purpose::BreachLookup, Purpose::PasswordCheck]);
+    assert!(view.entries.iter().all(|e| e.status == Some(200)));
+    assert_eq!(
+        view.entries.len(),
+        flow.requests().await.len(),
+        "one ledger entry per request the server received"
+    );
+
+    // Offline: nothing is sent, so nothing is added.
+    cmd::set_offline(flow.state(), SetFlag { enabled: true }).unwrap();
+    flow.scan(Some(PASSWORD)).await.unwrap();
+    assert_eq!(data::get_ledger(flow.state()).entries.len(), 2);
+    cmd::set_offline(flow.state(), SetFlag { enabled: false }).unwrap();
+
+    // The username check: one entry per site of the default list.
+    flow.check_usernames().await.unwrap();
+    let view = data::get_ledger(flow.state());
+    let checks: Vec<_> = view
+        .entries
+        .iter()
+        .filter(|e| e.purpose == Purpose::UsernameCheck)
+        .collect();
+    assert_eq!(checks.len(), 3);
+    assert!(checks.iter().all(|e| e.host == "127.0.0.1"));
+
+    // With the opt-in sites on, the request to `<username>.localhost` is listed under the
+    // pattern, never with the username in it.
+    cmd::set_username_host_sites(flow.state(), SetFlag { enabled: true }).unwrap();
+    flow.check_usernames().await.unwrap();
+    let view = data::get_ledger(flow.state());
+    assert!(view.host_sites_on);
+    assert_eq!(
+        view.entries
+            .iter()
+            .filter(|e| e.host == "*.localhost")
+            .count(),
+        1,
+        "the opt-in site's request is in the ledger"
+    );
+
+    // Whatever was sent, nothing personal is in what the window receives.
+    let crossed = wire(&view);
+    for personal in [
+        "jane",
+        "doe@",
+        "example.com",
+        USER,
+        "5BAA6",
+        "/found/",
+        "/range/",
+        "email=",
+    ] {
+        assert!(
+            !crossed.contains(personal),
+            "`{personal}` is in the ledger sent to the window"
+        );
+    }
+
+    // "Clear the list" and "Delete all my data" both empty it.
+    assert!(data::clear_ledger(flow.state()).entries.is_empty());
+    flow.services_up().await;
+    flow.scan(None).await.unwrap();
+    assert_eq!(data::get_ledger(flow.state()).entries.len(), 1);
+    data::delete_all_data(flow.state(), DeleteAll { confirmed: true }).unwrap();
+    let view = data::get_ledger(flow.state());
+    assert!(view.entries.is_empty() && !view.host_sites_on);
+}

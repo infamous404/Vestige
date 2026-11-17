@@ -1,0 +1,80 @@
+# Canva. Paths checked against Canva's official help centre (canva.com/help), desktop version, in
+# English and Canadian French (fr_ca). Canva's English pages write the tab as "Account & security"
+# on one page and "Account and security" on others; each step uses its page's spelling.
+# Menus change often: re-check the sources before changing a path.
+id: canva
+name: Canva
+domains: [canva.com]
+wmn_sites: []
+last_verified: 2026-11-15
+sources:
+  - id: password-en
+    url: https://www.canva.com/help/change-password/
+    lang: en
+    title: Change your Canva password
+    checked: 2026-11-15
+  - id: password-fr
+    url: https://www.canva.com/fr_ca/help/change-password/
+    lang: fr
+    title: Changez votre mot de passe Canva
+    checked: 2026-11-15
+  - id: mfa-en
+    url: https://www.canva.com/help/login-verification/
+    lang: en
+    title: Set up multi-factor authentication (MFA)
+    checked: 2026-11-15
+  - id: mfa-fr
+    url: https://www.canva.com/fr_ca/help/login-verification/
+    lang: fr
+    title: Configurer l’authentification multifacteur (MFA)
+    checked: 2026-11-15
+  - id: delete-en
+    url: https://www.canva.com/help/delete-account/
+    lang: en
+    title: Delete account
+    checked: 2026-11-15
+  - id: delete-fr
+    url: https://www.canva.com/fr_ca/help/delete-account/
+    lang: fr
+    title: Supprimer le compte
+    checked: 2026-11-15
+actions:
+  - id: password
+    kind: password
+    title:
+      en: Change your Canva password
+      fr: Changer votre mot de passe Canva
+    body:
+      en: Open the account menu. You confirm your current password, then enter the new one twice and save. Canva emails you a confirmation.
+      fr: Ouvrez le menu du compte. Vous confirmez votre mot de passe actuel, puis vous entrez le nouveau deux fois et vous enregistrez. Canva vous envoie une confirmation par courriel.
+    path:
+      en: [Your account, Account & security, Password, Update]
+      fr: [Votre compte, Compte et sécurité, Mot de passe, Mettre à jour]
+    verified: { en: true, fr: true }
+    sources: [password-en, password-fr]
+  - id: mfa
+    kind: two_factor
+    title:
+      en: Turn on multi-factor authentication
+      fr: Activer l’authentification multifacteur
+    body:
+      en: You need a password on the account and a verified email address. Enable the authenticator app, confirm your password, then scan the QR code. Not available for accounts managed by single sign-on.
+      fr: Il faut un mot de passe sur le compte et une adresse courriel vérifiée. Activez l’application d’authentification, confirmez votre mot de passe, puis scannez le code QR. Non offert pour les comptes gérés par l’authentification unique.
+    path:
+      en: [Your account, Account and security, Multi-Factor Authentication (MFA), Enable]
+      fr: [Votre compte, Compte et sécurité, Authentification multifacteur (MFA), Activer]
+    verified: { en: true, fr: true }
+    sources: [mfa-en, mfa-fr]
+  - id: delete
+    kind: delete
+    title:
+      en: Delete your Canva account
+      fr: Supprimer votre compte Canva
+    body:
+      en: The account is deleted 14 days after your request; signing in before then cancels it. An account managed by an organization cannot be deleted by you.
+      fr: Le compte est supprimé 14 jours après la demande; vous connecter avant annule la demande. Un compte géré par une organisation ne peut pas être supprimé par vous.
+    path:
+      en: [Your account, Account and security, Account Actions, Delete account]
+      fr: [Votre compte, Compte et sécurité, Actions du compte, Supprimer le compte]
+    verified: { en: true, fr: true }
+    sources: [delete-en, delete-fr]

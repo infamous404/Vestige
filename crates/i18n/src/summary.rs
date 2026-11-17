@@ -1,0 +1,188 @@
+//! Renders the structured report summary (rules in `vestige-core::report`) into sentences,
+//! using the templates in `locales/*/main.ftl`.
+
+use fluent_bundle::{FluentArgs, FluentValue};
+use vestige_core::report::{KeyExposure, PasswordLine, ProfileLine, ReportSummary};
+use vestige_core::scoring::RecencyBucket;
+
+use crate::I18n;
+
+impl I18n {
+    /// The report summary paragraph.
+    #[must_use]
+    pub fn summary(&self, summary: &ReportSummary) -> String {
+        let mut sentences: Vec<String> = Vec::new();
+
+        if summary.emails_not_checked {
+            sentences.push(self.text("summary-emails-not-checked", None));
+        } else if summary.breaches == 0 {
+            // Never call an address clean when its lookup gave no result.
+            if summary.unchecked_emails == 0 {
+                sentences.push(self.text("summary-no-breaches", None));
+            }
+        } else {
+            sentences.push(self.with_count("summary-breaches", u64::from(summary.breaches), &[]));
+            if summary.unverified > 0 {
+                sentences.push(self.with_count(
+                    "summary-unverified",
+                    u64::from(summary.unverified),
+                    &[],
+                ));
+            }
+            if summary.kinds.is_empty() {
+                sentences.push(self.text("summary-email-only", None));
+            } else {
+                let examples: Vec<String> = summary
+                    .kinds
+                    .iter()
+                    .take(3)
+                    .map(|k| self.text(k.label_message_id(), None))
+                    .collect();
+                sentences.push(self.with_count(
+                    "summary-kinds",
+                    summary.kinds.len() as u64,
+                    &[("examples", self.join_and(&examples))],
+                ));
+            }
+        }
+        if summary.unchecked_emails > 0 {
+            sentences.push(self.with_count(
+                "summary-unchecked",
+                u64::from(summary.unchecked_emails),
+                &[],
+            ));
+        }
+
+        match summary.password {
+            Some(PasswordLine::Exposed { times_seen, .. }) => {
+                sentences.push(self.with_count("summary-password-exposed", times_seen, &[]));
+            }
+            Some(PasswordLine::NotFound) => {
+                sentences.push(self.text("summary-password-clean", None));
+            }
+            None => {}
+        }
+
+        if let Some(recent) = &summary.recent {
+            let id = match recent.bucket {
+                RecencyBucket::Under1Year => "summary-recent-under-1-year",
+                _ => "summary-recent-1-to-2-years",
+            };
+            sentences.push(self.with_strings(
+                id,
+                &[
+                    (
+                        "breach",
+                        self.breaches(std::slice::from_ref(&recent.breach)),
+                    ),
+                    ("date", self.date(recent.date)),
+                ],
+            ));
+        }
+
+        if let Some(profiles) = summary.profiles {
+            sentences.extend(self.profile_sentences(profiles));
+        }
+
+        if !summary.risks.is_empty() {
+            let names: Vec<String> = summary
+                .risks
+                .iter()
+                .map(|r| self.text(r.message_id(), None))
+                .collect();
+            sentences.push(self.with_count(
+                "summary-risks",
+                summary.risks.len() as u64,
+                &[("risks", self.join_and(&names))],
+            ));
+        }
+
+        sentences.join(" ")
+    }
+
+    /// One "Key exposures" bullet.
+    #[must_use]
+    pub fn key_exposure(&self, exposure: &KeyExposure) -> String {
+        match exposure {
+            KeyExposure::Password { times_seen } => {
+                self.with_count("key-exposure-password", *times_seen, &[])
+            }
+            KeyExposure::Data { kind, breaches } => self.with_strings(
+                kind.key_exposure_message_id(),
+                &[("breaches", self.breaches(breaches))],
+            ),
+            KeyExposure::RecentBreach { breach, date } => self.with_strings(
+                "key-exposure-recent",
+                &[
+                    ("breach", self.breaches(std::slice::from_ref(breach))),
+                    ("date", self.date(*date)),
+                ],
+            ),
+            KeyExposure::Profile { site, sensitive } => self.with_strings(
+                if *sensitive {
+                    "key-exposure-profile-sensitive"
+                } else {
+                    "key-exposure-profile"
+                },
+                &[("site", site.clone())],
+            ),
+        }
+    }
+
+    /// Username check sentences. Uncertain sites are stated as such, never as found or clean.
+    fn profile_sentences(&self, p: ProfileLine) -> Vec<String> {
+        let mut out = Vec::new();
+        if p.found > 0 {
+            if p.sensitive > 0 {
+                let mut args = FluentArgs::new();
+                args.set("count", FluentValue::from(u64::from(p.found)));
+                args.set("countText", self.number(u64::from(p.found)));
+                args.set("sensitive", FluentValue::from(u64::from(p.sensitive)));
+                args.set("sensitiveText", self.number(u64::from(p.sensitive)));
+                out.push(self.text("summary-profiles-found-sensitive", Some(&args)));
+            } else {
+                out.push(self.with_count("summary-profiles-found", u64::from(p.found), &[]));
+            }
+        } else if p.uncertain == 0 && p.complete {
+            out.push(self.text("summary-profiles-none", None));
+        } else {
+            out.push(self.text("summary-profiles-none-confirmed", None));
+        }
+        if p.uncertain > 0 {
+            out.push(self.with_count("summary-profiles-uncertain", u64::from(p.uncertain), &[]));
+        }
+        if !p.complete {
+            out.push(self.text("summary-profiles-incomplete", None));
+        }
+        out
+    }
+
+    /// "A", "A and B", "A, B and C" in the active language.
+    #[must_use]
+    pub fn join_and(&self, items: &[String]) -> String {
+        match items {
+            [] => String::new(),
+            [one] => one.clone(),
+            [rest @ .., last] => self.with_strings(
+                "list-last",
+                &[("first", rest.join(", ")), ("last", last.clone())],
+            ),
+        }
+    }
+
+    /// A message with `$count` (number, drives plurals), `$countText` (grouped digits) and
+    /// extra text arguments.
+    fn with_count(&self, id: &str, count: u64, extra: &[(&'static str, String)]) -> String {
+        let mut args = FluentArgs::new();
+        args.set("count", FluentValue::from(count));
+        args.set("countText", self.number(count));
+        for (name, value) in extra {
+            args.set(*name, value.clone());
+        }
+        self.text(id, Some(&args))
+    }
+
+    fn with_strings(&self, id: &str, values: &[(&'static str, String)]) -> String {
+        self.text_with_strings(id, values)
+    }
+}

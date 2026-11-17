@@ -1,0 +1,56 @@
+# Wattpad. Paths checked against Wattpad's official help centre (support.wattpad.com), web
+# version. No official page about two-step verification was found, so the card has none.
+# Menus change often: re-check the sources before changing a path.
+id: wattpad
+name: Wattpad
+domains: [wattpad.com]
+wmn_sites: [Wattpad]
+last_verified: 2026-11-15
+sources:
+  - id: password-en
+    url: https://support.wattpad.com/hc/en-us/articles/211235843-Resetting-or-changing-your-password
+    lang: en
+    title: Resetting or changing your password
+    checked: 2026-11-15
+  - id: password-fr
+    url: https://support.wattpad.com/hc/fr/articles/211235843
+    lang: fr
+    title: Réinitialisation ou modification de votre mot de passe
+    checked: 2026-11-15
+  - id: close-en
+    url: https://support.wattpad.com/hc/en-us/articles/201456110-Closing-your-Wattpad-account
+    lang: en
+    title: Closing your Wattpad account
+    checked: 2026-11-15
+  - id: close-fr
+    url: https://support.wattpad.com/hc/fr/articles/201456110
+    lang: fr
+    title: Fermeture de votre compte Wattpad
+    checked: 2026-11-15
+actions:
+  - id: password
+    kind: password
+    title:
+      en: Change your Wattpad password
+      fr: Changer votre mot de passe Wattpad
+    body:
+      en: Click your username at the top right to open Settings. You enter your old password once and the new one twice. Wattpad asks for at least 10 characters with a number, a symbol, and upper and lower case letters.
+      fr: Cliquez sur votre nom d’utilisateur en haut à droite pour ouvrir les paramètres. Vous entrez votre ancien mot de passe une fois et le nouveau deux fois. Wattpad demande au moins 10 caractères, avec un chiffre, un symbole, des majuscules et des minuscules.
+    path:
+      en: [Settings, Password, Change]
+      fr: [Paramètres, Mot de passe, Modifier]
+    verified: { en: true, fr: true }
+    sources: [password-en, password-fr]
+  - id: close
+    kind: delete
+    title:
+      en: Close your Wattpad account
+      fr: Fermer votre compte Wattpad
+    body:
+      en: You need to be able to sign in. Closing the account gives up your username for good. You confirm with your password.
+      fr: Vous devez pouvoir vous connecter. Fermer le compte vous fait perdre votre nom d’utilisateur pour de bon. Vous confirmez avec votre mot de passe.
+    path:
+      en: [Settings, Account, Close Account]
+      fr: [Paramètres, Compte, Fermer le Compte]
+    verified: { en: true, fr: true }
+    sources: [close-en, close-fr]

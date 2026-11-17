@@ -1,0 +1,388 @@
+# Threat model
+
+What Vestige protects, what leaves your computer, and what is outside Vestige's control.
+Written to be honest rather than reassuring: if something is not proven, this page says so.
+
+## What Vestige protects
+
+- **Your profile** (email addresses, usernames) and **your results** are stored only on your
+  computer, in an encrypted SQLite database (SQLCipher). The key is in Windows Credential
+  Manager, never in a file.
+- **Passwords you check** are never saved or logged. Only the first 5 characters of their SHA-1
+  fingerprint leave the computer (Pwned Passwords k-anonymity, with padding).
+- **Logs** never contain an email address, a username, a password or an API key (a test captures
+  the logs of a username check to prove it for usernames). Emails and
+  usernames are masked (`j•••@e•••.com`, `s•••`).
+- **Error messages** shown in the window are fixed codes translated by the app. Network error
+  text kept for the logs has the request's address removed, and the host name too (a test
+  covers the host-name case, which matters for sites that put the username in it).
+- **No temporary files**: SQLite keeps its temporary data in memory (tested), and the PDF is
+  written straight to its final file. The PDF's properties hold a title, the language and
+  "Vestige": no date, author, user or computer name (tested). The window is told the file's
+  name only, not its full path (which contains your Windows user name).
+- **The clipboard** is never read or written by Vestige; the window's request to read it is
+  denied. What you copy yourself is yours to manage.
+- **The window title** is always "Vestige".
+- No account, no telemetry, no analytics, no crash reports, no update checks from Vestige.
+- **The window is treated as untrusted.** Vestige's window is a web page drawn by WebView2
+  (see below). It only gets what it must show:
+  - Email addresses are shown **masked** and numbered ("Email 1") once added. The full address
+    crosses to the window only at the moment you type it; after that the window names an
+    address by a number (tested: no result, plan, history or status sent to the window
+    contains a full address).
+  - The window can only ask for what a person needs: at most 10 addresses and 10 usernames in
+    the profile, one check at a time, and "resolved" marks only on steps of the current plan.
+    (Usernames and the addresses of public profiles found are shown in full: they are public
+    pages, and you need to recognise them.)
+  - Raw answers of the lookup services, the database key, the cache key and saved lookups never
+    reach the window.
+  - A password you type exists in the page only inside its input field, until you start the
+    scan; the field is emptied at once and the page keeps no copy in its own state. The field
+    is marked so the web engine neither fills it in nor offers to save it, and password saving
+    and form autofill are turned off in WebView2.
+
+## What is stored, and for how long
+
+Everything below is in the encrypted database, on your computer only.
+
+| What | Kept until |
+|---|---|
+| Your email addresses and usernames | You remove them. Removing an email address also deletes its saved lookup and rebuilds the latest result (and score) without it. |
+| The latest result, in full (masked email addresses, breach details, the addresses of public profiles found) | The next check replaces it. Only one full result exists at a time. |
+| History: one entry per check, with the score, the level, the date, and the *names* of the breaches and sites found | 24 months, then deleted automatically. You can delete an entry or the whole history at any time. An entry never holds an email address (not even masked), a username, a profile address or anything about a password beyond "found / not found". |
+| Saved breach lookups (used when the service cannot be reached) | 30 days after they were fetched, then deleted automatically. Stored under a keyed digest, never under the address. |
+| "Resolved" marks of the action plan, settings | You delete all data. |
+| A password you check | Never stored. |
+
+Retention is applied when Vestige starts and after each check.
+
+**PDF export.** The report is built on your computer (no network) and written to your Downloads
+folder. It is **not encrypted**: anyone who can read the file can read it. Email addresses are
+masked and profile addresses are left out unless you tick the box to include them. Vestige does
+not track or delete exported files.
+
+**Delete all my data** (Settings) removes the database with everything above, and both keys in
+Windows Credential Manager (`database-key.Vestige`, `cache-hmac-key.Vestige`). WebView2 keeps its
+own folder (`EBWebView`) open while the window exists, so it cannot be deleted at that moment;
+it is deleted when Vestige closes and, if that fails, the next time Vestige starts, before the
+window is created (this happens at every close and every start, not only after "Delete all my
+data"). Vestige then starts as on first use, with a new, empty database and new keys. Uninstalling with "delete application data" removes the data folder
+but not the Credential Manager entries: use "Delete all my data" first.
+
+## What leaves your computer, and to whom
+
+Only when you start a check, and never in offline mode:
+
+| Check | Sent to | What they receive |
+|---|---|---|
+| New scan, breaches | XposedOrNot (`api.xposedornot.com`) | Each email address you added, and your IP address. |
+| New scan, password (optional) | Pwned Passwords (`api.pwnedpasswords.com`) | A 5-character hash prefix and your IP address. Never the password. |
+| Check usernames (optional) | Each website in the WhatsMyName list, directly | A request for that username's public profile page, and your IP address. |
+
+The username check is the one with the widest reach: **each site sees a request for your
+username coming from your IP address**, 632 sites by default (653 if you turn on the sites
+that put the username in their address). Vestige shows a notice and
+asks for confirmation before the first one, uses public pages only (no login, no POST requests,
+no CAPTCHA solving, no spoofed browser identity), and spaces its requests out. Offline mode
+turns it off.
+
+Requests use an honest user-agent (`Vestige/<version> (open-source privacy self-check)`) with no
+personal data, HTTPS only, and no redirects.
+
+### What the services can learn about you
+
+Beyond the content of each request, a service sees how and when you ask. Tested on
+2026-11-16 against a local stand-in server (`app/src-tauri/src/flow_tests.rs`,
+`crates/providers/tests/http_client.rs`): a request carries the address or path, and three
+headers only (`Host`, `Accept: */*`, the user-agent above; plus `Add-Padding` for the password
+check). No cookie is stored or sent back, and there is no referrer, language or other header.
+What we cannot remove:
+
+- **Your IP address**, in every request. Vestige has no proxy or relay of its own.
+- **Your addresses are linkable to each other.** One scan sends your email addresses to
+  XposedOrNot one after the other, from the same IP address, about one second apart.
+  XposedOrNot can tell they belong together. A profile holds at most 10 addresses and 10
+  usernames.
+- **Your usernames are linkable too**: a website checked for two of your usernames sees both
+  requests from the same IP address.
+- **Vestige is recognisable.** The user-agent says "Vestige" and its version (we never pretend
+  to be a browser), and the username check asks the sites of a known list. A website, or a
+  network that carries many of them, can tell that a Vestige user checked that username.
+- **The password check is repeatable.** The same password always sends the same 5-character
+  prefix. Pwned Passwords sees the prefix and your IP address. The prefix is shared by every
+  password whose fingerprint starts the same way (one fingerprint in about a million), and
+  the padding hides how many known passwords were returned.
+- **Timing.** Services see when you run a check.
+- **Your DNS resolver and your network see host names**, never the rest of an address.
+  Vestige uses the DNS of your system; it has no encrypted DNS of its own. For most sites the
+  username is in the encrypted part of the request. But 21 sites of the list put it in the
+  host name (`<username>.example.com`), where your DNS resolver (usually your internet
+  provider) and anyone watching the network would read it, in the DNS question and in the TLS
+  handshake. **Those 21 sites are skipped by default** (632 sites are checked instead of 653),
+  and the default client's allowlist cannot reach such a host at all (tested). You can turn
+  them on in Settings, under a warning that says the above. With them on, a VPN that uses its
+  own DNS gives the most privacy: the VPN then sees those names instead of your provider.
+
+To hide your IP address from the lookup services and the websites, use a VPN or Tor for the
+whole computer: Vestige has no proxy setting yet. That moves the trust to the VPN or the exit
+node; it does not remove it. No delay is added between addresses to blur the link between
+them: it would not hide it.
+
+For a few sites, the site list asks for an `Accept` or `Accept-Language` header; Vestige sends
+the value written in the list (the same for every user), never one taken from your system.
+
+### How this is enforced
+
+- **Runtime allowlist.** Every request goes through one client (`PoliteClient`), which refuses
+  any host not on its list *before* anything is sent. The lookup client allows exactly
+  `api.xposedornot.com` and `api.pwnedpasswords.com`. The username-check client allows exactly
+  the hosts of the bundled site list, and is only used by the "Check usernames" command the user
+  starts. (Have I Been Pwned's breach API is in the code for a future "own API key" option but
+  is not on the allowlist; adding it needs the owner's approval.) Tests:
+  `crates/providers/tests/egress.rs`.
+- **CI guard** (`xtask/tests/egress_guard.rs`): fails if any crate other than
+  `vestige-providers` gains a network library or a Tauri network plugin, if an HTTP client is
+  built anywhere else, if raw sockets appear, if the UI uses `fetch`, beacons or web sockets, if
+  an unknown host name appears in the code, if the CSP allows a remote origin, or if the
+  username-check client is used outside its command.
+- **CSP**: the page itself may only talk to Vestige's own process (`ipc.localhost`).
+- **The list is published and checked.** `docs/egress.md` lists every host Vestige can
+  contact. It is generated from the allowlists in the code, and a test fails when the file and
+  the code differ (`crates/providers/tests/egress_doc.rs`).
+
+### The network ledger
+
+The **Network ledger** page shows every request Vestige's own process sent since it was
+opened: host, time, purpose, the kind of personal data it carried (an email address, 5
+characters of a password fingerprint, or a username), and sizes. It is recorded inside the one
+client that sends requests, so a request cannot be sent without being listed; retries are
+listed too, and requests that never left (offline mode, a refused host) are not. Tested with a
+stand-in server: one entry per request received by the server.
+
+- **No personal data in it.** An entry holds no address, username, password, path or query.
+  A site that puts the username in its host name is listed as `*.example.com` (tested).
+- **This session only.** The ledger is kept in memory (10,000 entries at most; older ones are
+  dropped and the page says how many). Closing Vestige, "Clear the list" or "Delete all my
+  data" erases it. Nothing of it is written to disk.
+- **Sizes are approximate.** "Sent" is the size of the request as text (address and headers)
+  before encryption and compression, not what a network tool would count on the wire.
+  "Received" is the size of the answer's body.
+- **It covers Vestige only.** Connections made by WebView2 itself are not Vestige's requests
+  and cannot be seen from inside Vestige; they are not in the ledger, and the page says so.
+  For those, see the measurements below (`cargo xtask netcheck`).
+- The page also lists the hosts Vestige is able to contact: the lookup services, the hosts of
+  the username check, and the opt-in sites with their on/off state.
+
+## The window's web engine (WebView2)
+
+Vestige draws its window with **Microsoft Edge WebView2**, a component of Windows. WebView2 is
+Microsoft's software, not Vestige's, and it can contact Microsoft on its own.
+
+What we measured on 2026-11-14 (release build, Windows, WebView2, fresh WebView2 profile,
+two minutes after launch, every TCP connection of the app's processes recorded and Chromium's
+network log enabled):
+
+| | Without restrictions | With Vestige's WebView2 flags |
+|---|---|---|
+| Vestige's own process | No connections | No connections |
+| `edge.microsoft.com` (component updates) | Yes, after about 60 s | **None** |
+| `config.edge.skype.com` (Microsoft feature configuration) | Yes | **None** |
+| `ecs.nel.measure.office.net` (error report about the above) | Yes | **None** |
+| `wpad` lookup on the local network (proxy auto-detection) | Yes | **None** |
+| One connection from the WebView2 main process to a Microsoft Outlook/Office 365 server | Yes | **Still there** |
+
+The flags Vestige passes to WebView2 (in `app/src-tauri/tauri.conf.json`, checked by a test):
+`--disable-background-networking --disable-component-update --disable-domain-reliability
+--no-proxy-server --no-pings --disable-sync --disable-crash-reporter --metrics-recording-only`,
+plus Tauri's default `--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection`.
+
+**The remaining connection (first measurement):** an encrypted (TLS) connection to an address in Microsoft's
+Outlook/Office 365 front-end pool (the same servers as `outlook.office365.com` and
+`substrate.office.com`; the server's certificate covers `outlook.com`, `*.office.com`,
+`*.office365.com` and `*.live.com`). It is made by WebView2 itself, outside Chromium's network
+stack, a few seconds to about 40 seconds after launch. We could not identify which Microsoft
+service it is or what it sends: that would need a packet capture with administrator rights. No
+Vestige data is given to WebView2 to send: the page only talks to Vestige's own process
+(`ipc.localhost`, `tauri.localhost`), and lookups are made by Vestige's process, not by the page.
+
+**Measurements of 2026-11-15, after steps 5 and 6** (`cargo xtask netcheck --seconds 120`, release build
+with the flags). Three runs the same day. Addresses are given as Microsoft's
+address ranges, not the exact server, because the server Microsoft picks depends on where the
+measuring PC is:
+
+| Run | Vestige's own process | Chromium's network log | WebView2 process |
+|---|---|---|---|
+| Morning | 0 connections | 0 hosts besides `tauri.localhost` / `ipc.localhost` | 1 connection: a Microsoft address in `52.96.0.0/12`, port 443, at +116.5 s (Outlook/Office 365 pool) |
+| Afternoon | 0 connections | 0 hosts besides `tauri.localhost` / `ipc.localhost` | 2 connections: a Microsoft address in `40.96.0.0/12`, port 443, at +32.4 s (certificate for `outlook.com`, `*.live.com`, `*.office.com`) and a Microsoft address in `52.96.0.0/12`, port 443, at +32.1 s (certificate for `odc.officeapps.live.com`, `*.officeapps.live.com`) |
+| Evening, after step 6 | 0 connections | 0 hosts besides `tauri.localhost` / `ipc.localhost` | 1 connection: a Microsoft address in `52.96.0.0/12`, port 443, at +58.5 s (Outlook/Office 365 address range; certificate not read) |
+
+**It varies from run to run.** Across all runs so far: one or two connections, to Microsoft
+Outlook/Office servers, between about 4 and 117 seconds after launch, and none at all in one
+45-second run. A short measurement can miss them. The `officeapps.live.com` address was seen for
+the first time in the afternoon run. Both are opened by the WebView2 process outside Chromium's
+network stack, so we see the address and the server's certificate but not what is sent.
+
+**An untested guess:** these connections may come from other Microsoft software on the measuring
+PC (for example Office or Outlook components, if installed) that loads into every WebView2 window, and not from WebView2
+itself. We have not checked this. It needs a measurement on a clean Windows install without
+Office; until then, treat it as a guess.
+
+**Measurement of 2026-11-16, after the window hardening** (`cargo xtask netcheck --seconds 120`,
+release build, throwaway data folder, private WebView2 profile, custom crash reporting on):
+
+| Vestige's own process | Chromium's network log | WebView2 process |
+|---|---|---|
+| 0 connections | 0 hosts besides `tauri.localhost` / `ipc.localhost` | 1 connection: a Microsoft address in `40.96.0.0/12`, port 443, at +48.0 s (Outlook/Office 365 address range; certificate not read) |
+
+A second run the same day, after the privacy audit fixes, gave the same picture: Vestige 0
+connections, Chromium's log 0 outside hosts, WebView2 1 connection (a Microsoft address in `40.96.0.0/12`, port 443,
+at +58.4 s).
+
+A third run that evening, after the username-in-host sites became opt-in, showed **no**
+WebView2 connection at all in 120 seconds (Vestige 0, Chromium's log 0 outside hosts). That is
+the run-to-run variation described above, not a change: nothing in that step touches the
+window. Do not read it as "the connection is gone".
+
+A fourth run, after the Network ledger page was added, also showed no WebView2 connection in
+120 seconds (Vestige 0, Chromium's log 0 outside hosts). Two quiet runs in a row are still
+within the variation seen so far (one earlier 45-second run was quiet too).
+
+The first run confirmed, from the command lines of the WebView2 processes: the profile folder is
+inside the (throwaway) data folder in every WebView2 process, all eight of Vestige's flags
+arrived, and the profile folder was deleted when the app closed. The hardening did not remove
+the remaining Microsoft connection, and did not add any.
+
+So the accurate statement is: **Vestige's own process only contacts the lookup services above,
+and only when you start a check. The WebView2 runtime is Microsoft's and makes at least one
+connection to Microsoft that Vestige cannot turn off.** Other WebView2 behaviour may depend on
+Windows settings, policies, installed Microsoft software and the WebView2 version; we will
+measure again when those change. Not yet measured: the connections during a real scan (the
+allowlist and its tests enforce them; no capture has confirmed it on the wire).
+
+Microsoft's WebView2 runtime itself is updated by Windows (Microsoft Edge Update), separately
+from Vestige.
+
+**The installer** (not the app): if WebView2 is missing, Tauri's installer downloads Microsoft's
+WebView2 bootstrapper and runs it (Tauri's default install mode). Windows 11 includes WebView2,
+so this does not happen there; it can on Windows 10.
+
+### How the window is locked down
+
+Set in `app/src-tauri/src/window.rs`, `app/webview2` and `app/src-tauri/tauri.conf.json`, and
+checked against the Tauri 2.12 / wry 0.57 source and Microsoft's WebView2 documentation on
+2026-11-16. "Tested" means an automated test; "measured" means seen on the running release
+build; anything else is set as documented but **not verified by us on the running app**.
+
+| What | How | Status |
+|---|---|---|
+| Private browsing profile | WebView2 InPrivate mode | set |
+| Profile folder inside Vestige's data folder | explicit user data folder | measured |
+| Profile folder deleted | at exit (about 2 s of retries) and at every start, before the window exists | measured (exit), tested (start) |
+| Only the app's own pages can be opened | navigation handler: `tauri.localhost` only | tested |
+| No new windows, no downloads | handlers refuse all | set |
+| Camera, microphone, location, notifications, clipboard reading, etc. | every permission request denied, plus a `Permissions-Policy` header that turns the features off | set |
+| No password saving, no form autofill | WebView2 settings | set |
+| No browser extensions, no single sign-on with the Windows account | WebView2 environment options | set |
+| Crash reports not sent to Microsoft | WebView2 "custom crash reporting" (see below) | set |
+| Developer tools | not compiled into release builds (Tauri) | by construction |
+| Reload, print, save, view-source shortcuts (release builds) | WebView2 "browser accelerator keys" off, and the page ignores those keys | set |
+| Browser context menu (release builds) | suppressed outside text fields | set |
+| Strict content security policy | no remote origin, no inline script or style, no frames, workers or plugins | tested |
+| JavaScript prototypes frozen | Tauri `freezePrototype` | tested |
+| The page can call Vestige's own commands only | no Tauri API permission at all, no remote access; unused Tauri commands are removed from the build | tested |
+
+**External links.** Vestige never opens a link, in the window or in your browser. Addresses of
+help pages and public profiles are shown as text for you to copy.
+
+**Crash reports.** By default, WebView2 sends crash dumps of its own processes to Microsoft,
+subject to the Windows diagnostic data setting. Vestige creates its WebView2 environment with
+custom crash reporting turned on; Microsoft's documentation says that Windows then does not
+send crash data to Microsoft. We did not cause a crash to verify it. Crash dumps stay in the
+`EBWebView` folder, which Vestige deletes at exit and at start. If the custom environment
+cannot be created, Vestige falls back to the standard one (same flags and folder, default
+crash reporting) and logs a warning.
+
+**Diagnostic data.** Microsoft's documentation says WebView2 collects *required* diagnostic
+data regardless of settings, and more (optional browser diagnostic data) when the Windows
+diagnostic data setting allows it. Vestige cannot change that. On Windows, Vestige shows a
+one-time notice saying so, with an optional tip: Windows Settings > Privacy & security >
+Diagnostics & feedback, turn off optional diagnostic data. The notice's French menu names have
+not been checked on a French Windows.
+
+**The flags are not a guarantee.** Microsoft documents browser flags as a development aid that
+"might be removed or altered at any time"; of ours, only `no-proxy-server` and the
+`msSmartScreenProtection` feature appear in its documentation. The others are Chromium
+switches we keep because the measurements above show what they remove and no harm. That is
+why we measure again after every step and after WebView2 updates.
+
+**What stays out of reach.** The web engine itself is Microsoft's code: Vestige limits what
+the page can do and what it is given, but cannot audit WebView2 or wipe its memory.
+
+### Where WebView2 keeps its data
+
+Confirmed on 2026-11-15, and again on 2026-11-16, by reading the command lines of the WebView2
+processes started by the release build: the profile and cache are in the `EBWebView` folder
+inside Vestige's own data folder (`%LOCALAPPDATA%\ca.vestige.desktop\EBWebView` for the
+installed app), and it runs as an embedded WebView (`--embedded-browser-webview=1`). It does
+not use an Edge, Brave or any other browser profile. Only the program files are shared: the
+WebView2 runtime that comes with Windows. The folder is deleted when Vestige closes and
+before each start; the window runs in private mode and keeps nothing between sessions
+(settings such as theme and language are in Vestige's encrypted database, not in the browser
+profile).
+
+To check it yourself: open Task Manager, Details tab, add the "Command line" column, find the
+`msedgewebview2.exe` process whose command line contains `--webview-exe-name=vestige-app.exe`,
+and read its `--user-data-dir`.
+
+### How to measure again (after every step)
+
+```powershell
+cargo tauri build                      # release build, production CSP
+cargo xtask netcheck --seconds 120     # writes target\tmp\netcheck\report.md
+```
+
+`netcheck` starts the release build with a **throwaway data folder** (in `target\tmp\netcheck`,
+deleted afterwards): the database, the WebView2 profile and the keys of that run are all there
+or in memory, and your real data and Credential Manager entries are never opened. It compares
+your real data folder before and after and fails if anything changed. With Chromium's network
+log on, it records every TCP connection of the app and its WebView2 child processes every
+250 ms, closes the app like the close button does, and reports remote addresses, which process
+opened them, the host names in the network log, where WebView2 kept its profile, which flags
+reached it, and whether the profile was deleted at exit. It starts no lookup: it measures what
+the app does on its own. (This rule exists because an earlier measurement, on 2026-11-15, ran
+the new build on the real database and migrated it. Since 2026-11-16 no test, demo or
+measurement can open the real data: see `docs/development.md`.) Limits: a
+connection that opens and closes within 250 ms can be missed, and connections made outside
+Chromium's network stack show an address but no host name.
+
+## Outside Vestige's control
+
+- Your network, operating system, other software on your computer, and anyone with access to
+  your unlocked Windows account (who could also read Credential Manager).
+- What XposedOrNot, Have I Been Pwned, Pwned Passwords and the websites in the username check
+  do with the requests they receive. See their privacy policies.
+- Websites logging the username check requests. Usernames are public by nature, but the check
+  links them to your IP address at that moment.
+- **A system proxy.** Vestige's lookups follow the proxy configured in Windows (or the
+  `HTTPS_PROXY` variable). A proxy sees which hosts Vestige contacts; the content stays encrypted
+  to it unless the next point applies.
+- **Certificates trusted by Windows.** Vestige trusts the Windows certificate store and does not
+  pin certificates. A root certificate installed on the computer (corporate inspection, some
+  antivirus products, malware) lets its owner read the lookups, including the email addresses.
+- **Memory of the window.** A password you type exists in the web view (the input field, then
+  the message passed to Vestige's process), and so does an email address at the moment you
+  add it. Vestige wipes its own copies, empties the field at once and keeps neither in the
+  page's state, but it cannot wipe the web view's memory.
+- **WebView2's own diagnostic data and updates** (see "How the window is locked down").
+- **A crash of Vestige itself.** Vestige makes no crash report. But if its own process crashes
+  hard, Windows Error Reporting may create a report and send it to Microsoft according to
+  your Windows settings, and that report can contain memory of the process. Vestige does not
+  turn this off: it would need another `unsafe` Windows call, and the project keeps those to
+  the four in `app/webview2` (decided 2026-11-16). To limit it yourself, set Windows
+  diagnostic data to "required only". The message of an
+  internal error goes to the terminal only, if there is one, and is not saved.
+- **Someone who can already change your Windows account** (environment variables, registry
+  policies) can make WebView2 start with other options, for example a debugging port. Vestige
+  does not defend against that: such a person can also read Credential Manager.
+- **Traces Windows keeps by itself**: the exported PDF in your Downloads folder, "recent
+  files" lists once you open it, and the record that the program ran.

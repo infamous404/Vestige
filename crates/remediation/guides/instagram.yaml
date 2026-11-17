@@ -1,0 +1,104 @@
+# Instagram. Paths checked against Instagram's official help centre (help.instagram.com), in
+# English and Canadian French (locale fr_CA). Paths are for instagram.com on a computer, except the
+# password change, which the help page gives for the Android and iPhone app. The English and French
+# pages word that path differently; each language shows its own page's labels. Instagram is moving
+# accounts to Accounts Center or Meta Account settings, so menus change often.
+id: instagram
+name: Instagram
+domains: [instagram.com]
+wmn_sites: [Instagram]
+last_verified: 2026-11-15
+sources:
+  - id: password-en
+    url: https://help.instagram.com/129844100551729
+    lang: en
+    title: Change your Instagram password
+    checked: 2026-11-15
+  - id: password-fr
+    url: https://help.instagram.com/129844100551729?locale=fr_CA
+    lang: fr
+    title: Modifier le mot de passe de votre compte Instagram
+    checked: 2026-11-15
+  - id: twofactor-en
+    url: https://help.instagram.com/1582474155197965
+    lang: en
+    title: Use an authentication app for two-factor authentication on Instagram
+    checked: 2026-11-15
+  - id: twofactor-fr
+    url: https://help.instagram.com/1582474155197965?locale=fr_CA
+    lang: fr
+    title: Utiliser une application d’authentification pour l’authentification à deux facteurs sur Instagram
+    checked: 2026-11-15
+  - id: private-en
+    url: https://help.instagram.com/448523408565555
+    lang: en
+    title: Make your Instagram account private
+    checked: 2026-11-15
+  - id: private-fr
+    url: https://help.instagram.com/448523408565555?locale=fr_CA
+    lang: fr
+    title: Rendre votre compte Instagram privé
+    checked: 2026-11-15
+  - id: delete-en
+    url: https://help.instagram.com/139886812848894
+    lang: en
+    title: Permanently delete or deactivate your Instagram profile
+    checked: 2026-11-15
+  - id: delete-fr
+    url: https://help.instagram.com/139886812848894?locale=fr_CA
+    lang: fr
+    title: Supprimer ou désactiver définitivement votre profil Instagram
+    checked: 2026-11-15
+actions:
+  - id: password
+    kind: password
+    title:
+      en: Change your Instagram password
+      fr: Changer votre mot de passe Instagram
+    body:
+      en: In the app, go to your profile and open the menu at the top right. You enter your current password, then the new one twice. Changing it signs you out of your other devices.
+      fr: Dans l’application, allez à votre profil et ouvrez le menu en haut à droite. Vous entrez votre mot de passe actuel, puis le nouveau deux fois. Le changer vous déconnecte de vos autres appareils.
+    path:
+      en: [Menu, Password and security, Change password]
+      fr: [Menu, Espace Comptes, Mot de passe et sécurité, Changer de mot de passe]
+    verified: { en: true, fr: true }
+    sources: [password-en, password-fr]
+  - id: two-factor
+    kind: two_factor
+    title:
+      en: Turn on two-factor authentication
+      fr: Activer l’authentification à deux facteurs
+    body:
+      en: You must be signed in. Choose the account, then an authentication app (or text messages), and enter the code it shows.
+      fr: Vous devez être connecté. Choisissez le compte, puis une application d’authentification (ou les messages texte), et entrez le code affiché.
+    path:
+      en: [More, Settings, Accounts Center, Password and security, Two-factor authentication]
+      fr: [Plus, Paramètres, Espace Comptes, Mot de passe et sécurité, Authentification à deux facteurs]
+    verified: { en: true, fr: true }
+    sources: [twofactor-en, twofactor-fr]
+  - id: private
+    kind: privacy
+    title:
+      en: Make your account private
+      fr: Rendre votre compte privé
+    body:
+      en: People then need your approval to follow you and see your posts. Business profiles cannot be private; switch back to a personal account first.
+      fr: Les gens doivent alors avoir votre accord pour vous suivre et voir vos publications. Les profils professionnels ne peuvent pas être privés; repassez d’abord à un compte personnel.
+    path:
+      en: [More, Settings, Account Privacy, Private account]
+      fr: [Plus, Paramètres, Confidentialité du compte, Compte privé]
+    verified: { en: true, fr: true }
+    sources: [private-en, private-fr]
+  - id: delete
+    kind: delete
+    title:
+      en: Delete your Instagram account
+      fr: Supprimer votre compte Instagram
+    body:
+      en: Deletion removes your profile, photos, videos, comments, likes and followers for good; deactivating is the temporary option. If Accounts Center shows "Profiles and personal details" instead, the option is under Manage next to the account type.
+      fr: La suppression retire définitivement votre profil, vos photos, vidéos, commentaires, mentions J’aime et abonnés; la désactivation est l’option temporaire. Si l’Espace Comptes affiche plutôt « Profils et informations personnelles », l’option se trouve sous Gérer, à côté du type de compte.
+    path:
+      en: [More, Settings, Accounts Center, Personal details, Account ownership and control, Deactivation or deletion, Delete account]
+      fr: [Plus, Paramètres, Espace Comptes, Informations personnelles, Propriété et contrôle du compte, Désactivation ou suppression, Supprimer le compte]
+    verified: { en: true, fr: true }
+    sources: [delete-en, delete-fr]

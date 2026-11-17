@@ -1,0 +1,92 @@
+# Tumblr. Paths checked against Tumblr's official help pages (help.tumblr.com).
+# The two-factor and privacy pages exist only in English: those steps are marked unverified in
+# French and show the English page's labels. Menus change often: re-check before editing.
+id: tumblr
+name: Tumblr
+domains: [tumblr.com]
+wmn_sites: [tumblr]
+last_verified: 2026-11-15
+sources:
+  - id: password-en
+    url: https://help.tumblr.com/knowledge-base/resetting-your-password/
+    lang: en
+    title: Resetting your password
+    checked: 2026-11-15
+  - id: password-fr
+    url: https://help.tumblr.com/fr/reinitialiser-votre-mot-de-passe/
+    lang: fr
+    title: Réinitialiser votre mot de passe
+    checked: 2026-11-15
+  - id: twofactor-en
+    url: https://help.tumblr.com/knowledge-base/two-factor-authentication/
+    lang: en
+    title: Two-factor authentication
+    checked: 2026-11-15
+  - id: privacy-en
+    url: https://help.tumblr.com/knowledge-base/privacy-options/
+    lang: en
+    title: Privacy options
+    checked: 2026-11-15
+  - id: delete-en
+    url: https://help.tumblr.com/knowledge-base/delete-your-account-or-blog/
+    lang: en
+    title: Delete your account or blog
+    checked: 2026-11-15
+  - id: delete-fr
+    url: https://help.tumblr.com/fr/supprimer-son-compte-ou-son-blog/
+    lang: fr
+    title: Supprimer son compte ou son blog
+    checked: 2026-11-15
+actions:
+  - id: password
+    kind: password
+    title:
+      en: Change your Tumblr password
+      fr: Changer votre mot de passe Tumblr
+    body:
+      en: In the dashboard, open Settings, click the pencil icon next to Password, then enter your current and new passwords.
+      fr: Dans le tableau de bord, ouvrez les paramètres, cliquez sur l’icône de crayon à côté du mot de passe, puis entrez votre mot de passe actuel et le nouveau.
+    path:
+      en: [Settings, Password, Change password]
+      fr: [Paramètres, Mot de passe, Changer de mot de passe]
+    verified: { en: true, fr: true }
+    sources: [password-en, password-fr]
+  - id: two-factor
+    kind: two_factor
+    title:
+      en: Turn on two-factor authentication
+      fr: Activer l’authentification à deux facteurs
+    body:
+      en: Tumblr asks for your password, then you set up an authenticator app. Keep the backup codes somewhere safe.
+      fr: Tumblr demande votre mot de passe, puis vous configurez une application d’authentification. Gardez les codes de secours en lieu sûr.
+    path:
+      en: [Settings, Security, Enable Two-factor Authentication]
+      fr: [Settings, Security, Enable Two-factor Authentication]
+    verified: { en: true, fr: false }
+    sources: [twofactor-en]
+  - id: privacy
+    kind: privacy
+    title:
+      en: Limit who can find your blog
+      fr: Limiter qui peut trouver votre blog
+    body:
+      en: In your blog settings, the Visibility section lets you hide the blog from people without an account, discourage external search engines, and keep it out of Tumblr search and recommendations.
+      fr: Dans les paramètres du blog, la section de visibilité permet de cacher le blog aux personnes sans compte, de décourager les moteurs de recherche externes et de l’exclure de la recherche et des recommandations de Tumblr.
+    path:
+      en: [Blog settings, Visibility]
+      fr: [Blog settings, Visibility]
+    verified: { en: true, fr: false }
+    sources: [privacy-en]
+  - id: delete
+    kind: delete
+    title:
+      en: Delete your Tumblr account
+      fr: Supprimer votre compte Tumblr
+    body:
+      en: Deleting your main blog deletes the whole account. You confirm with your email and password; an account linked to Google or Apple needs a password set first.
+      fr: Supprimer votre blog principal supprime tout le compte. Vous confirmez avec votre adresse courriel et votre mot de passe.
+    path:
+      en: [Settings, Delete Account]
+      fr: [Paramètres, Supprimer le compte]
+    verified: { en: true, fr: true }
+    sources: [delete-en, delete-fr]

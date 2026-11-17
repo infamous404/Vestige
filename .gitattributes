@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.ico binary
+*.icns binary
+*.ttf binary
+*.woff2 binary
+# Third-party datasets: keep byte-for-byte (their SHA-256 is checked by tests).
+crates/wmn-data/data/* -text
+crates/wmn-data/LICENSE.md -text

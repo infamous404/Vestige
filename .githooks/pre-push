@@ -1,0 +1,5 @@
+#!/bin/sh
+# Blocks a push if any tracked file, any commit of any branch, or any commit identity holds
+# personal or machine details (see xtask/src/privacy.rs). Enable once per clone with:
+#   git config core.hooksPath .githooks
+exec cargo xtask privacy-scan --history

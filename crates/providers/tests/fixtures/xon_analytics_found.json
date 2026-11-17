@@ -1,0 +1,46 @@
+{
+  "BreachMetrics": {
+    "get_details": [],
+    "industry": [[["misc", 1], ["reta", 1]]],
+    "passwords_strength": [{ "EasyToCrack": 1, "PlainText": 0, "StrongHash": 1, "Unknown": 0 }],
+    "risk": [{ "risk_label": "Medium", "risk_score": 42 }],
+    "xposed_data": [],
+    "yearwise_details": [{ "y2019": 1, "y2021": 1 }]
+  },
+  "BreachesSummary": { "site": "ExampleShop;DemoForum" },
+  "ExposedBreaches": {
+    "breaches_details": [
+      {
+        "breach": "ExampleShop",
+        "details": "In 2021, the fictional online store ExampleShop suffered a breach exposing customer records.",
+        "domain": "exampleshop.test",
+        "industry": "Retail",
+        "logo": "ExampleShop.png",
+        "password_risk": "easytocrack",
+        "references": "",
+        "searchable": "Yes",
+        "verified": "Yes",
+        "xposed_data": "Email addresses;Passwords;Names;📞 Phone numbers",
+        "xposed_date": "2021",
+        "xposed_records": 254967
+      },
+      {
+        "breach": "DemoForum",
+        "details": "A fictional forum used only in test fixtures.",
+        "domain": "",
+        "industry": "Miscellaneous",
+        "logo": "DemoForum.png",
+        "password_risk": "hardtocrack",
+        "references": "https://demoforum.test/notice",
+        "searchable": "Yes",
+        "verified": "No",
+        "xposed_data": "Usernames;Email addresses;IP addresses;Spoken languages",
+        "xposed_date": "2019",
+        "xposed_records": "1,500"
+      }
+    ]
+  },
+  "ExposedPastes": null,
+  "PasteMetrics": null,
+  "PastesSummary": { "cnt": 0, "domain": "", "tmpstmp": "" }
+}

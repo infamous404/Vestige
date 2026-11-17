@@ -1,0 +1,219 @@
+//! Commands of step 6: history, PDF export, "Delete all my data". Same rules as `commands.rs`:
+//! thin wrappers, error codes only, nothing personal in a log line.
+
+use tauri::{Manager, State};
+use vestige_core::EmailAddress;
+use vestige_core::history::{HISTORY_RETENTION_SECS, demo_history};
+use vestige_core::plan::build_plan;
+use vestige_i18n::{I18n, Locale};
+use vestige_ipc::{
+    AllowedHost, AppStatus, DeleteAll, ExportPdf, ExportedPdf, HistoryDelete, HistoryItem,
+    HistoryView, IpcError, LedgerView,
+};
+use vestige_providers::cache::RefKind;
+use vestige_providers::ledger::LOOKUP_ENDPOINTS;
+use vestige_report::ReportOptions;
+use vestige_storage::SettingKey;
+
+use crate::clock::today_utc;
+use crate::commands::{flag, latest_scan, status, storage_err, with_db};
+use crate::export::write_report;
+use crate::results;
+use crate::state::AppState;
+
+type CmdResult<T> = Result<T, IpcError>;
+
+/// History entries are kept this many months.
+const RETENTION_MONTHS: u32 = (HISTORY_RETENTION_SECS / (365 * 24 * 60 * 60 / 12)) as u32;
+
+/// Past results, oldest first (the fake demo history in demo mode).
+#[tauri::command]
+pub(crate) fn get_history(state: State<'_, AppState>) -> CmdResult<HistoryView> {
+    with_db(&state, |db| {
+        if flag(db, SettingKey::DemoMode) {
+            let entries = demo_history()
+                .into_iter()
+                .enumerate()
+                .map(|(i, entry)| HistoryItem {
+                    id: i64::try_from(i).unwrap_or(0),
+                    entry,
+                })
+                .collect();
+            return Ok(HistoryView {
+                entries,
+                demo: true,
+                retention_months: RETENTION_MONTHS,
+            });
+        }
+        Ok(HistoryView {
+            entries: results::history(db)?,
+            demo: false,
+            retention_months: RETENTION_MONTHS,
+        })
+    })
+}
+
+/// Deletes one history entry. The latest full result is not touched.
+#[tauri::command]
+pub(crate) fn delete_history_entry(
+    state: State<'_, AppState>,
+    payload: HistoryDelete,
+) -> CmdResult<HistoryView> {
+    with_db(&state, |db| {
+        if !flag(db, SettingKey::DemoMode) {
+            db.delete_history_entry(payload.id).map_err(storage_err)?;
+        }
+        Ok(())
+    })?;
+    get_history(state)
+}
+
+/// Deletes the whole history. The latest full result is not touched.
+#[tauri::command]
+pub(crate) fn clear_history(state: State<'_, AppState>) -> CmdResult<HistoryView> {
+    tracing::info!("history cleared");
+    with_db(&state, |db| {
+        if !flag(db, SettingKey::DemoMode) {
+            db.clear_history().map_err(storage_err)?;
+        }
+        Ok(())
+    })?;
+    get_history(state)
+}
+
+/// Writes the latest result as a PDF in the Downloads folder and returns its path. Built on
+/// this computer, no network. Email addresses are masked unless `full_details` is set.
+#[tauri::command]
+pub(crate) fn export_pdf(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    payload: ExportPdf,
+) -> CmdResult<ExportedPdf> {
+    let dir = app.path().download_dir().map_err(|err| {
+        tracing::error!(error = %err, "no Downloads folder");
+        IpcError::ExportFailed
+    })?;
+    export_to(&state, &payload, &dir)
+}
+
+/// Builds the report and writes it in `dir`.
+pub(crate) fn export_to(
+    state: &State<'_, AppState>,
+    payload: &ExportPdf,
+    dir: &std::path::Path,
+) -> CmdResult<ExportedPdf> {
+    let locale = Locale::from_tag(&payload.locale).ok_or(IpcError::Internal)?;
+    let scan = latest_scan(state.clone())?.ok_or(IpcError::NoResults)?;
+    let plan = build_plan(&scan, &state.cards);
+
+    let mut options = ReportOptions {
+        full_details: payload.full_details,
+        full_emails: Vec::new(),
+    };
+    if payload.full_details && !scan.demo {
+        let keyer = state.keyer()?;
+        let stored = with_db(state, |db| db.emails().map_err(storage_err))?;
+        options.full_emails = stored
+            .iter()
+            .filter_map(|e| EmailAddress::parse(e).ok())
+            .map(|e| {
+                (
+                    keyer.subject_ref(RefKind::Email, e.expose()),
+                    e.expose().to_owned(),
+                )
+            })
+            .collect();
+    }
+
+    let i18n = I18n::new(locale).map_err(|_| IpcError::Internal)?;
+    let blocks = vestige_report::build(&scan, &plan.steps, &i18n, &options);
+    let title = i18n.text("pdf-title", None);
+    let pdf = vestige_report::render(&blocks, &title, locale.tag()).map_err(|err| {
+        tracing::error!(error = %err, "the report could not be rendered");
+        IpcError::ExportFailed
+    })?;
+
+    // The full path contains the Windows user name: it is never logged, and the window only
+    // gets the file's name (it knows the folder is Downloads).
+    let path = write_report(dir, &today_utc(), &pdf).map_err(|err| {
+        tracing::error!(error = %err.kind(), "the report could not be written");
+        IpcError::ExportFailed
+    })?;
+    tracing::info!(
+        bytes = pdf.len(),
+        full_details = payload.full_details,
+        "report exported"
+    );
+    Ok(ExportedPdf {
+        file_name: path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+    })
+}
+
+/// "Delete all my data". Requires the confirmation box. Afterwards the app is as on first
+/// start: the returned status sends the UI back to the first-run screens.
+#[tauri::command]
+pub(crate) fn delete_all_data(
+    state: State<'_, AppState>,
+    payload: DeleteAll,
+) -> CmdResult<AppStatus> {
+    if !payload.confirmed {
+        return Err(IpcError::Internal);
+    }
+    state.delete_all()?;
+    Ok(status(&state))
+}
+
+/// The network ledger: the requests Vestige sent this session and the hosts it can contact.
+/// Read from memory and from the clients' own allowlists; makes no request.
+#[tauri::command]
+pub(crate) fn get_ledger(state: State<'_, AppState>) -> LedgerView {
+    let (entries, dropped) = state.ledger.snapshot();
+    let lookup_hosts = state
+        .client
+        .as_ref()
+        .map(|client| client.egress().entries().0)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|host| AllowedHost {
+            purpose: LOOKUP_ENDPOINTS
+                .iter()
+                .find(|(known, _)| *known == host)
+                .map(|(_, purpose)| *purpose),
+            host,
+        })
+        .collect();
+    // The default list's hosts, then what the whole list adds: the `<username>.` sites.
+    let (username_hosts, _) = state
+        .sites
+        .as_ref()
+        .map(|list| list.egress().entries())
+        .unwrap_or_default();
+    let username_host_patterns = state
+        .sites_all
+        .as_ref()
+        .map(|list| list.egress().entries().1)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|parent| format!("*.{parent}"))
+        .collect();
+    let host_sites_on =
+        with_db(&state, |db| Ok(flag(db, SettingKey::UsernameHostSites))).unwrap_or(false);
+    LedgerView {
+        entries,
+        dropped,
+        lookup_hosts,
+        username_hosts,
+        username_host_patterns,
+        host_sites_on,
+    }
+}
+
+/// Empties the ledger (it is also emptied when Vestige closes and by "Delete all my data").
+#[tauri::command]
+pub(crate) fn clear_ledger(state: State<'_, AppState>) -> LedgerView {
+    state.ledger.clear();
+    get_ledger(state)
+}

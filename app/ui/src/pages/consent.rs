@@ -1,0 +1,73 @@
+//! First launch: ethical-use disclaimer with the required "this is my own data" checkbox.
+
+use leptos::ev::SubmitEvent;
+use leptos::prelude::*;
+use leptos::task::spawn_local;
+
+use crate::app::{LanguageSwitch, Wordmark};
+use crate::i18n::use_tr;
+use crate::ipc;
+
+#[component]
+pub(crate) fn ConsentScreen(on_accepted: Callback<()>) -> impl IntoView {
+    let tr = use_tr();
+    let checked = RwSignal::new(false);
+    let busy = RwSignal::new(false);
+    let failed = RwSignal::new(false);
+
+    let submit = move |ev: SubmitEvent| {
+        ev.prevent_default();
+        if !checked.get() || busy.get() {
+            return;
+        }
+        busy.set(true);
+        failed.set(false);
+        spawn_local(async move {
+            match ipc::accept_consent(true).await {
+                Ok(()) => on_accepted.run(()),
+                Err(_) => {
+                    failed.set(true);
+                    busy.set(false);
+                }
+            }
+        });
+    };
+
+    view! {
+        <main id="main" class="center-screen">
+            <form class="card consent" on:submit=submit aria-labelledby="consent-title">
+                <div class="card-top">
+                    <Wordmark />
+                    <LanguageSwitch />
+                </div>
+                <h1 id="consent-title">{move || tr.t("consent-title")}</h1>
+                <p>{move || tr.t("consent-intro")}</p>
+                <div class="callout callout-warning">
+                    <p>{move || tr.t("consent-own-only")}</p>
+                </div>
+                <p class="muted">{move || tr.t("consent-local")}</p>
+                <label class="checkbox">
+                    <input
+                        type="checkbox"
+                        required=true
+                        prop:checked=move || checked.get()
+                        on:change=move |ev| checked.set(event_target_checked(&ev))
+                    />
+                    <span>{move || tr.t("consent-checkbox")}</span>
+                </label>
+                <Show when=move || failed.get()>
+                    <p class="error" role="alert">{move || tr.t("error-save")}</p>
+                </Show>
+                <div class="actions">
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                        disabled=move || !checked.get() || busy.get()
+                    >
+                        {move || tr.t("consent-continue")}
+                    </button>
+                </div>
+            </form>
+        </main>
+    }
+}

@@ -1,0 +1,169 @@
+# Native test checklist
+
+One pass over everything built so far, in the real window. Tick each box; for anything that
+fails, note the section number, what you did, what you saw, and a screenshot if useful (fake
+data only on screen).
+
+**Data rule:** never test on your real data. Part A uses the release build with a throwaway
+folder (`cargo xtask demo`, deleted when you close the window). Part B uses the development
+build, which has its own folder (`%LOCALAPPDATA%\ca.vestige.desktop.dev`) and its own keychain
+entry (`Vestige-dev`); it is used only where a check needs a restart, because the throwaway
+folder starts empty every time.
+
+**Test values:** emails under `example.com` (e.g. `test@example.com`, `jane.doe@example.org`)
+and a made-up username (e.g. `zz_vestige_tester_42`). Your own address works too and shows
+real breaches, but stays in the throwaway folder only.
+
+## Part A: release build, throwaway folder
+
+From PowerShell at the repository root:
+
+```powershell
+cargo xtask release --no-bundle
+cargo xtask demo
+```
+
+### A1. First start
+
+- [ ] A banner says the window is not using your real data (test data).
+- [ ] The consent screen appears; **Continue** stays disabled until the box is ticked.
+- [ ] The walkthrough has 4 steps; **Back**, **Next** and **Skip** work; **Get started** ends it.
+- [ ] The WebView2 notice ("About the window's web engine") appears once; **Got it** closes it.
+- [ ] Switching pages after **Got it** never brings the notice back.
+
+### A2. The window is locked down (release build only)
+
+Try each on several pages, including with the cursor in a text field.
+
+- [ ] **F5** and **Ctrl+R**: nothing happens (no reload, the page keeps its state).
+- [ ] **Ctrl+P**: no print dialog.
+- [ ] **F12** and **Ctrl+Shift+I**: no developer tools.
+- [ ] **Ctrl+F**, **Ctrl+U**, **Ctrl+S**: nothing happens.
+- [ ] **Ctrl+plus / Ctrl+minus / Ctrl+wheel**: no zoom.
+- [ ] Right-click on empty space, a card, a button, the sidebar: **no menu**.
+- [ ] Right-click inside a text field: a menu with cut / copy / paste is fine (expected).
+- [ ] Dragging a file or a link onto the window does not open it.
+- [ ] **Alt+Left** (browser back): nothing happens.
+- [ ] The email field does not offer saved emails; the password field does not offer to save
+      the password after a scan (no "Save password?" bubble).
+
+### A3. Language and theme
+
+- [ ] Settings: switch to **Français**: every page is in French, no English left (sidebar,
+      buttons, notices, errors, Network ledger page).
+- [ ] French typography looks right: a space before `:`, `« »` quotes, `’` apostrophes.
+- [ ] Switch theme to light and back; text stays readable in both.
+- [ ] Keyboard only: **Tab** reaches every button and field with a visible focus ring.
+
+### A4. Profile and caps
+
+- [ ] Add 2 emails; each shows as "Email 1 (masked)", "Email 2 (masked)", never in full.
+- [ ] Adding the same email twice is refused with a message.
+- [ ] An invalid email (`abc`) is refused.
+- [ ] Add 10 emails: the 11th is refused with "profile full". Remove extras afterwards.
+- [ ] Add a username; the same cap of 10 applies.
+- [ ] Remove an email: it disappears and the rest are renumbered.
+
+### A5. Scan (emails + password)
+
+- [ ] Type a password (e.g. `password123`, a known leaked one) and click **New scan**.
+- [ ] "Scanning…" shows; the button cannot start a second scan meanwhile.
+- [ ] After the scan, the password field is **empty**.
+- [ ] The gauge shows a score; **Why this score** lists every point; totals add up.
+- [ ] The password result says it is in breach lists (for `password123`).
+- [ ] "Breach data: XposedOrNot" attribution is next to the results.
+- [ ] Run **New scan** again within a minute: it still works (or explains the rate limit
+      clearly; never says "clean" for an email it could not check).
+
+### A6. Offline mode
+
+- [ ] Settings → **Offline mode** on: a banner appears.
+- [ ] **New scan** uses saved results only and says so; nothing new in the Network ledger.
+- [ ] **Check usernames** is turned off with a message.
+- [ ] Turn offline mode off again.
+
+### A7. Username check and the Settings switch
+
+- [ ] Profiles → **Check usernames**: the one-time notice appears; it needs its checkbox.
+- [ ] Progress shows; the "about" text says **632** websites.
+- [ ] **Cancel** stops it; the message says unchecked sites count neither as found nor clean.
+- [ ] Run it to the end: results are found / not found / uncertain; uncertain sites never
+      appear as found.
+- [ ] Settings → "Also check sites that show the username in their address": off by default;
+      the warning names **21** sites and the DNS risk, in fr and en.
+- [ ] Turn it on, run the check again: the count goes to **653**.
+- [ ] Turn it off again.
+
+### A8. Network ledger
+
+- [ ] **Network ledger** page lists every request of the scans and checks above: host, time,
+      purpose, kind of data, sizes.
+- [ ] No email address, username or password anywhere on the page.
+- [ ] With the switch on, opt-in requests show as `*.example-host`, never with the username.
+- [ ] The note says WebView2's own connections are not in the list.
+- [ ] The allowed-hosts section lists the opt-in sites with their on/off state.
+- [ ] **Show all** expands the table; **Clear the list** empties it.
+- [ ] The page never scrolls sideways, even at a narrow window width.
+
+### A9. Action plan
+
+- [ ] Steps appear after the scan; the password step is #1.
+- [ ] **Mark as resolved** / **Mark as not resolved** work; the progress count changes;
+      the score does **not** change.
+- [ ] Steps with unverified French paths show the English labels (in French mode).
+
+### A10. History
+
+- [ ] Each scan and each username check added one entry.
+- [ ] The trend and "Since the previous check" make sense.
+- [ ] No email address or username appears in history.
+- [ ] **Delete** one entry; **Delete the whole history** asks for confirmation.
+
+### A11. PDF report in French
+
+- [ ] Language = Français. Settings → **Export as PDF** (box unticked).
+- [ ] The file name is shown; the file is in your Downloads folder.
+- [ ] Open it: all text in French, accents correct (é, è, à, ç, « »), emails numbered and
+      masked, no profile addresses.
+- [ ] Export again with the box ticked: full addresses appear; a new file is created (the
+      first is not overwritten).
+- [ ] **Delete both PDFs** from Downloads afterwards.
+
+### A12. Demo mode
+
+- [ ] Settings → **Demo mode** on: the fake "Typical" example shows on every page with a
+      banner; marks in the plan are not saved. Turn it off: your results come back.
+
+### A13. Delete all my data (last)
+
+- [ ] Settings → **Delete all my data**: the button needs the confirmation box.
+- [ ] Refused while a username check is running (start one, try, then cancel).
+- [ ] After deleting: consent and walkthrough show again; profile, history and Network
+      ledger are empty.
+
+### A14. Close the window
+
+- [ ] The PowerShell window prints `WebView2 profile folder (EBWebView) after closing: gone`
+      and `real data folder unchanged (checked)`.
+- [ ] Task Manager: no `msedgewebview2.exe` left from Vestige a few seconds after closing
+      (other apps that use WebView2 have their own; look at the command line column if unsure).
+
+## Part B: development build (restart checks)
+
+```powershell
+cargo tauri dev
+```
+
+Shortcuts are **not** locked in development builds; that is expected here.
+
+- [ ] B1. Accept the consent, dismiss the WebView2 notice, close the window (Ctrl+C in the
+      terminal or close it).
+- [ ] B2. `Test-Path "$env:LOCALAPPDATA\ca.vestige.desktop.dev\EBWebView"` prints **False**.
+- [ ] B3. Run `cargo tauri dev` again: the WebView2 notice does **not** come back; your
+      test profile is still there.
+- [ ] B4. Settings → **Delete all my data**, then close. Run it once more: consent and
+      walkthrough show again (nothing kept), then close it.
+
+## Report
+
+For each failed box: section number (e.g. A7), steps, what you expected, what you saw.

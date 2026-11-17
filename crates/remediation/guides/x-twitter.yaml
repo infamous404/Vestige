@@ -1,0 +1,78 @@
+# X (formerly Twitter). Paths checked against X's official help centre (help.x.com), iOS app
+# version, in English and French. The French pages word the settings menu differently from page to
+# page ("Réglages et confidentialité" on the password page, "Paramètres et confidentialité" on the
+# deactivation page); each step shows its own page's label.
+# The two-factor page showed a bot check and was not read: that step is unverified in both
+# languages and its path comes from a web search of the official page, not from reading it.
+# Menus change often: re-check the sources before changing a path.
+id: x-twitter
+name: X (Twitter)
+domains: [twitter.com, x.com]
+wmn_sites: []
+last_verified: 2026-11-15
+sources:
+  - id: password-en
+    url: https://help.x.com/en/managing-your-account/forgotten-or-lost-password-reset
+    lang: en
+    title: How to reset a lost or forgotten password
+    checked: 2026-11-15
+  - id: password-fr
+    url: https://help.x.com/fr/managing-your-account/forgotten-or-lost-password-reset
+    lang: fr
+    title: Comment réinitialiser votre mot de passe X
+    checked: 2026-11-15
+  - id: twofactor-en
+    url: https://help.x.com/en/managing-your-account/two-factor-authentication
+    lang: en
+    title: How to use two-factor authentication
+    checked: 2026-11-15
+  - id: deactivate-en
+    url: https://help.x.com/en/managing-your-account/how-to-deactivate-x-account
+    lang: en
+    title: How to deactivate your account
+    checked: 2026-11-15
+  - id: deactivate-fr
+    url: https://help.x.com/fr/managing-your-account/how-to-deactivate-x-account
+    lang: fr
+    title: Comment désactiver votre compte X
+    checked: 2026-11-15
+actions:
+  - id: password
+    kind: password
+    title:
+      en: Change your X password
+      fr: Changer votre mot de passe X
+    body:
+      en: From the navigation menu, enter your current password, then the new one twice, and tap Done. X signs you out of your other sessions.
+      fr: Depuis le menu de navigation, entrez votre mot de passe actuel, puis le nouveau deux fois, et appuyez sur Terminé. X vous déconnecte de vos autres sessions.
+    path:
+      en: [Settings and privacy, Your account, Change your password]
+      fr: [Réglages et confidentialité, Votre compte, Changer de mot de passe]
+    verified: { en: true, fr: true }
+    sources: [password-en, password-fr]
+  - id: two-factor
+    kind: two_factor
+    title:
+      en: Turn on two-factor authentication
+      fr: Activer l’authentification à deux facteurs
+    body:
+      en: Choose a method such as an authentication app. This step could not be checked on X's help page, so follow the official page if the menus differ.
+      fr: Choisissez une méthode, par exemple une application d’authentification. Cette étape n’a pas pu être vérifiée sur la page d’aide de X; suivez la page officielle si les menus diffèrent.
+    path:
+      en: [Settings and privacy, Security and account access, Two-factor authentication]
+      fr: [Settings and privacy, Security and account access, Two-factor authentication]
+    verified: { en: false, fr: false }
+    sources: [twofactor-en]
+  - id: deactivate
+    kind: delete
+    title:
+      en: Deactivate (then delete) your X account
+      fr: Désactiver (puis supprimer) votre compte X
+    body:
+      en: Deactivation starts a 30-day period; if you do not sign in during it, the account is deleted. It does not cancel paid subscriptions bought through the app.
+      fr: La désactivation lance une période de 30 jours; si vous ne vous connectez pas pendant ce temps, le compte est supprimé. Elle n’annule pas les abonnements payants achetés dans l’application.
+    path:
+      en: [Settings and privacy, Your account, Deactivate your account, Deactivate]
+      fr: [Paramètres et confidentialité, Votre compte, Désactiver votre compte, Désactiver]
+    verified: { en: true, fr: true }
+    sources: [deactivate-en, deactivate-fr]

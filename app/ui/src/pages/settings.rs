@@ -1,0 +1,373 @@
+//! Settings: appearance, language, privacy facts, modes, data sources, the PDF export, and
+//! "Your data" (what is kept, for how long, and "Delete all my data").
+
+use leptos::prelude::*;
+use leptos::task::spawn_local;
+use vestige_i18n::Locale;
+use vestige_ipc::Theme;
+
+use crate::app::{Errors, StatusCtx, ThemeCtx};
+use crate::i18n::use_tr;
+use crate::icons::{Icon, icon, icon_with_class};
+use crate::ipc;
+
+#[component]
+pub(crate) fn Settings() -> impl IntoView {
+    let tr = use_tr();
+    let ThemeCtx(theme) = expect_context::<ThemeCtx>();
+    let StatusCtx(status) = expect_context::<StatusCtx>();
+    let errors = Errors::get();
+
+    let set_theme = move |next: Theme| {
+        theme.set(next);
+        spawn_local(async move {
+            if ipc::set_theme(next).await.is_err() {
+                errors.save_failed();
+            }
+        });
+    };
+    let set_locale = move |next: Locale| {
+        tr.locale.set(next);
+        spawn_local(async move {
+            if ipc::set_locale(next.tag()).await.is_err() {
+                errors.save_failed();
+            }
+        });
+    };
+    let theme_button = move |value: Theme, key: &'static str| {
+        view! {
+            <button
+                type="button"
+                class="seg-btn"
+                class:active=move || theme.get() == value
+                aria-pressed=move || (theme.get() == value).to_string()
+                on:click=move |_| set_theme(value)
+            >
+                {move || tr.t(key)}
+            </button>
+        }
+    };
+    let locale_button = move |value: Locale, key: &'static str| {
+        view! {
+            <button
+                type="button"
+                class="seg-btn"
+                class:active=move || tr.locale.get() == value
+                aria-pressed=move || (tr.locale.get() == value).to_string()
+                lang=value.tag()
+                on:click=move |_| set_locale(value)
+            >
+                {move || tr.t(key)}
+            </button>
+        }
+    };
+    let cipher = move || {
+        status
+            .get()
+            .and_then(|s| s.cipher_version)
+            .map_or_else(|| "SQLCipher".to_owned(), |v| format!("SQLCipher {v}"))
+    };
+    let version = move || status.get().map(|s| s.app_version).unwrap_or_default();
+    let toggle = move |which: &'static str, enabled: bool| {
+        spawn_local(async move {
+            let updated = match which {
+                "offline" => ipc::set_offline(enabled).await,
+                "host-sites" => ipc::set_username_host_sites(enabled).await,
+                _ => ipc::set_demo(enabled).await,
+            };
+            match updated {
+                Ok(new_status) => status.set(Some(new_status)),
+                Err(_) => {
+                    errors.save_failed();
+                    // Redraw the switch from what is really saved: it must not look "on".
+                    status.update(|_| ());
+                }
+            }
+        });
+    };
+    let switch = move |which: &'static str,
+                       title_key: &'static str,
+                       help_key: &'static str,
+                       is_on: fn(&Option<vestige_ipc::AppStatus>) -> bool| {
+        let id = format!("switch-{which}");
+        let help_id = format!("switch-{which}-help");
+        view! {
+            <div class="settings-row">
+                <div class="label">
+                    <strong id=id.clone()>{move || tr.t(title_key)}</strong>
+                    <span id=help_id.clone()>{move || tr.t(help_key)}</span>
+                </div>
+                <label class="switch">
+                    <input
+                        type="checkbox"
+                        role="switch"
+                        aria-labelledby=id
+                        aria-describedby=help_id
+                        prop:checked=move || status.with(is_on)
+                        on:change=move |ev| toggle(which, event_target_checked(&ev))
+                    />
+                    <span class="switch-track" aria-hidden="true"></span>
+                </label>
+            </div>
+        }
+    };
+
+    view! {
+        <div class="page-head">
+            <h1>{move || tr.t("nav-settings")}</h1>
+        </div>
+        <div class="stack">
+            <section class="card" aria-labelledby="appearance-title">
+                <h2 id="appearance-title">{move || tr.t("settings-appearance")}</h2>
+                <div class="settings-row">
+                    <div class="label">
+                        <strong>{move || tr.t("theme-label")}</strong>
+                        <span>{move || tr.t("settings-theme-help")}</span>
+                    </div>
+                    <div class="segmented" role="group" aria-label=move || tr.t("theme-label")>
+                        {theme_button(Theme::Dark, "theme-dark")}
+                        {theme_button(Theme::Light, "theme-light")}
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <div class="label">
+                        <strong>{move || tr.t("lang-label")}</strong>
+                        <span>{move || tr.t("settings-language-help")}</span>
+                    </div>
+                    <div class="segmented" role="group" aria-label=move || tr.t("lang-label")>
+                        {locale_button(Locale::FrCa, "lang-fr")}
+                        {locale_button(Locale::EnCa, "lang-en")}
+                    </div>
+                </div>
+            </section>
+
+            <section class="card" aria-labelledby="privacy-title">
+                <h2 id="privacy-title">{move || tr.t("settings-privacy")}</h2>
+                <ul class="facts">
+                    <li>
+                        {icon(Icon::Lock)}
+                        <span>
+                            {move || tr.t_strings("settings-encrypted", &[("cipher", cipher())])}
+                        </span>
+                    </li>
+                    <li>{icon(Icon::Key)} <span>{move || tr.t("settings-key-location")}</span></li>
+                    <li>{icon(Icon::Shield)} <span>{move || tr.t("settings-no-telemetry")}</span></li>
+                </ul>
+            </section>
+
+            <section class="card" aria-labelledby="modes-title">
+                <h2 id="modes-title">{move || tr.t("settings-modes")}</h2>
+                {switch(
+                    "offline",
+                    "settings-offline",
+                    "settings-offline-help",
+                    |s| s.as_ref().is_some_and(|s| s.offline),
+                )}
+                {switch(
+                    "demo",
+                    "settings-demo",
+                    "settings-demo-help",
+                    |s| s.as_ref().is_some_and(|s| s.demo),
+                )}
+            </section>
+
+            <section class="card" aria-labelledby="username-check-title">
+                <h2 id="username-check-title">{move || tr.t("settings-username-check")}</h2>
+                {switch(
+                    "host-sites",
+                    "settings-host-sites",
+                    "settings-host-sites-help",
+                    |s| s.as_ref().is_some_and(|s| s.username_host_sites),
+                )}
+                <p class="banner banner-warning" role="note">
+                    {icon(Icon::Warning)}
+                    <span>
+                        {move || {
+                            let count = status
+                                .get()
+                                .map_or(0, |s| u64::from(s.username_host_site_count));
+                            tr.t_counts("settings-host-sites-warning", &[("count", count)])
+                        }}
+                    </span>
+                </p>
+            </section>
+
+            <section class="card" aria-labelledby="sources-title">
+                <h2 id="sources-title">{move || tr.t("settings-attribution")}</h2>
+                <ul class="facts">
+                    <li>{icon(Icon::Globe)} <span>{move || tr.t("attribution-xon")}</span></li>
+                    <li>{icon(Icon::Lock)} <span>{move || tr.t("attribution-pwned")}</span></li>
+                    <li>{icon(Icon::Profiles)} <span>{move || tr.t("attribution-wmn")}</span></li>
+                </ul>
+                <p class="attribution-notice">{move || tr.t("attribution-notice")}</p>
+            </section>
+
+            <ExportCard />
+            <DataCard />
+
+            <section class="card" aria-labelledby="about-title">
+                <h2 id="about-title">{move || tr.t("settings-about")}</h2>
+                <ul class="facts">
+                    <li>
+                        {icon(Icon::Info)}
+                        <span>
+                            {move || tr.t_strings("settings-version", &[("version", version())])}
+                            " · "
+                            {move || tr.t("settings-license")}
+                        </span>
+                    </li>
+                    <li>
+                        {icon_with_class(Icon::Palette, "icon")}
+                        <span>{move || tr.t("settings-font-credit")}</span>
+                    </li>
+                </ul>
+            </section>
+        </div>
+    }
+}
+
+/// PDF export: masked by default, written to the Downloads folder, with a clear warning.
+#[component]
+fn ExportCard() -> impl IntoView {
+    let tr = use_tr();
+    let full = RwSignal::new(false);
+    let busy = RwSignal::new(false);
+    let saved = RwSignal::new(None::<String>);
+    let failed = RwSignal::new(None::<vestige_ipc::IpcError>);
+
+    let export = move |_| {
+        if busy.get_untracked() {
+            return;
+        }
+        busy.set(true);
+        failed.set(None);
+        saved.set(None);
+        let locale = tr.locale.get_untracked();
+        let full_details = full.get_untracked();
+        spawn_local(async move {
+            match ipc::export_pdf(locale.tag(), full_details).await {
+                Ok(done) => saved.set(Some(done.file_name)),
+                Err(err) => failed.set(Some(err)),
+            }
+            busy.set(false);
+        });
+    };
+
+    view! {
+        <section class="card" aria-labelledby="export-title">
+            <h2 id="export-title">{move || tr.t("settings-export")}</h2>
+            <p>{move || tr.t("settings-export-body")}</p>
+            <p class="banner banner-warning" role="note">
+                {icon(Icon::Warning)} <span>{move || tr.t("settings-export-warning")}</span>
+            </p>
+            <label class="checkbox">
+                <input
+                    type="checkbox"
+                    prop:checked=move || full.get()
+                    on:change=move |ev| full.set(event_target_checked(&ev))
+                />
+                <span>{move || tr.t("settings-export-full")}</span>
+            </label>
+            <div class="btn-row">
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    disabled=move || busy.get()
+                    on:click=export
+                >
+                    {move || tr.t("settings-export-button")}
+                </button>
+            </div>
+            {move || {
+                saved
+                    .get()
+                    .map(|path| {
+                        view! {
+                            <div role="status">
+                                <p class="section-label">{tr.t("settings-export-saved")}</p>
+                                <code class="profile-url">{path}</code>
+                            </div>
+                        }
+                    })
+            }}
+            {move || {
+                failed
+                    .get()
+                    .map(|err| view! { <p class="error" role="alert">{tr.t(err.message_id())}</p> })
+            }}
+        </section>
+    }
+}
+
+/// "Your data": what Vestige keeps and for how long, and "Delete all my data" behind a
+/// confirmation box. After deleting, the app shows the first-run screens again.
+#[component]
+fn DataCard() -> impl IntoView {
+    let tr = use_tr();
+    let ThemeCtx(theme) = expect_context::<ThemeCtx>();
+    let StatusCtx(status) = expect_context::<StatusCtx>();
+    let confirmed = RwSignal::new(false);
+    let busy = RwSignal::new(false);
+    let failed = RwSignal::new(None::<vestige_ipc::IpcError>);
+
+    let delete = move |_| {
+        if busy.get_untracked() || !confirmed.get_untracked() {
+            return;
+        }
+        busy.set(true);
+        failed.set(None);
+        spawn_local(async move {
+            match ipc::delete_all_data(true).await {
+                Ok(fresh) => {
+                    // Settings went with the data: back to the defaults, then the first-run
+                    // screens (the status no longer has an accepted consent).
+                    theme.set(fresh.theme);
+                    status.set(Some(fresh));
+                }
+                Err(err) => {
+                    failed.set(Some(err));
+                    busy.set(false);
+                }
+            }
+        });
+    };
+
+    view! {
+        <section class="card" aria-labelledby="data-title">
+            <h2 id="data-title">{move || tr.t("settings-data")}</h2>
+            <ul class="facts">
+                <li>{icon(Icon::Profiles)} <span>{move || tr.t("settings-data-profile")}</span></li>
+                <li>{icon(Icon::Dashboard)} <span>{move || tr.t("settings-data-latest")}</span></li>
+                <li>{icon(Icon::History)} <span>{move || tr.t("settings-data-history")}</span></li>
+                <li>{icon(Icon::Globe)} <span>{move || tr.t("settings-data-lookups")}</span></li>
+                <li>{icon(Icon::Lock)} <span>{move || tr.t("settings-data-password")}</span></li>
+            </ul>
+            <h3>{move || tr.t("settings-delete-all")}</h3>
+            <p>{move || tr.t("settings-delete-all-body")}</p>
+            <p class="note">{move || tr.t("settings-delete-all-note")}</p>
+            <label class="checkbox">
+                <input
+                    type="checkbox"
+                    prop:checked=move || confirmed.get()
+                    on:change=move |ev| confirmed.set(event_target_checked(&ev))
+                />
+                <span>{move || tr.t("settings-delete-all-confirm")}</span>
+            </label>
+            <div class="btn-row">
+                <button
+                    type="button"
+                    class="btn btn-danger-outline"
+                    disabled=move || !confirmed.get() || busy.get()
+                    on:click=delete
+                >
+                    {move || tr.t("settings-delete-all")}
+                </button>
+            </div>
+            {move || {
+                failed
+                    .get()
+                    .map(|err| view! { <p class="error" role="alert">{tr.t(err.message_id())}</p> })
+            }}
+        </section>
+    }
+}

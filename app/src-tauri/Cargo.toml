@@ -1,0 +1,45 @@
+[package]
+name = "vestige-app"
+description = "Vestige desktop app: Tauri 2 shell over the Vestige crates."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+default-run = "vestige-app"
+
+[build-dependencies]
+tauri-build = { version = "2.7.4", features = [] }
+
+[dependencies]
+tauri = { version = "2.12.5", features = [] }
+async-trait.workspace = true
+secrecy.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3.20", default-features = false, features = ["fmt", "ansi", "registry", "std"] }
+vestige-core.workspace = true
+vestige-ipc.workspace = true
+vestige-providers.workspace = true
+vestige-remediation.workspace = true
+vestige-report.workspace = true
+vestige-i18n.workspace = true
+vestige-storage.workspace = true
+zeroize.workspace = true
+
+# Windows: the WebView2 calls Tauri does not expose (see app/webview2).
+[target.'cfg(windows)'.dependencies]
+vestige-webview2.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+# Flow tests (src/flow_tests.rs): the commands run against Tauri's mock runtime (no window, no
+# WebView2) and a local mock server. Fake data only.
+tauri = { version = "2.12.5", features = ["test"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
+wiremock.workspace = true
+
+[lints]
+workspace = true

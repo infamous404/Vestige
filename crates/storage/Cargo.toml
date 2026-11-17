@@ -1,0 +1,26 @@
+[package]
+name = "vestige-storage"
+description = "Vestige local storage: encrypted SQLite (SQLCipher) and OS keychain secrets."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+getrandom.workspace = true
+keyring-core.workspace = true
+rusqlite.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true
+
+# One credential store per platform. Windows first; macOS/Linux stores are added with those ports.
+[target.'cfg(windows)'.dependencies]
+windows-native-keyring-store.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

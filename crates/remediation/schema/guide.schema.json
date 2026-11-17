@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vestige:guide.schema.json",
+  "title": "Vestige remediation card",
+  "description": "One platform's steps in French and English, each checked against an official help page. Validated in CI (cargo test, xtask/tests/guides_schema.rs).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "domains", "last_verified", "sources", "actions"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "name": { "type": "string", "minLength": 1 },
+    "domains": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$" }
+    },
+    "wmn_sites": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "last_verified": { "$ref": "#/$defs/date" },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "url", "lang", "title", "checked"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "url": { "type": "string", "pattern": "^https://[^\\s]+$" },
+          "lang": { "enum": ["en", "fr"] },
+          "title": { "type": "string", "minLength": 1 },
+          "checked": { "$ref": "#/$defs/date" }
+        }
+      }
+    },
+    "actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "title", "body", "verified", "sources"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "kind": { "enum": ["password", "two_factor", "review", "privacy", "delete"] },
+          "title": { "$ref": "#/$defs/localized" },
+          "body": { "$ref": "#/$defs/localized" },
+          "path": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["en", "fr"],
+            "properties": {
+              "en": { "$ref": "#/$defs/path" },
+              "fr": { "$ref": "#/$defs/path" }
+            }
+          },
+          "verified": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["en", "fr"],
+            "properties": { "en": { "type": "boolean" }, "fr": { "type": "boolean" } }
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "date": { "type": "string", "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+    "localized": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "fr"],
+      "properties": {
+        "en": { "type": "string", "minLength": 1 },
+        "fr": { "type": "string", "minLength": 1 }
+      }
+    },
+    "path": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

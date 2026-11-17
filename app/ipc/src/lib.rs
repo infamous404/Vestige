@@ -1,0 +1,485 @@
+//! The contract between the Tauri backend (`vestige-app`) and the Leptos UI (`vestige-ui`).
+//!
+//! Command names and payload shapes live here so both sides cannot drift apart. The only secret
+//! that ever crosses is the optional password in [`ScanRequest`]: redacted in `Debug`, wiped on
+//! drop, never stored.
+
+use serde::{Deserialize, Serialize};
+
+/// Bump when the ethical-use disclaimer changes in substance: users are asked again.
+pub const CONSENT_VERSION: u32 = 1;
+
+/// Tauri command names.
+pub mod cmd {
+    pub const APP_STATUS: &str = "app_status";
+    pub const ACCEPT_CONSENT: &str = "accept_consent";
+    pub const FINISH_WALKTHROUGH: &str = "finish_walkthrough";
+    pub const SET_THEME: &str = "set_theme";
+    pub const SET_LOCALE: &str = "set_locale";
+    pub const RESET_STORAGE: &str = "reset_storage";
+    pub const GET_PROFILE: &str = "get_profile";
+    pub const ADD_EMAIL: &str = "add_email";
+    pub const REMOVE_EMAIL: &str = "remove_email";
+    pub const ADD_USERNAME: &str = "add_username";
+    pub const REMOVE_USERNAME: &str = "remove_username";
+    pub const RUN_SCAN: &str = "run_scan";
+    pub const LATEST_SCAN: &str = "latest_scan";
+    pub const SET_OFFLINE: &str = "set_offline";
+    pub const SET_DEMO: &str = "set_demo";
+    pub const CHECK_USERNAMES: &str = "check_usernames";
+    pub const USERNAME_CHECK_STATUS: &str = "username_check_status";
+    pub const CANCEL_USERNAME_CHECK: &str = "cancel_username_check";
+    pub const ACCEPT_USERNAME_NOTICE: &str = "accept_username_notice";
+    pub const GET_ACTION_PLAN: &str = "get_action_plan";
+    pub const SET_STEP_RESOLVED: &str = "set_step_resolved";
+    pub const PROFILE_CARDS: &str = "profile_cards";
+    pub const GET_HISTORY: &str = "get_history";
+    pub const DELETE_HISTORY_ENTRY: &str = "delete_history_entry";
+    pub const CLEAR_HISTORY: &str = "clear_history";
+    pub const EXPORT_PDF: &str = "export_pdf";
+    pub const DELETE_ALL_DATA: &str = "delete_all_data";
+    pub const DISMISS_WEBVIEW_NOTICE: &str = "dismiss_webview_notice";
+    pub const SET_USERNAME_HOST_SITES: &str = "set_username_host_sites";
+    pub const GET_LEDGER: &str = "get_ledger";
+    pub const CLEAR_LEDGER: &str = "clear_ledger";
+}
+
+/// Vestige is a self-check for one person: a profile holds at most this many email addresses
+/// and this many usernames. It also bounds what a misbehaving window could ask the backend to
+/// look up.
+pub const MAX_PROFILE_EMAILS: usize = 10;
+pub const MAX_PROFILE_USERNAMES: usize = 10;
+
+/// Version of the username-check notice. Bump to show it again after a meaningful change.
+pub const USERNAME_NOTICE_VERSION: u32 = 1;
+
+/// Version of the one-time notice about WebView2 diagnostic data (Windows). Bump to show it
+/// again after a meaningful change.
+pub const WEBVIEW_NOTICE_VERSION: u32 = 1;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Theme {
+    #[default]
+    Dark,
+    Light,
+}
+
+impl Theme {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Dark => "dark",
+            Self::Light => "light",
+        }
+    }
+
+    #[must_use]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "dark" => Some(Self::Dark),
+            "light" => Some(Self::Light),
+            _ => None,
+        }
+    }
+}
+
+/// Why local storage is unavailable. The UI explains each case in plain language.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StorageProblem {
+    /// The database exists but its key is gone from the OS keychain.
+    KeyMissing,
+    /// The key in the keychain does not open the database.
+    WrongKey,
+    /// The OS keychain could not be used.
+    Keychain,
+    /// The database comes from a newer Vestige version.
+    TooNew,
+    /// Another Vestige window is already using the data.
+    InUse,
+    /// Anything else (disk full, permissions…).
+    Other,
+}
+
+/// Everything the UI needs at start-up.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AppStatus {
+    pub app_version: String,
+    /// `None` when storage is ready.
+    pub storage_problem: Option<StorageProblem>,
+    /// SQLCipher version, shown in Settings/About as proof the database is encrypted.
+    pub cipher_version: Option<String>,
+    pub consent_accepted: bool,
+    pub walkthrough_done: bool,
+    pub theme: Theme,
+    /// "fr-CA" / "en-CA"; `None` until the user picks one (the UI then follows the system).
+    pub locale: Option<String>,
+    /// Offline mode: no lookups at all.
+    pub offline: bool,
+    /// Demo mode: fake example results instead of the user's.
+    pub demo: bool,
+    /// The user confirmed the username-check notice ("each site will see a request").
+    #[serde(default)]
+    pub username_notice_accepted: bool,
+    /// The one-time notice about WebView2 diagnostic data is still to be shown (Windows only).
+    #[serde(default)]
+    pub webview_notice_due: bool,
+    /// The username check also visits the sites that put the username in the host name
+    /// (`<username>.example.com`). Off by default: for those, the DNS resolver and the network
+    /// see the username.
+    #[serde(default)]
+    pub username_host_sites: bool,
+    /// How many such sites the list has.
+    #[serde(default)]
+    pub username_host_site_count: u32,
+    /// This window uses a test data folder (development build or throwaway folder), never the
+    /// user's real data. The UI says so.
+    #[serde(default)]
+    pub test_data: bool,
+}
+
+/// Answer of [`cmd::USERNAME_CHECK_STATUS`], polled by the UI while a check runs. Counts only.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UsernameCheckStatus {
+    pub running: bool,
+    /// Site checks planned, done so far, and their outcomes so far.
+    pub planned: u32,
+    pub done: u32,
+    pub found: u32,
+    pub uncertain: u32,
+    /// Sites in the list (per username), for the notice text.
+    pub sites: u32,
+    /// Site list label, e.g. "WhatsMyName 2026-11-09".
+    pub dataset: String,
+    /// Why the last check could not be saved, if it failed.
+    pub error: Option<IpcError>,
+}
+
+/// Payload of [`cmd::ACCEPT_CONSENT`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AcceptConsent {
+    /// The "this is my own data" checkbox. Must be true.
+    pub own_data: bool,
+    pub version: u32,
+}
+
+/// Payload of [`cmd::SET_THEME`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SetTheme {
+    pub theme: Theme,
+}
+
+/// Payload of [`cmd::RESET_STORAGE`]: deletes unreadable data and its key, then starts over.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ResetStorage {
+    /// The user ticked "I understand my Vestige data on this computer will be deleted".
+    pub confirmed: bool,
+}
+
+/// Payload of [`cmd::SET_LOCALE`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SetLocale {
+    pub locale: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn theme_strings_round_trip() {
+        for theme in [Theme::Dark, Theme::Light] {
+            assert_eq!(Theme::parse(theme.as_str()), Some(theme));
+        }
+        assert_eq!(Theme::parse("blue"), None);
+        assert_eq!(Theme::default(), Theme::Dark);
+    }
+
+    #[test]
+    fn status_serializes_with_snake_case_enums() {
+        let status = AppStatus {
+            app_version: "0.1.0".into(),
+            storage_problem: Some(StorageProblem::KeyMissing),
+            cipher_version: None,
+            consent_accepted: false,
+            walkthrough_done: false,
+            theme: Theme::Light,
+            locale: Some("fr-CA".into()),
+            offline: false,
+            demo: true,
+            username_notice_accepted: false,
+            webview_notice_due: true,
+            username_host_sites: false,
+            username_host_site_count: 21,
+            test_data: false,
+        };
+        let json = serde_json::to_string(&status).unwrap();
+        assert!(
+            json.contains("\"storage_problem\":\"key_missing\""),
+            "{json}"
+        );
+        assert!(json.contains("\"theme\":\"light\""), "{json}");
+        assert_eq!(serde_json::from_str::<AppStatus>(&json).unwrap(), status);
+    }
+}
+
+/// The user's profile as the window sees it. Full email addresses stay in the backend: the
+/// window gets the masked form and an opaque id to name an address (to remove it).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Profile {
+    pub emails: Vec<ProfileEmail>,
+    pub usernames: Vec<String>,
+}
+
+/// One email address of the profile, masked (`j•••@e•••.com`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfileEmail {
+    pub id: i64,
+    pub masked: String,
+}
+
+/// Payload of [`cmd::ADD_EMAIL`]: the only time a full address crosses, when the user types it.
+/// Redacted in `Debug`.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmailPayload {
+    pub email: String,
+}
+
+impl std::fmt::Debug for EmailPayload {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("EmailPayload")
+            .field("email", &"<redacted>")
+            .finish()
+    }
+}
+
+/// Payload of [`cmd::REMOVE_EMAIL`]: the id from [`ProfileEmail`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmailRef {
+    pub id: i64,
+}
+
+/// Payload of [`cmd::ADD_USERNAME`] / [`cmd::REMOVE_USERNAME`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UsernamePayload {
+    pub username: String,
+}
+
+/// Payload of [`cmd::RUN_SCAN`]. The password (optional) is checked with k-anonymity and then
+/// dropped: it is redacted in `Debug` and wiped from memory when this value is dropped.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScanRequest {
+    pub password: Option<String>,
+}
+
+impl std::fmt::Debug for ScanRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ScanRequest")
+            .field("password", &self.password.as_ref().map(|_| "<redacted>"))
+            .finish()
+    }
+}
+
+impl Drop for ScanRequest {
+    fn drop(&mut self) {
+        if let Some(password) = self.password.as_mut() {
+            zeroize::Zeroize::zeroize(password);
+        }
+    }
+}
+
+/// Payload of [`cmd::SET_OFFLINE`] / [`cmd::SET_DEMO`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SetFlag {
+    pub enabled: bool,
+}
+
+/// Errors returned by commands. Codes only: the UI shows a translated message, and nothing
+/// personal (such as an email address) is ever included.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IpcError {
+    InvalidEmail,
+    InvalidUsername,
+    AlreadyAdded,
+    /// The profile already holds the most addresses or usernames it can.
+    ProfileFull,
+    NoEmails,
+    ScanInProgress,
+    NoUsernames,
+    NoticeRequired,
+    Offline,
+    ConsentRequired,
+    /// Nothing to export or show yet.
+    NoResults,
+    /// The PDF could not be written to the Downloads folder.
+    ExportFailed,
+    Storage,
+    Internal,
+}
+
+impl IpcError {
+    /// Fluent message id of the translated message.
+    #[must_use]
+    pub fn message_id(self) -> &'static str {
+        match self {
+            Self::InvalidEmail => "error-invalid-email",
+            Self::InvalidUsername => "error-invalid-username",
+            Self::AlreadyAdded => "error-already-added",
+            Self::ProfileFull => "error-profile-full",
+            Self::NoEmails => "error-no-emails",
+            Self::ScanInProgress => "error-scan-in-progress",
+            Self::NoUsernames => "error-no-usernames",
+            Self::NoticeRequired => "error-notice-required",
+            Self::Offline => "error-offline",
+            Self::Storage => "error-storage",
+            Self::NoResults => "error-no-results",
+            Self::ExportFailed => "error-export",
+            Self::ConsentRequired | Self::Internal => "error-internal",
+        }
+    }
+}
+
+/// Usernames: 1 to 64 characters, no whitespace or control characters. Trimmed.
+pub fn normalize_username(input: &str) -> Option<String> {
+    let name = input.trim();
+    let valid = (1..=64).contains(&name.chars().count())
+        && !name.chars().any(|c| c.is_whitespace() || c.is_control());
+    valid.then(|| name.to_owned())
+}
+
+#[cfg(test)]
+mod more_tests {
+    use super::*;
+
+    #[test]
+    fn scan_request_never_shows_the_password() {
+        let request = ScanRequest {
+            password: Some("hunter2-fake".into()),
+        };
+        assert!(!format!("{request:?}").contains("hunter2"));
+    }
+
+    #[test]
+    fn email_payload_never_shows_the_address() {
+        let payload = EmailPayload {
+            email: "sample.user@example.com".into(),
+        };
+        assert!(!format!("{payload:?}").contains("sample"));
+    }
+
+    #[test]
+    fn usernames() {
+        assert_eq!(
+            normalize_username("  sample_user "),
+            Some("sample_user".into())
+        );
+        assert_eq!(normalize_username(""), None);
+        assert_eq!(normalize_username("two words"), None);
+        assert_eq!(normalize_username(&"x".repeat(65)), None);
+    }
+
+    #[test]
+    fn errors_serialize_as_codes() {
+        let json = serde_json::to_string(&IpcError::InvalidEmail).unwrap();
+        assert_eq!(json, "\"invalid_email\"");
+    }
+}
+
+/// Answer of [`cmd::GET_ACTION_PLAN`]: the numbered steps (built from the latest scan), the cards
+/// they refer to, and which steps the user marked resolved. Resolved marks never change the score.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ActionPlanView {
+    pub steps: Vec<vestige_core::plan::PlanStep>,
+    /// Only the cards some step refers to.
+    pub cards: Vec<vestige_core::remediation::Card>,
+    /// Keys of resolved steps.
+    pub resolved: Vec<String>,
+    /// Built from the fake demo example.
+    pub demo: bool,
+    /// A scan exists (an empty plan then means "nothing to act on", not "no results yet").
+    pub has_scan: bool,
+}
+
+/// Payload of [`cmd::SET_STEP_RESOLVED`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StepResolved {
+    pub key: String,
+    pub resolved: bool,
+}
+
+/// One history entry with its id (to delete it).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HistoryItem {
+    pub id: i64,
+    pub entry: vestige_core::history::HistoryEntry,
+}
+
+/// Answer of [`cmd::GET_HISTORY`]: past results, oldest first. Entries hold scores and finding
+/// names only (no address, username or profile address).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HistoryView {
+    pub entries: Vec<HistoryItem>,
+    /// The fake demo history (demo mode): nothing can be deleted.
+    pub demo: bool,
+    /// Entries older than this many months are deleted automatically.
+    pub retention_months: u32,
+}
+
+/// Payload of [`cmd::DELETE_HISTORY_ENTRY`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HistoryDelete {
+    pub id: i64,
+}
+
+/// Payload of [`cmd::EXPORT_PDF`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExportPdf {
+    /// "fr-CA" or "en-CA".
+    pub locale: String,
+    /// Off by default: with it, the file shows full email addresses and profile addresses.
+    pub full_details: bool,
+}
+
+/// Answer of [`cmd::EXPORT_PDF`]: the name of the file written in the Downloads folder. Not
+/// its full path, which contains the Windows user name and is of no use to the window.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExportedPdf {
+    pub file_name: String,
+}
+
+/// Payload of [`cmd::DELETE_ALL_DATA`]: the user ticked the confirmation box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeleteAll {
+    pub confirmed: bool,
+}
+
+/// One host the lookup client may contact, and what for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AllowedHost {
+    pub host: String,
+    /// `None` only for a host that is not one of the real lookup services (tests).
+    pub purpose: Option<vestige_core::ledger::Purpose>,
+}
+
+/// Answer of [`cmd::GET_LEDGER`] / [`cmd::CLEAR_LEDGER`]: the requests Vestige itself sent this
+/// session, and every host it is able to contact. No personal data: hosts, times, purposes and
+/// sizes only. Requests of the window's web engine (WebView2) are not Vestige's and are not
+/// here.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LedgerView {
+    /// Oldest first. In memory only: gone when Vestige closes.
+    pub entries: Vec<vestige_core::ledger::LedgerEntry>,
+    /// Older entries dropped because the ledger was full.
+    pub dropped: u64,
+    /// Hosts of the lookup services.
+    pub lookup_hosts: Vec<AllowedHost>,
+    /// Hosts of the username check's default site list (sorted).
+    pub username_hosts: Vec<String>,
+    /// Sites that put the username in the host name, as `*.example.com` (sorted). Only
+    /// contacted when `host_sites_on`.
+    pub username_host_patterns: Vec<String>,
+    /// The user turned those sites on in Settings.
+    pub host_sites_on: bool,
+}

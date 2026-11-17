@@ -1,0 +1,40 @@
+# Builds the Windows NSIS installer, SHA-256 checksums and SBOM, and attaches them to a
+# DRAFT GitHub release. Nothing is published until the owner reviews and publishes the draft.
+# Releases are unsigned for now. wasm-bindgen-cli must match the version pinned in app/ui/Cargo.toml.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-binstall,cargo-cyclonedx
+      - run: cargo binstall --no-confirm --locked trunk tauri-cli wasm-bindgen-cli@0.2.130
+      - name: Build NSIS installer
+        working-directory: app/src-tauri
+        run: cargo tauri build --bundles nsis
+      - name: SHA-256 checksums
+        run: cargo xtask checksums target/release/bundle/nsis
+      - name: SBOM
+        run: cargo cyclonedx --format json
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: |
+            target/release/bundle/nsis/*
+            **/*.cdx.json

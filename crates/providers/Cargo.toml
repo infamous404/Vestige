@@ -1,0 +1,38 @@
+[package]
+name = "vestige-providers"
+description = "Vestige data providers: polite HTTP client, cache, fallback, breach and password sources."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+vestige-core.workspace = true
+vestige-wmn-data.workspace = true
+async-trait.workspace = true
+futures-util.workspace = true
+fastrand.workspace = true
+getrandom.workspace = true
+hex.workspace = true
+hmac.workspace = true
+reqwest.workspace = true
+secrecy.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["time", "sync", "macros"] }
+tracing.workspace = true
+url.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "test-util"] }
+wiremock.workspace = true
+tracing-subscriber = { version = "0.3.20", default-features = false, features = ["fmt", "std", "registry"] }
+
+[lints]
+workspace = true

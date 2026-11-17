@@ -1,0 +1,17 @@
+[package]
+name = "vestige-wmn-data"
+description = "The WhatsMyName site list (final dataset, unmodified), bundled for Vestige's username check."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+# This crate only carries a third-party dataset, under the dataset's own license (share-alike).
+# It is kept apart from Vestige's MIT OR Apache-2.0 code: see README.md.
+license = "CC-BY-SA-4.0"
+authors = ["Micah Hoffman and the WhatsMyName contributors"]
+readme = "README.md"
+
+[dependencies]
+
+[lints]
+workspace = true

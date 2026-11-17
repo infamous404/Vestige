@@ -1,0 +1,47 @@
+# Chess.com. Paths checked against Chess.com's official help centre (support.chess.com), website
+# version. Its French URLs redirect to the English articles, so every step is marked unverified
+# in French and shows the English labels. No official page about two-step verification was found.
+# Menus change often: re-check the sources before changing a path.
+id: chess-com
+name: Chess.com
+domains: [chess.com]
+wmn_sites: [Chess.com]
+last_verified: 2026-11-15
+sources:
+  - id: password-en
+    url: https://support.chess.com/en/articles/8572763-how-do-i-change-my-password
+    lang: en
+    title: How do I change my password?
+    checked: 2026-11-15
+  - id: close-en
+    url: https://support.chess.com/en/articles/8557590-how-do-i-close-my-chess-com-account
+    lang: en
+    title: How do I close my Chess.com account?
+    checked: 2026-11-15
+actions:
+  - id: password
+    kind: password
+    title:
+      en: Change your Chess.com password
+      fr: Changer votre mot de passe Chess.com
+    body:
+      en: Open Settings with the cogwheel icon at the bottom left of any page. Enter your current password and the new one, then save. Chess.com asks for at least 8 characters with an upper case letter, a lower case letter and a number.
+      fr: Ouvrez les paramètres avec l’icône d’engrenage en bas à gauche de n’importe quelle page. Entrez votre mot de passe actuel et le nouveau, puis enregistrez. Chess.com demande au moins 8 caractères, avec une majuscule, une minuscule et un chiffre.
+    path:
+      en: [Settings, All Settings, Account]
+      fr: [Settings, All Settings, Account]
+    verified: { en: true, fr: false }
+    sources: [password-en]
+  - id: close
+    kind: delete
+    title:
+      en: Close your Chess.com account
+      fr: Fermer votre compte Chess.com
+    body:
+      en: This closes the whole account, not only a Premium membership. You confirm with your password.
+      fr: Cela ferme tout le compte, pas seulement un abonnement Premium. Vous confirmez avec votre mot de passe.
+    path:
+      en: [Settings, All Settings, Account, Close Your Account, Close Account]
+      fr: [Settings, All Settings, Account, Close Your Account, Close Account]
+    verified: { en: true, fr: false }
+    sources: [close-en]

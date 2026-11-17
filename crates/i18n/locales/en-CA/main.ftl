@@ -1,0 +1,612 @@
+## Vestige — English (Canada)
+## Every message here must also exist in fr-CA/main.ftl (checked by tests).
+
+## Shared fragments
+
+date-unknown = date unknown
+list-and-more = { $items } and { $count } more
+
+## Score levels
+
+level-low = Low
+level-medium = Medium
+level-high = High
+
+## Score factors
+
+factor-exposed-data = Exposed data types
+factor-exposed-password = Exposed password
+factor-recency = Recent breaches
+factor-breach-count = Number of breaches
+factor-public-profiles = Public profiles
+
+factor-exposed-data-help = The kinds of personal data found in breaches. Passwords, financial and ID data weigh the most.
+factor-exposed-password-help = Whether a password you checked is in known breach lists. Only the first 5 characters of its fingerprint (hash) leave your computer.
+factor-recency-help = Recent breaches count more: their data is fresher and more useful to scammers.
+factor-breach-count-help = Each breach your email is in adds points, each additional one a little less. Breach lists circulate among scammers for years.
+factor-public-profiles-help = Public profiles that match your usernames, once the username check is available.
+
+note-factor-capped = Counted up to the { $cap }-point maximum for this factor.
+note-total-capped = The score is capped at 100.
+
+## Unverified breaches (always shown, counted at half weight)
+
+breach-unverified = { $name } (unverified)
+note-unverified-breach = This breach is not verified, so it counts at half weight.
+note-unverified-only = This finding only comes from unverified breaches, so it counts at half weight.
+
+## Score reasons: exposed data types
+
+reason-data-passwords =
+    A password, password hint or security answer linked to your email leaked in { $count ->
+        [one] one breach
+       *[other] { $count } breaches
+    } ({ $breaches }). Attackers try leaked passwords on other sites.
+reason-data-financial =
+    Payment or banking details were exposed in { $count ->
+        [one] one breach
+       *[other] { $count } breaches
+    } ({ $breaches }). They can be used for fraud.
+reason-data-government-id =
+    A government ID number (such as a SIN, passport or driver’s licence) was exposed in { $count ->
+        [one] one breach
+       *[other] { $count } breaches
+    } ({ $breaches }). It is a key ingredient of identity theft.
+reason-data-sensitive =
+    Sensitive personal information (such as health details or private messages) was exposed in { $count ->
+        [one] one breach
+       *[other] { $count } breaches
+    } ({ $breaches }). It can be used for blackmail or targeted scams.
+reason-data-phone =
+    Your phone number was exposed in { $count ->
+        [one] one breach
+       *[other] { $count } breaches
+    } ({ $breaches }). Expect scam calls and texts.
+reason-data-address =
+    Your home address was exposed in { $count ->
+        [one] one breach
+       *[other] { $count } breaches
+    } ({ $breaches }). It makes scams more convincing and can enable mail fraud.
+reason-data-birth-date =
+    Your date of birth was exposed in { $count ->
+        [one] one breach
+       *[other] { $count } breaches
+    } ({ $breaches }). It is often used to verify identity.
+reason-data-name =
+    Your name was exposed in { $count ->
+        [one] one breach
+       *[other] { $count } breaches
+    } ({ $breaches }). It makes phishing emails more personal and believable.
+reason-data-username =
+    A username of yours was exposed in { $count ->
+        [one] one breach
+       *[other] { $count } breaches
+    } ({ $breaches }). It can link your accounts across sites.
+reason-data-location =
+    Your IP address or location was exposed in { $count ->
+        [one] one breach
+       *[other] { $count } breaches
+    } ({ $breaches }). It reveals roughly where you are.
+
+## Score reasons: password check (Pwned Passwords)
+
+reason-password-exposed =
+    A password you checked appears { $count ->
+        [one] once
+       *[other] { $countText } times
+    } in known breach lists. Stop using it everywhere.
+reason-password-common =
+    A password you checked appears { $countText } times in known breach lists: it is one of the first passwords attackers try. Stop using it everywhere.
+
+## Score reasons: breach age and count
+
+reason-recent-under-1-year = The { $breach } breach ({ $date }) is less than a year old. Fresh data is the most useful to scammers.
+reason-recent-1-to-2-years = The { $breach } breach ({ $date }) is 1 to 2 years old. The data is still fresh enough to be used.
+reason-recent-2-to-4-years = The { $breach } breach ({ $date }) is 2 to 4 years old. Some of the data may still be accurate.
+reason-recent-4-to-8-years = The { $breach } breach ({ $date }) is 4 to 8 years old. Older data matters less, but it still circulates.
+reason-breach-listed = Your email is in the { $breach } breach ({ $date }).
+
+## Score reasons: public profiles (step 4)
+
+reason-profile-public = A public profile matching your username was found on { $site }.
+reason-profile-sensitive = A public profile on { $site } may reveal sensitive information about you.
+
+## App shell
+
+app-tagline = Your digital footprint, under control.
+loading = Loading…
+skip-link = Skip to main content
+preview-banner = Browser preview: nothing is saved and no lookup is made.
+test-data-banner = Test data folder: this window does not use your real Vestige data.
+webview-notice-title = About the window’s web engine (WebView2)
+webview-notice-body = Vestige draws its window with Microsoft Edge WebView2, a part of Windows. Vestige sends nothing to Microsoft and gives WebView2 nothing to send. But WebView2 is Microsoft’s software: it can send its own diagnostic data to Microsoft, depending on your Windows settings.
+webview-notice-tip = Optional tip: in Windows, open Settings > Privacy & security > Diagnostics & feedback and turn off optional diagnostic data, so that only required data is sent.
+webview-notice-dismiss = Got it
+error-save = Something went wrong while saving. Please try again.
+error-load = Something could not be loaded from local storage. Close Vestige and open it again; if it keeps happening, your results may be incomplete on this screen.
+error-dismiss = Dismiss
+lang-label = Language
+lang-fr = Français
+lang-en = English
+theme-label = Theme
+theme-dark = Dark
+theme-light = Light
+theme-switch-to-light = Switch to the light theme
+theme-switch-to-dark = Switch to the dark theme
+
+## Consent (first launch)
+
+consent-title = Before you start
+consent-intro = Vestige helps you check your own online exposure: data breaches that include your email, whether a password you use has leaked, and public profiles that use your usernames.
+consent-own-only = Use it only for yourself. Looking up other people without their consent can be illegal and goes against the purpose of this tool.
+consent-local = Everything stays on this computer, encrypted. No account, no tracking. Vestige only contacts lookup services when you start a check.
+consent-checkbox = This is my own data. I will only check information that belongs to me.
+consent-continue = Continue
+
+## First-run walkthrough
+
+walkthrough-label = Introduction
+walkthrough-step = Step { $current } of { $total }
+walkthrough-1-title = Welcome to Vestige
+walkthrough-1-body = See where your personal information has leaked, and get a clear plan to reduce your exposure.
+walkthrough-2-title = What you enter
+walkthrough-2-body = Your email addresses, your usernames and, if you want, a password to check. The password is never saved.
+walkthrough-3-title = What leaves your computer
+walkthrough-3-body = A scan sends each email address to XposedOrNot to look up breaches. For a password, only the first 5 characters of its fingerprint are sent, never the password itself. The username check is separate and optional: it asks a few hundred websites whether a public profile exists under your username, and each of those sites sees the request. Your results stay on this computer, encrypted.
+walkthrough-4-title = Your score and your plan
+walkthrough-4-body = You get a score from 0 to 100 that explains every point, and numbered steps to reduce your exposure.
+walkthrough-back = Back
+walkthrough-next = Next
+walkthrough-skip = Skip
+walkthrough-done = Get started
+
+## Navigation
+
+nav-label = Main navigation
+nav-dashboard = Dashboard
+nav-profiles = Profiles
+nav-action-plan = Action plan
+nav-history = History
+nav-settings = Settings
+page-soon = This page is coming soon.
+
+## Dashboard
+
+dashboard-title = Dashboard
+dashboard-new-scan = New scan
+dashboard-empty-title = No scan yet
+dashboard-empty-body = Soon you will add your email and usernames here to run your first check.
+card-score-title = Privacy risk score
+card-score-empty = No score yet
+card-levels = Levels
+card-summary-title = Report summary
+card-key-exposures = Key exposures
+card-profiles-title = Profiles found
+card-actions-title = Next actions
+tab-all = All
+tab-social = Social
+tab-professional = Professional
+tab-forums = Forums
+tab-other = Other
+placeholder-soon = Available after your first scan.
+
+## Storage problems
+
+storage-error-title = Your Vestige data can’t be opened
+storage-error-key-missing = The encryption key for your data is missing from Windows Credential Manager, so the existing data can’t be decrypted.
+storage-error-wrong-key = The encryption key in Windows Credential Manager does not match your data.
+storage-error-keychain = Vestige could not use Windows Credential Manager, where it keeps its encryption key.
+storage-error-too-new = Your data was created by a newer version of Vestige. Please update the app.
+storage-error-other = Vestige could not open its data folder.
+storage-error-help = Nothing has been deleted.
+
+## Score gauge and levels
+
+level-badge-low = Low risk
+level-badge-medium = Medium risk
+level-badge-high = High risk
+gauge-label = Privacy risk score: { $score } out of 100, { $level }.
+
+## Dashboard, empty states
+
+dashboard-view-plan = View action plan
+summary-empty = After your first scan, a plain-language summary of your exposure will appear here.
+exposures-empty = Nothing to show yet.
+profiles-empty = No profiles yet. The username check is coming soon.
+plan-eyebrow = Action plan
+plan-title = Reduce your exposure, step by step
+plan-empty = Your action plan will appear here after your first scan.
+history-empty = No past results yet. Each scan and each username check adds an entry here.
+action-resolved = Resolved
+
+## Settings
+
+settings-appearance = Appearance
+settings-theme-help = Dark is the default.
+settings-language-help = Vestige is fully available in French and English.
+settings-privacy = Privacy and storage
+settings-encrypted = Your data is stored only on this computer, in an encrypted database ({ $cipher }).
+settings-key-location = The encryption key is kept in Windows Credential Manager, never in a file.
+settings-no-telemetry = No account and no telemetry. Vestige only contacts lookup services when you start a check.
+settings-data = Your data
+settings-delete-all = Delete all my data
+settings-delete-all-body = Deletes everything Vestige stored on this computer: your profile, results, history, saved lookups and settings, and both encryption keys in Windows Credential Manager.
+settings-about = About
+settings-version = Version { $version }
+settings-license = Free and open-source software, licensed MIT or Apache-2.0.
+settings-font-credit = Inter typeface © The Inter Project Authors, SIL Open Font License 1.1.
+
+## Design preview (development builds only)
+
+nav-design-preview = Design preview
+design-preview-note = Fake data, development builds only. Not shown in released versions.
+
+## Storage recovery
+
+storage-error-in-use = Vestige is already open in another window. Close the other window, then try again.
+storage-reset-title = Start fresh
+storage-reset-body = If you no longer need the old data, Vestige can delete it together with its encryption key, then start again with an empty database. This can’t be undone.
+storage-reset-confirm = I understand that my Vestige data on this computer will be deleted.
+storage-reset-button = Delete the old data and start fresh
+storage-reset-failed = The data could not be reset. Close Vestige and try again.
+
+## Report summary (templates; the rules live in vestige-core::report)
+
+summary-no-breaches = None of the email addresses you checked appear in known breaches.
+summary-unchecked = { $count ->
+        [one] One email address could not be checked yet, so this summary is incomplete.
+       *[other] { $countText } email addresses could not be checked yet, so this summary is incomplete.
+    }
+summary-breaches = Your email addresses appear in { $count ->
+        [one] one known breach
+       *[other] { $count } known breaches
+    }.
+summary-unverified = { $count ->
+        [one] One of them is unverified and counts at half weight.
+       *[other] { $count } of them are unverified and count at half weight.
+    }
+summary-kinds = { $count ->
+        [one] One kind of personal data was exposed: { $examples }.
+       *[other] { $count } kinds of personal data were exposed, including { $examples }.
+    }
+summary-email-only = Only your email address was exposed.
+summary-password-exposed = A password you checked appears { $countText } times in breach lists: change it everywhere you use it.
+summary-password-clean = The password you checked was not found in known breach lists.
+summary-recent-under-1-year = The most recent breach, { $breach } ({ $date }), is less than a year old.
+summary-recent-1-to-2-years = The most recent breach, { $breach } ({ $date }), is 1 to 2 years old.
+summary-risks = This combination makes { $risks } more likely.
+list-last = { $first } and { $last }
+
+risk-account-takeover = account takeover
+risk-identity-theft = identity theft
+risk-fraud = financial fraud
+risk-blackmail = blackmail
+risk-phishing = phishing
+
+kind-passwords = passwords
+kind-financial = financial data
+kind-government-id = government ID numbers
+kind-sensitive = sensitive personal information
+kind-phone = phone numbers
+kind-address = home addresses
+kind-birth-date = dates of birth
+kind-name = names
+kind-username = usernames
+kind-location = IP addresses or locations
+
+key-exposure-password = A leaked password appears { $countText } times in breach lists.
+key-exposure-passwords = Passwords or security answers exposed in { $breaches }.
+key-exposure-financial = Payment or banking details exposed in { $breaches }.
+key-exposure-government-id = Government ID number exposed in { $breaches }.
+key-exposure-sensitive = Sensitive personal information exposed in { $breaches }.
+key-exposure-phone = Phone number exposed in { $breaches }.
+key-exposure-address = Home address exposed in { $breaches }.
+key-exposure-birth-date = Date of birth exposed in { $breaches }.
+key-exposure-name = Name exposed in { $breaches }.
+key-exposure-username = Username exposed in { $breaches }.
+key-exposure-location = IP address or location exposed in { $breaches }.
+key-exposure-recent = Recent breach: { $breach } ({ $date }).
+key-exposures-none = No key exposures.
+key-exposure-profile = A public profile on { $site } matches your username.
+key-exposure-profile-sensitive = A profile on { $site }, a sensitive site, matches your username.
+summary-emails-not-checked = Your email addresses have not been checked yet: run a new scan.
+summary-profiles-found = { $count ->
+        [one] Your usernames match one public profile.
+       *[other] Your usernames match { $countText } public profiles.
+    }
+summary-profiles-found-sensitive = { $count ->
+        [one] Your usernames match one public profile, on a sensitive site.
+       *[other] Your usernames match { $countText } public profiles, { $sensitive ->
+            [one] one of them on a sensitive site
+           *[other] { $sensitiveText } of them on sensitive sites
+        }.
+    }
+summary-profiles-none = No public profile was found for your usernames on the sites checked.
+summary-profiles-none-confirmed = No public profile was confirmed for your usernames.
+summary-profiles-uncertain = { $count ->
+        [one] One site could not be checked reliably: it counts neither as found nor as clean.
+       *[other] { $countText } sites could not be checked reliably: they count neither as found nor as clean.
+    }
+summary-profiles-incomplete = The username check was stopped before the end, so some sites were not checked.
+
+## Profile and scan
+
+profile-title = Your profile
+profile-emails = Email addresses
+profile-email-placeholder = name@example.com
+profile-add = Add
+profile-remove = Remove { $item }
+profile-usernames = Usernames
+profile-username-placeholder = sample_user
+profile-usernames-help = Used by “Check usernames” on the Profiles page. Each website checked sees a request for the username.
+profile-password = Password to check (optional)
+profile-password-help = Never saved. Only the first 5 characters of its SHA-1 fingerprint leave your computer, never the password.
+profile-no-emails = Add at least one email address to run a scan.
+error-invalid-email = This email address is not valid.
+error-invalid-username = A username is 1 to 64 characters, without spaces.
+error-already-added = It is already in your profile.
+error-profile-full = Your profile is full (10 at most). Vestige checks one person: remove an entry to add another.
+error-no-emails = Add an email address first.
+error-scan-in-progress = A scan is already running.
+error-storage = Local storage is unavailable.
+error-internal = Something went wrong. Please try again.
+scan-running = Scanning…
+scan-running-body = Checking { $count ->
+        [one] one email address
+       *[other] { $count } email addresses
+    } with XposedOrNot. This can take a few seconds.
+scan-checked-at = Checked { $when }
+scan-from-cache = Saved result from { $when }
+offline-banner = Offline mode is on: nothing is looked up, and results come only from what was saved on this computer.
+demo-banner = Demo mode: these are fake example results for screenshots. Nothing is looked up and your data is not shown.
+degraded-title = Some results could not be refreshed
+outcome-offline = { $email }: offline mode, so the result saved on { $when } is shown.
+outcome-offline-none = { $email }: offline mode, and no result has been saved yet.
+outcome-limited = { $email }: XposedOrNot’s hourly limit is reached, so the result saved on { $when } is shown. After { $retry }, run a new scan to refresh it.
+outcome-limited-none = { $email }: XposedOrNot’s hourly limit is reached and no result has been saved yet. After { $retry }, run a new scan to try again.
+outcome-down = { $email }: XposedOrNot is not responding, so the result saved on { $when } is shown instead.
+outcome-down-none = { $email }: XposedOrNot is not responding and no result has been saved yet. Try again later.
+password-outcome-offline = The password was not checked: offline mode is on.
+password-outcome-limited = The password could not be checked because of a rate limit. After { $retry }, run a new scan to check it.
+password-outcome-down = The password could not be checked: Pwned Passwords did not respond.
+why-show = Why this score
+why-hide = Hide the details
+why-title = Why this score
+why-factor-points = { $points } of { $cap } points
+why-intro = Every point comes from a finding below. Each extra finding in a group counts a little less.
+
+## Attribution (wherever results appear)
+
+attribution-xon = Breach data: XposedOrNot (xposedornot.com)
+attribution-pwned = Password check: Pwned Passwords (haveibeenpwned.com)
+attribution-notice = Vestige is free for personal use, and its code is open source (MIT or Apache-2.0). Breach data comes from XposedOrNot, whose terms require a licence from XposedOrNot for any commercial use of their data. The breach data provider can be changed.
+
+## Settings: offline and demo
+
+settings-modes = Modes
+settings-offline = Offline mode
+settings-offline-help = No lookups at all. Scans use only results saved on this computer.
+settings-username-check = Username check
+settings-host-sites = Also check sites that show the username in their address
+settings-host-sites-help = Off by default. Some websites give each member an address like username.example.com.
+settings-host-sites-warning = { $count } sites of the list work this way. If you turn this on, your DNS resolver (usually your internet provider) and anyone watching your network will see your username when Vestige checks those sites: that part of a web address is not encrypted. Vestige uses the DNS of your system and has no encrypted DNS of its own. A VPN that uses its own DNS gives the most privacy here.
+settings-demo = Demo mode
+settings-demo-help = Shows the fake “Typical” example instead of your results, for screenshots.
+settings-attribution = Data sources
+
+## Profiles page (username check)
+
+profiles-check = Check usernames
+profiles-cancel = Cancel
+profiles-usernames-title = Your usernames
+profiles-usernames-none = No username yet. Add one on the Dashboard to check it.
+profiles-usernames-help = Add or remove usernames on the Dashboard.
+profiles-about = Vestige looks for a public profile under each username on { $sites } websites from the WhatsMyName list. Only public profile pages are requested: no login, no password.
+profiles-archived = The WhatsMyName project stopped on 2026-11-09, so some detections will slowly go out of date.
+notice-title = Before the first username check
+notice-body = For each username, Vestige will request a public profile page on { $sites } websites, directly from your internet connection. Each site will see a request for this username coming from your IP address.
+notice-body-2 = No password or login is used, and Vestige never tries to get around anti-bot checks such as CAPTCHAs. A check takes a few minutes and you can cancel it at any time.
+notice-confirm = I understand that each site will see a request for my username.
+notice-start = Start the check
+notice-cancel = Not now
+progress-title = Checking sites…
+progress-count = { $done } of { $planned } site checks done
+progress-outcomes = Found so far: { $found } · Uncertain: { $uncertain }
+profiles-checked = Checked { $when } · { $sites } sites per username
+profiles-stopped-cancelled = The check was cancelled before the end. Sites not checked count neither as found nor as clean.
+profiles-stopped-offline = The check stopped because offline mode was turned on. Sites not checked count neither as found nor as clean.
+profiles-none-found = No public profile was confirmed for your usernames.
+profiles-not-checked = No username check yet. Use “Check usernames” to look for your public profiles.
+profiles-possible-match = Possible match: check that this profile is really yours. Someone else may use the same username.
+profiles-risk-title = Why it matters
+profiles-risk-public = Public profiles let others link your accounts and learn more about you, which makes targeted scams more convincing.
+profiles-risk-sensitive = This site is in a sensitive category: just having a profile there can reveal private information.
+profiles-steps-title = What you can do
+profiles-step-generic = Check this account’s privacy settings and limit what the profile shows publicly. Look for the site’s official help page: Vestige has no verified guide for this site, so it shows no menu path.
+profiles-step-generic-delete = If you no longer use the account, delete it: an unused account can still leak data. The site’s official help page explains how.
+profiles-url = Profile address
+profiles-sensitive-tag = Sensitive
+profiles-select = Select a profile to see the details.
+profiles-uncertain-title = { $count ->
+        [one] One site could not be checked reliably
+       *[other] { $count } sites could not be checked reliably
+    }
+profiles-uncertain-help = These count neither as found nor as clean, and add no points. The site may block automated requests, ask to slow down, or have changed.
+profiles-view-all = View all profiles
+profiles-dashboard-none = No username check yet.
+profiles-dashboard-counts = { $found ->
+        [one] One public profile found
+       *[other] { $found } public profiles found
+    } · { $uncertain } uncertain
+profiles-offline = Offline mode is on: username checks are turned off.
+profiles-demo = Demo mode: fake profiles for screenshots. Nothing is checked.
+profiles-all = All
+profile-group-social = Social
+profile-group-professional = Professional
+profile-group-hobbies = Gaming and hobbies
+profile-group-sensitive = Sensitive
+profile-group-other = Other
+uncertain-blocked = Blocked, or an anti-bot page
+uncertain-rate-limited = The site asked to slow down
+uncertain-unreachable = No answer (timeout or error)
+uncertain-unexpected = Unexpected answer (the site may have changed)
+uncertain-ambiguous = Ambiguous answer
+attribution-wmn = Site list: WhatsMyName by Micah Hoffman and contributors (CC BY-SA 4.0), final version of 2026-11-09
+error-no-usernames = Add at least one username first.
+error-notice-required = Please confirm the notice first.
+error-offline = Offline mode is on. Turn it off in Settings to run a check.
+profiles-new-usernames = Some usernames were added after this check and have not been checked yet.
+
+## Action plan (step 5)
+
+plan-intro = Steps built from your latest results, most important first. Marking a step resolved does not change your score: only a new check can show that something changed.
+plan-progress = { $done } of { $total } steps resolved
+plan-no-steps = Your latest results have nothing to act on.
+plan-demo = Demo mode: steps from the fake example. Resolved marks are not saved.
+plan-mark-resolved = Mark as resolved
+plan-mark-unresolved = Mark as not resolved
+step-leaked-password-title = Change the leaked password everywhere you use it
+step-leaked-password-body = A password you checked appears { $countText } times in breach lists. Attackers try such passwords on every site. Change it on every account where you use it, starting with your email, then banking and social accounts, and never use it again.
+step-password-manager-title = Use a password manager
+step-password-manager-body = A password manager creates and remembers a different strong password for every account, so one leak cannot open the others. Many are free, and your browser or phone may already include one.
+step-two-factor-title = Turn on two-step verification
+step-two-factor-body = With two-step verification, a leaked password alone is not enough to sign in. Turn it on first for your email account, then for banking and social accounts. An authenticator app is safer than text messages.
+step-breach-title = Secure your { $service } account
+step-breach-body-passwords = { $service } had a data breach ({ $date }) that included passwords. If you still have this account, change its password, and change it on every other site where you used the same one.
+step-breach-body = { $service } had a data breach ({ $date }). If you still have this account, review it and change its password. Watch for scam emails that mention { $service }.
+step-breach-unverified = The provider has not verified this breach.
+step-breach-date-unknown = date unknown
+step-breach-generic-title = What to do at { $service }
+step-breach-generic-1 = Sign in and change the password to a new, unique one.
+step-breach-generic-2 = Turn on two-step verification if the service offers it.
+step-breach-generic-3 = Review recent sign-ins and connected devices or apps.
+step-breach-generic-4 = If you no longer use the account, delete it.
+step-breach-generic-note = Vestige has no guide for { $service } yet, so these are general steps; look for them in the service’s settings or help pages.
+step-profile-title = Review your { $site } profile
+step-profile-body = A public profile on { $site } matches one of your usernames ({ $username }). If it is yours, check what it shows publicly, and delete it if you no longer use it. If it is not yours, there is nothing to do.
+step-profile-body-sensitive = A public profile on { $site }, a sensitive site, matches one of your usernames ({ $username }). If it is yours, consider hiding or deleting it: its existence alone can reveal private information. If it is not yours, there is nothing to do.
+step-profile-url = Profile address
+card-guide-title = Steps at { $service }
+card-unverified = Not verified
+card-unverified-help = This step could not be checked against an official help page in this language, so menu names may differ on your screen. Follow it with care.
+card-menus-change = Menus change often. If a step does not match what you see, check the official help page below.
+card-last-verified = Last checked { $date }
+card-sources = Official help pages (copy the address into your browser)
+
+## PDF export
+pdf-title = Vestige report
+pdf-date = Results as of { $date }
+pdf-demo = Demo mode: fake example data, not your results.
+pdf-warning = This file is sensitive. It lists where your data leaked and which accounts are exposed. Keep it in a safe place, do not send it by email or chat, and delete it when you no longer need it. Email addresses are masked.
+pdf-warning-full = This file is sensitive. It lists where your data leaked and which accounts are exposed, with your full email addresses and profile addresses. Keep it in a safe place, do not send it by email or chat, and delete it when you no longer need it.
+email-numbered = Email { $n } ({ $address })
+pdf-emails = Email addresses checked
+pdf-email-line = { $email }: found in { $countText } known breach(es)
+pdf-email-unchecked = { $email }: could not be checked
+pdf-profiles = Public profiles found
+pdf-profiles-masked = Usernames are masked and profile addresses are left out.
+pdf-footer = Made on this computer by Vestige. Nothing in this file was sent anywhere.
+
+## History
+history-title = Your score over time
+history-intro = Each check adds one entry: the score, the level, the date, and the names of the breaches and sites found. No email address, username, profile address or password is kept in the history. Entries are deleted automatically after { $months } months.
+history-demo = Demo mode: a fake history for screenshots. Nothing here is yours.
+history-trend-title = Trend
+history-trend-one = One result so far. The trend appears after the next check.
+history-trend-label = Score over { $count } checks: from { $first } to { $last } out of 100.
+history-changes-title = Since the previous check
+history-changes-none = Same breaches, same profiles, same password result.
+history-score-same = The score did not change.
+history-score-up = The score went up by { $points ->
+        [one] { $points } point
+       *[other] { $points } points
+    }.
+history-score-down = The score went down by { $points ->
+        [one] { $points } point
+       *[other] { $points } points
+    }.
+history-new-breaches = New breaches: { $names }.
+history-gone-breaches = No longer listed: { $names }.
+history-new-profiles = New public profiles: { $names }.
+history-gone-profiles = Profiles no longer found: { $names }.
+history-password-now = The password you checked is now in breach lists.
+history-password-gone = The password you checked is no longer found in breach lists.
+history-weights-changed = The scoring rules changed between these two checks, so part of the difference comes from the rules.
+history-list-title = Past results
+history-row-counts = { $breaches ->
+        [one] { $breaches } breach
+       *[other] { $breaches } breaches
+    }, { $profiles ->
+        [one] { $profiles } public profile
+       *[other] { $profiles } public profiles
+    }
+history-delete = Delete
+history-delete-entry = Delete the entry of { $date }
+history-clear = Delete the whole history
+history-clear-confirm = Delete every entry? Your latest result stays.
+history-clear-yes = Yes, delete
+history-cancel = Cancel
+
+## Settings: export and data
+settings-export = PDF report
+settings-export-body = Saves your latest results as a PDF file in your Downloads folder. The file is made on this computer; nothing is sent anywhere.
+settings-export-warning = The file is sensitive: it lists where your data leaked and which accounts are exposed. It is not encrypted. Keep it in a safe place, do not send it by email or chat, and delete it when you no longer need it.
+settings-export-full = Include my full email addresses and the addresses of my profiles (masked and left out by default)
+settings-export-button = Export as PDF
+settings-export-saved = Saved in your Downloads folder as
+settings-data-profile = Your email addresses and usernames, until you remove them. Removing one also removes its results.
+settings-data-latest = Your latest results in full, until the next check replaces them.
+settings-data-history = One history entry per check (score, date, names of breaches and sites), for 24 months.
+settings-data-lookups = Saved breach lookups, used when the service cannot be reached, for 30 days.
+settings-data-password = A password you check is never saved.
+settings-delete-all-note = The window’s own cache (WebView2) is deleted every time Vestige closes, and again before it starts. Vestige then starts again as on first use, with a new, empty database. PDF files you exported are yours to delete.
+settings-delete-all-confirm = I understand that this deletes everything Vestige stored and cannot be undone.
+error-no-results = There are no results yet. Run a scan first.
+error-export = The PDF file could not be saved to your Downloads folder.
+
+## Network ledger
+
+nav-ledger = Network ledger
+ledger-intro-title = What Vestige sent over the network
+ledger-intro = Every request Vestige itself sent since you opened it: which host, when, why, what kind of data it carried, and how big it was. Vestige only contacts a service when you start a check.
+ledger-session-only = Kept in memory for this session only: closing Vestige erases it. No address, username, password or web address is recorded here, only host names, times, purposes and sizes.
+ledger-webview-note = This list covers Vestige’s own requests only. The window is drawn by Microsoft Edge WebView2, a part of Windows: connections WebView2 makes on its own are outside Vestige’s reach and are not listed here. Vestige gives WebView2 nothing to send.
+ledger-requests-title = Requests this session
+ledger-empty = No request has left this computer since you opened Vestige.
+ledger-refresh = Refresh
+ledger-clear = Clear the list
+ledger-col-host = Host
+ledger-col-purpose = Why
+ledger-col-data = Data sent
+ledger-col-requests = Requests
+ledger-col-sent = Sent
+ledger-col-received = Received
+ledger-col-last = Last request
+ledger-purpose-breach = Breach lookup
+ledger-purpose-password = Password check
+ledger-purpose-username = Username check
+ledger-data-email = one email address
+ledger-data-prefix = 5 characters of the password’s fingerprint (never the password)
+ledger-data-username = one username
+ledger-requests-count = { $count ->
+    [one] { $count } request
+   *[other] { $count } requests
+}
+ledger-total-line = { $requests }, each carrying { $data }. Sent: { $sent }. Received: { $received }.
+ledger-unanswered = { $count } without an answer
+ledger-show-all = Show all { $count } hosts
+ledger-dropped = The list is full: the { $count } oldest requests are no longer shown.
+ledger-sizes-note = “Sent” is the approximate size of each request (address and headers) before encryption; “Received” is the size of the answers. A retry counts as a request.
+ledger-size-bytes = { $n } B
+ledger-size-kb = { $n } kB
+ledger-allowed-title = Hosts Vestige is able to contact
+ledger-allowed-intro = Vestige refuses to send a request to any host that is not on this list, before anything leaves the computer.
+ledger-allowed-lookups = New scan
+ledger-allowed-line = { $purpose }: receives { $data }, and your IP address.
+ledger-allowed-usernames = Check usernames
+ledger-allowed-usernames-intro = { $count } hosts from the WhatsMyName list. Each one receives a request for your username’s public page, and your IP address.
+ledger-allowed-show-sites = Show the { $count } hosts
+ledger-allowed-host-sites = Sites that show the username in their address
+ledger-host-sites-off = Off (the default): Vestige cannot contact these { $count } sites. Their addresses look like username.example.com, so your DNS resolver and your network would see the username. You can turn them on in Settings.
+ledger-host-sites-on = On: “Check usernames” also contacts these { $count } sites. Their addresses contain your username, so your DNS resolver and your network see it. You can turn them off in Settings.
+ledger-allowed-nothing-else = Nothing else: no update check, no telemetry, no crash report, no font or script from the Internet.

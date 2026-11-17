@@ -1,0 +1,19 @@
+//! Screens.
+
+mod consent;
+mod dashboard;
+#[cfg(debug_assertions)]
+mod design_preview;
+mod history;
+mod ledger;
+mod plan;
+mod profiles;
+mod settings;
+mod shell;
+mod storage_error;
+mod walkthrough;
+
+pub(crate) use consent::ConsentScreen;
+pub(crate) use shell::MainShell;
+pub(crate) use storage_error::StorageErrorScreen;
+pub(crate) use walkthrough::Walkthrough;

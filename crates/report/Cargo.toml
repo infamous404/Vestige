@@ -1,0 +1,24 @@
+[package]
+name = "vestige-report"
+description = "Vestige PDF export: turns a result into a PDF file, in memory, with the bundled Inter font."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+vestige-core.workspace = true
+vestige-i18n.workspace = true
+# PDF writer (MIT OR Apache-2.0). No images, no parallelism: text and a few rectangles only.
+krilla = { version = "=0.8.2", default-features = false }
+# Reads the bundled Inter WOFF2 file into the TrueType form a PDF embeds (Apache-2.0).
+woff2-patched = "=0.4.0"
+# Reads the font: character to glyph mapping and glyph widths (MIT OR Apache-2.0). The version
+# krilla itself uses.
+skrifa = "0.42"
+thiserror.workspace = true
+
+[lints]
+workspace = true

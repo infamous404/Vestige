@@ -1,0 +1,622 @@
+## Vestige — français (Canada)
+## Chaque message doit aussi exister dans en-CA/main.ftl (vérifié par les tests).
+## Typographie québécoise : espace insécable avant le deux-points seulement.
+
+## Fragments communs
+
+date-unknown = date inconnue
+list-and-more = { $items } et { $count ->
+        [one] { $count } autre
+       *[other] { $count } autres
+    }
+
+## Niveaux de risque
+
+level-low = Faible
+level-medium = Moyen
+level-high = Élevé
+
+## Facteurs du score
+
+factor-exposed-data = Types de données exposées
+factor-exposed-password = Mot de passe exposé
+factor-recency = Fuites récentes
+factor-breach-count = Nombre de fuites
+factor-public-profiles = Profils publics
+
+factor-exposed-data-help = Les types de renseignements personnels trouvés dans des fuites. Les mots de passe, les données financières et les pièces d’identité pèsent le plus.
+factor-exposed-password-help = Si un mot de passe que vous avez vérifié figure dans des listes de fuites connues. Seuls les 5 premiers caractères de son empreinte (hachage) quittent votre ordinateur.
+factor-recency-help = Les fuites récentes comptent davantage : leurs données sont plus fraîches et plus utiles aux fraudeurs.
+factor-breach-count-help = Chaque fuite où figure votre courriel ajoute des points, et chaque fuite supplémentaire un peu moins. Les listes de fuites circulent chez les fraudeurs pendant des années.
+factor-public-profiles-help = Les profils publics qui correspondent à vos noms d’utilisateur, dès que la vérification des noms d’utilisateur sera offerte.
+
+note-factor-capped = Compté jusqu’au maximum de { $cap } points pour ce facteur.
+note-total-capped = Le score est plafonné à 100.
+
+## Fuites non vérifiées (toujours affichées, comptées pour moitié)
+
+breach-unverified = { $name } (non vérifiée)
+note-unverified-breach = Cette fuite n’est pas vérifiée : elle compte pour la moitié des points.
+note-unverified-only = Ce constat ne provient que de fuites non vérifiées : il compte pour la moitié des points.
+
+## Raisons : types de données exposées
+
+reason-data-passwords =
+    Des mots de passe, indices ou réponses de sécurité associés à votre courriel ont été exposés dans { $count ->
+        [one] une fuite
+       *[other] { $count } fuites
+    } ({ $breaches }). Les fraudeurs essaient les mots de passe fuités sur d’autres sites.
+reason-data-financial =
+    Des renseignements de paiement ou bancaires ont été exposés dans { $count ->
+        [one] une fuite
+       *[other] { $count } fuites
+    } ({ $breaches }). Ils peuvent servir à la fraude.
+reason-data-government-id =
+    Un numéro d’identification gouvernemental (NAS, passeport ou permis de conduire, par exemple) a été exposé dans { $count ->
+        [one] une fuite
+       *[other] { $count } fuites
+    } ({ $breaches }). C’est un élément clé du vol d’identité.
+reason-data-sensitive =
+    Des renseignements personnels sensibles (santé ou messages privés, par exemple) ont été exposés dans { $count ->
+        [one] une fuite
+       *[other] { $count } fuites
+    } ({ $breaches }). Ils peuvent servir au chantage ou à des arnaques ciblées.
+reason-data-phone =
+    Votre numéro de téléphone a été exposé dans { $count ->
+        [one] une fuite
+       *[other] { $count } fuites
+    } ({ $breaches }). Attendez-vous à des appels et à des textos frauduleux.
+reason-data-address =
+    Votre adresse postale a été exposée dans { $count ->
+        [one] une fuite
+       *[other] { $count } fuites
+    } ({ $breaches }). Elle rend les arnaques plus crédibles et facilite la fraude postale.
+reason-data-birth-date =
+    Votre date de naissance a été exposée dans { $count ->
+        [one] une fuite
+       *[other] { $count } fuites
+    } ({ $breaches }). Elle sert souvent à confirmer l’identité.
+reason-data-name =
+    Votre nom a été exposé dans { $count ->
+        [one] une fuite
+       *[other] { $count } fuites
+    } ({ $breaches }). Il rend les courriels d’hameçonnage plus personnels et crédibles.
+reason-data-username =
+    Un de vos noms d’utilisateur a été exposé dans { $count ->
+        [one] une fuite
+       *[other] { $count } fuites
+    } ({ $breaches }). Il peut relier vos comptes d’un site à l’autre.
+reason-data-location =
+    Votre adresse IP ou votre localisation a été exposée dans { $count ->
+        [one] une fuite
+       *[other] { $count } fuites
+    } ({ $breaches }). Elle révèle approximativement où vous êtes.
+
+## Raisons : vérification du mot de passe (Pwned Passwords)
+
+reason-password-exposed =
+    Un mot de passe que vous avez vérifié apparaît { $count ->
+        [one] une fois
+       *[other] { $countText } fois
+    } dans des listes de fuites connues. Cessez de l’utiliser partout.
+reason-password-common =
+    Un mot de passe que vous avez vérifié apparaît { $countText } fois dans des listes de fuites connues : c’est l’un des premiers que les fraudeurs essaient. Cessez de l’utiliser partout.
+
+## Raisons : âge et nombre de fuites
+
+reason-recent-under-1-year = La fuite { $breach } ({ $date }) date de moins d’un an. Les données récentes sont les plus utiles aux fraudeurs.
+reason-recent-1-to-2-years = La fuite { $breach } ({ $date }) date d’un à deux ans. Les données sont encore assez récentes pour être exploitées.
+reason-recent-2-to-4-years = La fuite { $breach } ({ $date }) date de deux à quatre ans. Une partie des données peut encore être exacte.
+reason-recent-4-to-8-years = La fuite { $breach } ({ $date }) date de quatre à huit ans. Les données anciennes comptent moins, mais elles circulent encore.
+reason-breach-listed = Votre courriel figure dans la fuite { $breach } ({ $date }).
+
+## Raisons : profils publics (étape 4)
+
+reason-profile-public = Un profil public correspondant à votre nom d’utilisateur a été trouvé sur { $site }.
+reason-profile-sensitive = Un profil public sur { $site } pourrait révéler des renseignements sensibles à votre sujet.
+
+## Coquille de l’application
+
+app-tagline = Votre empreinte numérique, sous contrôle.
+loading = Chargement…
+skip-link = Passer au contenu principal
+preview-banner = Aperçu dans le navigateur : rien n’est enregistré et aucune recherche n’est faite.
+test-data-banner = Dossier de données de test : cette fenêtre n’utilise pas vos vraies données Vestige.
+webview-notice-title = À propos du moteur d’affichage de la fenêtre (WebView2)
+webview-notice-body = Vestige affiche sa fenêtre avec Microsoft Edge WebView2, un composant de Windows. Vestige n’envoie rien à Microsoft et ne donne rien à envoyer à WebView2. Mais WebView2 est un logiciel de Microsoft : il peut envoyer ses propres données de diagnostic à Microsoft, selon vos paramètres Windows.
+webview-notice-tip = Conseil facultatif : dans Windows, ouvrez Paramètres > Confidentialité et sécurité > Diagnostics et commentaires et désactivez les données de diagnostic facultatives, pour que seules les données obligatoires soient envoyées. (Noms de menus non vérifiés sur un Windows en français : ils peuvent différer légèrement.)
+webview-notice-dismiss = J’ai compris
+error-save = Un problème est survenu pendant l’enregistrement. Veuillez réessayer.
+error-load = Un élément n’a pas pu être chargé depuis le stockage local. Fermez Vestige et rouvrez-le; si le problème persiste, vos résultats peuvent être incomplets à l’écran.
+error-dismiss = Fermer
+lang-label = Langue
+lang-fr = Français
+lang-en = English
+theme-label = Thème
+theme-dark = Sombre
+theme-light = Clair
+theme-switch-to-light = Passer au thème clair
+theme-switch-to-dark = Passer au thème sombre
+
+## Consentement (premier lancement)
+
+consent-title = Avant de commencer
+consent-intro = Vestige vous aide à vérifier votre propre exposition en ligne : les fuites de données qui contiennent votre courriel, si un mot de passe que vous utilisez a fuité et les profils publics qui utilisent vos noms d’utilisateur.
+consent-own-only = Utilisez-le seulement pour vous-même. Chercher de l’information sur d’autres personnes sans leur consentement peut être illégal et va à l’encontre de la raison d’être de cet outil.
+consent-local = Tout reste sur cet ordinateur, chiffré. Aucun compte, aucun pistage. Vestige ne contacte des services de recherche que lorsque vous lancez une vérification.
+consent-checkbox = Ce sont mes propres données. Je vérifierai seulement des renseignements qui m’appartiennent.
+consent-continue = Continuer
+
+## Visite guidée (premier lancement)
+
+walkthrough-label = Introduction
+walkthrough-step = Étape { $current } sur { $total }
+walkthrough-1-title = Bienvenue dans Vestige
+walkthrough-1-body = Voyez où vos renseignements personnels ont fuité et obtenez un plan clair pour réduire votre exposition.
+walkthrough-2-title = Ce que vous inscrivez
+walkthrough-2-body = Vos adresses courriel, vos noms d’utilisateur et, si vous le voulez, un mot de passe à vérifier. Le mot de passe n’est jamais enregistré.
+walkthrough-3-title = Ce qui quitte votre ordinateur
+walkthrough-3-body = Une analyse envoie chaque adresse courriel à XposedOrNot pour chercher les fuites. Pour un mot de passe, seuls les 5 premiers caractères de son empreinte sont envoyés, jamais le mot de passe lui-même. La vérification des noms d’utilisateur est distincte et facultative : elle demande à quelques centaines de sites si un profil public existe sous votre nom d’utilisateur, et chacun de ces sites voit la requête. Vos résultats restent sur cet ordinateur, chiffrés.
+walkthrough-4-title = Votre score et votre plan
+walkthrough-4-body = Vous obtenez un score de 0 à 100 qui explique chaque point, et des étapes numérotées pour réduire votre exposition.
+walkthrough-back = Précédent
+walkthrough-next = Suivant
+walkthrough-skip = Passer
+walkthrough-done = Commencer
+
+## Navigation
+
+nav-label = Navigation principale
+nav-dashboard = Tableau de bord
+nav-profiles = Profils
+nav-action-plan = Plan d’action
+nav-history = Historique
+nav-settings = Paramètres
+page-soon = Cette page arrive bientôt.
+
+## Tableau de bord
+
+dashboard-title = Tableau de bord
+dashboard-new-scan = Nouvelle analyse
+dashboard-empty-title = Aucune analyse pour l’instant
+dashboard-empty-body = Bientôt, vous ajouterez ici votre courriel et vos noms d’utilisateur pour lancer votre première vérification.
+card-score-title = Score de risque
+card-score-empty = Aucun score pour l’instant
+card-levels = Niveaux
+card-summary-title = Résumé du rapport
+card-key-exposures = Principales expositions
+card-profiles-title = Profils trouvés
+card-actions-title = Prochaines actions
+tab-all = Tous
+tab-social = Réseaux sociaux
+tab-professional = Professionnels
+tab-forums = Forums
+tab-other = Autres
+placeholder-soon = Disponible après votre première analyse.
+
+## Problèmes de stockage
+
+storage-error-title = Impossible d’ouvrir vos données Vestige
+storage-error-key-missing = La clé de chiffrement de vos données est absente du Gestionnaire d’identification de Windows : les données existantes ne peuvent pas être déchiffrées.
+storage-error-wrong-key = La clé de chiffrement du Gestionnaire d’identification de Windows ne correspond pas à vos données.
+storage-error-keychain = Vestige n’a pas pu utiliser le Gestionnaire d’identification de Windows, où il garde sa clé de chiffrement.
+storage-error-too-new = Vos données ont été créées par une version plus récente de Vestige. Veuillez mettre l’application à jour.
+storage-error-other = Vestige n’a pas pu ouvrir son dossier de données.
+storage-error-help = Rien n’a été supprimé.
+
+## Jauge et niveaux
+
+level-badge-low = Risque faible
+level-badge-medium = Risque moyen
+level-badge-high = Risque élevé
+gauge-label = Score de risque : { $score } sur 100, { $level }.
+
+## Tableau de bord, états vides
+
+dashboard-view-plan = Voir le plan d’action
+summary-empty = Après votre première analyse, un résumé clair de votre exposition apparaîtra ici.
+exposures-empty = Rien à afficher pour l’instant.
+profiles-empty = Aucun profil pour l’instant. La vérification des noms d’utilisateur arrive bientôt.
+plan-eyebrow = Plan d’action
+plan-title = Réduisez votre exposition, étape par étape
+plan-empty = Votre plan d’action apparaîtra ici après votre première analyse.
+history-empty = Aucun résultat précédent pour l’instant. Chaque analyse et chaque vérification des noms d’utilisateur ajoute une entrée ici.
+action-resolved = Résolu
+
+## Paramètres
+
+settings-appearance = Apparence
+settings-theme-help = Le thème sombre est utilisé par défaut.
+settings-language-help = Vestige est entièrement offert en français et en anglais.
+settings-privacy = Confidentialité et stockage
+settings-encrypted = Vos données sont stockées uniquement sur cet ordinateur, dans une base de données chiffrée ({ $cipher }).
+settings-key-location = La clé de chiffrement est conservée dans le Gestionnaire d’identification de Windows, jamais dans un fichier.
+settings-no-telemetry = Aucun compte et aucune télémétrie. Vestige ne contacte des services de recherche que lorsque vous lancez une vérification.
+settings-data = Vos données
+settings-delete-all = Supprimer toutes mes données
+settings-delete-all-body = Supprime tout ce que Vestige a enregistré sur cet ordinateur : votre profil, vos résultats, l’historique, les recherches enregistrées et les paramètres, ainsi que les deux clés de chiffrement dans le Gestionnaire d’identification Windows.
+settings-about = À propos
+settings-version = Version { $version }
+settings-license = Logiciel libre et gratuit, sous licence MIT ou Apache-2.0.
+settings-font-credit = Police Inter © The Inter Project Authors, licence SIL Open Font License 1.1.
+
+## Aperçu du design (versions de développement seulement)
+
+nav-design-preview = Aperçu du design
+design-preview-note = Données fictives, versions de développement seulement. Absent des versions publiées.
+
+## Récupération du stockage
+
+storage-error-in-use = Vestige est déjà ouvert dans une autre fenêtre. Fermez l’autre fenêtre, puis réessayez.
+storage-reset-title = Repartir à zéro
+storage-reset-body = Si vous n’avez plus besoin des anciennes données, Vestige peut les supprimer avec leur clé de chiffrement, puis recommencer avec une base de données vide. Cette action est irréversible.
+storage-reset-confirm = Je comprends que mes données Vestige sur cet ordinateur seront supprimées.
+storage-reset-button = Supprimer les anciennes données et repartir à zéro
+storage-reset-failed = Les données n’ont pas pu être réinitialisées. Fermez Vestige et réessayez.
+
+## Résumé du rapport (gabarits; les règles sont dans vestige-core::report)
+
+summary-no-breaches = Aucune des adresses courriel vérifiées ne figure dans des fuites connues.
+summary-unchecked = { $count ->
+        [one] Une adresse courriel n’a pas encore pu être vérifiée, ce résumé est donc incomplet.
+       *[other] { $countText } adresses courriel n’ont pas encore pu être vérifiées, ce résumé est donc incomplet.
+    }
+summary-breaches = Vos adresses courriel figurent dans { $count ->
+        [one] une fuite connue
+       *[other] { $count } fuites connues
+    }.
+summary-unverified = { $count ->
+        [one] L’une d’elles n’est pas vérifiée et compte pour moitié.
+       *[other] { $count } d’entre elles ne sont pas vérifiées et comptent pour moitié.
+    }
+summary-kinds = { $count ->
+        [one] Un type de renseignement personnel a été exposé : { $examples }.
+       *[other] { $count } types de renseignements personnels ont été exposés, dont { $examples }.
+    }
+summary-email-only = Seule votre adresse courriel a été exposée.
+summary-password-exposed = Un mot de passe que vous avez vérifié apparaît { $countText } fois dans des listes de fuites : changez-le partout où vous l’utilisez.
+summary-password-clean = Le mot de passe que vous avez vérifié ne figure pas dans les listes de fuites connues.
+summary-recent-under-1-year = La fuite la plus récente, { $breach } ({ $date }), date de moins d’un an.
+summary-recent-1-to-2-years = La fuite la plus récente, { $breach } ({ $date }), date d’un à deux ans.
+summary-risks = { $count ->
+        [one] Cette combinaison rend { $risks } plus probable.
+       *[other] Cette combinaison rend { $risks } plus probables.
+    }
+list-last = { $first } et { $last }
+
+risk-account-takeover = la prise de contrôle de vos comptes
+risk-identity-theft = le vol d’identité
+risk-fraud = la fraude financière
+risk-blackmail = le chantage
+risk-phishing = l’hameçonnage
+
+kind-passwords = des mots de passe
+kind-financial = des données financières
+kind-government-id = des numéros d’identification gouvernementaux
+kind-sensitive = des renseignements personnels sensibles
+kind-phone = des numéros de téléphone
+kind-address = des adresses postales
+kind-birth-date = des dates de naissance
+kind-name = des noms
+kind-username = des noms d’utilisateur
+kind-location = des adresses IP ou des localisations
+
+key-exposure-password = Un mot de passe fuité apparaît { $countText } fois dans des listes de fuites.
+key-exposure-passwords = Mots de passe ou réponses de sécurité exposés dans { $breaches }.
+key-exposure-financial = Renseignements de paiement ou bancaires exposés dans { $breaches }.
+key-exposure-government-id = Numéro d’identification gouvernemental exposé dans { $breaches }.
+key-exposure-sensitive = Renseignements personnels sensibles exposés dans { $breaches }.
+key-exposure-phone = Numéro de téléphone exposé dans { $breaches }.
+key-exposure-address = Adresse postale exposée dans { $breaches }.
+key-exposure-birth-date = Date de naissance exposée dans { $breaches }.
+key-exposure-name = Nom exposé dans { $breaches }.
+key-exposure-username = Nom d’utilisateur exposé dans { $breaches }.
+key-exposure-location = Adresse IP ou localisation exposée dans { $breaches }.
+key-exposure-recent = Fuite récente : { $breach } ({ $date }).
+key-exposures-none = Aucune exposition importante.
+key-exposure-profile = Un profil public sur { $site } correspond à votre nom d’utilisateur.
+key-exposure-profile-sensitive = Un profil sur { $site }, un site sensible, correspond à votre nom d’utilisateur.
+summary-emails-not-checked = Vos adresses courriel n’ont pas encore été vérifiées. Lancez une nouvelle analyse.
+summary-profiles-found = { $count ->
+        [one] Vos noms d’utilisateur correspondent à un profil public.
+       *[other] Vos noms d’utilisateur correspondent à { $countText } profils publics.
+    }
+summary-profiles-found-sensitive = { $count ->
+        [one] Vos noms d’utilisateur correspondent à un profil public, sur un site sensible.
+       *[other] Vos noms d’utilisateur correspondent à { $countText } profils publics, dont { $sensitive ->
+            [one] un sur un site sensible
+           *[other] { $sensitiveText } sur des sites sensibles
+        }.
+    }
+summary-profiles-none = Aucun profil public n’a été trouvé pour vos noms d’utilisateur sur les sites vérifiés.
+summary-profiles-none-confirmed = Aucun profil public n’a été confirmé pour vos noms d’utilisateur.
+summary-profiles-uncertain = { $count ->
+        [one] Un site n’a pas pu être vérifié de façon fiable. Il ne compte ni comme trouvé ni comme sans résultat.
+       *[other] { $countText } sites n’ont pas pu être vérifiés de façon fiable. Ils ne comptent ni comme trouvés ni comme sans résultat.
+    }
+summary-profiles-incomplete = La vérification des noms d’utilisateur a été arrêtée avant la fin, certains sites n’ont donc pas été vérifiés.
+
+## Profil et analyse
+
+profile-title = Votre profil
+profile-emails = Adresses courriel
+profile-email-placeholder = nom@example.com
+profile-add = Ajouter
+profile-remove = Retirer { $item }
+profile-usernames = Noms d’utilisateur
+profile-username-placeholder = utilisateur_exemple
+profile-usernames-help = Utilisés par « Vérifier les noms d’utilisateur » dans la page Profils. Chaque site vérifié voit une demande pour ce nom d’utilisateur.
+profile-password = Mot de passe à vérifier (facultatif)
+profile-password-help = Jamais enregistré. Seuls les 5 premiers caractères de son empreinte SHA-1 quittent votre ordinateur, jamais le mot de passe.
+profile-no-emails = Ajoutez au moins une adresse courriel pour lancer une analyse.
+error-invalid-email = Cette adresse courriel n’est pas valide.
+error-invalid-username = Un nom d’utilisateur compte de 1 à 64 caractères, sans espaces.
+error-already-added = Cet élément est déjà dans votre profil.
+error-profile-full = Votre profil est plein (10 au maximum). Vestige vérifie une seule personne : retirez une entrée pour en ajouter une autre.
+error-no-emails = Ajoutez d’abord une adresse courriel.
+error-scan-in-progress = Une analyse est déjà en cours.
+error-storage = Le stockage local n’est pas disponible.
+error-internal = Un problème est survenu. Veuillez réessayer.
+scan-running = Analyse en cours…
+scan-running-body = Vérification { $count ->
+        [one] d’une adresse courriel
+       *[other] de { $count } adresses courriel
+    } auprès de XposedOrNot. Cela peut prendre quelques secondes.
+scan-checked-at = Vérifié le { $when }
+scan-from-cache = Résultat enregistré le { $when }
+offline-banner = Le mode hors ligne est activé : aucune recherche n’est faite, et les résultats proviennent uniquement de ce qui est enregistré sur cet ordinateur.
+demo-banner = Mode démo : ces résultats sont des exemples fictifs pour les captures d’écran. Aucune recherche n’est faite et vos données ne sont pas affichées.
+degraded-title = Certains résultats n’ont pas pu être actualisés
+outcome-offline = { $email } : mode hors ligne, le résultat enregistré le { $when } est donc affiché.
+outcome-offline-none = { $email } : mode hors ligne, et aucun résultat n’a encore été enregistré.
+outcome-limited = { $email } : la limite horaire de XposedOrNot est atteinte, le résultat enregistré le { $when } est donc affiché. Après { $retry }, lancez une nouvelle analyse pour l’actualiser.
+outcome-limited-none = { $email } : la limite horaire de XposedOrNot est atteinte et aucun résultat n’a encore été enregistré. Après { $retry }, lancez une nouvelle analyse pour réessayer.
+outcome-down = { $email } : XposedOrNot ne répond pas, le résultat enregistré le { $when } est donc affiché.
+outcome-down-none = { $email } : XposedOrNot ne répond pas et aucun résultat n’a encore été enregistré. Réessayez plus tard.
+password-outcome-offline = Le mot de passe n’a pas été vérifié : le mode hors ligne est activé.
+password-outcome-limited = Le mot de passe n’a pas pu être vérifié en raison d’une limite de requêtes. Après { $retry }, lancez une nouvelle analyse pour le vérifier.
+password-outcome-down = Le mot de passe n’a pas pu être vérifié : Pwned Passwords n’a pas répondu.
+why-show = Pourquoi ce score
+why-hide = Masquer les détails
+why-title = Pourquoi ce score
+why-factor-points = { $points } sur { $cap } points
+why-intro = Chaque point provient d’un constat ci-dessous. Chaque constat supplémentaire dans un groupe compte un peu moins.
+
+## Attribution (partout où des résultats sont affichés)
+
+attribution-xon = Données de fuites : XposedOrNot (xposedornot.com)
+attribution-pwned = Vérification du mot de passe : Pwned Passwords (haveibeenpwned.com)
+attribution-notice = Vestige est gratuit pour un usage personnel, et son code est libre (MIT ou Apache-2.0). Les données de fuites proviennent de XposedOrNot, dont les conditions exigent une licence de XposedOrNot pour toute utilisation commerciale de leurs données. Le fournisseur de données sur les fuites peut être remplacé.
+
+## Paramètres : hors ligne et démo
+
+settings-modes = Modes
+settings-offline = Mode hors ligne
+settings-offline-help = Aucune recherche. Les analyses utilisent uniquement les résultats enregistrés sur cet ordinateur.
+settings-username-check = Vérification des noms d’utilisateur
+settings-host-sites = Vérifier aussi les sites qui affichent le nom d’utilisateur dans leur adresse
+settings-host-sites-help = Désactivé par défaut. Certains sites donnent à chaque membre une adresse du type nomdutilisateur.example.com.
+settings-host-sites-warning = { $count } sites de la liste fonctionnent ainsi. Si vous activez cette option, votre résolveur DNS (habituellement votre fournisseur d’accès Internet) et toute personne qui observe votre réseau verront votre nom d’utilisateur quand Vestige vérifiera ces sites : cette partie d’une adresse Web n’est pas chiffrée. Vestige utilise le DNS de votre système et n’a pas de DNS chiffré intégré. Un RPV (VPN) qui utilise son propre DNS offre la meilleure confidentialité ici.
+settings-demo = Mode démo
+settings-demo-help = Affiche l’exemple fictif « Typique » au lieu de vos résultats, pour les captures d’écran.
+settings-attribution = Sources de données
+
+## Page Profils (vérification des noms d’utilisateur)
+
+profiles-check = Vérifier les noms d’utilisateur
+profiles-cancel = Annuler
+profiles-usernames-title = Vos noms d’utilisateur
+profiles-usernames-none = Aucun nom d’utilisateur pour l’instant. Ajoutez-en un dans le tableau de bord pour le vérifier.
+profiles-usernames-help = Ajoutez ou retirez des noms d’utilisateur dans le tableau de bord.
+profiles-about = Vestige cherche un profil public sous chaque nom d’utilisateur sur { $sites } sites Web de la liste WhatsMyName. Seules des pages de profil publiques sont demandées, sans connexion ni mot de passe.
+profiles-archived = Le projet WhatsMyName a pris fin le 2026-11-09, certaines détections vieilliront donc peu à peu.
+notice-title = Avant la première vérification des noms d’utilisateur
+notice-body = Pour chaque nom d’utilisateur, Vestige demandera une page de profil publique sur { $sites } sites Web, directement depuis votre connexion Internet. Chaque site verra une demande pour ce nom d’utilisateur provenant de votre adresse IP.
+notice-body-2 = Aucun mot de passe ni aucune connexion ne sont utilisés, et Vestige ne tente jamais de contourner les vérifications anti-robots comme les CAPTCHA. Une vérification prend quelques minutes et peut être annulée à tout moment.
+notice-confirm = Je comprends que chaque site verra une demande pour mon nom d’utilisateur.
+notice-start = Lancer la vérification
+notice-cancel = Pas maintenant
+progress-title = Vérification des sites…
+progress-count = { $done } vérifications sur { $planned } effectuées
+progress-outcomes = Trouvés jusqu’ici : { $found } · Incertains : { $uncertain }
+profiles-checked = Vérifié le { $when } · { $sites } sites par nom d’utilisateur
+profiles-stopped-cancelled = La vérification a été annulée avant la fin. Les sites non vérifiés ne comptent ni comme trouvés ni comme sans résultat.
+profiles-stopped-offline = La vérification s’est arrêtée parce que le mode hors ligne a été activé. Les sites non vérifiés ne comptent ni comme trouvés ni comme sans résultat.
+profiles-none-found = Aucun profil public n’a été confirmé pour vos noms d’utilisateur.
+profiles-not-checked = Aucune vérification pour l’instant. Utilisez « Vérifier les noms d’utilisateur » pour chercher vos profils publics.
+profiles-possible-match = Correspondance possible. Vérifiez que ce profil est bien le vôtre, car quelqu’un d’autre peut utiliser le même nom d’utilisateur.
+profiles-risk-title = Pourquoi c’est important
+profiles-risk-public = Les profils publics permettent de relier vos comptes et d’en apprendre plus sur vous, ce qui rend les arnaques ciblées plus crédibles.
+profiles-risk-sensitive = Ce site appartient à une catégorie sensible. Le simple fait d’y avoir un profil peut révéler des renseignements privés.
+profiles-steps-title = Ce que vous pouvez faire
+profiles-step-generic = Vérifiez les paramètres de confidentialité de ce compte et limitez ce que le profil affiche publiquement. Cherchez la page d’aide officielle du site : Vestige n’a pas de guide vérifié pour ce site et n’affiche donc aucun chemin de menu.
+profiles-step-generic-delete = Si vous n’utilisez plus ce compte, supprimez-le : un compte inutilisé peut quand même laisser fuir des données. La page d’aide officielle du site explique comment faire.
+profiles-url = Adresse du profil
+profiles-sensitive-tag = Sensible
+profiles-select = Choisissez un profil pour voir les détails.
+profiles-uncertain-title = { $count ->
+        [one] Un site n’a pas pu être vérifié de façon fiable
+       *[other] { $count } sites n’ont pas pu être vérifiés de façon fiable
+    }
+profiles-uncertain-help = Ils ne comptent ni comme trouvés ni comme sans résultat, et n’ajoutent aucun point. Le site peut bloquer les demandes automatisées, demander de ralentir ou avoir changé.
+profiles-view-all = Voir tous les profils
+profiles-dashboard-none = Aucune vérification des noms d’utilisateur pour l’instant.
+profiles-dashboard-counts = { $found ->
+        [one] { $found } profil public trouvé
+       *[other] { $found } profils publics trouvés
+    } · { $uncertain ->
+        [one] { $uncertain } incertain
+       *[other] { $uncertain } incertains
+    }
+profiles-offline = Le mode hors ligne est activé : la vérification des noms d’utilisateur est désactivée.
+profiles-demo = Mode démo : faux profils pour les captures d’écran. Rien n’est vérifié.
+profiles-all = Tous
+profile-group-social = Réseaux sociaux
+profile-group-professional = Professionnels
+profile-group-hobbies = Jeux et loisirs
+profile-group-sensitive = Sensibles
+profile-group-other = Autres
+uncertain-blocked = Bloqué, ou page anti-robots
+uncertain-rate-limited = Le site a demandé de ralentir
+uncertain-unreachable = Aucune réponse (délai dépassé ou erreur)
+uncertain-unexpected = Réponse inattendue (le site a peut-être changé)
+uncertain-ambiguous = Réponse ambiguë
+attribution-wmn = Liste des sites : WhatsMyName, par Micah Hoffman et ses contributeurs (CC BY-SA 4.0), version finale du 2026-11-09
+error-no-usernames = Ajoutez d’abord au moins un nom d’utilisateur.
+error-notice-required = Veuillez d’abord confirmer l’avis.
+error-offline = Le mode hors ligne est activé. Désactivez-le dans les paramètres pour lancer une vérification.
+profiles-new-usernames = Certains noms d’utilisateur ont été ajoutés après cette vérification et n’ont pas encore été vérifiés.
+
+## Plan d’action (étape 5)
+
+plan-intro = Des étapes tirées de vos derniers résultats, les plus importantes d’abord. Marquer une étape comme réglée ne change pas votre score : seule une nouvelle vérification peut montrer un changement.
+plan-progress = { $done } étapes réglées sur { $total }
+plan-no-steps = Vos derniers résultats ne demandent aucune action.
+plan-demo = Mode démo : étapes tirées du faux exemple. Les étapes réglées ne sont pas enregistrées.
+plan-mark-resolved = Marquer comme réglée
+plan-mark-unresolved = Marquer comme non réglée
+step-leaked-password-title = Changez le mot de passe divulgué partout où vous l’utilisez
+step-leaked-password-body = Un mot de passe que vous avez vérifié apparaît { $countText } fois dans des listes de fuites. Les pirates essaient ces mots de passe sur tous les sites. Changez-le dans chaque compte où vous l’utilisez, en commençant par votre courriel, puis vos comptes bancaires et vos réseaux sociaux, et ne l’utilisez plus jamais.
+step-password-manager-title = Utilisez un gestionnaire de mots de passe
+step-password-manager-body = Un gestionnaire de mots de passe crée et retient un mot de passe fort et différent pour chaque compte, pour qu’une fuite ne puisse pas ouvrir les autres. Plusieurs sont gratuits, et votre navigateur ou votre téléphone en offre peut-être déjà un.
+step-two-factor-title = Activez la vérification en deux étapes
+step-two-factor-body = Avec la vérification en deux étapes, un mot de passe divulgué ne suffit plus pour se connecter. Activez-la d’abord pour votre compte courriel, puis pour vos comptes bancaires et vos réseaux sociaux. Une application d’authentification est plus sûre que les messages texte.
+step-breach-title = Protégez votre compte { $service }
+step-breach-body-passwords = { $service } a subi une fuite de données ({ $date }) qui contenait des mots de passe. Si vous avez encore ce compte, changez son mot de passe, et changez-le aussi sur tous les autres sites où vous utilisiez le même.
+step-breach-body = { $service } a subi une fuite de données ({ $date }). Si vous avez encore ce compte, vérifiez-le et changez son mot de passe. Méfiez-vous des courriels frauduleux qui mentionnent { $service }.
+step-breach-unverified = Le fournisseur n’a pas vérifié cette fuite.
+step-breach-date-unknown = date inconnue
+step-breach-generic-title = Que faire chez { $service }
+step-breach-generic-1 = Connectez-vous et remplacez le mot de passe par un nouveau mot de passe unique.
+step-breach-generic-2 = Activez la vérification en deux étapes si le service l’offre.
+step-breach-generic-3 = Vérifiez les connexions récentes et les appareils ou applications liés.
+step-breach-generic-4 = Si vous n’utilisez plus le compte, supprimez-le.
+step-breach-generic-note = Vestige n’a pas encore de guide pour { $service }, ce sont donc des étapes générales. Cherchez-les dans les paramètres ou les pages d’aide du service.
+step-profile-title = Vérifiez votre profil { $site }
+step-profile-body = Un profil public sur { $site } correspond à l’un de vos noms d’utilisateur ({ $username }). S’il est à vous, vérifiez ce qu’il montre publiquement, et supprimez-le si vous ne l’utilisez plus. S’il n’est pas à vous, il n’y a rien à faire.
+step-profile-body-sensitive = Un profil public sur { $site }, un site sensible, correspond à l’un de vos noms d’utilisateur ({ $username }). S’il est à vous, pensez à le masquer ou à le supprimer, car son existence seule peut révéler des renseignements privés. S’il n’est pas à vous, il n’y a rien à faire.
+step-profile-url = Adresse du profil
+card-guide-title = Étapes chez { $service }
+card-unverified = Non vérifié
+card-unverified-help = Cette étape n’a pas pu être vérifiée dans une page d’aide officielle en français. Les noms de menus affichés viennent de la page d’aide en anglais et peuvent différer à l’écran. Suivez-la avec prudence.
+card-menus-change = Les menus changent souvent. Si une étape ne correspond pas à ce que vous voyez, consultez la page d’aide officielle ci-dessous.
+card-last-verified = Dernière vérification le { $date }
+card-sources = Pages d’aide officielles (copiez l’adresse dans votre navigateur)
+
+## Export PDF
+pdf-title = Rapport Vestige
+pdf-date = Résultats en date du { $date }
+pdf-demo = Mode démo : données d’exemple fictives, pas vos résultats.
+pdf-warning = Ce fichier est sensible. Il indique où vos données ont fui et quels comptes sont exposés. Gardez-le en lieu sûr, ne l’envoyez pas par courriel ni par clavardage, et supprimez-le quand vous n’en avez plus besoin. Les adresses courriel sont masquées.
+pdf-warning-full = Ce fichier est sensible. Il indique où vos données ont fui et quels comptes sont exposés, avec vos adresses courriel complètes et les adresses de vos profils. Gardez-le en lieu sûr, ne l’envoyez pas par courriel ni par clavardage, et supprimez-le quand vous n’en avez plus besoin.
+email-numbered = Courriel { $n } ({ $address })
+pdf-emails = Adresses courriel vérifiées
+pdf-email-line = { $email } : trouvée dans { $countText } fuite(s) connue(s)
+pdf-email-unchecked = { $email } : n’a pas pu être vérifiée
+pdf-profiles = Profils publics trouvés
+pdf-profiles-masked = Les noms d’utilisateur sont masqués et les adresses des profils sont omises.
+pdf-footer = Produit sur cet ordinateur par Vestige. Rien de ce fichier n’a été envoyé ailleurs.
+
+## Historique
+history-title = Votre score au fil du temps
+history-intro = Chaque vérification ajoute une entrée : le score, le niveau, la date, et le nom des fuites et des sites trouvés. Aucune adresse courriel, aucun nom d’utilisateur, aucune adresse de profil et aucun mot de passe n’est conservé dans l’historique. Les entrées sont supprimées automatiquement après { $months } mois.
+history-demo = Mode démo : un historique fictif pour les captures d’écran. Rien ici ne vous appartient.
+history-trend-title = Tendance
+history-trend-one = Un seul résultat pour l’instant. La tendance apparaîtra après la prochaine vérification.
+history-trend-label = Score sur { $count } vérifications : de { $first } à { $last } sur 100.
+history-changes-title = Depuis la vérification précédente
+history-changes-none = Mêmes fuites, mêmes profils, même résultat pour le mot de passe.
+history-score-same = Le score n’a pas changé.
+history-score-up = Le score a augmenté de { $points ->
+        [one] { $points } point
+       *[other] { $points } points
+    }.
+history-score-down = Le score a diminué de { $points ->
+        [one] { $points } point
+       *[other] { $points } points
+    }.
+history-new-breaches = Nouvelles fuites : { $names }.
+history-gone-breaches = Ne figurent plus : { $names }.
+history-new-profiles = Nouveaux profils publics : { $names }.
+history-gone-profiles = Profils qui ne sont plus trouvés : { $names }.
+history-password-now = Le mot de passe que vous avez vérifié figure maintenant dans des listes de fuites.
+history-password-gone = Le mot de passe que vous avez vérifié ne figure plus dans les listes de fuites.
+history-weights-changed = Les règles de calcul du score ont changé entre ces deux vérifications : une partie de l’écart vient des règles.
+history-list-title = Résultats précédents
+history-row-counts = { $breaches ->
+        [one] { $breaches } fuite
+       *[other] { $breaches } fuites
+    }, { $profiles ->
+        [one] { $profiles } profil public
+       *[other] { $profiles } profils publics
+    }
+history-delete = Supprimer
+history-delete-entry = Supprimer l’entrée du { $date }
+history-clear = Supprimer tout l’historique
+history-clear-confirm = Supprimer toutes les entrées? Votre dernier résultat est conservé.
+history-clear-yes = Oui, supprimer
+history-cancel = Annuler
+
+## Paramètres : export et données
+settings-export = Rapport PDF
+settings-export-body = Enregistre vos derniers résultats dans un fichier PDF, dans votre dossier Téléchargements. Le fichier est produit sur cet ordinateur ; rien n’est envoyé ailleurs.
+settings-export-warning = Ce fichier est sensible : il indique où vos données ont fui et quels comptes sont exposés. Il n’est pas chiffré. Gardez-le en lieu sûr, ne l’envoyez pas par courriel ni par clavardage, et supprimez-le quand vous n’en avez plus besoin.
+settings-export-full = Inclure mes adresses courriel complètes et les adresses de mes profils (masquées et omises par défaut)
+settings-export-button = Exporter en PDF
+settings-export-saved = Enregistré dans votre dossier Téléchargements sous le nom
+settings-data-profile = Vos adresses courriel et vos noms d’utilisateur, jusqu’à ce que vous les retiriez. En retirer un supprime aussi ses résultats.
+settings-data-latest = Vos derniers résultats complets, jusqu’à ce que la prochaine vérification les remplace.
+settings-data-history = Une entrée d’historique par vérification (score, date, nom des fuites et des sites), pendant 24 mois.
+settings-data-lookups = Les recherches de fuites enregistrées, utilisées quand le service est injoignable, pendant 30 jours.
+settings-data-password = Un mot de passe que vous vérifiez n’est jamais enregistré.
+settings-delete-all-note = Le cache de la fenêtre (WebView2) est supprimé chaque fois que Vestige se ferme, puis de nouveau avant son démarrage. Vestige redémarre ensuite comme à la première utilisation, avec une nouvelle base de données vide. Les fichiers PDF que vous avez exportés restent à supprimer par vous.
+settings-delete-all-confirm = Je comprends que cela supprime tout ce que Vestige a enregistré et que c’est irréversible.
+error-no-results = Il n’y a pas encore de résultats. Lancez d’abord une analyse.
+error-export = Le fichier PDF n’a pas pu être enregistré dans votre dossier Téléchargements.
+
+## Registre réseau
+
+nav-ledger = Registre réseau
+ledger-intro-title = Ce que Vestige a envoyé sur le réseau
+ledger-intro = Chaque requête que Vestige a lui-même envoyée depuis son ouverture : à quel hôte, quand, pourquoi, quel type de donnée elle contenait et sa taille. Vestige ne contacte un service que lorsque vous lancez une vérification.
+ledger-session-only = Conservé en mémoire pour cette session seulement : fermer Vestige l’efface. Aucune adresse courriel, aucun nom d’utilisateur, aucun mot de passe et aucune adresse Web n’est noté ici, seulement des noms d’hôtes, des heures, des motifs et des tailles.
+ledger-webview-note = Cette liste couvre uniquement les requêtes de Vestige. La fenêtre est affichée par Microsoft Edge WebView2, un composant de Windows : les connexions que WebView2 établit de lui-même échappent à Vestige et ne figurent pas ici. Vestige ne donne rien à envoyer à WebView2.
+ledger-requests-title = Requêtes de cette session
+ledger-empty = Aucune requête n’a quitté cet ordinateur depuis l’ouverture de Vestige.
+ledger-refresh = Actualiser
+ledger-clear = Vider la liste
+ledger-col-host = Hôte
+ledger-col-purpose = Motif
+ledger-col-data = Donnée envoyée
+ledger-col-requests = Requêtes
+ledger-col-sent = Envoyé
+ledger-col-received = Reçu
+ledger-col-last = Dernière requête
+ledger-purpose-breach = Recherche de fuites
+ledger-purpose-password = Vérification du mot de passe
+ledger-purpose-username = Vérification des noms d’utilisateur
+ledger-data-email = une adresse courriel
+ledger-data-prefix = 5 caractères de l’empreinte du mot de passe (jamais le mot de passe)
+ledger-data-username = un nom d’utilisateur
+ledger-requests-count = { $count ->
+    [one] { $count } requête
+   *[other] { $count } requêtes
+}
+ledger-total-line = { $requests }, chacune contenant { $data }. Envoyé : { $sent }. Reçu : { $received }.
+ledger-unanswered = { $count } sans réponse
+ledger-show-all = Afficher les { $count } hôtes
+ledger-dropped = La liste est pleine : les { $count } requêtes les plus anciennes ne sont plus affichées.
+ledger-sizes-note = « Envoyé » est la taille approximative de chaque requête (adresse et en-têtes) avant chiffrement; « Reçu » est la taille des réponses. Une nouvelle tentative compte comme une requête.
+ledger-size-bytes = { $n } o
+ledger-size-kb = { $n } ko
+ledger-allowed-title = Hôtes que Vestige peut contacter
+ledger-allowed-intro = Vestige refuse d’envoyer une requête à tout hôte absent de cette liste, avant que quoi que ce soit ne quitte l’ordinateur.
+ledger-allowed-lookups = Nouvelle analyse
+ledger-allowed-line = { $purpose } : reçoit { $data }, et votre adresse IP.
+ledger-allowed-usernames = Vérifier les noms d’utilisateur
+ledger-allowed-usernames-intro = { $count } hôtes de la liste WhatsMyName. Chacun reçoit une demande pour la page publique de votre nom d’utilisateur, et votre adresse IP.
+ledger-allowed-show-sites = Afficher les { $count } hôtes
+ledger-allowed-host-sites = Sites qui affichent le nom d’utilisateur dans leur adresse
+ledger-host-sites-off = Désactivé (par défaut) : Vestige ne peut pas contacter ces { $count } sites. Leurs adresses sont du type nomdutilisateur.example.com : votre résolveur DNS et votre réseau verraient donc le nom d’utilisateur. Vous pouvez les activer dans les Paramètres.
+ledger-host-sites-on = Activé : « Vérifier les noms d’utilisateur » contacte aussi ces { $count } sites. Leurs adresses contiennent votre nom d’utilisateur : votre résolveur DNS et votre réseau le voient donc. Vous pouvez les désactiver dans les Paramètres.
+ledger-allowed-nothing-else = Rien d’autre : aucune vérification de mise à jour, aucune télémétrie, aucun rapport de plantage, aucune police ni aucun script provenant d’Internet.

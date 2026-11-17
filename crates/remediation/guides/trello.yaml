@@ -1,0 +1,70 @@
+# Trello. Trello accounts are Atlassian accounts. Paths checked against Atlassian's official
+# support pages (support.atlassian.com), which exist only in English for these topics: every step
+# is marked unverified in French and shows the English labels. Menus change often: re-check the
+# sources before changing a path.
+id: trello
+name: Trello
+domains: [trello.com]
+wmn_sites: [Trello]
+last_verified: 2026-11-15
+sources:
+  - id: login-en
+    url: https://support.atlassian.com/atlassian-account/docs/log-in-to-your-atlassian-account/
+    lang: en
+    title: Log in to your Atlassian account
+    checked: 2026-11-15
+  - id: twostep-trello-en
+    url: https://support.atlassian.com/trello/docs/enabling-two-factor-authentication-for-your-trello-account/
+    lang: en
+    title: Enable two-factor authentication for your Trello account
+    checked: 2026-11-15
+  - id: twostep-en
+    url: https://support.atlassian.com/atlassian-account/docs/manage-two-step-verification-for-your-atlassian-account/
+    lang: en
+    title: Manage two-step verification for your Atlassian account
+    checked: 2026-11-15
+  - id: delete-en
+    url: https://support.atlassian.com/atlassian-account/docs/delete-your-atlassian-account/
+    lang: en
+    title: Delete your Atlassian account
+    checked: 2026-11-15
+actions:
+  - id: password
+    kind: password
+    title:
+      en: Set a new password for your Trello (Atlassian) account
+      fr: Définir un nouveau mot de passe pour votre compte Trello (Atlassian)
+    body:
+      en: At id.atlassian.com/login, ask for a recovery link; Atlassian emails it, and you set a new password from it. Accounts managed by an employer or school are handled by their administrator.
+      fr: Sur id.atlassian.com/login, demandez un lien de récupération; Atlassian vous l’envoie par courriel et vous définissez un nouveau mot de passe à partir de ce lien. Les comptes gérés par un employeur ou une école relèvent de leur administrateur.
+    path:
+      en: [Can't log in?, Send recovery link]
+      fr: [Can't log in?, Send recovery link]
+    verified: { en: true, fr: false }
+    sources: [login-en]
+  - id: two-step
+    kind: two_factor
+    title:
+      en: Turn on two-step verification
+      fr: Activer la vérification en deux étapes
+    body:
+      en: Trello uses your Atlassian account's two-step verification. Sign in at id.atlassian.com/manage-profile/security, confirm your password, then choose an authenticator app, text messages or a security key.
+      fr: Trello utilise la vérification en deux étapes de votre compte Atlassian. Connectez-vous sur id.atlassian.com/manage-profile/security, confirmez votre mot de passe, puis choisissez une application d’authentification, les messages texte ou une clé de sécurité.
+    path:
+      en: [Manage two-step verification, Set up]
+      fr: [Manage two-step verification, Set up]
+    verified: { en: true, fr: false }
+    sources: [twostep-trello-en, twostep-en]
+  - id: delete
+    kind: delete
+    title:
+      en: Delete your Atlassian account
+      fr: Supprimer votre compte Atlassian
+    body:
+      en: This deletes the account you use for Trello and other Atlassian products, after a 14-day grace period. Read what happens to your content before confirming. An account managed by an organization cannot be deleted this way.
+      fr: Cela supprime le compte que vous utilisez pour Trello et les autres produits Atlassian, après un délai de grâce de 14 jours. Lisez ce qu’il advient de votre contenu avant de confirmer. Un compte géré par une organisation ne peut pas être supprimé de cette façon.
+    path:
+      en: [Account settings, Account preferences, Delete your account, Delete account]
+      fr: [Account settings, Account preferences, Delete your account, Delete account]
+    verified: { en: true, fr: false }
+    sources: [delete-en]

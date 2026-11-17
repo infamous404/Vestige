@@ -1,0 +1,70 @@
+# Gravatar. Paths checked against Gravatar's official support pages (support.gravatar.com),
+# which exist only in English: every step is marked unverified in French and shows the English
+# labels. Gravatar passwords and two-step authentication are managed by the linked WordPress.com
+# account. Menus change often: re-check the sources before changing a path.
+id: gravatar
+name: Gravatar
+domains: [gravatar.com]
+wmn_sites: [Gravatar]
+last_verified: 2026-11-15
+sources:
+  - id: passwords-en
+    url: https://support.gravatar.com/privacy-and-security/passwords/
+    lang: en
+    title: Account passwords
+    checked: 2026-11-15
+  - id: twostep-en
+    url: https://support.gravatar.com/privacy-and-security/enable-two-step-authentication/
+    lang: en
+    title: Enable two-step authentication
+    checked: 2026-11-15
+  - id: disable-en
+    url: https://support.gravatar.com/managing-account-settings/disable-account/
+    lang: en
+    title: Disable account
+    checked: 2026-11-15
+  - id: close-en
+    url: https://support.gravatar.com/managing-account-settings/close-account/
+    lang: en
+    title: Close or delete account
+    checked: 2026-11-15
+actions:
+  - id: password
+    kind: password
+    title:
+      en: Change your Gravatar password
+      fr: Changer votre mot de passe Gravatar
+    body:
+      en: Gravatar uses your WordPress.com account, so the password is changed there. From the Gravatar account settings, the Update button under Login & security takes you to your WordPress.com settings.
+      fr: Gravatar utilise votre compte WordPress.com, c’est donc là que le mot de passe se change. Dans les paramètres du compte Gravatar, le bouton « Update » sous « Login & security » mène à vos paramètres WordPress.com.
+    path:
+      en: [Account Settings, Security & data, Login & security, Update]
+      fr: [Account Settings, Security & data, Login & security, Update]
+    verified: { en: true, fr: false }
+    sources: [passwords-en, twostep-en]
+  - id: two-step
+    kind: two_factor
+    title:
+      en: Turn on two-step authentication
+      fr: Activer l’authentification en deux étapes
+    body:
+      en: Two-step authentication is set up in your WordPress.com account settings, reached from the same place. Keep a safe copy of the backup codes.
+      fr: L’authentification en deux étapes se configure dans les paramètres de votre compte WordPress.com, accessibles au même endroit. Gardez une copie sûre des codes de secours.
+    path:
+      en: [Account Settings, Security & data, Login & security, Update]
+      fr: [Account Settings, Security & data, Login & security, Update]
+    verified: { en: true, fr: false }
+    sources: [twostep-en]
+  - id: disable
+    kind: delete
+    title:
+      en: Disable your Gravatar profile, or close the whole account
+      fr: Désactiver votre profil Gravatar ou fermer tout le compte
+    body:
+      en: Disabling hides all your Gravatar data, which is deleted for good after 30 days (you can re-enable it before then). Closing your WordPress.com account instead deletes both your WordPress.com and Gravatar data after 30 days, and also closes other services that use that login.
+      fr: La désactivation cache toutes vos données Gravatar, qui sont supprimées pour de bon après 30 jours (vous pouvez la réactiver avant). Fermer plutôt votre compte WordPress.com supprime vos données WordPress.com et Gravatar après 30 jours, et ferme aussi les autres services qui utilisent cette connexion.
+    path:
+      en: [Account Settings, Security & data, Disable, Disable Account]
+      fr: [Account Settings, Security & data, Disable, Disable Account]
+    verified: { en: true, fr: false }
+    sources: [disable-en, close-en]

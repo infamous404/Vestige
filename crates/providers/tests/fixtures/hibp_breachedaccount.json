@@ -1,0 +1,42 @@
+[
+  {
+    "Name": "ExampleShop",
+    "Title": "Example Shop",
+    "Domain": "exampleshop.test",
+    "BreachDate": "2021-03-14",
+    "AddedDate": "2021-05-01T10:00:00Z",
+    "ModifiedDate": "2021-05-01T10:00:00Z",
+    "PwnCount": 254967,
+    "Description": "In March 2021, the fictional store <a href=\"https://exampleshop.test\">Example Shop</a> was breached.",
+    "LogoPath": "https://logos.example.test/ExampleShop.png",
+    "DataClasses": ["Email addresses", "Passwords", "Dates of birth"],
+    "IsVerified": true,
+    "IsFabricated": false,
+    "IsSensitive": false,
+    "IsRetired": false,
+    "IsSpamList": false,
+    "IsMalware": false,
+    "IsSubscriptionFree": false,
+    "IsStealerLog": false
+  },
+  {
+    "Name": "QuietClub",
+    "Title": "Quiet Club",
+    "Domain": "",
+    "BreachDate": "2018-07-01",
+    "AddedDate": "2019-01-01T00:00:00Z",
+    "ModifiedDate": "2019-01-01T00:00:00Z",
+    "PwnCount": 1200,
+    "Description": "A fictional members-only club used in test fixtures.",
+    "LogoPath": "https://logos.example.test/List.png",
+    "DataClasses": ["Email addresses", "Sexual orientations"],
+    "IsVerified": false,
+    "IsFabricated": false,
+    "IsSensitive": true,
+    "IsRetired": false,
+    "IsSpamList": false,
+    "IsMalware": false,
+    "IsSubscriptionFree": false,
+    "IsStealerLog": false
+  }
+]

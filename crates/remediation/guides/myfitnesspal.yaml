@@ -1,0 +1,66 @@
+# MyFitnessPal. Paths checked against MyFitnessPal's official help centre
+# (support.myfitnesspal.com, website version). No French version of these articles exists, so
+# every step is marked unverified in French and shows the English labels. No current official
+# page explains changing the password while signed in, so the card uses the documented reset.
+# Menus change often: re-check the sources before changing a path.
+id: myfitnesspal
+name: MyFitnessPal
+domains: [myfitnesspal.com]
+wmn_sites: [myfitnesspal Author, myfitnesspal Community]
+last_verified: 2026-11-15
+sources:
+  - id: password-en
+    url: https://support.myfitnesspal.com/hc/en-us/articles/360032273512-How-to-retrieve-a-forgotten-password-or-username
+    lang: en
+    title: How to retrieve a forgotten password or username
+    checked: 2026-11-15
+  - id: diary-en
+    url: https://support.myfitnesspal.com/hc/en-us/articles/360032273872-How-to-make-your-diary-visible-to-others
+    lang: en
+    title: How to make your diary visible to others
+    checked: 2026-11-15
+  - id: delete-en
+    url: https://support.myfitnesspal.com/hc/en-us/articles/360032622451-How-to-delete-your-MyFitnessPal-account
+    lang: en
+    title: How to delete your MyFitnessPal account
+    checked: 2026-11-15
+actions:
+  - id: password
+    kind: password
+    title:
+      en: Set a new MyFitnessPal password
+      fr: Définir un nouveau mot de passe MyFitnessPal
+    body:
+      en: Use the password reset. MyFitnessPal emails your username and the steps to set a new password to the address linked to your account.
+      fr: Utilisez la réinitialisation du mot de passe. MyFitnessPal envoie votre nom d’utilisateur et les étapes pour définir un nouveau mot de passe à l’adresse liée à votre compte.
+    path:
+      en: [Log In, Forgot Password]
+      fr: [Log In, Forgot Password]
+    verified: { en: true, fr: false }
+    sources: [password-en]
+  - id: diary-privacy
+    kind: privacy
+    title:
+      en: Keep your food diary private
+      fr: Garder votre journal alimentaire privé
+    body:
+      en: Your diary is private by default. On the website, check the Diary Sharing setting and choose "Locked with a key" if you do not want others to see it, then save.
+      fr: Votre journal est privé par défaut. Sur le site Web, vérifiez le réglage de partage du journal et choisissez le cadenas (« Locked with a key ») si vous ne voulez pas que d’autres le voient, puis enregistrez.
+    path:
+      en: [Settings, Diary Settings, Diary Sharing]
+      fr: [Settings, Diary Settings, Diary Sharing]
+    verified: { en: true, fr: false }
+    sources: [diary-en]
+  - id: delete
+    kind: delete
+    title:
+      en: Delete your MyFitnessPal account
+      fr: Supprimer votre compte MyFitnessPal
+    body:
+      en: Deletion is permanent and cannot be undone. On the website, sign in with the same email and password as in the app.
+      fr: La suppression est définitive. Sur le site Web, connectez-vous avec la même adresse courriel et le même mot de passe que dans l’application.
+    path:
+      en: [Settings, Delete Account]
+      fr: [Settings, Delete Account]
+    verified: { en: true, fr: false }
+    sources: [delete-en]

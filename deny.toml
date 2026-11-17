@@ -1,0 +1,57 @@
+# cargo-deny configuration: https://embarkstudios.github.io/cargo-deny/
+[graph]
+all-features = true
+
+[advisories]
+# Every RustSec advisory (vulnerability, unmaintained, unsound, yanked) fails the build unless
+# explicitly ignored here with a reason.
+ignore = [
+  { id = "RUSTSEC-2024-0436", reason = "paste: unmaintained proc macro, compile time only, pulled in by Leptos. No runtime code. Revisit when Leptos drops it." },
+  { id = "RUSTSEC-2024-0370", reason = "proc-macro-error: unmaintained proc macro, compile time only, pulled in by gtk-rs (Tauri Linux backend). No runtime code." },
+]
+
+[licenses]
+confidence-threshold = 0.9
+# Some allowed licenses only appear once the app and SQLCipher land.
+unused-allowed-license = "allow"
+# Permissive licenses compatible with distributing Vestige under MIT OR Apache-2.0.
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "CC0-1.0",
+  "CDLA-Permissive-2.0",
+  "ISC",
+  "MIT",
+  "MIT-0",
+  # Weak, file-level copyleft (Tauri's HTML/CSS parsing crates). Compatible as long as we do
+  # not modify those files; their source stays available on crates.io.
+  "MPL-2.0",
+  "OpenSSL",
+  "Unicode-3.0",
+  "Zlib",
+]
+
+# SQLite (public-domain "blessing"), SQLCipher (BSD-3-Clause) and LibTomCrypt (WTFPL) sources,
+# bundled by sqlcipher-src for libsqlite3-sys.
+[[licenses.exceptions]]
+crate = "sqlcipher-src"
+allow = ["blessing", "WTFPL"]
+
+# The WhatsMyName dataset (share-alike), bundled unmodified in its own data-only crate, apart
+# from Vestige's MIT OR Apache-2.0 code. See crates/wmn-data/README.md.
+[[licenses.exceptions]]
+crate = "vestige-wmn-data"
+allow = ["CC-BY-SA-4.0"]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

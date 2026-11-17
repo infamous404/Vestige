@@ -1,0 +1,438 @@
+# CLAUDE.md — Vestige
+
+Rules and context for anyone (human or AI) working in this repo. **Keep this file updated** whenever a
+rule, decision, or the project status changes.
+
+## What Vestige is
+
+An open-source, privacy-first desktop app that lets a person check **their own** online exposure and
+gives them a clear plan to reduce it. Free, no accounts, no telemetry, everything stored locally.
+
+**Scope statement:** Vestige is a *self-check* tool only. It is **not** an OSINT tool for looking up
+other people. One "my profile" per install. **No bulk, batch or multi-target lookups of people —
+ever.** Allowed later (build nothing for it now):
+- one **own-domain email security check** (SPF, DKIM, DMARC...), behind an ownership checkbox;
+- a **team roll-up** built only from redacted summaries that each person exports from their own
+  copy of Vestige. An admin never enters other people's emails or usernames.
+
+Stack: Tauri 2 (Rust backend) + Leptos (Rust/WASM frontend), Cargo workspace. Windows first, then
+macOS and Linux. Bilingual **fr-CA and en-CA**; French is first-class, not a translation afterthought.
+
+## Hard rules
+
+### Language
+- **Rust everywhere**: backend, frontend, CLI, build tooling (`cargo xtask`), CI helpers.
+- Another language only if there is truly no Rust option, **and only after asking the owner first**.
+- Plain CSS (custom properties / design tokens) for styling. No Node, npm, Tailwind, or JS build steps.
+- Optional third-party tools (e.g. Holehe, PhoneInfoga) may only ever run as separate, optional,
+  external plugins. Never vendored into or required by the core.
+
+### Git
+- Committing locally is allowed.
+- **NEVER** run `git push`, create a public repo, add/alter a GitHub remote's visibility, or publish
+  anything unless the owner explicitly says so in that moment. The owner alone decides when the repo
+  is pushed and when it becomes public.
+- GitHub Actions workflows exist in the repo but only run once the owner allows a push.
+
+### Privacy and security
+- No telemetry, analytics, crash reporting, or update pings.
+- **No outbound network calls** except the lookups listed under "Data sources". Offline mode must
+  block all of them.
+- Never log, print, or persist in plain text: emails, passwords, password hashes, API keys.
+  Use redacting wrappers (e.g. `Secret<T>` / custom `Debug` impls) for these types.
+- Zeroize secrets in memory (`zeroize`, `secrecy`). Passwords are hashed and dropped immediately.
+- Local data lives in an encrypted SQLite database (SQLCipher). The DB key is stored in the OS
+  keychain (`keyring` crate), never on disk in plain text.
+- API keys (e.g. optional HIBP key) are stored in the OS keychain only.
+- **Never commit real personal data.** All tests, fixtures, demo data, and screenshots use fake data
+  only: emails under `example.com` / `example.org` / `.test`, obviously fake usernames, made-up names.
+- "Delete all my data" must remove the DB, cache, and keychain entries.
+- **Throwaway data only (owner's rule, 2026-11-16):** every measurement, test and demo uses a
+  throwaway data folder and **never the owner's real data**. Enforced in code: development
+  builds use `%LOCALAPPDATA%\ca.vestige.desktop.dev` and the keychain service `Vestige-dev`;
+  `VESTIGE_DATA_DIR=<absolute folder>` gives any build a throwaway folder with keys in memory
+  only (`app/src-tauri/src/datadir.rs`). Start the app from tooling only through
+  `xtask/src/sandbox.rs` (`cargo xtask netcheck`, `cargo xtask demo`); never run a build against
+  the real folder to test or measure something. Guard: `xtask/tests/workspace_guard.rs`.
+- **The window is untrusted.** Full email addresses, raw breach data and secrets stay in Rust;
+  the webview gets masked, minimal display data. A password exists in the page only inside its
+  input field, until the scan starts. The window is built in `app/src-tauri/src/window.rs`
+  (private mode, navigation locked to the app's pages, no new windows, downloads or
+  permissions); never add a window through `tauri.conf.json` alone.
+- **`unsafe` code** is forbidden everywhere except `app/webview2` (the WebView2 COM calls
+  Tauri does not expose). Adding unsafe code anywhere needs the owner's approval.
+- In docs, claim only what was measured. Never claim "no Microsoft": WebView2 is Microsoft's.
+- **Nothing about the owner or their machine in the repository or a build** (2026-11-17): no
+  user or computer name, absolute user path, IP/MAC address, Wi-Fi name, email, real result or
+  key in any tracked file, commit or build output. Measurement entries name the remote
+  service and its address range (e.g. "a Microsoft address in `40.96.0.0/12`"), never the
+  exact server (it depends on where the PC is), the machine, its hardware, Windows edition or
+  build, or its network. `cargo xtask privacy-scan --history` (pre-push hook in `.githooks/`,
+  enable with `git config core.hooksPath .githooks`; also in CI) must pass. Release builds
+  only through `cargo xtask release` (neutral build folder, remapped paths, scanned).
+
+### Ethics / consent
+- First launch: ethical-use disclaimer with a required checkbox ("this is my own data"). Nothing
+  heavier. Then a short first-run walkthrough.
+- Public pages and public APIs only. **No login probing, no password-reset probing**, no scraping
+  behind authentication.
+
+## Data sources (providers)
+
+All behind a `Provider` trait in `crates/providers`: swappable, cached, with fallback if one is down.
+
+| Provider | Purpose | Notes |
+|---|---|---|
+| XposedOrNot API | Email breach lookups | No key. Email is sent to XON (documented in threat model). |
+| Pwned Passwords | Password exposure | k-anonymity: send **only the first 5 hex chars of SHA-1**. Use `Add-Padding`. |
+| Have I Been Pwned | Email breaches (optional) | **Postponed to v1.5.** Provider code exists but is unreachable: no key screen, and its host is off the allowlist. Only ever with the user's own API key (keychain). |
+| WhatsMyName dataset | Username presence on public sites | 632 sites by default; the 21 that put the username in the host name are opt-in (Settings, with a warning). Final dataset (2026-11-09, project archived) bundled unmodified in `crates/wmn-data` (CC BY-SA 4.0, kept apart from the MIT/Apache code, attribution shown). Public profile pages only. Each site sees the request from the user's IP. |
+
+HTTP politeness (shared client): per-host rate limits, timeouts, bounded retries with backoff,
+honest `User-Agent` with no personal data, `tokio` + `reqwest` (rustls). How to add a provider is
+documented in `docs/providers.md`.
+
+## Architecture
+
+```
+vestige/
+├─ Cargo.toml              # workspace
+├─ crates/
+│  ├─ core/                # vestige-core: models, scoring, report rules. NO I/O. Must compile to wasm32.
+│  ├─ i18n/                # vestige-i18n: Fluent (fluent-bundle) fr-CA / en-CA. wasm-safe.
+│  ├─ providers/           # vestige-providers: Provider trait, HTTP client, cache, fallback, sources
+│  ├─ remediation/         # vestige-remediation: guide loader + JSON schema; guides/*.yaml
+│  ├─ report/              # vestige-report: PDF export (krilla), bundled Inter, no I/O
+│  ├─ storage/             # vestige-storage: SQLCipher DB, migrations, instance lock, keychain secrets
+│  ├─ wmn-data/            # vestige-wmn-data: WhatsMyName dataset, unmodified (CC BY-SA 4.0, data only)
+│  └─ cli/                 # vestige-cli: binary `vestige`, same core as the app
+├─ app/
+│  ├─ index.html, Trunk.toml  # Trunk entry (Tauri runs Trunk from app/)
+│  ├─ ipc/                 # vestige-ipc: command names + payload types shared by backend and UI
+│  ├─ src-tauri/           # vestige-app: Tauri 2 shell, commands (thin layer over the crates)
+│  ├─ ui/                  # vestige-ui: Leptos CSR frontend, built by Trunk
+│  └─ webview2/            # vestige-webview2: WebView2 COM calls (crash reporting, shortcuts). Only crate with unsafe.
+├─ assets/                 # logos (full, eye icon, app icon) + generated PNGs
+├─ docs/                   # scoring.md, providers.md, threat-model.md, egress.md (generated), remediation.md, checkup.md, design/
+├─ xtask/                  # cargo xtask: validate guides, render icons, SBOM, release helpers
+└─ .github/workflows/      # ci.yml, release.yml (do not run until the owner allows a push)
+```
+
+Design principles:
+- `core` is pure and deterministic (input findings → score + report). Easy to unit-test, shared with
+  the WASM frontend for types.
+- App and CLI are thin shells over the same crates. No business logic in Tauri commands or UI.
+- Future MCP server (NOT in v1): a separate, read-only, opt-in, local-only binary using the official
+  `rmcp` crate, exposing only redacted data (no raw emails, passwords, or full profile URLs). Keep
+  `core`/`storage` APIs read-friendly so this can be added without refactoring.
+
+## Product rules (v1)
+
+- Inputs: email(s), usernames, optional password check. Phone = manual note only.
+- Risk score 0–100, **fully explainable**: every finding shows how many points it adds. Weights live
+  in code in one place and are documented in `docs/scoring.md` (keep them in sync).
+- Report summary built from templates and rules — no cloud AI.
+- Remediation guides: one YAML file per platform with both `fr` and `en`, steps like
+  "App > Settings > Privacy > Profile visibility", and a `last_verified` date. Validated against a
+  JSON schema in CI.
+- No scheduled re-scans. No location map.
+
+## Design
+
+Approved by the owner on 2026-11-14: a **neutral near-black** look (no navy or indigo tint in any
+background), dark theme by default, matching light theme. Colors were sampled from reference
+screenshots kept in `design-reference/` (gitignored, never commit; no third-party text, logos or
+branding may be copied, and nothing may imply an affiliation).
+
+| Token (dark) | Value | Use |
+|---|---|---|
+| `--bg` / `--surface` | `#1d1f20` / `#141414` | app background / cards, sidebar, top bar |
+| `--border` / `--border-strong` | `#222222` / `#424242` | card borders / outlined controls |
+| `--text` / `--text-2` / `--text-3` | `#ffffff` / `#c9c9c9` / `#9e9da0` | text levels |
+| `--accent` / `--accent-text` | `#5165f5` / `#8a9ae9` | filled pill buttons / links, outlined buttons, info borders |
+| `--danger` / `--danger-bg` / `--danger-text` | `#8c2a1b` / `#3d120c` / `#da948f` | gauge arc / badges, password tags |
+| `--warning` / `--warning-bg` | `#f0c844` / `#382a0f` | "Key exposures" border, data tags |
+| `--success-bg` | `#2f5d40` | "Resolved" tab |
+
+- All colors are CSS variables in one block at the top of `app/ui/styles/main.css`, redefined for
+  `[data-theme="light"]`. Never hard-code a color elsewhere.
+- Font: **Inter 4.1** (variable WOFF2) bundled in `app/ui/fonts/` with its OFL license; never
+  loaded from a CDN. Attribution in `THIRD-PARTY-NOTICES.md` and Settings → About.
+- Components: circular score gauge (270° arc, thin inner circle, level badge, 0/100 labels),
+  report summary card with a faint red corner glow, yellow left-bordered "Key exposures", pill
+  buttons (outlined blue text / filled blue), data tags (red for passwords, amber for other data),
+  action cards (numbered square, chevron, green "Resolved" tab), filter pills, profile details
+  panel (red left border for risks, blue for steps with `App → Profile → Settings → Privacy`
+  paths).
+- **Design preview** page (sidebar, development builds only) shows every component with fake data.
+- Keyboard navigation, visible focus states, labels, WCAG AA contrast in both themes.
+
+Branding: `vestige-logo.svg` at the repo root is the owner's **baseline** logo (eye + fingerprint
+rings + wordmark). It will be refined into three files in `assets/`: full logo (README, About page),
+eye icon (app header), simplified app icon (Tauri icons: export 1024px PNG, then `cargo tauri icon`).
+Until then, use a plain text wordmark "Vestige".
+
+## Quality
+
+- `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` must pass.
+- Unit tests for scoring and every parser; HTTP providers tested against fixtures / mock servers
+  (never live APIs in CI).
+- CI: fmt, clippy, tests, `cargo audit`, `cargo deny`, guide schema validation, SBOM (CycloneDX).
+- Release: GitHub Actions builds a Windows NSIS installer + SHA-256 checksums. Unsigned at first.
+
+## Order of work
+
+1. XposedOrNot + Pwned Passwords providers
+2. Scoring
+3. Dashboard + report summary (app shell, storage, consent, walkthrough, branding)
+4. Username detection (WhatsMyName)
+5. 10–15 remediation cards (fr + en)
+6. History, PDF export, demo mode, settings, delete-data button, offline mode
+7. CLI crate
+
+Build one step at a time; stop for review between steps. Ask before big technical decisions.
+
+**Later, after v1.0, in this order — build none of it now** (owner's list, 2026-11-16):
+1. Optional proxy setting (SOCKS5/HTTP) so users can route Vestige's lookups through Tor or a
+   VPN, with a DNS-leak check.
+2. Optional encrypted DNS (off by default, never silently falling back to plain DNS).
+3. Metadata stripper (local; GPS shown as text only, no map).
+4. Best-practices and recommendations page: privacy browsers and extensions, ad blockers, VPNs
+   and why to use one (hiding the IP address needs a VPN or Tor), password managers, encrypted
+   messaging, Windows debloat tools, useful sites like VirusTotal. Rules: no affiliate links or
+   sponsors, written selection criteria per category, a source URL and a `last_verified` date
+   per entry, never "best" without criteria, text only (no auto-install), fr/en. Warnings to
+   include: a VPN shifts trust, VirusTotal uploads are shared.
+5. Password generator, Canadian rights kit (Law 25 / PIPEDA letters, credit report and fraud
+   guidance), own-domain email check (SPF/DKIM/DMARC).
+6. The rest of the ideas list: offline password strength estimate, two-step verification
+   finder, account deletion finder (JustDeleteMe), email alias advice, phishing header
+   explainer, device hygiene checklist, redacted team roll-up export, reproducible build notes
+   and signed checksums.
+
+7. **"Check what you received" (v1.1+).** Scope: verify a call, message or file *you received*;
+   never investigate other people. Show database dates and honest accuracy limits in the app.
+   Verify every licence and terms page before adding a source.
+   - Offline: phone number origin (compare the `phonenumber` crate from
+     whisperfish/rust-phonenumber, Apache-2.0, with `rlibphonenumber` for licence,
+     maintenance, last release date and advisories); IP origin (offline DB-IP Lite, CC BY 4.0;
+     IPLocate as alternative; avoid MaxMind); link analysis (local); email header analysis
+     (local); file hashing (local SHA-256, never upload a file).
+   - Online lookups, **all off by default**, each with a plain-language "what leaves your PC"
+     notice and an entry in the Network ledger: Google Safe Browsing (hash prefix),
+     MalwareBazaar, CIRCL Hashlookup, URLhaus lists (download, compare locally), and
+     VirusTotal with the user's own API key (hash lookup only, never submit a file; warn that
+     a link lookup sends the link and that the free tier is non-commercial).
+
+Also later, unordered: password CSV import, MCP server, code signing (SignPath / Azure
+Artifact Signing).
+
+## To-do (cross-step, do not drop)
+
+- [ ] **Attribution and licensing notice**: done in the app (next to results, Settings → Data
+      sources) on 2026-11-14; **still to add to the README** (docs step). Original item: README *and* app (dashboard next to
+      breach results, plus the About page), in fr-CA and en-CA:
+  - "Breach data: XposedOrNot" with a link, wherever XposedOrNot results are shown (their
+    terms require attribution). Same for HIBP when the user's key is used.
+  - Vestige is free for personal use.
+  - XposedOrNot's terms require a licence from them for commercial use of their data.
+  - The breach provider can be swapped (own HIBP key, or a new provider via the `Provider`
+    trait, see `docs/providers.md`).
+  - Wording note: the *code* is MIT OR Apache-2.0 (commercial use of the code is allowed); the
+    commercial restriction applies to XposedOrNot's *data*. Phrase it so the two don't conflict.
+- [ ] README: add the WhatsMyName attribution (CC BY-SA 4.0, unmodified, separate crate) next to
+      the XposedOrNot one.
+- [ ] Later (not now): optional, user-triggered "update site list". WhatsMyName is archived, so
+      it would need a maintained fork; any changed list must stay CC BY-SA 4.0 in a data-only crate.
+- [ ] Before the first release: install-test the NSIS installer. Built on 2026-11-14
+      (`target\release\bundle\nsis\Vestige_0.1.0_x64-setup.exe`, 7.57 MiB on 2026-11-15, after step 6); the release
+      executable runs under the production CSP (UI, fonts, IPC).
+- [ ] **Every step:** re-measure the release build's outbound connections, WebView2 child
+      processes included (`cargo xtask netcheck`), and update `docs/threat-model.md`.
+- [ ] Re-check remediation cards against their sources from time to time (menus change); update
+      `last_verified`. Unverified French steps: re-check when platforms publish French pages.
+
+## Decisions log
+
+| Date | Decision |
+|---|---|
+| 2026-11-14 | Styling in plain CSS with design tokens (no Node toolchain). |
+| 2026-11-14 | i18n via `fluent-bundle` in a shared `vestige-i18n` crate (used by app, CLI, report text). |
+| 2026-11-14 | DB key: random 256-bit key generated on first run, stored in OS keychain. |
+| 2026-11-14 | License: dual `MIT OR Apache-2.0` (LICENSE-MIT + LICENSE-APACHE, holder "The Vestige contributors"). |
+| 2026-11-14 | SQLCipher via `rusqlite` `bundled-sqlcipher-vendored-openssl`. Strawberry Perl is a build-time-only dependency on Windows (approved). |
+| 2026-11-14 | Default git branch: `main`. No remote configured until the owner allows a push. |
+| 2026-11-14 | Toolchain pinned in `rust-toolchain.toml` (1.100.0, edition 2024). Bump deliberately. |
+| 2026-11-14 | HTTP: `reqwest` 0.13 with rustls + OS certificate store; HTTPS-only, no redirects, 4 MiB body cap, errors stripped of URLs. |
+| 2026-11-14 | XposedOrNot via `GET /v1/breach-analytics?email=` (details in one call). We cap at 1 req/s and 20 req/h (their free limits: 2/s, 25/h, 100/day). Their terms require attribution wherever results are shown. |
+| 2026-11-14 | Email lookups: cached 24 h under HMAC-SHA256 keys (no raw email in cache). HIBP first when the user has a key, then XposedOrNot. |
+| 2026-11-14 | Password checks: Pwned Passwords only (5-char SHA-1 prefix + `Add-Padding`), never cached. XON's password API rejected: it sends a 10-char Keccak prefix (weaker anonymity). |
+| 2026-11-14 | CI actions pinned to major tags for now; pin to commit SHAs before the repo goes public. Release workflow only creates a **draft** release. |
+| 2026-11-14 | Cache HMAC key persisted in the OS keychain (`vestige-storage::secrets`, Windows Credential Manager via `keyring-core` + `windows-native-keyring-store`). macOS/Linux stores added with those ports; until then `SecretError::Unsupported`. |
+| 2026-11-14 | Scoring: integer hundredths (no floats); per-factor rank-based diminishing returns + factor caps + hard cap 100; whole-point breakdown by largest remainder. All weights in `ScoringWeights::DEFAULT` (versioned). Score depends only on scan results + scan date (never on action-plan state). |
+| 2026-11-14 | `docs/scoring.md` weights tables and worked examples are generated from code and checked by tests (`crates/core/tests/scoring_docs.rs`, `crates/i18n/tests/translations.rs`). |
+| 2026-11-14 | fr-CA typography: non-breaking space before `:` only, typographic apostrophes, `52 373 976` digit grouping, `5,25` decimals (tested). |
+| 2026-11-14 | Scoring weights **v2** approved by the owner: sensitive personal data raised to 14 (top tier); common leaked password stays 30. |
+| 2026-11-14 | Unverified breaches: one rule, `unverified_percent` = 50. Every item backed only by unverified breaches counts at half (per-breach items in breach count and recency; data kinds no verified breach confirms). Always shown, labelled "unverified" / « non vérifiée ». A breach is verified if any provider says so. |
+| 2026-11-14 | Stable lines only: Tauri 2.12, Leptos 0.8 (crates.io lists Tauri 3 alpha / Leptos 0.9 rc; not used). |
+| 2026-11-14 | App identifier `ca.vestige.desktop` (decides the data folder; change only before the first public release). Data in `%LOCALAPPDATA%` (not roaming). |
+| 2026-11-14 | DB: `vestige.db`, SQLCipher raw 256-bit key in Credential Manager (`database-key.Vestige`), `secure_delete` on, schema via `user_version`. A missing key never triggers a silent new key while the DB exists. |
+| 2026-11-14 | Trunk runs offline with a locally built `wasm-bindgen-cli` pinned to the `wasm-bindgen` version in `app/ui/Cargo.toml` (=0.2.130); no tool downloads. No wasm-opt for now. |
+| 2026-11-14 | Strict CSP (`script-src 'self' 'wasm-unsafe-eval'`, `style-src 'self'`, IPC only); no inline styles in the UI. |
+| 2026-11-14 | UI opened in a plain browser uses an in-memory stand-in backend (banner shown, nothing saved, no lookups) for layout work and screenshots. |
+| 2026-11-14 | Placeholder app icon (`assets/app-icon-placeholder.svg`) until the branding pass in step 3b. Icon pipeline: `cargo xtask render-icon` then `cargo tauri icon`. |
+| 2026-11-14 | cargo-deny: MPL-2.0 and CC0-1.0 allowed (Tauri/Leptos deps); "blessing" + WTFPL allowed only for `sqlcipher-src`. Ignored advisories (compile-time proc macros, no runtime code): RUSTSEC-2024-0436 `paste` (Leptos), RUSTSEC-2024-0370 `proc-macro-error` (gtk-rs, Linux). `cargo audit` also warns about `glib` (unsound, Linux GTK backend only). |
+| 2026-11-14 | UI restyled to the owner-approved neutral near-black theme (see Design). Inter 4.1 bundled locally (OFL). Reference screenshots live only in gitignored `design-reference/`. |
+| 2026-11-14 | Storage: exclusive OS lock (`vestige.lock`) so only one instance uses the data folder; a new DB key is read back from the keychain before use; an empty DB file without a key starts over. Cause of the observed DB/key mismatch not proven; most likely two instances creating a key at the same time. |
+| 2026-11-14 | Storage error screen offers "Start fresh" (only for unreadable data: missing or wrong key), behind a required confirmation checkbox; deletes the DB files and the DB key, then shows the first-run screens. |
+| 2026-11-14 | Browser-preview URL shortcuts (ignored inside Tauri): `#skip-intro`, `#light`, `#fr`/`#en`, `#page=settings|plan|profiles|history|design`, `#storage=wrong-key|key-missing|in-use|...`. |
+| 2026-11-14 | Step 3b scan pipeline: `vestige-providers::scan::run_scan` (shared with the future CLI) runs every email through `EmailBreachService::scan_lookup` (live first; on offline / rate limit / provider down, falls back to the saved result of any age and says why) and the optional password through Pwned Passwords; `vestige-core::scan::ScanResult` holds masked emails only. |
+| 2026-11-14 | Report summary: rules in `vestige-core::report::summarize` (counts, password line, most recent breach, risks, top 4 key exposures by points), templates in `vestige-i18n` (`summary.rs` + FTL). No AI. |
+| 2026-11-14 | Provider cache persisted in the encrypted DB (`provider_cache`, HMAC keys, 24 h freshness, any-age fallback). Scans saved in `scans` (JSON, masked emails). Schema v2. |
+| 2026-11-14 | "New scan" always tries live (per-host limits: XposedOrNot 1/s and 20/h). Rate limit without a retry hint: retry time = scan time + 1 h. Scanning requires accepted consent; overlapping scans are refused. |
+| 2026-11-14 | Password: masked input, sent over in-process IPC only, wrapped in `SecretString` at once, `ScanRequest` zeroizes on drop and redacts `Debug`; never saved or logged. Only its 5-char SHA-1 prefix leaves the computer. |
+| 2026-11-14 | Demo mode (Settings) shows `scan::demo_result()` (the "Typical" worked example, fake data) and never touches real results or the network. Offline mode is a persisted setting; no lookups at all. |
+| 2026-11-14 | `VESTIGE_LOG=debug|info|warn` overrides the log level (no personal data in logs). |
+| 2026-11-14 | The summary never calls an address clean when its lookup returned nothing (rate limit or provider down, no saved result): it says the summary is incomplete (`ReportSummary::unchecked_emails`). Attribution lists breach data first, then the password check. |
+| 2026-11-14 | Release builds: Trunk without `wasm-opt` (`data-wasm-opt="0"` in `app/index.html`); the UI's wasm is not stripped (`[profile.release.package.vestige-ui] strip = false`) so wasm-bindgen can read its `target_features` section. |
+| 2026-11-14 | WebView2 hardened with `additionalBrowserArgs` (Tauri's default `--disable-features` list kept, plus `--disable-background-networking --disable-component-update --disable-domain-reliability --no-proxy-server --no-pings --disable-sync --disable-crash-reporter --metrics-recording-only`; test-guarded). Measured: removes edge.microsoft.com, config.edge.skype.com, NEL and WPAD; one WebView2 connection to Microsoft's Outlook/Office 365 front door remains and is documented in `docs/threat-model.md` (owner approved). |
+| 2026-11-14 | NSIS tooling downloaded once with the owner's approval: `nsis-3.13.zip` (tauri-apps/binary-releases) and `nsis_tauri_utils.dll` v0.5.3 (tauri-apps/nsis-tauri-utils), verified against Tauri's SHA-1 constants and GitHub's SHA-256 digests, unpacked to `%LOCALAPPDATA%\tauri\NSIS`. |
+| 2026-11-14 | WhatsMyName: final dataset pinned (commit `abcb19d`, SHA-256 checked by a test) in the data-only crate `vestige-wmn-data` (license `CC-BY-SA-4.0`, cargo-deny exception for that crate only). Used entries: GET only, no extra headers (dataset `User-Agent` ignored, never spoofed), HTTPS only, no CAPTCHA/Anubis/DDoS-Guard walls, not `valid: false`: 653 of 691. |
+| 2026-11-14 | Username check model (owner's choice): separate "Check usernames" button on the Profiles page; New scan stays emails + password. Each result combines the latest breach check and the latest username check (each with its own date); entries removed from the profile are dropped via opaque HMAC references (`CacheKeyer::subject_ref`). |
+| 2026-11-14 | Username check politeness: 6 concurrent, 2 s and 60/h per host, 10 s timeout, no retries, 2 MiB cap, no redirects, Cancel aborts in-flight requests, offline stops it. Progress is polled by the UI (counts only). One check of either kind at a time. |
+| 2026-11-14 | Results: found / not found / uncertain (blocked, rate limited, unreachable, unexpected, ambiguous). Only confirmed results score; uncertain never shown as found or clean; summary says when a check is incomplete or when emails were never checked. One-time notice ("each site will see a request for this username") with required checkbox, versioned (`USERNAME_NOTICE_VERSION`). |
+| 2026-11-14 | Scoring weights **v3**: v2 values plus live public profiles (2 / 6 sensitive, cap 15). Sensitive categories proposed: dating, adult (`xx NSFW xx`), health, political (pending owner review). Typical example now has 3 profiles (score 90). |
+| 2026-11-15 | Sensitive categories approved by the owner (dating, adult, health, political). Religion: no such category or site in the dataset; finance: mixed (tipping, payment profiles, trading), not added. |
+| 2026-11-15 | Privacy rule: stay on WebView2 (stable Tauri 2); measure outbound connections of the release build after every step (`cargo xtask netcheck`, safe crates `sysinfo` =0.40.1 and `netstat2` =0.11.2, xtask-only, Windows-only); runtime allowlist in `PoliteClient` (`Egress`: lookup client = api.xposedornot.com + api.pwnedpasswords.com; username client = dataset hosts; HIBP API off the list until the owner approves an own-key option); CI guard `xtask/tests/egress_guard.rs`. |
+| 2026-11-15 | Step 5: remediation cards are YAML in `crates/remediation/guides/`, parsed with `serde-saphyr` =2.0.0, embedded at build time (build.rs), schema-checked in CI with `boon` =0.6.1 (xtask dev-dependency). Paths copied from official help pages, per language; no French label is translated by us (unverified French steps show the English labels). 15 platforms chosen from XposedOrNot's catalog x WhatsMyName, approved by the owner. |
+| 2026-11-15 | Action plan rules in `vestige_core::plan` (password always #1; steps only from real findings; stable keys). Resolved marks in `plan_resolved` (schema v3), never used for the score; demo-mode marks in memory only. |
+| 2026-11-15 | Checkup (`docs/checkup.md`) fixes: hosts are masked in HTTP logs (`Egress::log_label`; `crates/providers/tests/log_privacy.rs` captures a username check's logs); the Profiles panel shows a verified card or generic advice, never a guessed menu path; removing an email deletes its saved lookup and rebuilds the latest result without it; no fixed fallback cache key (lookups refused if no random key can be made); one consent-version check everywhere; failed saves and loads show a banner. |
+| 2026-11-15 | Scope reworded (owner): still no bulk, batch or multi-target lookups of people, ever. Allowed later: one own-domain email security check with an ownership checkbox, and a team roll-up from redacted summaries each person exports themselves. Nothing built for business mode. HIBP own-key option postponed to v1.5. |
+| 2026-11-15 | Retention (proposed with the checkup fixes, wired in step 6): saved lookups are deleted 30 days after they were fetched (fresh for 24 h, fallback up to 30 days); history entries are deleted after 24 months; the latest full result stays until replaced or deleted. |
+| 2026-11-15 | Step 6 storage (schema v4): one `latest_result` row (the only place with profile addresses) plus `history` (one reduced entry per check: score, level, date, breach ids, site names, counts; never an address, username, profile address or password detail). Old per-scan full results are converted to history entries at first start, then dropped. Retention wired: history 24 months, saved lookups 30 days, applied at start and after each check. |
+| 2026-11-15 | PDF export: new crate `vestige-report` using `krilla` =0.8.2 (MIT OR Apache-2.0, no default features), `woff2-patched` =0.4.0 (Apache-2.0, decodes the bundled Inter WOFF2: one font file for window and PDF) and `skrifa` (MIT OR Apache-2.0) for glyph mapping and widths. `rustybuzz` and `ttf-parser` were rejected (RustSec "unmaintained"), so text is placed one glyph per character (no kerning). Written to the Downloads folder, never overwriting; emails masked and profile addresses left out unless the user ticks a box; warning in the UI and in the file. No save dialog (no extra Tauri plugin). |
+| 2026-11-15 | "Delete all my data": closes the DB, deletes its files and every keychain secret, writes a marker so the next start deletes `EBWebView` before the window exists (WebView2 locks it while running), then opens a new empty DB and shows the first-run screens. Refused while a check runs. |
+| 2026-11-16 | Owner's decisions: keep Tauri 2 + Leptos and harden WebView2 (alternatives only in a scratch branch, findings in `docs/webview-evaluation.md`); the shared WebView2 runtime is not blocked in the firewall (other apps rely on it); never claim "no Microsoft". |
+| 2026-11-16 | Throwaway-data rule after a measurement migrated the real database: three data modes in `datadir.rs` (real / dev build / `VESTIGE_DATA_DIR` throwaway with in-memory keys, fail closed), `xtask/src/sandbox.rs` (`netcheck`, `demo`), before/after check of the real folder, guard tests. The window shows a banner when it is not on real data. |
+| 2026-11-16 | Window hardening: built in code (`window.rs`, config `create: false`): InPrivate, explicit data folder, navigation allowlist, new windows / downloads / all permission requests denied, autofill and password saving off, `Permissions-Policy` + `nosniff` + COOP headers, CSP without frames/workers/media, capability with **no** Tauri permission, `removeUnusedCommands`. WebView2 folder deleted at exit and at every start. |
+| 2026-11-16 | `app/webview2` (`vestige-webview2`): the only crate allowed `unsafe` (about 4 small COM blocks, each with a SAFETY comment, guarded by a test). Creates the WebView2 environment itself to turn on custom crash reporting (Tauri/wry do not expose it) and turns browser accelerator keys off in release builds. Direct deps `webview2-com` 0.39 / `windows` 0.62 / `windows-core` 0.62 = the versions Tauri already uses. Made during the hardening; **pending the owner's review**. |
+| 2026-11-16 | The window never gets a full email address back: `Profile` carries masked addresses + row ids; removal by id. Usernames and public profile addresses stay in full (public, and needed to recognise them). The password field is not bound to UI state (read once from the DOM, emptied). |
+| 2026-11-16 | Links are still never opened by Vestige (text to copy); the opener and shell plugins stay forbidden by the egress guard. Opening links in the user's browser after a click would need the owner's approval (new dependency). |
+| 2026-11-16 | One-time notice on Windows about WebView2 diagnostic data, with the optional "required only" tip (`WEBVIEW_NOTICE_VERSION`, setting `notice.webview`). French menu names not checked on a French Windows. |
+| 2026-11-16 | Microsoft documents browser flags as development aids that may change; only `no-proxy-server` and `msSmartScreenProtection` are in its docs. Existing flags kept (measured, harmless); no new flag added. |
+| 2026-11-16 | Owner's decisions after the hardening review: keep the `unsafe` in `app/webview2` (four small commented blocks, guarded by a test, to be listed in the README purity table); links stay text, no opener plugin; masked emails are numbered ("Email 1 (j•••@e•••.com)") in the profile, the notices and the PDF; the French Windows menu names in the WebView2 notice are marked unverified. |
+| 2026-11-16 | Privacy audit fixes: host names removed from network error text (a username can be in the host); SQLite `temp_store = MEMORY`; the window gets the exported PDF's file name, not its path; window-supplied text is logged only after validation. Profile capped at 10 addresses and 10 usernames (`MAX_PROFILE_*`, error `ProfileFull`); "resolved" marks only for steps of the current plan. |
+| 2026-11-16 | Flow tests (`app/src-tauri/src/flow_tests.rs`): the real commands on Tauri's mock runtime, a throwaway folder and a local mock server (first run, scan, username check, plan, history, PDF, offline, provider down, rate limit, removal, delete all, caps). `AppState::open_wired` + `Wiring` exist for them; production always uses `Wiring::production()`. Development builds embed the Windows common-controls manifest through the linker (`build.rs`) so test programs can start; release builds are unchanged. |
+| 2026-11-16 | Username in DNS (owner): the 21 sites that put the username in the host name are **skipped by default** (632 sites checked); opt-in switch in Settings with a fr/en warning (DNS resolver and network see the username). Two lists and two clients: the default client's allowlist has no subdomain rule. Vestige uses the system DNS, no built-in encrypted DNS; docs say a VPN with its own DNS gives the most privacy. Setting `check.username_host_sites`. |
+| 2026-11-16 | Owner: no fifth `unsafe` call to turn off Windows Error Reporting (limit documented); no random delay between email lookups (linkability documented; hiding the IP address needs a VPN or Tor). |
+| 2026-11-16 | Order of the next parts (owner), one at a time with a review after each: 1. skip-sites default; 2. Network Ledger page (host, time, purpose, data class sent, bytes; session-only by default; `docs/egress.md` generated from the allowlist, CI fails on drift); 3. README en/fr and repo files (privacy architecture and measured results first, purity table with the unsafe blocks, skills map, demo screenshots, SECURITY, CONTRIBUTING, PRINCIPLES, PRIVACY, DATA_SOURCES, licences and attributions); 4. CI on Windows and Linux with actions pinned to commit SHAs; 5. private push only when the owner says so; 6. CLI crate, masked output by default. |
+| 2026-11-16 | Network ledger (part 2): recorded inside `PoliteClient` (every `get` declares a `Purpose`; one purpose = one kind of personal data), kept in memory only (`vestige_providers::ledger::Ledger`, 10,000 entries, cleared by "Clear the list", "Delete all my data" and closing). Entries hold host label, time, purpose, approximate bytes sent, bytes received, status: no address, username, path or query. Page lists the allowlist too, opt-in sites with their state, and says WebView2 is outside the ledger. No persistence option. |
+| 2026-11-16 | `docs/egress.md` is generated from the allowlists; `crates/providers/tests/egress_doc.rs` fails on drift. Regenerate only after the owner approves a host change: `VESTIGE_WRITE_DOCS=1 cargo test -p vestige-providers --test egress_doc`. |
+| 2026-11-17 | Owner: Vestige should be almost complete before the first push. The repo stays private until the owner says so; the README and docs come **last** so every claim matches the final app. "My connections" direction: option C starting with A (live list of program → server with country and network owner from an offline database, plain-language fr/en, "Is this normal?" summary first, "Advanced" toggle). **No packet capture and no Npcap in v1.0** (licence forbids redistribution, adds a driver); capture stays an optional add-on in LATER. Any new dependency or language needs the owner's approval first. |
+| 2026-11-17 | v1.0 scope approved (owner): native test fixes; password generator (random characters only); My connections + minimal Wi-Fi card (two reviews: list and summary, then DB-IP country and network owner); best-practices page. Then README and repo files, CI, CLI, final native pass. v1.1: local "Check what you received", metadata stripper, Canadian rights kit, passphrases. v1.2: online lookups, one at a time, off by default. |
+| 2026-11-17 | Approved: `maxminddb` (read from bytes, never `open_mmap`), `windows` crate WinRT/IP Helper features. Prefer the `windows` crate directly over shipping `netstat2`/`sysinfo` if that avoids a dependency (say why otherwise). DB-IP Lite may be bundled after reading its terms of service; attribution shown; country is approximate, never proof, and the app says so. |
+| 2026-11-17 | Wi-Fi card: protection type, encryption, signal bars only. **Never** read or show the network name, BSSID or channel; **never** request location. My connections: live snapshot only; never saved to disk, history, PDF or logs; no reverse DNS, no network lookups; demo mode and screenshots use fake connection data only. |
+| 2026-11-17 | Repository privacy (owner, blocking before any push): no personal or machine detail in any tracked file, any commit of any branch, or any build output (user name, PC name, absolute user paths, IP/MAC, Wi-Fi names, emails, real results, keys). Measurement entries in docs may name the remote service, never the owner's machine, hardware, Windows build or network. Guard: personal-data scan as pre-push hook and in CI; release builds remap paths. |
+| 2026-11-17 | Owner: git history rewritten into **one fresh first commit** from the clean state (older commits held machine details and exact server addresses). Full old history (all branches, spike included) saved first as a git bundle outside the repository (location not recorded here); then reflog expired and objects garbage-collected. Commit identity: author and committer `infamous404` with the GitHub noreply address (set in the repo's local git config; the privacy scan ignores exactly that handle). `spike/my-connections` deleted; its findings live in `docs/design/my-connections.md` with fake examples only. |
+
+## Commands
+
+- `cargo tauri dev` (repo root): run the desktop app. See `docs/development.md`.
+- `cargo xtask ci`: fmt check, clippy `-D warnings`, all tests (same as CI).
+- `cargo xtask checksums <dir>`: write `SHA256SUMS.txt` for release artifacts.
+- `cargo xtask netcheck [--seconds 120]`: measure the release build's outbound connections, WebView2
+  child processes included (Windows). Run after every step; see `docs/threat-model.md`.
+  Uses a throwaway data folder and fails if the real data folder changed.
+- `cargo xtask demo [--exe <path>]`: open a build with an empty throwaway data folder (demos,
+  screenshots). Never demo on the real data.
+- `VESTIGE_WRITE_DOCS=1 cargo test -p vestige-providers --test egress_doc`: regenerate
+  `docs/egress.md` from the allowlists (only after an approved change of hosts).
+- `cargo xtask release [--no-bundle]`: release build without traces of the build machine
+  (builds in `VESTIGE_BUILD_DIR`, default `C:\vestige-build`; remaps paths; copies results to
+  `target/release/`; scans them). Use it instead of `cargo tauri build` for anything shared.
+- `cargo xtask privacy-scan [--history | --files <path>...]`: personal-data scan of tracked
+  files, of every commit of every branch, or of built files.
+- `cargo deny check` / `cargo audit`: supply-chain checks (installed locally).
+- `cargo check -p vestige-core -p vestige-i18n --target wasm32-unknown-unknown`: shared crates
+  must stay wasm-safe.
+- `cargo run -p vestige-providers --example live_check -- <own-email>`: manual live API check.
+  Use only placeholder (`test@example.com`) or your own address. Never in CI.
+- `cargo test -p vestige-storage -- --ignored`: round trip through the real OS keychain
+  (`Vestige-test` service, cleaned up). Never in CI.
+- Changing scoring weights: edit `ScoringWeights::DEFAULT`, bump `version`, run
+  `cargo test -p vestige-core -p vestige-i18n`, then
+  `cargo xtask sync-blocks docs/scoring.md target/tmp/scoring_docs_expected.md target/tmp/scoring_reasons_expected.md`.
+
+## Open questions
+
+- After step 5: time-boxed evaluation, in a scratch folder or branch and not on main, of Tauri 3
+  alpha with the CEF runtime vs WebView2: installer size, measured outbound connections, build
+  effort, and the cost of shipping Chromium security updates ourselves. Findings in
+  docs/webview-evaluation.md. No switch without my approval.
+
+## Status
+
+- [x] CLAUDE.md created
+- [x] Local git repo initialised (`main`, no remote)
+- [x] Toolchain pinned in `rust-toolchain.toml`; setup steps in `docs/development.md`.
+- [x] Workspace skeleton: `core`, `providers`, `xtask`; licenses; fmt/clippy/deny config;
+      CI + release workflows (not run yet; release needs the app crate from step 3).
+- [x] Step 1: providers. `PoliteClient` (rate limits, retries, offline switch), HMAC-keyed
+      cache, `EmailBreachService` fallback; XposedOrNot, Pwned Passwords, HIBP (optional key).
+      59 tests on fake data; verified once against live APIs with a placeholder address.
+- [x] Step 2: scoring (weights v2 approved). `vestige-core::scoring` (explainable,
+      monotonic, capped), `vestige-i18n` (Fluent fr-CA/en-CA: reasons, factors, levels, help),
+      `vestige-storage::secrets` (keychain). 86 tests incl. property tests and docs-match tests.
+- [x] Step 3a: Tauri + Leptos shell, encrypted storage (SQLCipher + Credential Manager),
+      consent screen, first-run walkthrough, empty dashboard layout, dark/light themes, FR/EN.
+- [x] Restyle (owner-approved look): tokens, Inter, components, Settings page, design preview;
+      storage hardening (instance lock, key read-back, "Start fresh" recovery).
+- [x] Step 3b: profile (emails, usernames), New scan (XposedOrNot + Pwned Passwords + scoring),
+      real gauge, report summary + key exposures, "Why this score" panel, attribution, states
+      (scanning, offline, provider down, rate limited), demo mode, offline mode.
+- [x] WebView2 hardened (measured before/after, threat model written); NSIS installer built.
+- [x] Step 4: username check with the bundled WhatsMyName list (653 of 691 sites usable),
+      polite scanner (6 at a time, 2 s per host, Cancel, progress), found / not found /
+      uncertain, one-time notice, offline block, Profiles page, scoring weights v3.
+- [x] Privacy rule (2026-11-15): runtime host allowlist + CI egress guard, `cargo xtask netcheck`,
+      WebView2 data folder confirmed inside Vestige's folder.
+- [x] Step 5: 15 remediation cards (fr + en, official sources, unverified steps marked), JSON
+      schema + CI checks, action plan (rules, resolved marks stored locally, score unchanged).
+- [x] Checkup (`docs/checkup.md`, 2026-11-15) and its fixes (logs, Profiles panel, email removal,
+      hardening, docs, scope statement).
+- [x] Step 6: history (trend, changes since the last check, retention), PDF export (pure Rust,
+      bundled Inter, French tested), "Delete all my data", Settings completed. HIBP own-key
+      option postponed to v1.5. Not yet tried natively by the owner.
+- [x] WebView2 hardening and throwaway-data rule (2026-11-16): see the decisions log and
+      `docs/threat-model.md` ("How the window is locked down"). 232 tests. Measured: Vestige 0
+      connections, WebView2 1 (Outlook range). **Waiting for the owner's review**; not yet
+      tried natively by the owner (shortcuts, context menu and crash reporting are set but not
+      verified on the running app).
+- [x] Privacy audit and bug sweep (2026-11-16): see the decisions log and "What the services
+      can learn about you" in `docs/threat-model.md`. 251 tests, 14 of them end-to-end flow
+      tests. Bugs fixed: no profile cap, arbitrary "resolved" keys, stale help text for
+      usernames, stale "deleted at next start" text. Native checks (F5, Ctrl+R, Ctrl+P, F12,
+      right-click, one-time notice, `EBWebView` gone after closing) are on the owner's list.
+- [ ] README: purity table (Rust only; `unsafe` only in `app/webview2`).
+- [x] Part 1 (2026-11-16): username-in-host sites skipped by default, Settings switch with
+      warning, tests, docs. 253 tests. **Waiting for the owner's review.**
+- [x] Part 2 (2026-11-16): Network ledger page (fr/en), ledger recorded in the HTTP client,
+      generated `docs/egress.md` with a drift test. 260 tests. **Waiting for the owner's
+      review.** Seen in the browser preview and in flow tests, not yet in the native window.
+- [x] Part 2 approved by the owner (2026-11-17).
+- [ ] New order (owner, 2026-11-17): 1. native test pass by the owner
+      (`docs/native-test-checklist.md`), fix what is reported; 2. "My connections" spike on a
+      scratch branch (no feature code on main); 3. v1.0 scope proposal, **waiting for the
+      owner's approval**; then the approved features one at a time with a review after each;
+      then README (en/fr) and repo files, CI on Windows and Linux, CLI, a final native test
+      pass, and the private push only on the owner's word.
+- [x] Repository privacy audit (2026-11-17): working tree clean; release builds clean
+      (`cargo xtask release`); guards in place (scan, pre-push hook, CI job, `.gitignore`).
+      History rewritten into one fresh commit (old history backed up outside the repo by the
+      owner's choice, then purged); author `infamous404` with the GitHub noreply address;
+      `spike/my-connections` deleted, findings in `docs/design/my-connections.md` (no real
+      measurements). Still nothing pushed.
+- [ ] Next: the owner runs `docs/native-test-checklist.md` and reports bugs; then the v1.0
+      features one at a time with a review after each (password generator, My connections in
+      two reviews, best-practices page).
+- [ ] Branding (logo refinement) still pending, in the separate logo session.

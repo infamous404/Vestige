@@ -1,0 +1,78 @@
+# Adobe. Paths checked against Adobe's official help pages (account.adobe.com).
+# Menus change often: re-check the sources before changing a path.
+id: adobe
+name: Adobe
+domains: [adobe.com]
+wmn_sites: [Community Adobe]
+last_verified: 2026-11-15
+sources:
+  - id: password-en
+    url: https://helpx.adobe.com/account/individual/sign-in-and-security/security-and-recovery/reset-adobe-password.html
+    lang: en
+    title: Reset your Adobe password
+    checked: 2026-11-15
+  - id: password-fr
+    url: https://helpx.adobe.com/fr/account/individual/sign-in-and-security/security-and-recovery/reset-adobe-password.html
+    lang: fr
+    title: Réinitialisation de votre mot de passe Adobe
+    checked: 2026-11-15
+  - id: twostep-en
+    url: https://helpx.adobe.com/account/individual/sign-in-and-security/security-and-recovery/set-up-two-step-verification.html
+    lang: en
+    title: Use two-step verification for your Adobe account
+    checked: 2026-11-15
+  - id: twostep-fr
+    url: https://helpx.adobe.com/fr/account/individual/sign-in-and-security/security-and-recovery/set-up-two-step-verification.html
+    lang: fr
+    title: Utilisez la vérification en deux étapes pour votre compte Adobe
+    checked: 2026-11-15
+  - id: delete-en
+    url: https://helpx.adobe.com/account/individual/manage-your-account/delete-adobe-account.html
+    lang: en
+    title: Delete your Adobe account
+    checked: 2026-11-15
+  - id: delete-fr
+    url: https://helpx.adobe.com/fr/account/individual/manage-your-account/delete-adobe-account.html
+    lang: fr
+    title: Suppression de votre compte Adobe
+    checked: 2026-11-15
+actions:
+  - id: password
+    kind: password
+    title:
+      en: Change your Adobe password
+      fr: Changer votre mot de passe Adobe
+    body:
+      en: Sign in at account.adobe.com. You confirm your current password, then enter the new one twice. You can also sign out of your other active sessions at the same time.
+      fr: Connectez-vous sur account.adobe.com. Vous confirmez votre mot de passe actuel, puis vous entrez le nouveau deux fois. Vous pouvez aussi fermer vos autres sessions actives au même moment.
+    path:
+      en: [Sign-in and security, Password, Change]
+      fr: [Connexion et sécurité, Mot de passe, Modifier]
+    verified: { en: true, fr: true }
+    sources: [password-en, password-fr]
+  - id: two-step
+    kind: two_factor
+    title:
+      en: Turn on two-step verification
+      fr: Activer la vérification en deux étapes
+    body:
+      en: Choose a verification method (the Adobe Account Access app, email or text message). You can turn on more than one.
+      fr: Choisissez une méthode de vérification (l’application Adobe Account Access, le courriel ou le message texte). Vous pouvez en activer plusieurs.
+    path:
+      en: [Sign-in and security, Two-step verification]
+      fr: [Connexion et sécurité, Vérification en deux étapes]
+    verified: { en: true, fr: true }
+    sources: [twostep-en, twostep-fr]
+  - id: delete
+    kind: delete
+    title:
+      en: Delete your Adobe account
+      fr: Supprimer votre compte Adobe
+    body:
+      en: First back up your cloud files and cancel any active subscription. Adobe lets you reactivate the account within 27 days; after that, the data is deleted for good.
+      fr: Sauvegardez d’abord vos fichiers dans le nuage et annulez tout abonnement actif. Adobe permet de réactiver le compte pendant 27 jours; ensuite, les données sont supprimées définitivement.
+    path:
+      en: [Data and privacy settings, Delete Adobe account, Continue]
+      fr: [Paramètres de confidentialité et de données, Supprimer le compte Adobe, Continuer]
+    verified: { en: true, fr: true }
+    sources: [delete-en, delete-fr]
