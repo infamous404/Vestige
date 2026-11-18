@@ -1301,3 +1301,44 @@ async fn best_practice_links_open_only_from_the_data_file() {
     // Vestige itself sent nothing.
     assert!(data::get_ledger(flow.state()).entries.is_empty());
 }
+
+#[tokio::test]
+async fn json_export_is_masked_and_never_overwrites() {
+    use vestige_ipc::ExportJson;
+
+    let flow = Flow::start().await;
+    flow.ready();
+    let downloads = flow.tmp.path().join("Downloads");
+    let export = |full_details: bool| {
+        data::export_json_to(&flow.state(), ExportJson { full_details }, &downloads)
+    };
+    assert_eq!(export(false).err(), Some(IpcError::NoResults));
+
+    flow.scan(Some(PASSWORD)).await.unwrap();
+    flow.check_usernames().await.unwrap();
+    flow.services_up().await;
+    let masked = export(false).unwrap();
+    let full = export(true).unwrap();
+    assert!(masked.file_name.starts_with("Vestige-export-") && masked.file_name.ends_with(".json"));
+    assert_ne!(masked.file_name, full.file_name, "never overwrites");
+
+    let read = |name: &str| std::fs::read_to_string(downloads.join(name)).unwrap();
+    let masked_text = read(&masked.file_name);
+    let full_text = read(&full.file_name);
+    for text in [&masked_text, &full_text] {
+        // The full address and the username never appear as values. (The fake password is the
+        // word "password", which is also a finding id; the export has no field for a password.)
+        assert!(!text.contains(EMAIL), "full email in export");
+        assert!(!text.contains(&format!("\"{USER}\"")));
+        let value: serde_json::Value = serde_json::from_str(text).unwrap();
+        assert_eq!(value["format"], "vestige-export");
+        assert!(value["findings"].as_array().is_some_and(|f| !f.is_empty()));
+    }
+    // Profile addresses (which contain the username) only with full details.
+    assert!(!masked_text.contains("\"url\""));
+    assert!(full_text.contains("\"url\""));
+    // Exporting sends nothing: the ledger does not grow.
+    let before = data::get_ledger(flow.state()).entries.len();
+    export(false).unwrap();
+    assert_eq!(data::get_ledger(flow.state()).entries.len(), before);
+}

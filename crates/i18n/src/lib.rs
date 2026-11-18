@@ -293,6 +293,51 @@ impl I18n {
     }
 }
 
+/// Pseudo-locale text for layout checks: every ASCII letter gets an accented look-alike, the text
+/// grows by about 40 % and is wrapped in `[` `]`, so cut-off or overflowing text shows at a
+/// glance. Placeables (`{ ... }`) are kept as they are. Used by the browser preview's `#pseudo`
+/// shortcut; never shown in the app.
+#[must_use]
+pub fn pseudo(text: &str) -> String {
+    const FROM: &str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const TO: [char; 52] = [
+        'á', 'ƀ', 'ç', 'ď', 'é', 'ƒ', 'ĝ', 'ĥ', 'í', 'ĵ', 'ķ', 'ĺ', 'ɱ', 'ñ', 'ó', 'þ', 'ǫ', 'ŕ',
+        'š', 'ţ', 'ú', 'ṽ', 'ŵ', 'ẋ', 'ý', 'ž', 'Á', 'Ɓ', 'Ç', 'Ď', 'É', 'Ƒ', 'Ĝ', 'Ĥ', 'Í', 'Ĵ',
+        'Ķ', 'Ĺ', 'Ṁ', 'Ñ', 'Ó', 'Þ', 'Ǫ', 'Ŕ', 'Š', 'Ţ', 'Ú', 'Ṽ', 'Ŵ', 'Ẋ', 'Ý', 'Ž',
+    ];
+    let mut out = String::with_capacity(text.len() * 2 + 2);
+    out.push('[');
+    let mut depth = 0_u32;
+    let mut letters = 0_usize;
+    for c in text.chars() {
+        match c {
+            '{' => {
+                depth += 1;
+                out.push(c);
+            }
+            '}' => {
+                depth = depth.saturating_sub(1);
+                out.push(c);
+            }
+            _ if depth == 0 => {
+                if let Some(i) = FROM.find(c) {
+                    out.push(TO[i]);
+                    letters += 1;
+                } else {
+                    out.push(c);
+                }
+            }
+            _ => out.push(c),
+        }
+    }
+    // About 40 % longer: one padding mark for every 2.5 letters, at least 3.
+    let pad = (letters * 2 / 5).max(3);
+    out.push(' ');
+    out.extend(std::iter::repeat_n('·', pad));
+    out.push(']');
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

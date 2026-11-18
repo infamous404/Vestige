@@ -34,6 +34,8 @@ impl Bundles {
 pub(crate) struct Tr {
     pub(crate) locale: RwSignal<Locale>,
     bundles: StoredValue<Bundles, LocalStorage>,
+    /// Browser preview only (`#pseudo`): show pseudo-locale text to check layouts.
+    pseudo: bool,
 }
 
 impl Tr {
@@ -41,13 +43,22 @@ impl Tr {
         Self {
             locale: RwSignal::new(locale),
             bundles: StoredValue::new_local(Bundles::load()),
+            pseudo: crate::ipc::preview_flag("pseudo"),
+        }
+    }
+
+    fn shown(&self, text: String) -> String {
+        if self.pseudo {
+            vestige_i18n::pseudo(&text)
+        } else {
+            text
         }
     }
 
     /// Text for `id` in the active language (reactive when called inside a closure).
     pub(crate) fn t(&self, id: &str) -> String {
         let locale = self.locale.get();
-        self.bundles.with_value(|b| b.get(locale).text(id, None))
+        self.shown(self.bundles.with_value(|b| b.get(locale).text(id, None)))
     }
 
     /// Runs `f` with the translations of the active language (reactive inside closures).
@@ -59,15 +70,19 @@ impl Tr {
     /// Text with text arguments.
     pub(crate) fn t_strings(&self, id: &str, args: &[(&'static str, String)]) -> String {
         let locale = self.locale.get();
-        self.bundles
-            .with_value(|b| b.get(locale).text_with_strings(id, args))
+        self.shown(
+            self.bundles
+                .with_value(|b| b.get(locale).text_with_strings(id, args)),
+        )
     }
 
     /// Text with numeric arguments.
     pub(crate) fn t_counts(&self, id: &str, counts: &[(&'static str, u64)]) -> String {
         let locale = self.locale.get();
-        self.bundles
-            .with_value(|b| b.get(locale).text_with_counts(id, counts))
+        self.shown(
+            self.bundles
+                .with_value(|b| b.get(locale).text_with_counts(id, counts)),
+        )
     }
 }
 

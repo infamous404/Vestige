@@ -134,7 +134,7 @@ pub(crate) fn ActionPlanPage() -> impl IntoView {
 }
 
 /// Title and one-line summary of a step, in the current language.
-fn heading(tr: Tr, step: &PlanStep) -> (String, String) {
+pub(crate) fn heading(tr: Tr, step: &PlanStep) -> (String, String) {
     tr.with(|i18n| i18n.plan_step(step))
 }
 

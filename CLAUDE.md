@@ -483,6 +483,7 @@ Artifact Signing).
 | 2026-11-17 | Owner (after review 1 accepted): Linux Rust target added to the toolchain (type-check only; `vestige-connections` passes clippy for Linux); "My PC" family defined under Later; phone manual note moved to Later; docs fixed (no `crates/cli/` until step 6, `keyring-core`, Linux data folder and Secret Service rule, Quality CI/Release lines). Windows "System" (PID 4): no Microsoft page documents it, so it stays "take a look" with a calm file-sharing note. Linux clipboard (`arboard`) and Secret Service store: ask the owner with licence and maintenance details when those steps come. Native checklist A16 passed. |
 | 2026-11-17 | My connections review 2: DB-IP Lite country and ASN (November 2026) downloaded once as a developer step and bundled unmodified in the data-only crate `vestige-dbip-data` (CC-BY-4.0, own cargo-deny exception; MD5/SHA-1 match DB-IP's pages, our SHA-256 pinned by a test; source, date and terms in `docs/data-sources.md`); read with `maxminddb` =0.33.0 (no default features, `from_source` on bytes, never `open_mmap`; brings `ipnetwork`); internet addresses only. "Where does it go?" (`Destinations`: by country, by network operator, placed/total; neutral; reusable by the sovereignty indicator) through the `Explainer`. Wi-Fi card: Windows via WinRT (`windows` features `Networking_Connectivity`, `Foundation`; all calls safe, no `unsafe`), Linux signal only; never the network name. DB-IP and GeoNames attribution on the page and in Settings. History fold of 2026-11-17 (owner): fix commit folded into the review 1 commit, backup bundle kept outside the repo, reflog expired and objects collected. Scans and measurements run directly. |
 | 2026-11-17 | Best-practices page (v1.0 step 3): entries in the owner-editable data file `crates/practices/best-practices.yaml` (model and rules in `vestige_core::practices`, loader in `vestige-practices`, check with `cargo xtask check-practices` and tests; guide in `docs/best-practices-editing.md`). 12 starter entries, each re-read on its official page and licence file on 2026-11-17. No Quebec projects, no O&O ShutUp10++. **Links now open on click (owner, 2026-11-17; replaces "links stay text")**: two clicks with a "this leaves Vestige" notice; the window sends an entry id only; the backend checks the link and starts the system opener (`explorer.exe` / `xdg-open`) with one argument, no shell, no plugin, no new dependency; the only place that starts a program (guard test). |
+| 2026-11-18 | Release readiness (v1.0 step 4): stable finding IDs (`vestige_core::findings`: `password`, `data/<kind>`, `breach/<id>`, `recent/<id>`, `profile/<site>`; fixed names, never derived from type names) and confidence (`confirmed` / `unverified`); JSON export `vestige-export` v1 (`vestige_report::json`, Settings → Export as JSON, Downloads, never overwrites; emails and usernames always masked, profile addresses only with full details; schema `docs/schema/vestige-export-v1.schema.json` validated by tests with `boon`; doc `docs/export-format.md`); "Your top 3 actions" on the dashboard; language rules test (banned fr terms in messages and data files, missing and orphan keys, pseudo-locale) and `#pseudo` preview shortcut; 15 unused messages removed; `CHANGELOG.md`; `docs/release-checklist.md` (incl. DB-IP refresh and SHA-256 pin); release workflow builds with `cargo xtask release` and adds an SBOM of the whole workspace and a build-provenance attestation (guard test). cargo-auditable pending the owner. |
 
 ## Commands
 
@@ -507,6 +508,7 @@ those results. Its history and command output never go into the repo.
 - `cargo xtask privacy-scan [--history | --files <path>...]`: personal-data scan of tracked
   and new (not ignored) files, of every commit of every branch, or of built files. Run it
   **before** committing new files.
+- Release: follow `docs/release-checklist.md` (data refresh, checks, what the workflow builds).
 - `cargo xtask check-practices`: check the owner-editable best-practices file
   (`docs/best-practices-editing.md`).
 - `cargo deny check` / `cargo audit`: supply-chain checks (installed locally).
@@ -592,6 +594,8 @@ those results. Its history and command output never go into the repo.
 - [x] `Explainer` boundary and password generator (2026-11-17). **Waiting for the owner's
       review**; native checks are in `docs/native-test-checklist.md` A15.
 - [x] My connections review 1 (2026-11-17): accepted by the owner; A16 passed natively.
-- [ ] Now: the owner runs `docs/native-test-checklist.md` and reports bugs by section number
-      (bugs first). Next: v1.0 core step 2, My connections review 2 (DB-IP terms first).
+- [x] My connections review 2 and best-practices page (2026-11-17): accepted; A17 passed
+      (Wi-Fi on a real Wi-Fi connection still untested); A18 pending the owner's native run.
+- [ ] Now: v1.0 core step 4, release readiness (2026-11-18), **waiting for the owner's review**.
+      Bugs from the owner's native checklist come first.
 - [ ] Branding (logo refinement) still pending, in the separate logo session.

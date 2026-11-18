@@ -276,6 +276,13 @@ connections in 90 seconds; all 8 flags present, profile deleted at exit, real da
 unchanged. No link was opened during the run (links open only on the user's click, in the
 user's browser).
 
+**Measurement of 2026-11-18, after release readiness (step 4)** (`cargo xtask release
+--no-bundle`, then `cargo xtask netcheck --seconds 90`, throwaway data folder): Vestige 0
+connections; Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 0
+connections in 90 seconds; all 8 flags present, profile deleted at exit, real data folder
+unchanged. The JSON export is built and written on this computer only (flow test: the
+Network ledger does not grow).
+
 A fourth run, after the Network ledger page was added, also showed no WebView2 connection in
 120 seconds (Vestige 0, Chromium's log 0 outside hosts). Two quiet runs in a row are still
 within the variation seen so far (one earlier 45-second run was quiet too).

@@ -37,6 +37,7 @@ pub mod cmd {
     pub const DELETE_HISTORY_ENTRY: &str = "delete_history_entry";
     pub const CLEAR_HISTORY: &str = "clear_history";
     pub const EXPORT_PDF: &str = "export_pdf";
+    pub const EXPORT_JSON: &str = "export_json";
     pub const DELETE_ALL_DATA: &str = "delete_all_data";
     pub const DISMISS_WEBVIEW_NOTICE: &str = "dismiss_webview_notice";
     pub const SET_USERNAME_HOST_SITES: &str = "set_username_host_sites";
@@ -498,6 +499,14 @@ pub struct ExportPdf {
     /// "fr-CA" or "en-CA".
     pub locale: String,
     /// Off by default: with it, the file shows full email addresses and profile addresses.
+    pub full_details: bool,
+}
+
+/// Payload of [`cmd::EXPORT_JSON`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExportJson {
+    /// Off by default: with it, the file includes the addresses of public profiles. Email
+    /// addresses are always masked in the JSON export.
     pub full_details: bool,
 }
 

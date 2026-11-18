@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:vestige:export:v1",
+  "title": "Vestige export, schema version 1",
+  "description": "The latest result exported by Vestige. See docs/export-format.md. Email addresses and usernames are always masked; a checked password is never included; profile addresses only when the user asked for full details.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "schema_version", "app_version", "exported_on", "demo", "score", "checks", "emails", "password", "findings", "breaches", "profiles", "plan"],
+  "properties": {
+    "format": { "const": "vestige-export" },
+    "schema_version": { "const": 1 },
+    "app_version": { "type": "string" },
+    "exported_on": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "demo": { "type": "boolean", "description": "Made-up example data (demo mode), never the user's." },
+    "score": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "level", "weights_version", "as_of"],
+      "properties": {
+        "value": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "level": { "enum": ["low", "medium", "high"] },
+        "weights_version": { "type": "integer", "minimum": 1 },
+        "as_of": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+      }
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["breaches_checked_at", "usernames_checked_at"],
+      "properties": {
+        "breaches_checked_at": { "type": ["integer", "null"], "minimum": 0, "description": "Unix seconds." },
+        "usernames_checked_at": { "type": ["integer", "null"], "minimum": 0, "description": "Unix seconds." }
+      }
+    },
+    "emails": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "masked", "breaches", "status"],
+        "properties": {
+          "label": { "type": "string", "pattern": "^Email [0-9]+$" },
+          "masked": { "type": "string", "pattern": "•" },
+          "breaches": { "type": "integer", "minimum": 0 },
+          "status": { "enum": ["checked", "saved_result", "not_checked"] }
+        }
+      }
+    },
+    "password": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["checked", "found", "times_seen"],
+          "properties": {
+            "checked": { "type": "boolean" },
+            "found": { "type": "boolean" },
+            "times_seen": { "type": "integer", "minimum": 0 }
+          }
+        }
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "factor", "confidence", "points"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^(password|(data|breach|recent|profile)/[a-z0-9-]+)$" },
+          "factor": { "enum": ["exposed_data", "exposed_password", "recency", "breach_count", "public_profiles"] },
+          "confidence": { "enum": ["confirmed", "unverified"] },
+          "points": { "type": "integer", "minimum": 0, "maximum": 100 }
+        }
+      }
+    },
+    "breaches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "date", "verified", "data"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "title": { "type": "string" },
+          "date": { "type": ["string", "null"], "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$" },
+          "verified": { "type": "boolean" },
+          "data": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "object", "additionalProperties": false, "required": ["other"], "properties": { "other": { "type": "string" } } }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "profiles": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dataset", "checked_at", "planned", "checked", "found", "uncertain"],
+          "properties": {
+            "dataset": { "type": "string" },
+            "checked_at": { "type": "integer", "minimum": 0 },
+            "planned": { "type": "integer", "minimum": 0 },
+            "checked": { "type": "integer", "minimum": 0 },
+            "uncertain": { "type": "integer", "minimum": 0 },
+            "found": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["site", "category", "sensitive", "username"],
+                "properties": {
+                  "site": { "type": "string" },
+                  "category": { "type": "string" },
+                  "sensitive": { "type": "boolean" },
+                  "username": { "type": "string", "pattern": "•", "description": "Masked." },
+                  "url": { "type": "string", "description": "Only with full details." }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "kind", "resolved"],
+        "properties": {
+          "key": { "type": "string" },
+          "kind": { "type": "string" },
+          "resolved": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

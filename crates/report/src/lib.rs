@@ -7,6 +7,7 @@
 
 pub mod content;
 mod font;
+pub mod json;
 mod layout;
 
 pub use content::{Block, ReportOptions, build};

@@ -179,6 +179,8 @@ pub(crate) fn Results(scan: ScanResult, show_why: RwSignal<bool>) -> impl IntoVi
             </section>
         </div>
 
+        <TopActions />
+
         <Show when=move || show_why.get()>
             <WhyPanel scan=scan />
         </Show>
@@ -275,5 +277,67 @@ fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
                 })
             }}
         </section>
+    }
+}
+
+/// "Your top 3 actions": the first three steps of the action plan that are not marked resolved,
+/// so the most useful thing to do is visible without leaving the dashboard.
+#[component]
+fn TopActions() -> impl IntoView {
+    let tr = use_tr();
+    let Nav(page) = expect_context::<Nav>();
+    let plan = RwSignal::new(None::<vestige_ipc::ActionPlanView>);
+    leptos::task::spawn_local(async move {
+        if let Ok(view) = crate::ipc::get_action_plan().await {
+            plan.try_set(Some(view));
+        }
+    });
+    move || {
+        let view = plan.get()?;
+        if view.steps.is_empty() {
+            return None;
+        }
+        let open: Vec<_> = view
+            .steps
+            .iter()
+            .filter(|s| !view.resolved.contains(&s.key))
+            .take(3)
+            .cloned()
+            .collect();
+        Some(view! {
+            <section class="card top-actions" aria-labelledby="top-actions-title">
+                <h2 id="top-actions-title">{tr.t("top-actions-title")}</h2>
+                {if open.is_empty() {
+                    view! { <p class="subtle">{tr.t("top-actions-all-done")}</p> }.into_any()
+                } else {
+                    view! {
+                        <ol class="top-actions-list">
+                            {open
+                                .iter()
+                                .map(|step| {
+                                    let (title, subtitle) = crate::pages::plan::heading(tr, step);
+                                    view! {
+                                        <li>
+                                            <strong>{title}</strong>
+                                            <span class="subtle">{subtitle}</span>
+                                        </li>
+                                    }
+                                })
+                                .collect_view()}
+                        </ol>
+                    }
+                        .into_any()
+                }}
+                <div class="btn-row">
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        on:click=move |_| page.set(Page::ActionPlan)
+                    >
+                        {tr.t("top-actions-open-plan")}
+                    </button>
+                </div>
+            </section>
+        })
     }
 }

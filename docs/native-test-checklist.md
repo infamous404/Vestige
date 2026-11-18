@@ -222,6 +222,9 @@ Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 
 ### A18. Best practices (added later: do it before A13)
 
+**Status (2026-11-18): pending the owner's native run** (page, warnings first, one link opening
+in the default browser, French and English). Not passed until the owner says so.
+
 Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 
 - [ ] Sidebar → **Best practices**: "How we choose" box, then sections with entries; empty

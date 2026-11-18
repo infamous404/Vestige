@@ -8,6 +8,7 @@ pub mod connections;
 pub mod date;
 pub mod email;
 pub mod explain;
+pub mod findings;
 pub mod generator;
 pub mod history;
 pub mod ledger;

@@ -1,6 +1,10 @@
-# Builds the Windows NSIS installer, SHA-256 checksums and SBOM, and attaches them to a
-# DRAFT GitHub release. Nothing is published until the owner reviews and publishes the draft.
-# Releases are unsigned for now. wasm-bindgen-cli must match the version pinned in app/ui/Cargo.toml.
+# Builds the Windows NSIS installer with `cargo xtask release` (neutral build folder, machine
+# paths removed, built files scanned), SHA-256 checksums, a CycloneDX SBOM and a build-provenance
+# attestation, and attaches them to a DRAFT GitHub release. Nothing is published until the
+# owner reviews and publishes the draft. Releases are unsigned for now.
+# wasm-bindgen-cli must match the version pinned in app/ui/Cargo.toml.
+# Actions are on major tags for now; v1.0 step 7 pins every action to a commit SHA.
+# Linux packages (.deb, AppImage) come with the Linux CI (v1.0 step 7).
 name: Release
 
 on:
@@ -10,6 +14,9 @@ on:
 
 permissions:
   contents: write
+  # Build provenance: GitHub signs a statement of which workflow and commit built each file.
+  id-token: write
+  attestations: write
 
 env:
   CARGO_TERM_COLOR: always
@@ -25,13 +32,18 @@ jobs:
         with:
           tool: cargo-binstall,cargo-cyclonedx
       - run: cargo binstall --no-confirm --locked trunk tauri-cli wasm-bindgen-cli@0.2.130
-      - name: Build NSIS installer
-        working-directory: app/src-tauri
-        run: cargo tauri build --bundles nsis
+      - name: Release build (paths remapped, built files scanned)
+        run: cargo xtask release
       - name: SHA-256 checksums
         run: cargo xtask checksums target/release/bundle/nsis
-      - name: SBOM
-        run: cargo cyclonedx --format json
+      - name: SBOM (CycloneDX, whole workspace)
+        run: cargo cyclonedx --format json --all
+      - name: Build provenance attestation
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/nsis/SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
           draft: true

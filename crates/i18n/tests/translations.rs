@@ -541,7 +541,6 @@ mod summaries {
             "outcome-down",
             "password-outcome-limited",
             "scan-checked-at",
-            "scan-from-cache",
         ];
         for locale in [Locale::EnCa, Locale::FrCa] {
             let i18n = I18n::new(locale).unwrap();

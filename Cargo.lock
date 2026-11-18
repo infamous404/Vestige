@@ -6536,7 +6536,10 @@ dependencies = [
 name = "vestige-report"
 version = "0.1.0"
 dependencies = [
+ "boon",
  "krilla",
+ "serde",
+ "serde_json",
  "skrifa 0.42.1",
  "thiserror 2.0.21",
  "vestige-core",

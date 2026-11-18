@@ -152,6 +152,67 @@ pub(crate) fn export_to(
     })
 }
 
+/// Writes the latest result as JSON (`vestige-export`, schema version 1) in the Downloads
+/// folder and returns the file's name. Email addresses and usernames are always masked; profile
+/// addresses only with `full_details`. Built on this computer, no network.
+#[tauri::command]
+pub(crate) fn export_json(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    payload: vestige_ipc::ExportJson,
+) -> CmdResult<ExportedPdf> {
+    let dir = app.path().download_dir().map_err(|err| {
+        tracing::error!(error = %err, "no Downloads folder");
+        IpcError::ExportFailed
+    })?;
+    export_json_to(&state, payload, &dir)
+}
+
+/// Builds the JSON export and writes it in `dir`.
+pub(crate) fn export_json_to(
+    state: &State<'_, AppState>,
+    payload: vestige_ipc::ExportJson,
+    dir: &std::path::Path,
+) -> CmdResult<ExportedPdf> {
+    let scan = latest_scan(state.clone())?.ok_or(IpcError::NoResults)?;
+    let plan = build_plan(&scan, &state.cards);
+    let resolved = if scan.demo {
+        state
+            .demo_resolved
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    } else {
+        with_db(state, |db| db.resolved_steps().map_err(storage_err))?
+            .into_iter()
+            .collect()
+    };
+    let options = vestige_report::json::JsonOptions {
+        full_details: payload.full_details,
+        resolved,
+        app_version: env!("CARGO_PKG_VERSION").to_owned(),
+        exported_on: Some(crate::clock::today()),
+    };
+    let text = vestige_report::json::export_text(&scan, &plan.steps, &options);
+    let path =
+        crate::export::write_new(dir, "Vestige-export", &today_utc(), "json", text.as_bytes())
+            .map_err(|err| {
+                tracing::error!(error = %err.kind(), "the JSON export could not be written");
+                IpcError::ExportFailed
+            })?;
+    tracing::info!(
+        bytes = text.len(),
+        full_details = payload.full_details,
+        "JSON exported"
+    );
+    Ok(ExportedPdf {
+        file_name: path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+    })
+}
+
 /// "Delete all my data". Requires the confirmation box. Afterwards the app is as on first
 /// start: the returned status sends the UI back to the first-run screens.
 #[tauri::command]

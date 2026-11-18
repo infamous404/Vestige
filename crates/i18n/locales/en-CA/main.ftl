@@ -113,7 +113,6 @@ reason-profile-sensitive = A public profile on { $site } may reveal sensitive in
 
 ## App shell
 
-app-tagline = Your digital footprint, under control.
 loading = Loading…
 skip-link = Skip to main content
 preview-banner = Browser preview: nothing is saved and no lookup is made.
@@ -168,27 +167,16 @@ nav-profiles = Profiles
 nav-action-plan = Action plan
 nav-history = History
 nav-settings = Settings
-page-soon = This page is coming soon.
 
 ## Dashboard
 
 dashboard-title = Dashboard
 dashboard-new-scan = New scan
-dashboard-empty-title = No scan yet
-dashboard-empty-body = Soon you will add your email and usernames here to run your first check.
 card-score-title = Privacy risk score
 card-score-empty = No score yet
-card-levels = Levels
 card-summary-title = Report summary
 card-key-exposures = Key exposures
 card-profiles-title = Profiles found
-card-actions-title = Next actions
-tab-all = All
-tab-social = Social
-tab-professional = Professional
-tab-forums = Forums
-tab-other = Other
-placeholder-soon = Available after your first scan.
 
 ## Storage problems
 
@@ -212,7 +200,6 @@ gauge-label = Privacy risk score: { $score } out of 100, { $level }.
 dashboard-view-plan = View action plan
 summary-empty = After your first scan, a plain-language summary of your exposure will appear here.
 exposures-empty = Nothing to show yet.
-profiles-empty = No profiles yet. The username check is coming soon.
 plan-eyebrow = Action plan
 plan-title = Reduce your exposure, step by step
 plan-empty = Your action plan will appear here after your first scan.
@@ -356,7 +343,6 @@ scan-running-body = Checking { $count ->
        *[other] { $count } email addresses
     } with XposedOrNot. This can take a few seconds.
 scan-checked-at = Checked { $when }
-scan-from-cache = Saved result from { $when }
 offline-banner = Offline mode is on: nothing is looked up, and results come only from what was saved on this computer.
 demo-banner = Demo mode: these are fake example results for screenshots. Nothing is looked up and your data is not shown.
 degraded-title = Some results could not be refreshed
@@ -426,7 +412,6 @@ profiles-step-generic = Check this account’s privacy settings and limit what t
 profiles-step-generic-delete = If you no longer use the account, delete it: an unused account can still leak data. The site’s official help page explains how.
 profiles-url = Profile address
 profiles-sensitive-tag = Sensitive
-profiles-select = Select a profile to see the details.
 profiles-uncertain-title = { $count ->
         [one] One site could not be checked reliably
        *[other] { $count } sites could not be checked reliably
@@ -843,3 +828,8 @@ bp-leave = This opens { $host } in your web browser and leaves Vestige. Vestige 
 bp-continue = Open in my browser
 bp-cancel = Cancel
 bp-opened = Sent to your web browser.
+settings-export-json-button = Export as JSON
+settings-export-json-note = The JSON file follows a documented format (vestige-export, version 1) so other tools can read it. It always masks email addresses and usernames, never contains a password, and adds profile addresses only when the box above is ticked.
+top-actions-title = Your top 3 actions
+top-actions-all-done = Every step of your action plan is marked resolved.
+top-actions-open-plan = Open the action plan

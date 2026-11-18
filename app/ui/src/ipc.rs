@@ -753,6 +753,24 @@ pub(crate) async fn export_pdf(
     }
 }
 
+/// Writes the JSON export to the Downloads folder; returns the file's name.
+pub(crate) async fn export_json(full_details: bool) -> IpcResult<vestige_ipc::ExportedPdf> {
+    if in_tauri() {
+        call(
+            cmd::EXPORT_JSON,
+            Some(vestige_ipc::ExportJson { full_details }),
+        )
+        .await
+    } else if preview(|p| p.scan.is_some() || p.status.demo) {
+        // Nothing is written in the preview: a made-up name shows the layout.
+        Ok(vestige_ipc::ExportedPdf {
+            file_name: "Vestige-export-2026-11-18.json".to_owned(),
+        })
+    } else {
+        Err(IpcError::NoResults)
+    }
+}
+
 /// "Delete all my data". Returns the status of the fresh, empty app.
 pub(crate) async fn delete_all_data(confirmed: bool) -> IpcResult<AppStatus> {
     if in_tauri() {

@@ -117,7 +117,6 @@ reason-profile-sensitive = Un profil public sur { $site } pourrait révéler des
 
 ## Coquille de l’application
 
-app-tagline = Votre empreinte numérique, sous contrôle.
 loading = Chargement…
 skip-link = Passer au contenu principal
 preview-banner = Aperçu dans le navigateur : rien n’est enregistré et aucune recherche n’est faite.
@@ -172,27 +171,16 @@ nav-profiles = Profils
 nav-action-plan = Plan d’action
 nav-history = Historique
 nav-settings = Paramètres
-page-soon = Cette page arrive bientôt.
 
 ## Tableau de bord
 
 dashboard-title = Tableau de bord
 dashboard-new-scan = Nouvelle analyse
-dashboard-empty-title = Aucune analyse pour l’instant
-dashboard-empty-body = Bientôt, vous ajouterez ici votre courriel et vos noms d’utilisateur pour lancer votre première vérification.
 card-score-title = Score de risque
 card-score-empty = Aucun score pour l’instant
-card-levels = Niveaux
 card-summary-title = Résumé du rapport
 card-key-exposures = Principales expositions
 card-profiles-title = Profils trouvés
-card-actions-title = Prochaines actions
-tab-all = Tous
-tab-social = Réseaux sociaux
-tab-professional = Professionnels
-tab-forums = Forums
-tab-other = Autres
-placeholder-soon = Disponible après votre première analyse.
 
 ## Problèmes de stockage
 
@@ -216,7 +204,6 @@ gauge-label = Score de risque : { $score } sur 100, { $level }.
 dashboard-view-plan = Voir le plan d’action
 summary-empty = Après votre première analyse, un résumé clair de votre exposition apparaîtra ici.
 exposures-empty = Rien à afficher pour l’instant.
-profiles-empty = Aucun profil pour l’instant. La vérification des noms d’utilisateur arrive bientôt.
 plan-eyebrow = Plan d’action
 plan-title = Réduisez votre exposition, étape par étape
 plan-empty = Votre plan d’action apparaîtra ici après votre première analyse.
@@ -363,7 +350,6 @@ scan-running-body = Vérification { $count ->
        *[other] de { $count } adresses courriel
     } auprès de XposedOrNot. Cela peut prendre quelques secondes.
 scan-checked-at = Vérifié le { $when }
-scan-from-cache = Résultat enregistré le { $when }
 offline-banner = Le mode hors ligne est activé : aucune recherche n’est faite, et les résultats proviennent uniquement de ce qui est enregistré sur cet ordinateur.
 demo-banner = Mode démo : ces résultats sont des exemples fictifs pour les captures d’écran. Aucune recherche n’est faite et vos données ne sont pas affichées.
 degraded-title = Certains résultats n’ont pas pu être actualisés
@@ -433,7 +419,6 @@ profiles-step-generic = Vérifiez les paramètres de confidentialité de ce comp
 profiles-step-generic-delete = Si vous n’utilisez plus ce compte, supprimez-le : un compte inutilisé peut quand même laisser fuir des données. La page d’aide officielle du site explique comment faire.
 profiles-url = Adresse du profil
 profiles-sensitive-tag = Sensible
-profiles-select = Choisissez un profil pour voir les détails.
 profiles-uncertain-title = { $count ->
         [one] Un site n’a pas pu être vérifié de façon fiable
        *[other] { $count } sites n’ont pas pu être vérifiés de façon fiable
@@ -853,3 +838,8 @@ bp-leave = Cela ouvre { $host } dans votre navigateur Web et quitte Vestige. Ves
 bp-continue = Ouvrir dans mon navigateur
 bp-cancel = Annuler
 bp-opened = Envoyé à votre navigateur Web.
+settings-export-json-button = Exporter en JSON
+settings-export-json-note = Le fichier JSON suit un format documenté (vestige-export, version 1) pour que d’autres outils puissent le lire. Il masque toujours les adresses courriel et les noms d’utilisateur, ne contient jamais de mot de passe et n’ajoute les adresses des profils que si la case ci-dessus est cochée.
+top-actions-title = Vos 3 actions prioritaires
+top-actions-all-done = Toutes les étapes de votre plan d’action sont marquées comme réglées.
+top-actions-open-plan = Ouvrir le plan d’action

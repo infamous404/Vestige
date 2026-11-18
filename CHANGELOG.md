@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to Vestige. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and versions follow [Semantic Versioning](https://semver.org/). Nothing has been released yet.
+
+## [Unreleased] — 0.1.0 (first release, in preparation)
+
+### Self-check
+- Email breach check with XposedOrNot and password check with Pwned Passwords (only the first
+  five characters of the password's SHA-1 leave the computer). Explainable risk score 0–100,
+  report summary built from rules and templates (no AI).
+- Username check against the bundled WhatsMyName list (632 public sites by default; sites that
+  put the username in their address are opt-in).
+- Action plan with 15 remediation cards (French and English, official sources), resolved marks,
+  and a "Your top 3 actions" box on the dashboard.
+- History with trend, PDF report, and a JSON export with a documented schema
+  (`vestige-export` version 1, `docs/export-format.md`): stable finding IDs and a confidence
+  level for every finding; email addresses and usernames always masked.
+
+### Your computer
+- My connections: a live snapshot of which programs are connected to which addresses, an
+  "Is this normal?" summary, a reviewed list of known programs with sources, an Advanced view,
+  and "Where does it go?" by country and network operator from the bundled DB-IP Lite
+  databases (offline, approximate, never proof). Minimal Wi-Fi card (protection, encryption,
+  signal; never the network name or location).
+- Password generator: random characters from the operating system's secure generator,
+  unbiased, exact strength in bits; copy keeps the password out of clipboard history and
+  clears it after 30 seconds.
+
+### Guidance
+- Best-practices page: trusted tools, habits and official Canadian sources, each with
+  licence, audits, maintenance, sources and the date checked; links open in your browser only
+  after a "this leaves Vestige" notice.
+
+### Privacy and security
+- Encrypted local database (SQLCipher) with the key in the operating system's keychain; no
+  account, no telemetry, offline mode, "Delete all my data".
+- Hardened window (WebView2): private mode, navigation locked, strict content security policy;
+  measured outbound connections documented in `docs/threat-model.md`.
+- Runtime host allowlist and Network ledger of every request Vestige sends; generated
+  `docs/egress.md`.
+- Release builds without traces of the build machine (`cargo xtask release`), personal-data
+  scan of files, history and builds, pre-push hook.
+
+### Languages
+- French (Canada) and English (Canada), complete; language checks for banned French terms,
+  missing and unused keys, and a pseudo-locale for layout checks.

@@ -236,7 +236,7 @@ fn ExportCard() -> impl IntoView {
     let saved = RwSignal::new(None::<String>);
     let failed = RwSignal::new(None::<vestige_ipc::IpcError>);
 
-    let export = move |_| {
+    let export = move |json: bool| {
         if busy.get_untracked() {
             return;
         }
@@ -246,7 +246,12 @@ fn ExportCard() -> impl IntoView {
         let locale = tr.locale.get_untracked();
         let full_details = full.get_untracked();
         spawn_local(async move {
-            match ipc::export_pdf(locale.tag(), full_details).await {
+            let result = if json {
+                ipc::export_json(full_details).await
+            } else {
+                ipc::export_pdf(locale.tag(), full_details).await
+            };
+            match result {
                 Ok(done) => saved.set(Some(done.file_name)),
                 Err(err) => failed.set(Some(err)),
             }
@@ -274,11 +279,20 @@ fn ExportCard() -> impl IntoView {
                     type="button"
                     class="btn btn-primary"
                     disabled=move || busy.get()
-                    on:click=export
+                    on:click=move |_| export(false)
                 >
                     {move || tr.t("settings-export-button")}
                 </button>
+                <button
+                    type="button"
+                    class="btn btn-outline"
+                    disabled=move || busy.get()
+                    on:click=move |_| export(true)
+                >
+                    {move || tr.t("settings-export-json-button")}
+                </button>
             </div>
+            <p class="subtle">{move || tr.t("settings-export-json-note")}</p>
             {move || {
                 saved
                     .get()

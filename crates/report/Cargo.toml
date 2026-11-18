@@ -19,6 +19,14 @@ woff2-patched = "=0.4.0"
 # krilla itself uses.
 skrifa = "0.42"
 thiserror.workspace = true
+# JSON export (already used across the workspace).
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# Validates every export against docs/schema/vestige-export-v1.schema.json (already a dev
+# dependency of xtask; pinned).
+boon = "=0.6.1"
 
 [lints]
 workspace = true

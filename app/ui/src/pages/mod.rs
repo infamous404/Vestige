@@ -8,7 +8,7 @@ mod design_preview;
 mod generator;
 mod history;
 mod ledger;
-mod plan;
+pub(crate) mod plan;
 mod practices;
 mod profiles;
 mod settings;

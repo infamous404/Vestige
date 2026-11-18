@@ -100,6 +100,7 @@ pub fn run() {
             commands_data::delete_history_entry,
             commands_data::clear_history,
             commands_data::export_pdf,
+            commands_data::export_json,
             commands_data::delete_all_data,
             commands_data::get_ledger,
             commands_data::clear_ledger,

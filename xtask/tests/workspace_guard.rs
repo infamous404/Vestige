@@ -214,3 +214,21 @@ fn only_the_link_opener_starts_programs() {
         "these files start programs: {offenders:?}"
     );
 }
+
+/// Shared builds go through `cargo xtask release` (no traces of the build machine, built files
+/// scanned); the release workflow also writes checksums, an SBOM and a provenance attestation.
+#[test]
+fn the_release_workflow_builds_through_xtask_release() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let wf = std::fs::read_to_string(root.join(".github/workflows/release.yml")).unwrap();
+    assert!(wf.contains("cargo xtask release"));
+    assert!(!wf.contains("cargo tauri build"), "use cargo xtask release");
+    for needed in [
+        "cargo xtask checksums",
+        "cargo cyclonedx",
+        "attest-build-provenance",
+        "draft: true",
+    ] {
+        assert!(wf.contains(needed), "release.yml lacks {needed}");
+    }
+}
