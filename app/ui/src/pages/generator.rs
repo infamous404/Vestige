@@ -430,20 +430,23 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
                     |o| o.symbols,
                     |o, v| o.symbols = v,
                 )}
-                {switch(
-                    "generator-look-alikes",
-                    "generator-look-alikes",
-                    "generator-look-alikes-help",
-                    |o| o.avoid_look_alikes,
-                    |o, v| o.avoid_look_alikes = v,
-                )}
-                {switch(
-                    "generator-one-of-each",
-                    "generator-one-of-each",
-                    "generator-one-of-each-help",
-                    |o| o.one_of_each,
-                    |o, v| o.one_of_each = v,
-                )}
+                // Finer options: Advanced only (their saved values still apply in Simple).
+                <AdvancedOnly>
+                    {switch(
+                        "generator-look-alikes",
+                        "generator-look-alikes",
+                        "generator-look-alikes-help",
+                        |o| o.avoid_look_alikes,
+                        |o, v| o.avoid_look_alikes = v,
+                    )}
+                    {switch(
+                        "generator-one-of-each",
+                        "generator-one-of-each",
+                        "generator-one-of-each-help",
+                        |o| o.one_of_each,
+                        |o, v| o.one_of_each = v,
+                    )}
+                </AdvancedOnly>
             </section>
 
             <section class="card" aria-labelledby="generator-privacy-title">

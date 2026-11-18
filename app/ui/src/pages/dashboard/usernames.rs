@@ -1,5 +1,5 @@
-//! Profiles page: the username check (one-time notice, progress, Cancel) and its results:
-//! confirmed profiles by group with a details panel, uncertain sites listed apart (never as
+//! Dashboard section: the username check (one-time notice, progress, Cancel) and its results
+//! in place: confirmed profiles first, by group, with a details panel, uncertain sites listed apart (never as
 //! found, never as clean), and every site with its outcome and a plain reason, so a failure is
 //! never silent. "Check this username" checks one typed username without any profile; its
 //! result stays in memory only (not saved, not scored).
@@ -15,13 +15,13 @@ use vestige_core::remediation::{ActionKind, Card};
 use vestige_core::scan::ScanResult;
 use vestige_ipc::{IpcError, Profile, UsernameCheckStatus};
 
-use super::dashboard::format::date_time;
-use super::plan::card_view;
+use super::format::date_time;
 use crate::app::{Errors, StatusCtx};
 use crate::display::AdvancedOnly;
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon, icon_with_class};
 use crate::ipc;
+use crate::pages::plan::card_view;
 
 /// The verified cards that cover username-check sites, loaded once for the details panel.
 #[derive(Clone, Copy)]
@@ -105,11 +105,14 @@ fn poll_status(t: Targets) {
 }
 
 #[component]
-pub(crate) fn ProfilesPage() -> impl IntoView {
+pub(crate) fn UsernameChecks(
+    /// The Dashboard's profile (its usernames are what "Check my usernames" checks).
+    profile: RwSignal<Profile>,
+    /// The Dashboard's latest result: a finished profile check updates score and list together.
+    scan: RwSignal<Option<ScanResult>>,
+) -> impl IntoView {
     let tr = use_tr();
     let StatusCtx(status) = expect_context::<StatusCtx>();
-    let profile = RwSignal::new(Profile::default());
-    let scan = RwSignal::new(None::<ScanResult>);
     let check = RwSignal::new(UsernameCheckStatus::default());
     let error = RwSignal::new(None::<IpcError>);
     let show_notice = RwSignal::new(false);
@@ -130,12 +133,6 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
     };
 
     spawn_local(async move {
-        if let Some(p) = errors.loaded(ipc::get_profile().await) {
-            profile.set(p);
-        }
-        if let Some(latest) = errors.loaded(ipc::latest_scan().await) {
-            scan.set(latest);
-        }
         if let Some(c) = errors.loaded(ipc::profile_cards().await) {
             cards.set(c);
         }
@@ -226,42 +223,85 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
     let profiles = move || scan.with(|s| s.as_ref().and_then(|s| s.profiles.clone()));
 
     view! {
-        <div class="page-head">
-            <h1>{move || tr.t("nav-profiles")}</h1>
-            <div class="btn-row">
-            <Show
-                when=running
-                fallback=move || {
-                    view! {
-                        <button
-                            type="button"
-                            class="btn btn-primary"
-                            disabled=move || !can_check()
-                            on:click=on_check
-                        >
-                            {move || tr.t("profiles-check")}
-                        </button>
-                    }
-                }
-            >
-                <button type="button" class="btn btn-outline" on:click=on_cancel>
-                    {move || tr.t("profiles-cancel")}
+        <section class="card" aria-labelledby="once-title">
+            <h2 id="once-title">{move || tr.t("once-title")}</h2>
+            <p class="subtle">{move || tr.t("once-help")}</p>
+            <form class="add-row" on:submit=on_check_once>
+                <input
+                    id="once-username"
+                    aria-label=move || tr.t("once-label")
+                    class="input"
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    maxlength="64"
+                    placeholder=move || tr.t("once-label")
+                    prop:value=move || draft.get()
+                    on:input=move |ev| draft.set(event_target_value(&ev))
+                />
+                <button
+                    type="submit"
+                    class="btn btn-primary btn-sm"
+                    disabled=move || !can_check_once() || draft.with(|d| d.trim().is_empty())
+                >
+                    {move || tr.t("once-button")}
                 </button>
-            </Show>
+            </form>
+            // The profile's usernames: saved, scored and kept in the history.
+            <div class="btn-row">
+                <Show
+                    when=running
+                    fallback=move || {
+                        view! {
+                            <button
+                                type="button"
+                                class="btn btn-outline"
+                                disabled=move || !can_check()
+                                on:click=on_check
+                            >
+                                {move || tr.t("profiles-check")}
+                            </button>
+                        }
+                    }
+                >
+                    <button type="button" class="btn btn-outline" on:click=on_cancel>
+                        {move || tr.t("profiles-cancel")}
+                    </button>
+                </Show>
             </div>
-        </div>
-
-        <div class="stack">
-            <Show when=demo>
+            <p class="note">{move || tr.t("profiles-check-help")}</p>
+            <p class="note">{move || tr.t("sites-approximate")}</p>
+            // A setting that changes what leaves the computer is visible in both views.
+            <Show when=move || status.get().is_some_and(|s| s.username_host_sites)>
                 <p class="banner banner-warning" role="note">
-                    {icon(Icon::Sparkles)} <span>{move || tr.t("profiles-demo")}</span>
+                    {icon(Icon::Warning)}
+                    <span>{move || tr.t("profiles-host-sites-on")}</span>
                 </p>
             </Show>
-            <Show when=move || offline() && !demo()>
-                <p class="banner banner-info" role="note">
-                    {icon(Icon::Info)} <span>{move || tr.t("profiles-offline")}</span>
+            <AdvancedOnly>
+                <p class="subtle small">
+                    {move || tr.t_strings("profiles-about", &[("sites", sites().to_string())])}
+                    " "
+                    {move || tr.t("profiles-archived")}
                 </p>
-            </Show>
+                <p class="subtle small">
+                    {move || {
+                        let c = check.get();
+                        let e = c.excluded;
+                        tr.t_strings(
+                            "profiles-list-technical",
+                            &[
+                                ("dataset", c.dataset.clone()),
+                                ("broken", e.broken.to_string()),
+                                ("post", e.post.to_string()),
+                                ("headers", e.headers.to_string()),
+                                ("http", e.http.to_string()),
+                                ("challenge", e.challenge.to_string()),
+                            ],
+                        )
+                    }}
+                </p>
+            </AdvancedOnly>
             {move || {
                 error
                     .get()
@@ -273,6 +313,7 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
                         }
                     })
             }}
+        </section>
 
             <Show when=move || show_notice.get()>
                 <section class="card notice-card" aria-labelledby="notice-title">
@@ -346,33 +387,6 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
                 </section>
             </Show>
 
-            <section class="card" aria-labelledby="once-title">
-                <h2 id="once-title">{move || tr.t("once-title")}</h2>
-                <p class="subtle">{move || tr.t("once-help")}</p>
-                <form class="add-row" on:submit=on_check_once>
-                    <input
-                        id="once-username"
-                        aria-label=move || tr.t("once-label")
-                        class="input"
-                        type="text"
-                        autocomplete="off"
-                        spellcheck="false"
-                        maxlength="64"
-                        placeholder=move || tr.t("once-label")
-                        prop:value=move || draft.get()
-                        on:input=move |ev| draft.set(event_target_value(&ev))
-                    />
-                    <button
-                        type="submit"
-                        class="btn btn-primary btn-sm"
-                        disabled=move || !can_check_once() || draft.with(|d| d.trim().is_empty())
-                    >
-                        {move || tr.t("once-button")}
-                    </button>
-                </form>
-                <p class="note">{move || tr.t("sites-approximate")}</p>
-            </section>
-
             {move || {
                 once.get()
                     .map(|scan| {
@@ -387,74 +401,15 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
                     })
             }}
 
-            <section class="card" aria-labelledby="usernames-title">
-                <h2 id="usernames-title">{move || tr.t("profiles-usernames-title")}</h2>
-                {move || {
-                    let names = profile.get().usernames;
-                    if names.is_empty() {
-                        view! { <p class="subtle">{tr.t("profiles-usernames-none")}</p> }
-                            .into_any()
-                    } else {
-                        view! {
-                            <ul class="chips">
-                                {names
-                                    .into_iter()
-                                    .map(|n| view! { <li class="chip">{n}</li> })
-                                    .collect_view()}
-                            </ul>
-                            <p class="note">{tr.t("profiles-usernames-help")}</p>
-                        }
-                            .into_any()
-                    }
-                }}
-                <p class="subtle">
-                    {move || tr.t_strings("profiles-about", &[("sites", sites().to_string())])}
-                </p>
-                <p class="note">{move || tr.t("profiles-archived")}</p>
-                // A setting that changes what leaves the computer is visible in both views.
-                <Show when=move || status.get().is_some_and(|s| s.username_host_sites)>
-                    <p class="banner banner-warning" role="note">
-                        {icon(Icon::Warning)}
-                        <span>{move || tr.t("profiles-host-sites-on")}</span>
-                    </p>
-                </Show>
-                <AdvancedOnly>
-                    <p class="subtle small">
-                        {move || {
-                            let c = check.get();
-                            let e = c.excluded;
-                            tr.t_strings(
-                                "profiles-list-technical",
-                                &[
-                                    ("dataset", c.dataset.clone()),
-                                    ("broken", e.broken.to_string()),
-                                    ("post", e.post.to_string()),
-                                    ("headers", e.headers.to_string()),
-                                    ("http", e.http.to_string()),
-                                    ("challenge", e.challenge.to_string()),
-                                ],
-                            )
-                        }}
-                    </p>
-                </AdvancedOnly>
-            </section>
-
-            {move || match profiles() {
-                None => {
-                    view! {
-                        <section class="card">
-                            <p class="empty-note">{tr.t("profiles-not-checked")}</p>
-                        </section>
-                    }
-                        .into_any()
-                }
-                Some(p) => {
-                    // Demo results are fake: never compare them with the real profile.
-                    let current_users = if demo() { 0 } else { profile.with(|pr| pr.usernames.len()) };
-                    results(tr, p, current_users, filter, selected).into_any()
-                }
+            {move || {
+                profiles()
+                    .map(|p| {
+                        // Demo results are fake: never compare them with the real profile.
+                        let current_users =
+                            if demo() { 0 } else { profile.with(|pr| pr.usernames.len()) };
+                        results(tr, p, current_users, filter, selected)
+                    })
             }}
-        </div>
     }
 }
 
@@ -467,6 +422,8 @@ fn results(
     selected: RwSignal<Option<(String, String)>>,
 ) -> impl IntoView {
     let found: Vec<ProfileHit> = p.found().cloned().collect();
+    // Advanced opens the site-by-site list; Simple keeps it folded.
+    let advanced = crate::display::use_advanced();
     let all_sites = p.clone();
     let site_count_all = p.results.len() as u64;
     let uncertain: Vec<ProfileHit> = p.uncertain().cloned().collect();
@@ -614,7 +571,7 @@ fn results(
             {(!all_sites.results.is_empty())
                 .then(|| {
                     view! {
-                        <details class="uncertain">
+                        <details class="uncertain" prop:open=move || advanced.get()>
                             <summary>
                                 {move || {
                                     tr.t_counts(
@@ -871,6 +828,8 @@ fn details(tr: Tr, h: ProfileHit) -> impl IntoView {
 /// Sites without a clear answer, grouped by reason.
 fn uncertain_list(tr: Tr, hits: Vec<ProfileHit>) -> impl IntoView {
     let total = hits.len() as u64;
+    // Advanced opens the list; Simple keeps it folded (its count is always shown).
+    let advanced = crate::display::use_advanced();
     let groups: Vec<(UncertainReason, Vec<String>)> = UncertainReason::ALL
         .into_iter()
         .filter_map(|reason| {
@@ -884,7 +843,7 @@ fn uncertain_list(tr: Tr, hits: Vec<ProfileHit>) -> impl IntoView {
         })
         .collect();
     view! {
-        <details class="uncertain">
+        <details class="uncertain" prop:open=move || advanced.get()>
             <summary>
                 {move || tr.t_counts("profiles-uncertain-title", &[("count", total)])}
             </summary>

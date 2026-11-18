@@ -1,17 +1,17 @@
-//! Dashboard: profile, "New scan", and the results of the latest scan (or the fake example in
-//! demo mode).
+//! Dashboard, the home page: the inputs (emails, usernames, optional password) and "New scan",
+//! "Check a username" and the username-check results in place, the score and summary of the
+//! latest result, and Your top 3 actions (or the fake example in demo mode).
 
 pub(crate) mod format;
 mod profile;
 mod results;
+mod usernames;
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
-use vestige_core::ProfileHit;
 use vestige_core::scan::ScanResult;
 use vestige_ipc::{IpcError, Profile};
 
-use super::shell::{Nav, Page};
 use crate::app::{Errors, StatusCtx};
 use crate::components::ScoreGauge;
 use crate::i18n::use_tr;
@@ -19,12 +19,12 @@ use crate::icons::{Icon, icon};
 use crate::ipc;
 use profile::ProfileCard;
 use results::Results;
+use usernames::UsernameChecks;
 
 #[component]
 pub(crate) fn Dashboard() -> impl IntoView {
     let tr = use_tr();
     let StatusCtx(status) = expect_context::<StatusCtx>();
-    let Nav(page) = expect_context::<Nav>();
     let profile = RwSignal::new(Profile::default());
     let scan = RwSignal::new(None::<ScanResult>);
     let scanning = RwSignal::new(false);
@@ -109,6 +109,9 @@ pub(crate) fn Dashboard() -> impl IntoView {
                 <ProfileCard profile=profile password=password scan=scan />
             </Show>
 
+            // Check a username (no email needed) and the username-check results, in place.
+            <UsernameChecks profile=profile scan=scan />
+
             <Show when=move || scanning.get()>
                 <section class="card scanning" role="status" aria-live="polite">
                     <span class="spinner" aria-hidden="true"></span>
@@ -156,69 +159,6 @@ pub(crate) fn Dashboard() -> impl IntoView {
                         .into_any()
                 }
             }}
-
-            <section class="card profiles-card" aria-labelledby="profiles-title">
-                <h2 id="profiles-title">{move || tr.t("card-profiles-title")}</h2>
-                {move || {
-                    let Some(p) = scan.with(|s| s.as_ref().and_then(|s| s.profiles.clone()))
-                    else {
-                        return view! { <p class="empty-note">{tr.t("profiles-dashboard-none")}</p> }
-                            .into_any();
-                    };
-                    let found: Vec<ProfileHit> = p.found().cloned().collect();
-                    let counts = tr.t_counts(
-                        "profiles-dashboard-counts",
-                        &[
-                            ("found", found.len() as u64),
-                            ("uncertain", p.uncertain().count() as u64),
-                        ],
-                    );
-                    view! {
-                        <p class="subtle">{counts}</p>
-                        <div class="profile-list">
-                            {found
-                                .into_iter()
-                                .take(DASHBOARD_PROFILES)
-                                .map(|h| {
-                                    view! {
-                                        <div class="profile-row">
-                                            <span class="site-icon">{icon(Icon::Globe)}</span>
-                                            <span class="who">
-                                                <strong>{h.site.clone()}</strong>
-                                                <span>
-                                                    {(!h.sensitive).then(|| tr.t(h.group().message_id()))}
-                                                </span>
-                                            </span>
-                                            {h
-                                                .sensitive
-                                                .then(|| {
-                                                    view! {
-                                                        <span class="tag tag-danger">
-                                                            {tr.t("profiles-sensitive-tag")}
-                                                        </span>
-                                                    }
-                                                })}
-                                        </div>
-                                    }
-                                })
-                                .collect_view()}
-                        </div>
-                    }
-                        .into_any()
-                }}
-                <div class="btn-row">
-                    <button
-                        type="button"
-                        class="btn btn-outline"
-                        on:click=move |_| page.set(Page::Profiles)
-                    >
-                        {move || tr.t("profiles-view-all")}
-                    </button>
-                </div>
-            </section>
         </div>
     }
 }
-
-/// Profiles listed on the dashboard; the Profiles page shows them all.
-const DASHBOARD_PROFILES: usize = 4;

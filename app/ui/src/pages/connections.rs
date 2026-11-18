@@ -14,24 +14,29 @@ use vestige_core::explain::{Explainer as _, Subject};
 use vestige_i18n::Locale;
 
 use super::dashboard::format::date_time;
+use crate::display::AdvancedOnly;
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
 
 fn tag_view(tr: Tr, tag: Tag, os: Os) -> impl IntoView {
-    let (key, class) = match tag {
-        Tag::TakeALook => ("conn-tag-take-a-look", "badge badge-medium"),
-        Tag::Unidentified => ("conn-tag-unidentified", "badge"),
+    // Green for programs on the list, neutral grey for "not on the list yet", amber only for a
+    // real anomaly. Never "dangerous".
+    let (key, class, check) = match tag {
+        Tag::TakeALook => ("conn-tag-take-a-look", "badge badge-medium", false),
+        Tag::NotOnList => ("conn-tag-not-on-list", "badge badge-neutral", false),
+        Tag::Unidentified => ("conn-tag-unidentified", "badge badge-neutral", false),
         Tag::System => (
             match os {
                 Os::Windows => "conn-tag-system-windows",
                 Os::Linux => "conn-tag-system-linux",
             },
-            "badge",
+            "badge badge-known",
+            true,
         ),
-        Tag::Known => ("conn-tag-known", "badge badge-low"),
+        Tag::Known => ("conn-tag-known", "badge badge-known", true),
     };
-    view! { <span class=class>{tr.t(key)}</span> }
+    view! { <span class=class>{check.then(|| icon(Icon::Check))} {tr.t(key)}</span> }
 }
 
 fn country_name(tr: Tr, c: &Country) -> String {
@@ -61,7 +66,7 @@ fn place_text(tr: Tr, place: Option<&Place>) -> String {
     }
 }
 
-fn row_view(tr: Tr, row: ProgramRow, os: Os, advanced: RwSignal<bool>) -> impl IntoView {
+fn row_view(tr: Tr, row: ProgramRow, os: Os, advanced: Signal<bool>) -> impl IntoView {
     let locale = tr.locale.get_untracked();
     let name = row
         .name
@@ -99,6 +104,9 @@ fn row_view(tr: Tr, row: ProgramRow, os: Os, advanced: RwSignal<bool>) -> impl I
         TagNote::NotOnList => tr.t("conn-note-not-on-list"),
         TagNote::UnusualFolder => tr.t("conn-note-unusual-folder"),
         TagNote::NameOnly => tr.t("conn-note-name-only"),
+        TagNote::NameMatchOnly => tr.t("conn-note-name-match-only"),
+        TagNote::ImitatesSystem => tr.t("conn-note-imitates-system"),
+        TagNote::TemporaryFolder => tr.t("conn-note-temporary-folder"),
         TagNote::WindowsSystem => tr.t("conn-note-windows-system"),
     });
     let known = row.known.clone();
@@ -336,8 +344,10 @@ fn wifi_view(tr: Tr, status: WifiStatus, os: Os) -> impl IntoView {
                         {protection_text}
                         {help.map(|h| view! { <span class="subtle wifi-help">{h}</span> })}
                     </dd>
-                    <dt>{tr.t("wifi-encryption")}</dt>
-                    <dd>{encryption_text}</dd>
+                    <AdvancedOnly>
+                        <dt>{tr.t("wifi-encryption")}</dt>
+                        <dd>{encryption_text.clone()}</dd>
+                    </AdvancedOnly>
                     <dt>{tr.t("wifi-signal")}</dt>
                     <dd>{bars_text}</dd>
                 </dl>
@@ -358,9 +368,9 @@ fn wifi_view(tr: Tr, status: WifiStatus, os: Os) -> impl IntoView {
 pub(crate) fn ConnectionsPage() -> impl IntoView {
     let tr = use_tr();
     let report = RwSignal::new(None::<Result<ConnectionsReport, ()>>);
-    // Starts from the global Simple/Advanced choice; the button changes this page only, for as
-    // long as it is open (not saved).
-    let advanced = RwSignal::new(crate::display::global_advanced());
+    // The global Simple/Advanced switch: Advanced opens every program row and shows addresses,
+    // ports, folders and per-address details; Simple closes them.
+    let advanced = crate::display::use_advanced();
     let loading = RwSignal::new(false);
     let wifi = RwSignal::new(None::<WifiStatus>);
 
@@ -387,17 +397,6 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
         <div class="page-head">
             <h1>{move || tr.t("nav-connections")}</h1>
             <div class="btn-row">
-                // A real on/off button: filled and checked when on. Turning it on opens every
-                // program row so the details show at once (display only, nothing saved).
-                <button
-                    type="button"
-                    class="btn btn-outline toggle-btn conn-advanced-toggle"
-                    aria-pressed=move || advanced.get().to_string()
-                    on:click=move |_| advanced.update(|a| *a = !*a)
-                >
-                    {move || advanced.get().then(|| icon(Icon::Check))}
-                    <span>{move || tr.t("conn-advanced")}</span>
-                </button>
                 <button
                     type="button"
                     class="btn btn-outline"

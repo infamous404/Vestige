@@ -662,7 +662,7 @@ pub(crate) fn accept_username_notice(state: State<'_, AppState>) -> CmdResult<Ap
     Ok(status(&state))
 }
 
-/// "Check usernames": starts the check in the background and returns at once. The UI polls
+/// "Check my usernames": starts the check in the background and returns at once. The UI polls
 /// [`username_check_status`] for progress and loads the result with [`latest_scan`] at the end.
 /// Refused in offline mode, before the notice is confirmed, and while another check runs.
 #[tauri::command]
@@ -761,7 +761,7 @@ pub(crate) fn check_usernames(state: State<'_, AppState>) -> CmdResult<()> {
 /// with the same polite client (every request in the Network ledger). No email and no profile
 /// needed. The result stays in memory only: never saved, never in history, never scored, and
 /// the username itself is not kept once the check ends (results hold it masked, plus the
-/// public profile addresses of found and error sites). Same guards as "Check usernames":
+/// public profile addresses of found and error sites). Same guards as "Check my usernames":
 /// consent, the one-time notice, offline mode, one check at a time.
 #[tauri::command]
 pub(crate) fn check_username_once(

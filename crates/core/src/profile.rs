@@ -39,7 +39,7 @@ pub fn is_sensitive_category(category: &str) -> bool {
         .any(|c| c.eq_ignore_ascii_case(category))
 }
 
-/// Groups shown as filter pills on the Profiles page.
+/// Groups shown as filter pills with the username-check results (Dashboard).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProfileGroup {

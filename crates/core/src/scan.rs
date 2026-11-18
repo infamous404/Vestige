@@ -3,7 +3,7 @@
 //! (later) the CLI.
 //!
 //! Two independent checks feed one result: the breach check ("New scan": emails and optional
-//! password) and the username check ("Check usernames"). Running one keeps the latest result of
+//! password) and the username check ("Check my usernames"). Running one keeps the latest result of
 //! the other, so the score always combines the latest of both, each with its own date.
 //!
 //! Scan results never contain a raw email address: only masked forms (`j•••@e•••.com`).

@@ -1040,6 +1040,7 @@ pub(crate) async fn connections_snapshot() -> IpcResult<vestige_core::connection
         let entry = |id: &str, name: &str, kind, en: &str, fr: &str| KnownProgram {
             id: id.to_owned(),
             os: Os::Windows,
+            category: vestige_core::connections::KnownCategory::default(),
             names: vec![name.to_owned()],
             kind,
             publisher: "Example".to_owned(),

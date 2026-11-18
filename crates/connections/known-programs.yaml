@@ -7,12 +7,16 @@
 #   names the program and its process. No entry without a source; no guessing.
 # - `folders` (optional) are the folders the program runs from, only when the source or the
 #   operating system's own layout documents them. A program with the right name running from
-#   another folder is shown as "take a look".
+#   another folder is shown as "take a look". No folder: a "name match only".
+# - `category`: system, browser, vpn, messaging, password-manager, cloud-sync, game-launcher,
+#   developer-tool, updater, hardware, security or other.
+# - Edit, then run `cargo xtask check-programs` (guide: docs/known-programs-editing.md).
 # - `last_verified` is the day the source was read.
 # - Being on this list means "this name belongs to a known program", nothing more.
 
 - id: windows-svchost
   os: windows
+  category: system
   names: [svchost.exe]
   kind: system
   publisher: Microsoft
@@ -25,6 +29,7 @@
 
 - id: windows-defender
   os: windows
+  category: security
   names: [msmpeng.exe]
   kind: system
   publisher: Microsoft
@@ -36,6 +41,7 @@
 
 - id: windows-webview2
   os: windows
+  category: system
   names: [msedgewebview2.exe]
   kind: system
   publisher: Microsoft
@@ -47,6 +53,7 @@
 
 - id: microsoft-edge
   os: windows
+  category: browser
   names: [msedge.exe]
   kind: app
   publisher: Microsoft
@@ -58,6 +65,7 @@
 
 - id: microsoft-onedrive
   os: windows
+  category: cloud-sync
   names: [onedrive.exe]
   kind: app
   publisher: Microsoft
@@ -69,6 +77,7 @@
 
 - id: microsoft-teams
   os: windows
+  category: messaging
   names: [ms-teams.exe]
   kind: app
   publisher: Microsoft
@@ -80,6 +89,7 @@
 
 - id: mozilla-firefox
   os: windows
+  category: browser
   names: [firefox.exe]
   kind: app
   publisher: Mozilla
@@ -91,6 +101,7 @@
 
 - id: google-chrome
   os: windows
+  category: browser
   names: [chrome.exe]
   kind: app
   publisher: Google
@@ -102,6 +113,7 @@
 
 - id: vestige
   os: windows
+  category: other
   names: [vestige-app.exe]
   kind: app
   publisher: The Vestige contributors
@@ -113,6 +125,7 @@
 
 - id: linux-systemd-resolved
   os: linux
+  category: system
   names: [systemd-resolve]
   kind: system
   publisher: systemd project
@@ -124,6 +137,7 @@
 
 - id: linux-networkmanager
   os: linux
+  category: system
   names: [networkmanager]
   kind: system
   publisher: NetworkManager project
@@ -135,6 +149,7 @@
 
 - id: linux-avahi
   os: linux
+  category: system
   names: [avahi-daemon]
   kind: system
   publisher: Avahi project
@@ -146,6 +161,7 @@
 
 - id: linux-cups
   os: linux
+  category: system
   names: [cupsd]
   kind: system
   publisher: OpenPrinting
@@ -157,6 +173,7 @@
 
 - id: vestige-linux
   os: linux
+  category: other
   names: [vestige-app]
   kind: app
   publisher: The Vestige contributors
@@ -165,3 +182,101 @@
     fr: Vestige lui-même. Il ne se connecte que pour les vérifications que vous lancez; voyez le Registre réseau.
   source: docs/egress.md
   last_verified: 2026-11-17
+
+- id: windows-lsass
+  os: windows
+  category: system
+  names: [lsass.exe]
+  kind: system
+  publisher: Microsoft
+  description:
+    en: Local Security Authority, the part of Windows that checks sign-ins and protects credentials.
+    fr: Autorité de sécurité locale, la partie de Windows qui vérifie les connexions et protège les identifiants.
+  source: https://learn.microsoft.com/en-us/windows-server/security/credentials-protection-and-management/configuring-additional-lsa-protection
+  last_verified: 2026-11-18
+
+- id: dropbox
+  os: windows
+  category: cloud-sync
+  names: [dropbox.exe, dropboxupdate.exe]
+  kind: app
+  publisher: Dropbox, Inc.
+  description:
+    en: Dropbox desktop app and its updater, which sync your Dropbox files.
+    fr: Application de bureau Dropbox et son outil de mise à jour, qui synchronisent vos fichiers Dropbox.
+  source: https://help.dropbox.com/installs/configuring-firewall
+  last_verified: 2026-11-18
+
+- id: proton-vpn
+  os: windows
+  category: vpn
+  names: [protonvpn.exe, protonvpnservice.exe]
+  kind: app
+  publisher: Proton AG
+  description:
+    en: Proton VPN app and its background service, which manages the VPN connection and its firewall rules.
+    fr: Application Proton VPN et son service en arrière-plan, qui gère la connexion RPV et ses règles de pare-feu.
+  folders: ['c:\program files\proton\']
+  source: https://github.com/ProtonVPN/win-app
+  last_verified: 2026-11-18
+
+- id: mullvad-vpn-linux
+  os: linux
+  category: vpn
+  names: [mullvad-daemon]
+  kind: app
+  publisher: Mullvad VPN AB
+  description:
+    en: Mullvad VPN background service, which keeps the VPN connection and its firewall rules.
+    fr: Service en arrière-plan de Mullvad VPN, qui maintient la connexion RPV et ses règles de pare-feu.
+  source: https://github.com/mullvad/mullvadvpn-app
+  last_verified: 2026-11-18
+
+- id: linux-sshd
+  os: linux
+  category: system
+  names: [sshd]
+  kind: system
+  publisher: OpenSSH project
+  description:
+    en: OpenSSH server. Accepts remote logins over SSH; often installed on purpose, check that you use it.
+    fr: Serveur OpenSSH. Accepte des connexions à distance par SSH; souvent installé exprès, vérifiez que vous l’utilisez.
+  source: https://man.openbsd.org/sshd
+  last_verified: 2026-11-18
+
+- id: linux-chronyd
+  os: linux
+  category: system
+  names: [chronyd]
+  kind: system
+  publisher: chrony project
+  description:
+    en: Chrony, which keeps the computer’s clock in time with time servers.
+    fr: Chrony, qui garde l’horloge de l’ordinateur à l’heure avec des serveurs de temps.
+  source: https://chrony-project.org/doc/latest/chronyd.html
+  last_verified: 2026-11-18
+
+- id: linux-systemd-timesyncd
+  os: linux
+  category: system
+  # Linux reports at most 15 characters of a process name.
+  names: [systemd-timesyn]
+  kind: system
+  publisher: systemd project
+  description:
+    en: systemd time sync service, which keeps the clock in time with time servers.
+    fr: Service de synchronisation de l’heure de systemd, qui garde l’horloge à l’heure avec des serveurs de temps.
+  source: https://www.freedesktop.org/software/systemd/man/latest/systemd-timesyncd.service.html
+  last_verified: 2026-11-18
+
+- id: linux-systemd-networkd
+  os: linux
+  category: system
+  names: [systemd-network]
+  kind: system
+  publisher: systemd project
+  description:
+    en: systemd network manager, which configures network connections.
+    fr: Gestionnaire de réseau de systemd, qui configure les connexions réseau.
+  source: https://www.freedesktop.org/software/systemd/man/latest/systemd-networkd.service.html
+  last_verified: 2026-11-18

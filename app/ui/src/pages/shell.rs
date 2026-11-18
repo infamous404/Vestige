@@ -10,7 +10,6 @@ use super::history::HistoryPage;
 use super::ledger::LedgerPage;
 use super::plan::ActionPlanPage;
 use super::practices::PracticesPage;
-use super::profiles::ProfilesPage;
 use super::settings::Settings;
 use crate::app::{Errors, LanguageSwitch, StatusCtx, ThemeToggle, Wordmark};
 use crate::display::DisplaySwitch;
@@ -21,7 +20,6 @@ use crate::ipc;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Page {
     Dashboard,
-    Profiles,
     ActionPlan,
     History,
     /// Live snapshot of this computer's connections (nothing saved).
@@ -41,9 +39,8 @@ pub(crate) enum Page {
 #[derive(Clone, Copy)]
 pub(crate) struct Nav(pub(crate) RwSignal<Page>);
 
-const NAV: [(Page, &str, Icon); 9] = [
+const NAV: [(Page, &str, Icon); 8] = [
     (Page::Dashboard, "nav-dashboard", Icon::Dashboard),
-    (Page::Profiles, "nav-profiles", Icon::Profiles),
     (Page::ActionPlan, "nav-action-plan", Icon::ActionPlan),
     (Page::History, "nav-history", Icon::History),
     (Page::Connections, "nav-connections", Icon::Link),
@@ -76,7 +73,6 @@ pub(crate) fn MainShell() -> impl IntoView {
     let tr = use_tr();
     // Browser preview only: `#page=settings` etc. opens a page directly.
     let start = match crate::ipc::preview_value("page").as_deref() {
-        Some("profiles") => Page::Profiles,
         Some("plan") => Page::ActionPlan,
         Some("history") => Page::History,
         Some("generator") => Page::Generator,
@@ -178,7 +174,6 @@ pub(crate) fn MainShell() -> impl IntoView {
                 }}
                 {move || match page.get() {
                     Page::Dashboard => view! { <Dashboard /> }.into_any(),
-                    Page::Profiles => view! { <ProfilesPage /> }.into_any(),
                     Page::ActionPlan => view! { <ActionPlanPage /> }.into_any(),
                     Page::History => view! { <HistoryPage /> }.into_any(),
                     Page::Generator => view! { <GeneratorPage /> }.into_any(),

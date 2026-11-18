@@ -11,7 +11,6 @@ mod history;
 mod ledger;
 pub(crate) mod plan;
 mod practices;
-mod profiles;
 mod settings;
 mod shell;
 mod storage_error;

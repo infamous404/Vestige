@@ -13,7 +13,8 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
   put the username in their address are opt-in). "Check a username" works with one typed
   username and no profile (result kept in memory only, not saved or scored). Every site shows
   its outcome (found, not found, error, skipped) with a plain reason; redirects are reported as
-  such.
+  such. Everything is on the Dashboard: inputs, "Check a username", username results in
+  place, score and summary, top 3 actions.
 - Action plan with 15 remediation cards (French and English, official sources), resolved marks,
   and a "Your top 3 actions" box on the dashboard.
 - History with trend, PDF report, and a JSON export with a documented schema
@@ -22,7 +23,9 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ### Your computer
 - My connections: a live snapshot of which programs are connected to which addresses, an
-  "Is this normal?" summary, a reviewed list of known programs with sources, an Advanced view,
+  "Is this normal?" summary with three calm states (Known; Not on Vestige's list yet; Take a
+  look, only for a real anomaly), an owner-editable reviewed list of known programs with
+  official sources (`cargo xtask check-programs`), details in the Advanced view,
   and "Where does it go?" by country and network operator from the bundled DB-IP Lite
   databases (offline, approximate, never proof). Minimal Wi-Fi card (protection, encryption,
   signal; never the network name or location). It reads the Wi-Fi adapter directly, so it

@@ -133,11 +133,58 @@ pub enum KnownKind {
     App,
 }
 
+/// Group of a known program, for the list's own order and the editing guide.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum KnownCategory {
+    /// Part of the operating system.
+    System,
+    Browser,
+    Vpn,
+    /// Messaging and video calls.
+    Messaging,
+    PasswordManager,
+    CloudSync,
+    GameLauncher,
+    DeveloperTool,
+    /// Updaters of other programs.
+    Updater,
+    /// Drivers and hardware tools.
+    Hardware,
+    /// Security software.
+    Security,
+    /// Office, music, AI assistants and other applications.
+    #[default]
+    Other,
+}
+
+impl KnownCategory {
+    pub const ALL: [Self; 12] = [
+        Self::System,
+        Self::Browser,
+        Self::Vpn,
+        Self::Messaging,
+        Self::PasswordManager,
+        Self::CloudSync,
+        Self::GameLauncher,
+        Self::DeveloperTool,
+        Self::Updater,
+        Self::Hardware,
+        Self::Security,
+        Self::Other,
+    ];
+}
+
 /// One entry of the reviewed list (`crates/connections/known-programs.yaml`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct KnownProgram {
     pub id: String,
     pub os: Os,
+    #[serde(default)]
+    pub category: KnownCategory,
     /// Process names, lower case (`firefox.exe`).
     pub names: Vec<String>,
     pub kind: KnownKind,
@@ -156,8 +203,11 @@ pub struct KnownProgram {
 /// How a program is shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Tag {
-    /// Not on the list, or runs from an unusual folder. Sorted first.
+    /// A real anomaly: a known name running from an unusual folder, a name that imitates a
+    /// system program, or a program running from a temporary or Downloads folder. Sorted first.
     TakeALook,
+    /// Not on Vestige's reviewed list yet. Neutral: most programs are normal; the list is short.
+    NotOnList,
     /// The operating system did not say which program this is.
     Unidentified,
     /// Part of the operating system (on the list).
@@ -175,8 +225,15 @@ pub enum TagNote {
     UnusualFolder,
     /// On the list by name; its folder could not be read, so only the name was checked.
     NameOnly,
+    /// On the list by name; the list documents no folder for it, so no folder is checked.
+    NameMatchOnly,
+    /// Not on the list, and its name is one letter away from (or looks like) a system
+    /// program's name.
+    ImitatesSystem,
+    /// Runs from a temporary or Downloads folder, where programs are not normally installed.
+    TemporaryFolder,
     /// Windows' own "System" process (process 4). Microsoft does not document it on a page
-    /// Vestige can cite, so it stays "take a look"; the page explains it calmly (file sharing).
+    /// Vestige can cite, so it stays "not on the list"; the page explains it calmly.
     WindowsSystem,
 }
 
@@ -264,6 +321,12 @@ pub struct Overview {
     pub servers: u32,
     /// Programs connected anywhere (internet or local network) tagged "take a look".
     pub to_check: u32,
+    /// Programs connected anywhere that are on the list ("Known" or part of the system).
+    #[serde(default)]
+    pub known: u32,
+    /// Programs connected anywhere that are not on the list yet (neutral).
+    #[serde(default)]
+    pub not_on_list: u32,
     /// Programs listening for connections from other devices.
     pub open_to_network: u32,
     /// Connections whose program the operating system did not name.
@@ -293,7 +356,87 @@ fn folder_matches(path: &str, folders: &[String]) -> bool {
         .any(|f| path.starts_with(&f.to_lowercase().replace('\\', "/")))
 }
 
+/// Folders where programs are not normally installed: temporary folders and Downloads. A
+/// program that runs from one of them is worth a look (installers and some malware do this).
+/// Paths are compared in lower case with `/` separators; `%USERPROFILE%` masking keeps the
+/// folder names.
+fn temporary_or_downloads(path: &str) -> bool {
+    let p = path.to_lowercase().replace('\\', "/");
+    const MARKERS: [&str; 7] = [
+        "/appdata/local/temp/",
+        "/windows/temp/",
+        "/downloads/",
+        "/tmp/",
+        "/var/tmp/",
+        "/dev/shm/",
+        "/temp/",
+    ];
+    MARKERS.iter().any(|m| p.contains(m)) || p.starts_with("tmp/")
+}
+
+/// Edit distance where a swap of two neighbouring letters also counts as one edit (optimal
+/// string alignment), small strings only (process names).
+fn edit_distance(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let mut d = vec![vec![0_usize; b.len() + 1]; a.len() + 1];
+    for (i, row) in d.iter_mut().enumerate() {
+        row[0] = i;
+    }
+    for (j, cell) in d[0].iter_mut().enumerate() {
+        *cell = j;
+    }
+    for i in 1..=a.len() {
+        for j in 1..=b.len() {
+            let cost = usize::from(a[i - 1] != b[j - 1]);
+            let mut best = (d[i - 1][j] + 1)
+                .min(d[i][j - 1] + 1)
+                .min(d[i - 1][j - 1] + cost);
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                best = best.min(d[i - 2][j - 2] + 1);
+            }
+            d[i][j] = best;
+        }
+    }
+    d[a.len()][b.len()]
+}
+
+/// Letters that look alike once lower-cased (`svch0st`, `1sass`, `rn` for `m`).
+fn look_alike_form(name: &str) -> String {
+    name.replace("rn", "m")
+        .chars()
+        .map(|c| match c {
+            '0' => 'o',
+            '1' | 'i' | '|' => 'l',
+            '5' => 's',
+            '3' => 'e',
+            other => other,
+        })
+        .collect()
+}
+
+/// The name is not a system program's, but imitates one: one letter away from it, or the same
+/// once look-alike characters are folded (`svch0st.exe`, `scvhost.exe`, `lsas.exe`). Only
+/// names of six characters or more, so short names do not collide by chance.
+fn imitates_system(lower: &str, os: Os, list: &[KnownProgram]) -> bool {
+    list.iter()
+        .filter(|k| k.os == os && k.kind == KnownKind::System)
+        .flat_map(|k| k.names.iter())
+        .any(|system| {
+            system.len() >= 6
+                && lower != system
+                && (edit_distance(lower, system) == 1
+                    || look_alike_form(lower) == look_alike_form(system))
+        })
+}
+
 /// Tag for a program name and path.
+///
+/// - On the list: "Known" (or "Part of Windows / Linux"), unless it runs from another folder
+///   than the documented one, or from a temporary or Downloads folder ("Take a look"). When the
+///   list documents no folder, only the name is matched ("name match only"), never a folder.
+/// - Not on the list: "Not on Vestige's list yet" (neutral: most programs are normal), unless
+///   its name imitates a system program or it runs from a temporary or Downloads folder.
 fn classify<'a>(
     name: Option<&str>,
     path: Option<&str>,
@@ -304,15 +447,25 @@ fn classify<'a>(
         return (Tag::Unidentified, None, None);
     };
     let lower = name.to_lowercase();
+    let odd_folder = path.is_some_and(temporary_or_downloads);
     let Some(entry) = list.iter().find(|k| k.os == os && k.names.contains(&lower)) else {
-        return (Tag::TakeALook, Some(TagNote::NotOnList), None);
+        if imitates_system(&lower, os, list) {
+            return (Tag::TakeALook, Some(TagNote::ImitatesSystem), None);
+        }
+        if odd_folder {
+            return (Tag::TakeALook, Some(TagNote::TemporaryFolder), None);
+        }
+        return (Tag::NotOnList, Some(TagNote::NotOnList), None);
     };
     let tag = match entry.kind {
         KnownKind::System => Tag::System,
         KnownKind::App => Tag::Known,
     };
+    if odd_folder {
+        return (Tag::TakeALook, Some(TagNote::TemporaryFolder), Some(entry));
+    }
     if entry.folders.is_empty() {
-        return (tag, None, Some(entry));
+        return (tag, Some(TagNote::NameMatchOnly), Some(entry));
     }
     match path {
         Some(p) if folder_matches(p, &entry.folders) => (tag, None, Some(entry)),
@@ -437,7 +590,7 @@ pub fn analyze_with(
             row.tag = tag;
             row.note = note;
             if snapshot.os == Os::Windows
-                && tag == Tag::TakeALook
+                && tag == Tag::NotOnList
                 && row.name.as_deref() == Some("System")
                 && row.pids.contains(&4)
             {
@@ -459,8 +612,13 @@ pub fn analyze_with(
         if row.internet > 0 {
             overview.programs_online += 1;
         }
-        if row.tag == Tag::TakeALook && row.internet + row.local_network > 0 {
-            overview.to_check += 1;
+        if row.internet + row.local_network > 0 {
+            match row.tag {
+                Tag::TakeALook => overview.to_check += 1,
+                Tag::NotOnList => overview.not_on_list += 1,
+                Tag::Known | Tag::System => overview.known += 1,
+                Tag::Unidentified => {}
+            }
         }
         if row.listening.iter().any(|l| l.open_to_network) {
             overview.open_to_network += 1;
@@ -729,6 +887,7 @@ mod tests {
             KnownProgram {
                 id: "firefox".into(),
                 os: Os::Windows,
+                category: KnownCategory::default(),
                 names: vec!["firefox.exe".into()],
                 kind: KnownKind::App,
                 publisher: "Mozilla".into(),
@@ -743,6 +902,7 @@ mod tests {
             KnownProgram {
                 id: "svchost".into(),
                 os: Os::Windows,
+                category: KnownCategory::default(),
                 names: vec!["svchost.exe".into()],
                 kind: KnownKind::System,
                 publisher: "Microsoft".into(),
@@ -780,12 +940,13 @@ mod tests {
         // firefox, updater, svchost, unidentified reach the internet.
         assert_eq!(o.programs_online, 4);
         assert_eq!(o.servers, 6);
-        assert_eq!(o.to_check, 1);
+        // Three states: firefox and svchost on the list, updater not on it yet, nothing odd.
+        assert_eq!((o.known, o.not_on_list, o.to_check), (2, 1, 0));
         assert_eq!(o.open_to_network, 1);
         assert_eq!(o.unidentified, 1);
         assert_eq!(o.recently_closed, 3);
         assert_eq!(report.rows[0].name.as_deref(), Some("updater.exe"));
-        assert_eq!(report.rows[0].tag, Tag::TakeALook);
+        assert_eq!(report.rows[0].tag, Tag::NotOnList);
         assert_eq!(report.rows[0].note, Some(TagNote::NotOnList));
         let firefox = report
             .rows
@@ -807,17 +968,89 @@ mod tests {
     #[test]
     fn a_copied_name_in_another_folder_is_not_trusted() {
         let mut snap = demo_snapshot(Os::Windows, 0);
-        snap.connections[0].process.path = Some(r"%USERPROFILE%\Downloads\firefox.exe".to_owned());
+        snap.connections[0].process.path = Some(r"D:\Games\firefox.exe".to_owned());
         let report = analyze(&snap, &list(), false);
         let fake = report
             .rows
             .iter()
-            .find(|r| r.path.as_deref() == Some(r"%USERPROFILE%\Downloads\firefox.exe"))
+            .find(|r| r.path.as_deref() == Some(r"D:\Games\firefox.exe"))
             .unwrap();
         assert_eq!(
             (fake.tag, fake.note),
             (Tag::TakeALook, Some(TagNote::UnusualFolder))
         );
+    }
+
+    #[test]
+    fn programs_in_temporary_or_downloads_folders_are_worth_a_look() {
+        let l = list();
+        let c = |name, path| classify(Some(name), Some(path), Os::Windows, &l);
+        // A known name, and an unknown one, both running from Downloads or Temp.
+        assert_eq!(
+            c("firefox.exe", r"%USERPROFILE%\Downloads\firefox.exe").1,
+            Some(TagNote::TemporaryFolder)
+        );
+        let (tag, note, _) = c(
+            "setup-helper.exe",
+            r"%USERPROFILE%\AppData\Local\Temp\x\a.exe",
+        );
+        assert_eq!(
+            (tag, note),
+            (Tag::TakeALook, Some(TagNote::TemporaryFolder))
+        );
+        assert_eq!(
+            classify(Some("helper"), Some("/tmp/helper"), Os::Linux, &l).0,
+            Tag::TakeALook
+        );
+        // A normal folder: unknown programs are only "not on the list yet", never alarming.
+        let (tag, note, _) = c(
+            "examplevpn.exe",
+            r"C:\Program Files\ExampleVPN\examplevpn.exe",
+        );
+        assert_eq!((tag, note), (Tag::NotOnList, Some(TagNote::NotOnList)));
+    }
+
+    #[test]
+    fn names_that_imitate_a_system_program_are_worth_a_look() {
+        let l = list();
+        for fake in [
+            "svch0st.exe",
+            "scvhost.exe",
+            "svchost1.exe",
+            "svchosts.exe",
+            "svhost.exe",
+        ] {
+            let (tag, note, _) = classify(Some(fake), None, Os::Windows, &l);
+            assert_eq!(
+                (tag, note),
+                (Tag::TakeALook, Some(TagNote::ImitatesSystem)),
+                "{fake}"
+            );
+        }
+        // The real name, and names that are simply different, are not imitations.
+        assert_eq!(
+            classify(Some("svchost.exe"), None, Os::Windows, &l).0,
+            Tag::System
+        );
+        assert_eq!(
+            classify(Some("chrome.exe"), None, Os::Windows, &l).0,
+            Tag::NotOnList
+        );
+        assert_eq!(edit_distance("svchost.exe", "svch0st.exe"), 1);
+        assert_eq!(look_alike_form("1sass.exe"), look_alike_form("lsass.exe"));
+    }
+
+    #[test]
+    fn an_entry_without_a_documented_folder_is_a_name_match_only() {
+        let mut l = list();
+        l[0].folders.clear();
+        let (tag, note, _) = classify(
+            Some("firefox.exe"),
+            Some(r"D:\Games\firefox.exe"),
+            Os::Windows,
+            &l,
+        );
+        assert_eq!((tag, note), (Tag::Known, Some(TagNote::NameMatchOnly)));
     }
 
     #[test]
@@ -841,10 +1074,10 @@ mod tests {
             .unwrap();
         assert_eq!(
             (system.tag, system.note),
-            (Tag::TakeALook, Some(TagNote::WindowsSystem))
+            (Tag::NotOnList, Some(TagNote::WindowsSystem))
         );
-        // Listening only: not counted as a program to check, but as open to the network.
-        assert_eq!(report.overview.to_check, 1);
+        // Listening only: not counted among connected programs, but as open to the network.
+        assert_eq!(report.overview.to_check, 0);
         assert_eq!(report.overview.open_to_network, 2);
     }
 

@@ -4,6 +4,24 @@ Status: **approved by the owner on 2026-11-18 and built**, with two additions fr
 Simple wording is plain and non-technical in both languages ("program", not "process"), and the
 first run asks once: Simple (recommended) or Advanced. Français plus bas.
 
+**Revision after the owner's native run (A20 not passed, 2026-11-18).** The switch worked, but
+the views looked almost the same: most Advanced additions sat in closed rows, cards and panels,
+and Simple hid almost nothing. Now:
+
+- Advanced **opens** what it details: "Why this score" (with finding IDs), every action card,
+  every My connections row, the username site-by-site list.
+- Simple is calmer: the finer password options (look-alikes, one of each), history counts,
+  best-practice licence/audit/maintenance details, Wi-Fi cipher, ledger sizes and allowlists are
+  Advanced only.
+- My connections has **no button of its own**: the global switch opens or closes its rows.
+- The Profiles page is merged into the Dashboard; its Advanced additions (HTTP codes, list name
+  and exclusions) moved with it.
+- UI API in `app/ui/src/display.rs`: `<AdvancedOnly>`, `<SimpleOnly>`, `<AdvancedOrWhileOn>`,
+  `use_advanced()`. Guard tests: protected texts are never inside `<AdvancedOnly>` or
+  `<SimpleOnly>`; no page reads the mode another way; no page-level Advanced button.
+- The table below is kept as the original design; where it says "My connections keeps its own
+  Advanced button" or "Profiles", this revision replaces it.
+
 **As built (differences from the table below):** the Simple status line for a setting that is on
 also covers demo mode; such settings use `<AdvancedOrWhileOn>` (shown in Advanced, and in Simple
 while on, so they can be turned off). "Open source: yes / no" stays in Simple on the

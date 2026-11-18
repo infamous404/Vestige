@@ -10,7 +10,7 @@ use vestige_core::scoring::Finding;
 
 use super::format::date_time;
 use crate::components::ScoreGauge;
-use crate::display::AdvancedOnly;
+use crate::display::{AdvancedOnly, SimpleOnly};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::pages::shell::{Nav, Page};
@@ -95,6 +95,8 @@ fn attribution_key(provider: &ProviderId) -> Option<&'static str> {
 pub(crate) fn Results(scan: ScanResult, show_why: RwSignal<bool>) -> impl IntoView {
     let tr = use_tr();
     let Nav(page) = expect_context::<Nav>();
+    // Advanced opens "Why this score" (with IDs); Simple keeps it behind its button.
+    let advanced = crate::display::use_advanced();
     let scan = StoredValue::new(scan);
 
     let notices = move || {
@@ -156,15 +158,17 @@ pub(crate) fn Results(scan: ScanResult, show_why: RwSignal<bool>) -> impl IntoVi
                     }}
                 </div>
                 <div class="btn-row">
-                    <button
-                        type="button"
-                        class="btn btn-outline"
-                        aria-expanded=move || show_why.get().to_string()
-                        aria-controls="why-panel"
-                        on:click=move |_| show_why.update(|v| *v = !*v)
-                    >
-                        {move || if show_why.get() { tr.t("why-hide") } else { tr.t("why-show") }}
-                    </button>
+                    <SimpleOnly>
+                        <button
+                            type="button"
+                            class="btn btn-outline"
+                            aria-expanded=move || show_why.get().to_string()
+                            aria-controls="why-panel"
+                            on:click=move |_| show_why.update(|v| *v = !*v)
+                        >
+                            {move || if show_why.get() { tr.t("why-hide") } else { tr.t("why-show") }}
+                        </button>
+                    </SimpleOnly>
                     <button
                         type="button"
                         class="btn btn-outline"
@@ -184,7 +188,7 @@ pub(crate) fn Results(scan: ScanResult, show_why: RwSignal<bool>) -> impl IntoVi
 
         <TopActions />
 
-        <Show when=move || show_why.get()>
+        <Show when=move || show_why.get() || advanced.get()>
             <WhyPanel scan=scan />
         </Show>
 

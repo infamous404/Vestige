@@ -311,6 +311,12 @@ after start; all 8 flags present, profile deleted at exit, real data folder unch
 display choice is a local setting: switching views sends nothing (flow test: the Network ledger
 does not grow).
 
+**Measurement of 2026-11-18, after the Dashboard merge and the My connections three states**
+(`cargo xtask release --no-bundle`, then `cargo xtask netcheck --seconds 90`, throwaway data
+folder): Vestige 0 connections; WebView2 0 connections in 90 seconds; Chromium's log 0 hosts
+besides `tauri.localhost` / `ipc.localhost`; all 8 flags present, profile deleted at exit, real
+data folder unchanged.
+
 A fourth run, after the Network ledger page was added, also showed no WebView2 connection in
 120 seconds (Vestige 0, Chromium's log 0 outside hosts). Two quiet runs in a row are still
 within the variation seen so far (one earlier 45-second run was quiet too).
@@ -510,6 +516,14 @@ Chromium's network stack show an address but no host name.
     NetworkManager over D-Bus (a dependency not approved).
   - The network name (SSID), the access point's hardware address, the channel and the location
     are never read; a test fails if the Wi-Fi code mentions the calls that return them.
+- **Three states (2026-11-18):** "Known" (on the reviewed list), "Not on Vestige's list yet"
+  (neutral: most programs are normal), "Take a look" only for a real anomaly (a listed name in
+  another folder than the documented one, a name one edit away from or looking like a system
+  program's name, a program running from a temporary or Downloads folder). Matching is on the
+  name the operating system reports, plus the folder where the list documents one; it cannot
+  prove who made a program (the publisher is not read: that needs `unsafe` Win32 calls or a new
+  dependency, see `docs/design/ux-review.md`). The list is owner-editable
+  (`cargo xtask check-programs`, `docs/known-programs-editing.md`).
 - **Limits stated in the app:** a snapshot can miss short connections; UDP sockets in the
   operating system's temporary port range are left out of the listening ports (programs open
   them for their own outgoing traffic); Vestige shows what the system reports, never what is

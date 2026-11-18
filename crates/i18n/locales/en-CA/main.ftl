@@ -163,7 +163,6 @@ walkthrough-done = Get started
 
 nav-label = Main navigation
 nav-dashboard = Dashboard
-nav-profiles = Profiles
 nav-action-plan = Action plan
 nav-history = History
 nav-settings = Settings
@@ -325,10 +324,10 @@ profile-add = Add
 profile-remove = Remove { $item }
 profile-usernames = Usernames
 profile-username-placeholder = sample_user
-profile-usernames-help = Used by “Check usernames” on the Profiles page. Each website checked sees a request for the username.
+profile-usernames-help = Checked with “Check my usernames” below. Each website on the list sees a request for the username.
 profile-password = Password to check (optional)
 profile-password-help = Never saved. Only a tiny part of a scrambled fingerprint of it leaves your computer, never the password.
-profile-no-emails = Add at least one email address to run a scan.
+profile-no-emails = “New scan” needs at least one email address. To check a username without an email, use “Check a username” below.
 error-invalid-email = This email address is not valid.
 error-invalid-username = A username is 1 to 64 characters, without spaces.
 error-already-added = It is already in your profile.
@@ -380,13 +379,11 @@ settings-demo = Demo mode
 settings-demo-help = Shows the fake “Typical” example instead of your results, for screenshots.
 settings-attribution = Data sources
 
-## Profiles page (username check)
+## Dashboard: username check
 
 profiles-check = Check my usernames
+profiles-check-help = “Check my usernames” checks the usernames of your profile. That result is saved, added to your history and counts in your score; “Check this username” is not saved.
 profiles-cancel = Cancel
-profiles-usernames-title = Your usernames
-profiles-usernames-none = No username in your profile yet. Use “Check a username” above, or add one on the Dashboard to include it in your score and history.
-profiles-usernames-help = Add or remove usernames on the Dashboard.
 profiles-about = Vestige looks for a public profile under each username on { $sites } websites from the WhatsMyName list. Only public profile pages are requested: no login, no password.
 profiles-archived = The WhatsMyName project stopped on 2026-11-09, so some detections will slowly go out of date.
 notice-title = Before the first username check
@@ -402,7 +399,6 @@ profiles-checked = Checked { $when } · { $sites } sites per username
 profiles-stopped-cancelled = The check was cancelled before the end. Sites not checked count neither as found nor as clean.
 profiles-stopped-offline = The check stopped because offline mode was turned on. Sites not checked count neither as found nor as clean.
 profiles-none-found = No public profile was confirmed for your usernames.
-profiles-not-checked = No username check yet. Use “Check usernames” to look for your public profiles.
 profiles-possible-match = Possible match: check that this profile is really yours. Someone else may use the same username.
 profiles-risk-title = Why it matters
 profiles-risk-public = Public profiles let others link your accounts and learn more about you, which makes targeted scams more convincing.
@@ -417,14 +413,6 @@ profiles-uncertain-title = { $count ->
        *[other] { $count } sites could not be checked reliably
     }
 profiles-uncertain-help = These count neither as found nor as clean, and add no points. The site may block automated requests, ask to slow down, or have changed.
-profiles-view-all = View all profiles
-profiles-dashboard-none = No username check yet.
-profiles-dashboard-counts = { $found ->
-        [one] One public profile found
-       *[other] { $found } public profiles found
-    } · { $uncertain } uncertain
-profiles-offline = Offline mode is on: username checks are turned off.
-profiles-demo = Demo mode: fake profiles for screenshots. Nothing is checked.
 profiles-all = All
 profile-group-social = Social
 profile-group-professional = Professional
@@ -628,12 +616,12 @@ ledger-allowed-title = Hosts Vestige is able to contact
 ledger-allowed-intro = Vestige refuses to send a request to any host that is not on this list, before anything leaves the computer.
 ledger-allowed-lookups = New scan
 ledger-allowed-line = { $purpose }: receives { $data }, and your IP address.
-ledger-allowed-usernames = Check usernames
+ledger-allowed-usernames = Username checks
 ledger-allowed-usernames-intro = { $count } hosts from the WhatsMyName list. Each one receives a request for your username’s public page, and your IP address.
 ledger-allowed-show-sites = Show the { $count } hosts
 ledger-allowed-host-sites = Sites that show the username in their address
 ledger-host-sites-off = Off (the default): Vestige cannot contact these { $count } sites. Their addresses look like username.example.com, so your DNS resolver and your network would see the username. You can turn them on in Settings.
-ledger-host-sites-on = On: “Check usernames” also contacts these { $count } sites. Their addresses contain your username, so your DNS resolver and your network see it. You can turn them off in Settings.
+ledger-host-sites-on = On: username checks also contact these { $count } sites. Their addresses contain your username, so your DNS resolver and your network see it. You can turn them off in Settings.
 ledger-allowed-nothing-else = Nothing else: no update check, no telemetry, no crash report, no font or script from the Internet.
 
 ## Password generator
@@ -689,9 +677,20 @@ error-clipboard = The clipboard could not be used. Try again.
 nav-connections = My connections
 conn-intro = Which programs on this computer are connected to other computers right now. Vestige takes this snapshot when you open the page or press Refresh. Nothing is recorded, saved or looked up online.
 conn-refresh = Refresh
-conn-advanced = Advanced
 conn-taken-at = Snapshot taken { $time }
 conn-normal-title = Is this normal?
+conn-normal-counts = Known: { $known } · Not on Vestige’s list yet: { $notOnList } · To look at: { $toCheck }.
+conn-normal-not-on-list-help = Not being on Vestige’s list is normal: the list is short and growing, and most programs are fine. It says nothing bad about a program.
+conn-normal-to-check = { $count ->
+        [one] One program shows something unusual
+       *[other] { $countText } programs show something unusual
+    } (a known name in an odd folder, a name that imitates a system program, or a program running from a temporary or Downloads folder): take a look below. That alone does not mean anything is wrong.
+conn-normal-open-help = Many programs accept connections from other devices for normal reasons: file and printer sharing, casting to a TV, games, sync between your own devices.
+conn-tag-not-on-list = Not on Vestige’s list yet
+conn-note-not-on-list = This program is not on Vestige’s list yet. That is normal for most programs: the list is short. If you do not recognise it, look up its name and publisher.
+conn-note-name-match-only = Known by its name only: the list does not document where this program is installed, so its folder is not checked.
+conn-note-imitates-system = Its name looks like a part of the operating system but is slightly different. That can be harmless, but programs sometimes borrow familiar names: check where it is installed and who made it.
+conn-note-temporary-folder = It runs from a temporary or Downloads folder, where programs are not normally installed. Installers often do this; if you are not installing something, check what it is.
 conn-normal-none = No program is connected to the internet right now.
 conn-normal-online = { $count ->
         [one] One program is
@@ -700,11 +699,6 @@ conn-normal-online = { $count ->
         [one] one address
        *[other] { $servers } addresses
     }.
-conn-normal-all-known = All of them are on Vestige’s reviewed list of known programs.
-conn-normal-to-check = { $count ->
-        [one] One program is not on Vestige’s reviewed list or runs from an unusual folder
-       *[other] { $countText } programs are not on Vestige’s reviewed list or run from an unusual folder
-    }: take a look below. That alone does not mean anything is wrong.
 conn-normal-open = { $count ->
         [one] One program accepts
        *[other] { $countText } programs accept
@@ -733,7 +727,6 @@ conn-tag-system-linux = Part of Linux
 conn-tag-known = Known program
 conn-unidentified-name = Unknown program
 conn-not-on-list-description = Not on Vestige’s list.
-conn-note-not-on-list = Vestige does not know this program. Look up its name and publisher, or check where it is installed (Advanced shows the folder when it can be read).
 conn-note-unusual-folder = The name is on Vestige’s list, but this copy runs from another folder than usual. That can be harmless (a portable copy) or a program borrowing a familiar name.
 conn-note-name-only = Its folder could not be read without administrator or root rights, so only the name was checked.
 conn-row-internet = { $count ->

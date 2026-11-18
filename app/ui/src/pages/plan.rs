@@ -157,6 +157,7 @@ fn step_view(
             subtitle=subtitle
             resolved=resolved
             open=index == 0 || ipc::preview_flag("open-all")
+            open_all=crate::display::use_advanced()
         >
             {move || step.with_value(|s| details(tr, s, cards))}
             // The step's stable key names the finding it comes from (e.g. `breach:<id>`).

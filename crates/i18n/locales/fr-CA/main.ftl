@@ -167,7 +167,6 @@ walkthrough-done = Commencer
 
 nav-label = Navigation principale
 nav-dashboard = Tableau de bord
-nav-profiles = Profils
 nav-action-plan = Plan d’action
 nav-history = Historique
 nav-settings = Paramètres
@@ -332,10 +331,10 @@ profile-add = Ajouter
 profile-remove = Retirer { $item }
 profile-usernames = Noms d’utilisateur
 profile-username-placeholder = utilisateur_exemple
-profile-usernames-help = Utilisés par « Vérifier les noms d’utilisateur » dans la page Profils. Chaque site vérifié voit une demande pour ce nom d’utilisateur.
+profile-usernames-help = Vérifiés avec « Vérifier mes noms d’utilisateur » ci-dessous. Chaque site de la liste voit une demande pour ce nom d’utilisateur.
 profile-password = Mot de passe à vérifier (facultatif)
 profile-password-help = Jamais enregistré. Seule une infime partie d’une empreinte brouillée de ce mot de passe quitte votre ordinateur, jamais le mot de passe.
-profile-no-emails = Ajoutez au moins une adresse courriel pour lancer une analyse.
+profile-no-emails = « Nouvelle analyse » demande au moins une adresse courriel. Pour vérifier un nom d’utilisateur sans courriel, utilisez « Vérifier un nom d’utilisateur » ci-dessous.
 error-invalid-email = Cette adresse courriel n’est pas valide.
 error-invalid-username = Un nom d’utilisateur compte de 1 à 64 caractères, sans espaces.
 error-already-added = Cet élément est déjà dans votre profil.
@@ -387,13 +386,11 @@ settings-demo = Mode démo
 settings-demo-help = Affiche l’exemple fictif « Typique » au lieu de vos résultats, pour les captures d’écran.
 settings-attribution = Sources de données
 
-## Page Profils (vérification des noms d’utilisateur)
+## Tableau de bord : vérification des noms d’utilisateur
 
 profiles-check = Vérifier mes noms d’utilisateur
+profiles-check-help = « Vérifier mes noms d’utilisateur » vérifie les noms d’utilisateur de votre profil. Ce résultat est enregistré, ajouté à votre historique et compte dans votre score; « Vérifier ce nom d’utilisateur » n’est pas enregistré.
 profiles-cancel = Annuler
-profiles-usernames-title = Vos noms d’utilisateur
-profiles-usernames-none = Aucun nom d’utilisateur dans votre profil pour l’instant. Utilisez « Vérifier un nom d’utilisateur » ci-dessus, ou ajoutez-en un dans le tableau de bord pour l’inclure dans votre score et votre historique.
-profiles-usernames-help = Ajoutez ou retirez des noms d’utilisateur dans le tableau de bord.
 profiles-about = Vestige cherche un profil public sous chaque nom d’utilisateur sur { $sites } sites Web de la liste WhatsMyName. Seules des pages de profil publiques sont demandées, sans connexion ni mot de passe.
 profiles-archived = Le projet WhatsMyName a pris fin le 2026-11-09, certaines détections vieilliront donc peu à peu.
 notice-title = Avant la première vérification des noms d’utilisateur
@@ -409,7 +406,6 @@ profiles-checked = Vérifié le { $when } · { $sites } sites par nom d’utilis
 profiles-stopped-cancelled = La vérification a été annulée avant la fin. Les sites non vérifiés ne comptent ni comme trouvés ni comme sans résultat.
 profiles-stopped-offline = La vérification s’est arrêtée parce que le mode hors ligne a été activé. Les sites non vérifiés ne comptent ni comme trouvés ni comme sans résultat.
 profiles-none-found = Aucun profil public n’a été confirmé pour vos noms d’utilisateur.
-profiles-not-checked = Aucune vérification pour l’instant. Utilisez « Vérifier les noms d’utilisateur » pour chercher vos profils publics.
 profiles-possible-match = Correspondance possible. Vérifiez que ce profil est bien le vôtre, car quelqu’un d’autre peut utiliser le même nom d’utilisateur.
 profiles-risk-title = Pourquoi c’est important
 profiles-risk-public = Les profils publics permettent de relier vos comptes et d’en apprendre plus sur vous, ce qui rend les arnaques ciblées plus crédibles.
@@ -424,17 +420,6 @@ profiles-uncertain-title = { $count ->
        *[other] { $count } sites n’ont pas pu être vérifiés de façon fiable
     }
 profiles-uncertain-help = Ils ne comptent ni comme trouvés ni comme sans résultat, et n’ajoutent aucun point. Le site peut bloquer les demandes automatisées, demander de ralentir ou avoir changé.
-profiles-view-all = Voir tous les profils
-profiles-dashboard-none = Aucune vérification des noms d’utilisateur pour l’instant.
-profiles-dashboard-counts = { $found ->
-        [one] { $found } profil public trouvé
-       *[other] { $found } profils publics trouvés
-    } · { $uncertain ->
-        [one] { $uncertain } incertain
-       *[other] { $uncertain } incertains
-    }
-profiles-offline = Le mode hors ligne est activé : la vérification des noms d’utilisateur est désactivée.
-profiles-demo = Mode démo : faux profils pour les captures d’écran. Rien n’est vérifié.
 profiles-all = Tous
 profile-group-social = Réseaux sociaux
 profile-group-professional = Professionnels
@@ -638,7 +623,7 @@ ledger-allowed-title = Hôtes que Vestige peut contacter
 ledger-allowed-intro = Vestige refuse d’envoyer une requête à tout hôte absent de cette liste, avant que quoi que ce soit ne quitte l’ordinateur.
 ledger-allowed-lookups = Nouvelle analyse
 ledger-allowed-line = { $purpose } : reçoit { $data }, et votre adresse IP.
-ledger-allowed-usernames = Vérifier les noms d’utilisateur
+ledger-allowed-usernames = Vérifications de noms d’utilisateur
 ledger-allowed-usernames-intro = { $count } hôtes de la liste WhatsMyName. Chacun reçoit une demande pour la page publique de votre nom d’utilisateur, et votre adresse IP.
 ledger-allowed-show-sites = Afficher les { $count } hôtes
 ledger-allowed-host-sites = Sites qui affichent le nom d’utilisateur dans leur adresse
@@ -699,9 +684,20 @@ error-clipboard = Le presse-papiers n’a pas pu être utilisé. Réessayez.
 nav-connections = Mes connexions
 conn-intro = Quels programmes de cet ordinateur sont connectés à d’autres ordinateurs en ce moment. Vestige prend cet instantané quand vous ouvrez la page ou cliquez sur Actualiser. Rien n’est enregistré, conservé ni recherché en ligne.
 conn-refresh = Actualiser
-conn-advanced = Avancé
 conn-taken-at = Instantané pris { $time }
 conn-normal-title = Est-ce normal?
+conn-normal-counts = Connus : { $known } · Pas encore sur la liste de Vestige : { $notOnList } · À examiner : { $toCheck }.
+conn-normal-not-on-list-help = Ne pas figurer sur la liste de Vestige est normal : la liste est courte et s’allonge, et la plupart des programmes sont sans problème. Cela ne dit rien de mal sur un programme.
+conn-normal-to-check = { $count ->
+        [one] Un programme montre quelque chose d’inhabituel
+       *[other] { $countText } programmes montrent quelque chose d’inhabituel
+    } (un nom connu dans un dossier inhabituel, un nom qui imite un programme du système, ou un programme qui s’exécute depuis un dossier temporaire ou Téléchargements) : jetez-y un œil plus bas. Cela ne veut pas dire à lui seul qu’il y a un problème.
+conn-normal-open-help = Beaucoup de programmes acceptent des connexions d’autres appareils pour des raisons normales : partage de fichiers et d’imprimantes, diffusion vers un téléviseur, jeux, synchronisation entre vos propres appareils.
+conn-tag-not-on-list = Pas encore sur la liste de Vestige
+conn-note-not-on-list = Ce programme n’est pas encore sur la liste de Vestige. C’est normal pour la plupart des programmes : la liste est courte. Si vous ne le reconnaissez pas, cherchez son nom et son éditeur.
+conn-note-name-match-only = Connu par son nom seulement : la liste ne documente pas où ce programme est installé, alors son dossier n’est pas vérifié.
+conn-note-imitates-system = Son nom ressemble à une partie du système d’exploitation, mais il est légèrement différent. Cela peut être sans danger, mais des programmes empruntent parfois des noms familiers : vérifiez où il est installé et qui l’a fait.
+conn-note-temporary-folder = Il s’exécute depuis un dossier temporaire ou Téléchargements, où les programmes ne sont normalement pas installés. Les installateurs le font souvent; si vous n’installez rien, vérifiez ce que c’est.
 conn-normal-none = Aucun programme n’est connecté à Internet en ce moment.
 conn-normal-online = { $count ->
         [one] Un programme est connecté
@@ -710,11 +706,6 @@ conn-normal-online = { $count ->
         [one] une adresse
        *[other] { $servers } adresses
     }.
-conn-normal-all-known = Ils figurent tous dans la liste vérifiée de programmes connus de Vestige.
-conn-normal-to-check = { $count ->
-        [one] Un programme ne figure pas dans la liste vérifiée de Vestige ou s’exécute depuis un dossier inhabituel
-       *[other] { $countText } programmes ne figurent pas dans la liste vérifiée de Vestige ou s’exécutent depuis un dossier inhabituel
-    } : jetez-y un œil plus bas. Cela ne veut pas dire à lui seul qu’il y a un problème.
 conn-normal-open = { $count ->
         [one] Un programme accepte
        *[other] { $countText } programmes acceptent
@@ -743,7 +734,6 @@ conn-tag-system-linux = Fait partie de Linux
 conn-tag-known = Programme connu
 conn-unidentified-name = Programme inconnu
 conn-not-on-list-description = Absent de la liste de Vestige.
-conn-note-not-on-list = Vestige ne connaît pas ce programme. Cherchez son nom et son éditeur, ou vérifiez où il est installé (Avancé montre le dossier quand il peut être lu).
 conn-note-unusual-folder = Le nom figure dans la liste de Vestige, mais cette copie s’exécute depuis un autre dossier que d’habitude. Cela peut être sans danger (une copie portable) ou un programme qui emprunte un nom familier.
 conn-note-name-only = Son dossier n’a pas pu être lu sans droits d’administrateur ou root, alors seul le nom a été vérifié.
 conn-row-internet = { $count ->

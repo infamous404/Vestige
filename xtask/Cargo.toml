@@ -14,6 +14,9 @@ sha2.workspace = true
 resvg.workspace = true
 # `cargo xtask check-practices`: the same rules as the app and the tests.
 vestige-practices.workspace = true
+# `cargo xtask check-programs`: the same rules as the app and the tests.
+vestige-connections.workspace = true
+vestige-core.workspace = true
 
 # `cargo xtask netcheck` (Windows): process tree and TCP table through safe, maintained crates,
 # so Vestige keeps `unsafe_code = "forbid"`. Dev tooling only, never shipped. Pinned to

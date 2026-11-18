@@ -2308,3 +2308,20 @@ details > summary {
   font-size: 0.8rem;
   color: var(--text-3);
 }
+
+/* My connections: Known (green, with a check mark) and "not on the list yet" (neutral grey). */
+.badge-known {
+  gap: 4px;
+  background: var(--low-bg);
+  color: var(--low-text);
+}
+
+.badge-known .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.badge-neutral {
+  background: var(--surface-raised);
+  color: var(--text-2);
+}

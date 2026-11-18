@@ -297,41 +297,46 @@ fn simple_never_hides_warnings_attributions_errors_or_points() {
         "conn-attribution",
         "generator-privacy-title",
     ];
+    // `<AdvancedOnly>` hides from Simple; `<SimpleOnly>` hides from Advanced. Neither may hold
+    // what both views must show.
     let mut blocks = 0;
     for (file, text) in ui_files() {
-        let mut rest = text.as_str();
-        while let Some(start) = rest.find("<AdvancedOnly>") {
-            let after = &rest[start..];
-            let end = after
-                .find("</AdvancedOnly>")
-                .unwrap_or_else(|| panic!("{file}: unclosed <AdvancedOnly>"));
-            let block = &after[..end];
-            assert!(
-                !block[1..].contains("<AdvancedOnly>"),
-                "{file}: nested <AdvancedOnly> blocks are not checked; flatten them"
-            );
-            blocks += 1;
-            for id in block.split('"').skip(1).step_by(2) {
-                let protected =
-                    PROTECTED.contains(&id) || PROTECTED_PREFIXES.iter().any(|p| id.starts_with(p));
+        for tag in ["AdvancedOnly", "SimpleOnly"] {
+            let (open, close) = (format!("<{tag}>"), format!("</{tag}>"));
+            let mut rest = text.as_str();
+            while let Some(start) = rest.find(&open) {
+                let after = &rest[start..];
+                let end = after
+                    .find(&close)
+                    .unwrap_or_else(|| panic!("{file}: unclosed {open}"));
+                let block = &after[..end];
                 assert!(
-                    !protected,
-                    "{file}: \"{id}\" is inside <AdvancedOnly>; Simple must always show it"
+                    !block[1..].contains(&open),
+                    "{file}: nested {open} blocks are not checked; flatten them"
                 );
+                blocks += 1;
+                for id in block.split('"').skip(1).step_by(2) {
+                    let protected = PROTECTED.contains(&id)
+                        || PROTECTED_PREFIXES.iter().any(|p| id.starts_with(p));
+                    assert!(
+                        !protected,
+                        "{file}: \"{id}\" is inside {open}; both views must show it"
+                    );
+                }
+                assert!(
+                    !block.contains(".points(") && !block.contains("why-points"),
+                    "{file}: score points are inside {open}"
+                );
+                rest = &after[end..];
             }
-            assert!(
-                !block.contains(".points(") && !block.contains("why-points"),
-                "{file}: score points are inside <AdvancedOnly>"
-            );
-            rest = &after[end..];
         }
     }
-    assert!(blocks >= 15, "only {blocks} <AdvancedOnly> blocks found");
+    assert!(blocks >= 15, "only {blocks} view-only blocks found");
 }
 
 /// Test 4: the Simple/Advanced mode is read in `display.rs` only (the root component provides
-/// it); pages go through `<AdvancedOnly>` / `<AdvancedOrWhileOn>`, and only the My connections
-/// page reads the global choice, as the starting value of its own button.
+/// it); pages go through its API: `<AdvancedOnly>`, `<SimpleOnly>`, `<AdvancedOrWhileOn>` and
+/// `use_advanced()` (Advanced opens rows, cards and panels). There is no page-level switch.
 #[test]
 fn the_display_mode_is_read_only_through_the_display_module() {
     for (file, text) in ui_files() {
@@ -355,12 +360,10 @@ fn the_display_mode_is_read_only_through_the_display_module() {
                 "{file} reads the first-run choice"
             );
         }
-        if code.contains("global_advanced") {
-            assert!(
-                matches!(file.as_str(), "display.rs" | "pages/connections.rs"),
-                "{file}: only My connections starts from the global choice"
-            );
-        }
+        assert!(
+            !code.contains("conn-advanced-toggle") && !code.contains("\"sites-technical\""),
+            "{file}: a page-level Advanced button is back; the global switch controls every page"
+        );
         if !matches!(file.as_str(), "display.rs" | "app.rs" | "ipc.rs") {
             assert!(
                 !code.contains("s.display") && !code.contains("status.display"),

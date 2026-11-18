@@ -14,7 +14,25 @@ pub struct ListError(String);
 /// # Errors
 /// If the embedded file does not parse (the tests make that a build failure in CI).
 pub fn load() -> Result<Vec<KnownProgram>, ListError> {
-    serde_saphyr::from_str(LIST).map_err(|e| ListError(e.to_string()))
+    parse(LIST)
+}
+
+/// Parses a list in the `known-programs.yaml` format (unknown fields are refused).
+///
+/// # Errors
+/// If the text does not parse.
+pub fn parse(text: &str) -> Result<Vec<KnownProgram>, ListError> {
+    serde_saphyr::from_str(text).map_err(|e| ListError(e.to_string()))
+}
+
+/// Everything wrong with a list file, one line each (empty when it is fine). Used by
+/// `cargo xtask check-programs` and the tests.
+#[must_use]
+pub fn problems(text: &str) -> Vec<String> {
+    match parse(text) {
+        Ok(list) => validate(&list),
+        Err(e) => vec![e.to_string()],
+    }
 }
 
 /// Problems with the list, one line each (empty when it is fine).

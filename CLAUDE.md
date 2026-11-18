@@ -514,6 +514,7 @@ Artifact Signing).
 | 2026-11-18 | Wi-Fi card: with a VPN (or a cable) carrying the internet, Windows reports that as the internet connection, so the card said "not through Wi-Fi". Now it falls back to the Wi-Fi adapter's own connected profile (`GetConnectionProfiles`, `GetNetworkConnectivityLevel`; `windows` feature `Foundation_Collections`, no new crate, no `unsafe`) and says another connection carries the traffic. Still never the network name, router address, channel or location. |
 | 2026-11-18 | Simple/Advanced views: design written (`docs/design/simple-advanced.md`, fr/en). |
 | 2026-11-18 | Owner: A19 and the Wi-Fi items of A17 passed natively. Simple/Advanced approved and **built** with two additions: plain, non-technical Simple wording in both languages ("program", not "process"; no hash, bits or AS numbers in Simple), and a first-run question asked once (Simple recommended). Display-only setting `ui.display` (`simple`/`advanced`, unknown reads as Simple), command `set_display_mode`, top-bar switch and Settings row; UI module `display.rs` with `<AdvancedOnly>` and `<AdvancedOrWhileOn>` (settings that change what leaves the computer stay visible in Simple while on); My connections button starts from the global choice. Tests: unit, flow, two guard tests (protected texts never inside `<AdvancedOnly>`; the mode read only in `display.rs`), browser-preview checks (both views, fr/en, light/dark, pseudo-locale at 1100 and 900 px, keyboard); native item A20. Licence decision (Apache-2.0, holder "infamous404") recorded for step 2. |
+| 2026-11-18 | Owner: **A20 not passed** (native). Cause: the switch worked, but Advanced additions sat in closed rows, cards and panels, and Simple hid almost nothing. Fixed: Advanced opens "Why this score", action cards, My connections rows and the username site list; Simple hides more secondary detail; `<SimpleOnly>` and `use_advanced()` added to `display.rs`; My connections' own Advanced button removed (the global switch controls the page). **Profiles page merged into the Dashboard** (inputs, "Check a username" with no email, username results in place, score and summary, top 3 actions; Profiles nav entry, empty "Profiles found" box and duplicate usernames card removed; texts updated in both languages). **My connections three states**: Known (green), Not on Vestige's list yet (grey, calm), Take a look (amber: listed name in another folder, name imitating a system program, program in a temporary or Downloads folder); overview counts; owner-editable list with `category`, `cargo xtask check-programs` and `docs/known-programs-editing.md`; 22 entries, each re-read on its official page (Dropbox, Proton VPN, Mullvad, lsass, sshd, chronyd, systemd-timesyncd and -networkd added). Publisher reading needs a new dependency (asked); "I know this program" proposed only. UX review in `docs/design/ux-review.md` (nothing built). Native items A20 (rerun), A21, A22. |
 
 ## Commands
 
@@ -546,6 +547,8 @@ those results. Its history and command output never go into the repo.
 - `cargo run -p vestige-providers --example username_probe -- <made-up-handle>`: live
   per-site diagnosis of the username check. Made-up handles only (ask the owner before any
   real username); output stays out of the repo.
+- `cargo xtask check-programs`: check the owner-editable known-programs list of My connections
+  (`docs/known-programs-editing.md`).
 - `cargo xtask check-practices`: check the owner-editable best-practices file
   (`docs/best-practices-editing.md`).
 - `cargo deny check` / `cargo audit`: supply-chain checks (installed locally).
@@ -636,7 +639,9 @@ those results. Its history and command output never go into the repo.
 - [x] v1.0 core step 4, release readiness (2026-11-18): accepted by the owner; A17, A18 passed.
 - [x] Username-check and Wi-Fi fixes, cargo-auditable (CI) and local SBOM (2026-11-18); A19 and
       the A17 Wi-Fi items passed natively.
-- [ ] Now (2026-11-18): plan to the first private push, step 1 (Simple/Advanced) built,
+- [ ] Now (2026-11-18): A20 failed natively and was reworked; Dashboard merge and My
+      connections recognition built (native items A20 rerun, A21, A22). Plan to the first
+      private push, step 1 (Simple/Advanced) built,
       **waiting for the owner's review** and native item A20. Then step 2 (minimal README and
       repo files, Apache-2.0 licence), step 3 (CI), step 4 (clean-up), step 5 (push-readiness
       report), step 6 stop until the owner says "push now".

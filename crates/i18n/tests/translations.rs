@@ -578,7 +578,22 @@ fn no_text_announces_a_feature_that_already_exists() {
     }
     let fr = I18n::new(Locale::FrCa).unwrap();
     assert!(fr.text("webview-notice-tip", None).contains("non vérifiés"));
-    assert!(fr.text("profile-usernames-help", None).contains("Profils"));
+    // The Profiles page was merged into the Dashboard (owner, 2026-11-18): no text points to it.
+    for locale in [Locale::EnCa, Locale::FrCa] {
+        let i18n = I18n::new(locale).unwrap();
+        let help = i18n.text("profile-usernames-help", None);
+        assert!(
+            !help.contains("Profiles page") && !help.contains("page Profils"),
+            "{help}"
+        );
+        assert!(
+            !locale.source().contains("“Check usernames”")
+                && !locale
+                    .source()
+                    .contains("« Vérifier les noms d’utilisateur »"),
+            "{locale:?} still names the old button"
+        );
+    }
 }
 
 mod connections {
@@ -595,6 +610,8 @@ mod connections {
             programs_online: 4,
             servers: 1,
             to_check: 1,
+            known: 4,
+            not_on_list: 3,
             open_to_network: 2,
             unidentified: 1,
             recently_closed: 3,
@@ -602,34 +619,46 @@ mod connections {
         let text = en.explain(Subject::Connections(&busy));
         assert_eq!(
             text,
-            "4 programs are connected to the internet, to one address. One program is not on \
-             Vestige’s reviewed list or runs from an unusual folder: take a look below. That alone does not \
-             mean anything is wrong. 2 programs accept connections from other devices on your \
-             network. Windows did not say which program owns one connection (that needs \
-             administrator rights, which Vestige does not ask for)."
+            "4 programs are connected to the internet, to one address. Known: 4 · Not on \
+             Vestige’s list yet: 3 · To look at: 1. Not being on Vestige’s list is normal: the \
+             list is short and growing, and most programs are fine. It says nothing bad about a \
+             program. One program shows something unusual (a known name in an odd folder, a name \
+             that imitates a system program, or a program running from a temporary or Downloads \
+             folder): take a look below. That alone does not mean anything is wrong. 2 programs \
+             accept connections from other devices on your network. Many programs accept \
+             connections from other devices for normal reasons: file and printer sharing, \
+             casting to a TV, games, sync between your own devices. Windows did not say which \
+             program owns one connection (that needs administrator rights, which Vestige does \
+             not ask for)."
+        );
+        assert!(
+            !text.to_lowercase().contains("danger"),
+            "never called dangerous"
         );
         let quiet = Overview {
             os: Some(Os::Linux),
             programs_online: 1,
             servers: 3,
+            known: 1,
             ..Overview::default()
         };
         assert_eq!(
             en.explain(Subject::Connections(&quiet)),
-            "One program is connected to the internet, to 3 addresses. All of them are on \
-             Vestige’s reviewed list of known programs."
+            "One program is connected to the internet, to 3 addresses. Known: 1 · Not on \
+             Vestige’s list yet: 0 · To look at: 0."
         );
         assert_eq!(
             fr.explain(Subject::Connections(&quiet)),
-            "Un programme est connecté à Internet, vers 3 adresses. Ils figurent tous dans la \
-             liste vérifiée de programmes connus de Vestige."
+            "Un programme est connecté à Internet, vers 3 adresses. Connus\u{a0}: 1 · Pas encore \
+             sur la liste de Vestige\u{a0}: 0 · À examiner\u{a0}: 0."
         );
         let fr_busy = fr.explain(Subject::Connections(&busy));
         assert!(
-            fr_busy.contains("ou s’exécute depuis un dossier inhabituel\u{a0}: jetez-y"),
+            fr_busy.contains("Ne pas figurer sur la liste de Vestige est normal"),
             "{fr_busy}"
         );
         assert!(fr_busy.contains("droits d’administrateur"), "{fr_busy}");
+        assert!(!fr_busy.to_lowercase().contains("dangereu"), "{fr_busy}");
         assert_eq!(
             en.explain(Subject::Connections(&Overview::default())),
             "No program is connected to the internet right now."

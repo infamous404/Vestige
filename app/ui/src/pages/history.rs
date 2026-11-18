@@ -246,7 +246,7 @@ pub(crate) fn HistoryPage() -> impl IntoView {
                                             <span class=class>{tr.t(key)}</span>
                                             <span class="history-when">
                                                 <strong>{when}</strong>
-                                                <span>{counts}</span>
+                                                <AdvancedOnly><span>{counts.clone()}</span></AdvancedOnly>
                                                 <AdvancedOnly>
                                                     <span class="subtle small">{technical.clone()}</span>
                                                 </AdvancedOnly>

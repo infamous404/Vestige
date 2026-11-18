@@ -18,7 +18,7 @@ Every request also reveals the user's IP address to the host. `haveibeenpwned.co
 
 ## Username check: default list (609 hosts, 632 sites)
 
-Username check ("Check usernames"). Personal data sent: one username per request. Source: WhatsMyName 2026-11-09 (CC BY-SA 4.0, unmodified).
+Username check ("Check my usernames" or "Check this username"). Personal data sent: one username per request. Source: WhatsMyName 2026-11-09 (CC BY-SA 4.0, unmodified).
 
 - `101010.pl`
 - `247sports.com`

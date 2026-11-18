@@ -2,8 +2,8 @@
 //! what Vestige checks, sends, stores, scores or exports.
 //!
 //! The mode is read in this module only. Pages use [`AdvancedOnly`] around everything Advanced
-//! adds (Simple content is never wrapped); the one exception is the My connections page, whose
-//! own Advanced button starts from [`global_advanced`]. A guard test
+//! adds, [`SimpleOnly`] around secondary text that Advanced replaces, and [`use_advanced`] where
+//! Advanced opens rows, cards and panels (My connections, action plan, "Why this score"). A guard test
 //! (`xtask/tests/workspace_guard.rs`) checks both rules, and that warnings, notices,
 //! attributions, "approximate", "unverified", errors and score points are never inside an
 //! `AdvancedOnly` block.
@@ -37,9 +37,19 @@ pub(crate) fn AdvancedOrWhileOn(on: Signal<bool>, children: ChildrenFn) -> impl 
     view! { <Show when=move || mode.get().is_advanced() || on.get()>{children()}</Show> }
 }
 
-/// The global choice right now, for the My connections page's own button (its starting value).
-pub(crate) fn global_advanced() -> bool {
-    use_context::<DisplayCtx>().is_some_and(|DisplayCtx(mode)| mode.get_untracked().is_advanced())
+/// Shown in the Simple view only: secondary text that Advanced replaces with its fuller
+/// version. Never for warnings, points or attributions (guard test).
+#[component]
+pub(crate) fn SimpleOnly(children: ChildrenFn) -> impl IntoView {
+    let DisplayCtx(mode) = expect_context::<DisplayCtx>();
+    view! { <Show when=move || !mode.get().is_advanced()>{children()}</Show> }
+}
+
+/// The view as a reactive value, for what a wrapper cannot express: Advanced opens the rows,
+/// cards and panels it details (My connections rows, action cards, "Why this score").
+pub(crate) fn use_advanced() -> Signal<bool> {
+    let DisplayCtx(mode) = expect_context::<DisplayCtx>();
+    Signal::derive(move || mode.get().is_advanced())
 }
 
 /// Saves a new choice and updates the window at once. A failed save shows the error banner.

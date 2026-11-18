@@ -15,7 +15,7 @@ pub enum Purpose {
     BreachLookup,
     /// "New scan", optional: is this password in breach lists?
     PasswordCheck,
-    /// "Check usernames": is there a public profile under this username?
+    /// "Check my usernames" or "Check this username": is there a public profile under this username?
     UsernameCheck,
 }
 

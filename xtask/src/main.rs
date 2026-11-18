@@ -13,6 +13,7 @@
 //!   tracked files, every commit of every branch, or built files (see `privacy.rs`).
 //! - `release [--no-bundle] [--auditable]`: release build with no trace of the build machine (neutral build
 //!   folder, remapped paths), then a privacy scan of the results (see `release.rs`).
+//! - `check-programs`: check the owner-editable known-programs list of My connections.
 //! - `sbom`: CycloneDX SBOM of every workspace crate (`cargo cyclonedx`, a dev tool installed
 //!   separately), collected in `target/sbom/`, checked, and scanned for personal details.
 //! - `sync-blocks <doc> <generated>...`: replace each `<!-- BEGIN name -->…<!-- END name -->`
@@ -130,6 +131,7 @@ fn main() -> ExitCode {
         Some("demo") => sandbox::demo(&args[1..]),
         Some("privacy-scan") => privacy::run(&args[1..]),
         Some("check-practices") => check_practices(),
+        Some("check-programs") => check_programs(),
         Some("sbom") => sbom(),
         Some("release") => release::run(&args[1..]),
         Some("sync-blocks") if args.len() >= 3 => sync_blocks(Path::new(&args[1]), &args[2..]),
@@ -171,8 +173,46 @@ fn check_practices() -> Result<(), String> {
     }
 }
 
+/// `cargo xtask check-programs`: the owner-editable known-programs list
+/// (`crates/connections/known-programs.yaml`, guide in `docs/known-programs-editing.md`).
+fn check_programs() -> Result<(), String> {
+    let path = Path::new("crates/connections/known-programs.yaml");
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    let problems = vestige_connections::known::problems(&text);
+    if !problems.is_empty() {
+        for p in &problems {
+            println!("  {p}");
+        }
+        return Err(format!("{}: {} problem(s)", path.display(), problems.len()));
+    }
+    let list = vestige_connections::known::parse(&text).map_err(|e| e.to_string())?;
+    println!(
+        "==> {}: {} entries, all rules met",
+        path.display(),
+        list.len()
+    );
+    for category in vestige_core::connections::KnownCategory::ALL {
+        let of = |os| {
+            list.iter()
+                .filter(|k| k.category == category && k.os == os)
+                .count()
+        };
+        let (win, linux) = (
+            of(vestige_core::connections::Os::Windows),
+            of(vestige_core::connections::Os::Linux),
+        );
+        if win + linux > 0 {
+            println!("    {category:?}: {win} Windows, {linux} Linux");
+        }
+    }
+    let name_only = list.iter().filter(|k| k.folders.is_empty()).count();
+    println!("    name match only (no documented folder): {name_only}");
+    Ok(())
+}
+
 fn usage() -> String {
-    "usage: cargo xtask <ci | checksums <dir> | netcheck [--exe <path>] [--seconds <n>] | demo [--exe <path>] | privacy-scan [--history | --files <path>...] | check-practices | sbom | release [--no-bundle] [--auditable] | sync-blocks <doc> <generated>... | render-icon <svg> <png> [size]>".into()
+    "usage: cargo xtask <ci | checksums <dir> | netcheck [--exe <path>] [--seconds <n>] | demo [--exe <path>] | privacy-scan [--history | --files <path>...] | check-practices | check-programs | sbom | release [--no-bundle] [--auditable] | sync-blocks <doc> <generated>... | render-icon <svg> <png> [size]>".into()
 }
 
 fn ci() -> Result<(), String> {

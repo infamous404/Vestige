@@ -14,10 +14,22 @@ pub(crate) fn ActionCard(
     subtitle: String,
     #[prop(into, default = Signal::stored(false))] resolved: Signal<bool>,
     #[prop(optional)] open: bool,
+    /// Opens the card while true (the Advanced view opens every card); back to `open` after.
+    #[prop(optional, into)]
+    open_all: Option<Signal<bool>>,
     children: ChildrenFn,
 ) -> impl IntoView {
     let tr = use_tr();
-    let expanded = RwSignal::new(open);
+    let expanded = RwSignal::new(open || open_all.is_some_and(|s| s.get_untracked()));
+    if let Some(all) = open_all {
+        Effect::new(move |previous: Option<bool>| {
+            let now = all.get();
+            if previous.is_some_and(|p| p != now) {
+                expanded.set(now || open);
+            }
+            now
+        });
+    }
     let body_id = format!("action-body-{number}");
     let controls = body_id.clone();
 

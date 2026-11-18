@@ -1213,7 +1213,7 @@ async fn my_connections_is_a_live_snapshot_that_is_never_kept() {
         .unwrap();
     assert!(!report.demo);
     assert_eq!(report.overview.programs_online, 4);
-    assert_eq!(report.rows[0].tag, Tag::TakeALook);
+    assert_eq!(report.rows[0].tag, Tag::NotOnList);
     // Known programs come from the bundled reviewed list.
     assert!(report.rows.iter().any(
         |r| r.tag == Tag::Known && r.known.as_ref().is_some_and(|k| k.id == "mozilla-firefox")

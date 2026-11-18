@@ -200,15 +200,23 @@ impl I18n {
             args.set("servers", self.number(u64::from(o.servers)));
             sentences.push(self.text("conn-normal-online", Some(&args)));
         }
-        if o.to_check == 0 {
-            if online > 0 {
-                sentences.push(self.text("conn-normal-all-known", None));
-            }
-        } else {
+        // Three states, as counts: known, not on the list yet (neutral), to look at (anomaly).
+        if o.known + o.not_on_list + o.to_check > 0 {
+            let mut args = FluentArgs::new();
+            args.set("known", FluentValue::from(u64::from(o.known)));
+            args.set("notOnList", FluentValue::from(u64::from(o.not_on_list)));
+            args.set("toCheck", FluentValue::from(u64::from(o.to_check)));
+            sentences.push(self.text("conn-normal-counts", Some(&args)));
+        }
+        if o.not_on_list > 0 {
+            sentences.push(self.text("conn-normal-not-on-list-help", None));
+        }
+        if o.to_check > 0 {
             sentences.push(self.with_count("conn-normal-to-check", u64::from(o.to_check), &[]));
         }
         if o.open_to_network > 0 {
             sentences.push(self.with_count("conn-normal-open", u64::from(o.open_to_network), &[]));
+            sentences.push(self.text("conn-normal-open-help", None));
         }
         if o.unidentified > 0 {
             let id = match o.os {
