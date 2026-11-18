@@ -5,6 +5,7 @@
 
 mod app;
 mod components;
+mod display;
 mod i18n;
 mod icons;
 mod ipc;

@@ -233,3 +233,139 @@ fn the_release_workflow_builds_through_xtask_release() {
         assert!(wf.contains(needed), "release.yml lacks {needed}");
     }
 }
+
+/// The UI's Rust files, with their path relative to `app/ui/src`.
+fn ui_files() -> Vec<(String, String)> {
+    let base = root().join("app/ui/src");
+    let mut out = Vec::new();
+    let mut stack = vec![base.clone()];
+    while let Some(dir) = stack.pop() {
+        for entry in fs::read_dir(&dir).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.extension().is_some_and(|x| x == "rs") {
+                let rel = path
+                    .strip_prefix(&base)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                out.push((rel, fs::read_to_string(&path).unwrap()));
+            }
+        }
+    }
+    assert!(out.len() > 10, "UI sources not found");
+    out
+}
+
+/// Test 3 of the Simple/Advanced design (`docs/design/simple-advanced.md`): what Simple must
+/// never hide is never inside an `<AdvancedOnly>` block: warnings, notices and confirmations,
+/// "approximate, never proof", "unverified" labels, incomplete-check banners, errors and their
+/// reasons, score points, attributions and data sources.
+#[test]
+fn simple_never_hides_warnings_attributions_errors_or_points() {
+    const PROTECTED_PREFIXES: [&str; 13] = [
+        "notice-",
+        "attribution-",
+        "uncertain-",
+        "skipped-",
+        "error-",
+        "consent-",
+        "webview-notice-",
+        "bp-debloat-",
+        "bp-leave",
+        "settings-delete-all",
+        "degraded-",
+        "profiles-stopped-",
+        "wifi-protection-",
+    ];
+    const PROTECTED: [&str; 16] = [
+        "sites-approximate",
+        "conn-approximate",
+        "card-unverified",
+        "card-unverified-help",
+        "step-breach-unverified",
+        "why-factor-points",
+        "note-factor-capped",
+        "note-total-capped",
+        "profiles-host-sites-on",
+        "profiles-uncertain-title",
+        "profiles-uncertain-help",
+        "settings-export-warning",
+        "settings-host-sites-warning",
+        "ledger-webview-note",
+        "conn-attribution",
+        "generator-privacy-title",
+    ];
+    let mut blocks = 0;
+    for (file, text) in ui_files() {
+        let mut rest = text.as_str();
+        while let Some(start) = rest.find("<AdvancedOnly>") {
+            let after = &rest[start..];
+            let end = after
+                .find("</AdvancedOnly>")
+                .unwrap_or_else(|| panic!("{file}: unclosed <AdvancedOnly>"));
+            let block = &after[..end];
+            assert!(
+                !block[1..].contains("<AdvancedOnly>"),
+                "{file}: nested <AdvancedOnly> blocks are not checked; flatten them"
+            );
+            blocks += 1;
+            for id in block.split('"').skip(1).step_by(2) {
+                let protected =
+                    PROTECTED.contains(&id) || PROTECTED_PREFIXES.iter().any(|p| id.starts_with(p));
+                assert!(
+                    !protected,
+                    "{file}: \"{id}\" is inside <AdvancedOnly>; Simple must always show it"
+                );
+            }
+            assert!(
+                !block.contains(".points(") && !block.contains("why-points"),
+                "{file}: score points are inside <AdvancedOnly>"
+            );
+            rest = &after[end..];
+        }
+    }
+    assert!(blocks >= 15, "only {blocks} <AdvancedOnly> blocks found");
+}
+
+/// Test 4: the Simple/Advanced mode is read in `display.rs` only (the root component provides
+/// it); pages go through `<AdvancedOnly>` / `<AdvancedOrWhileOn>`, and only the My connections
+/// page reads the global choice, as the starting value of its own button.
+#[test]
+fn the_display_mode_is_read_only_through_the_display_module() {
+    for (file, text) in ui_files() {
+        let code: String = text
+            .lines()
+            .filter(|l| !l.trim_start().starts_with("//"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let allowed_ctx = matches!(file.as_str(), "display.rs" | "app.rs");
+        if !allowed_ctx {
+            assert!(
+                !code.contains("DisplayCtx"),
+                "{file} reads the display mode"
+            );
+            assert!(
+                !code.contains("is_advanced()"),
+                "{file} checks the display mode itself"
+            );
+            assert!(
+                !code.contains(".display_chosen") || file == "ipc.rs",
+                "{file} reads the first-run choice"
+            );
+        }
+        if code.contains("global_advanced") {
+            assert!(
+                matches!(file.as_str(), "display.rs" | "pages/connections.rs"),
+                "{file}: only My connections starts from the global choice"
+            );
+        }
+        if !matches!(file.as_str(), "display.rs" | "app.rs" | "ipc.rs") {
+            assert!(
+                !code.contains("s.display") && !code.contains("status.display"),
+                "{file} reads the display mode from the app status"
+            );
+        }
+    }
+}

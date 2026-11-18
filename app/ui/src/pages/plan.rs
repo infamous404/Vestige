@@ -11,6 +11,7 @@ use vestige_i18n::Locale;
 use vestige_ipc::{ActionPlanView, IpcError};
 
 use crate::components::ActionCard;
+use crate::display::AdvancedOnly;
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -158,6 +159,17 @@ fn step_view(
             open=index == 0 || ipc::preview_flag("open-all")
         >
             {move || step.with_value(|s| details(tr, s, cards))}
+            // The step's stable key names the finding it comes from (e.g. `breach:<id>`).
+            <AdvancedOnly>
+                <p class="subtle small">
+                    {move || {
+                        tr.t_strings(
+                            "plan-step-key",
+                            &[("key", step.with_value(|s| s.key.clone()))],
+                        )
+                    }}
+                </p>
+            </AdvancedOnly>
             <div class="btn-row">
                 <button
                     type="button"
@@ -292,9 +304,13 @@ pub(crate) fn card_view(tr: Tr, card: Card, kinds: &'static [ActionKind]) -> imp
                     .collect_view()}
             </div>
             <p class="note">{tr.t("card-menus-change")}</p>
-            <p class="note">
-                {tr.t_strings("card-last-verified", &[("date", card.last_verified.clone())])}
-            </p>
+            <AdvancedOnly>
+                <p class="note">
+                    {tr.t_strings("card-last-verified", &[("date", card.last_verified.clone())])}
+                    " · "
+                    <code>{card.id.clone()}</code>
+                </p>
+            </AdvancedOnly>
             <p class="section-label">{tr.t("card-sources")}</p>
             <ul class="source-list">
                 {sources

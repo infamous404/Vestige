@@ -4,10 +4,13 @@
 use leptos::prelude::*;
 use vestige_core::ProviderId;
 use vestige_core::explain::{Explainer as _, Subject};
+use vestige_core::findings::finding_id;
 use vestige_core::scan::{EmailOutcome, LookupProblem, PasswordOutcome, ScanResult};
+use vestige_core::scoring::Finding;
 
 use super::format::date_time;
 use crate::components::ScoreGauge;
+use crate::display::AdvancedOnly;
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::pages::shell::{Nav, Page};
@@ -201,6 +204,14 @@ fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
         <section id="why-panel" class="card why-panel" aria-labelledby="why-title">
             <h2 id="why-title">{move || tr.t("why-title")}</h2>
             <p class="muted">{move || tr.t("why-intro")}</p>
+            <AdvancedOnly>
+                <p class="subtle small">
+                    {move || {
+                        let version = scan.with_value(|s| s.report.weights_version);
+                        tr.t_strings("why-weights-version", &[("version", version.to_string())])
+                    }}
+                </p>
+            </AdvancedOnly>
             {move || {
                 scan.with_value(|s| {
                     let report = &s.report;
@@ -222,7 +233,7 @@ fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
                                     ),
                                 )
                             });
-                            let items: Vec<(String, String, bool)> = tr.with(|i18n| {
+                            let items: Vec<(String, String, bool, String)> = tr.with(|i18n| {
                                 f.contributions
                                     .iter()
                                     .map(|c| {
@@ -230,6 +241,7 @@ fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
                                             format!("+{}", i18n.points(c.points)),
                                             i18n.reason(&c.finding.reason()),
                                             c.points.hundredths() == 0,
+                                            technical_line(i18n, s, &c.finding),
                                         )
                                     })
                                     .collect()
@@ -252,11 +264,16 @@ fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
                                     <ul class="why-list">
                                         {items
                                             .into_iter()
-                                            .map(|(points, reason, zero)| {
+                                            .map(|(points, reason, zero, technical)| {
                                                 view! {
                                                     <li class:zero=zero>
                                                         <span class="why-points">{points}</span>
-                                                        <span>{reason}</span>
+                                                        <span>
+                                                            {reason}
+                                                            <AdvancedOnly>
+                                                                <code class="why-id">{technical.clone()}</code>
+                                                            </AdvancedOnly>
+                                                        </span>
                                                     </li>
                                                 }
                                             })
@@ -278,6 +295,25 @@ fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
             }}
         </section>
     }
+}
+
+/// Advanced view: the finding's stable ID (as in the JSON export), its confidence, and the
+/// breach date when there is one, e.g. `breach/examplesite · confirmed · 2021-03`.
+fn technical_line(i18n: &vestige_i18n::I18n, scan: &ScanResult, finding: &Finding) -> String {
+    let confidence = if finding.unverified() {
+        i18n.text("confidence-unverified", None)
+    } else {
+        i18n.text("confidence-confirmed", None)
+    };
+    let date = match finding {
+        Finding::BreachListed { date, .. } | Finding::RecentBreach { date, .. } => *date,
+        _ => None,
+    };
+    let mut line = format!("{} · {confidence}", finding_id(scan, finding));
+    if let Some(date) = date {
+        line.push_str(&format!(" · {date}"));
+    }
+    line
 }
 
 /// "Your top 3 actions": the first three steps of the action plan that are not marked resolved,

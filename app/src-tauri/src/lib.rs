@@ -78,6 +78,7 @@ pub fn run() {
             commands::accept_consent,
             commands::finish_walkthrough,
             commands::set_theme,
+            commands::set_display_mode,
             commands::set_locale,
             commands::reset_storage,
             commands::get_profile,

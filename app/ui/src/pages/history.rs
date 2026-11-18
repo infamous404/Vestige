@@ -10,6 +10,7 @@ use vestige_ipc::{HistoryItem, HistoryView};
 
 use super::dashboard::format::date_time;
 use crate::app::Errors;
+use crate::display::AdvancedOnly;
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -226,6 +227,19 @@ pub(crate) fn HistoryPage() -> impl IntoView {
                                         );
                                     let when = date_time(e.scanned_at, locale);
                                     let aria = tr.t_strings("history-delete-entry", &[("date", when.clone())]);
+                                    let none = tr.t("history-none");
+                                    let list = |items: &[String]| {
+                                        if items.is_empty() { none.clone() } else { items.join(", ") }
+                                    };
+                                    let technical = tr
+                                        .t_strings(
+                                            "history-row-technical",
+                                            &[
+                                                ("version", e.weights_version.to_string()),
+                                                ("breaches", list(&e.breaches)),
+                                                ("sites", list(&e.profile_sites)),
+                                            ],
+                                        );
                                     view! {
                                         <li class="history-row">
                                             <span class="history-score">{e.score.to_string()}</span>
@@ -233,6 +247,9 @@ pub(crate) fn HistoryPage() -> impl IntoView {
                                             <span class="history-when">
                                                 <strong>{when}</strong>
                                                 <span>{counts}</span>
+                                                <AdvancedOnly>
+                                                    <span class="subtle small">{technical.clone()}</span>
+                                                </AdvancedOnly>
                                             </span>
                                             {(!demo)
                                                 .then(|| {

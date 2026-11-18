@@ -283,7 +283,7 @@ Risk score: 90/100 (High)
   - +2.8 – Your date of birth was exposed in one breach (SampleTravel). It is often used to verify identity.
   - +0.9 – Your name was exposed in 2 breaches (SampleTravel, ExampleShop). It makes phishing emails more personal and believable.
   - +0.3 – A username of yours was exposed in one breach (DemoForum (unverified)). It can link your accounts across sites. This finding only comes from unverified breaches, so it counts at half weight.
-  - +0.1 – Your IP address or location was exposed in one breach (DemoForum (unverified)). It reveals roughly where you are. This finding only comes from unverified breaches, so it counts at half weight.
+  - +0.1 – Your internet address or location was exposed in one breach (DemoForum (unverified)). It reveals roughly where you are. This finding only comes from unverified breaches, so it counts at half weight.
 - **Exposed password** (+30)
   - +30 – A password you checked appears 3,120 times in known breach lists: it is one of the first passwords attackers try. Stop using it everywhere.
 - **Recent breaches** (+13.12)
@@ -310,7 +310,7 @@ Score de risque : 90/100 (Élevé)
   - +2,8 – Votre date de naissance a été exposée dans une fuite (SampleTravel). Elle sert souvent à confirmer l’identité.
   - +0,9 – Votre nom a été exposé dans 2 fuites (SampleTravel, ExampleShop). Il rend les courriels d’hameçonnage plus personnels et crédibles.
   - +0,3 – Un de vos noms d’utilisateur a été exposé dans une fuite (DemoForum (non vérifiée)). Il peut relier vos comptes d’un site à l’autre. Ce constat ne provient que de fuites non vérifiées : il compte pour la moitié des points.
-  - +0,1 – Votre adresse IP ou votre localisation a été exposée dans une fuite (DemoForum (non vérifiée)). Elle révèle approximativement où vous êtes. Ce constat ne provient que de fuites non vérifiées : il compte pour la moitié des points.
+  - +0,1 – Votre adresse Internet ou votre localisation a été exposée dans une fuite (DemoForum (non vérifiée)). Elle révèle approximativement où vous êtes. Ce constat ne provient que de fuites non vérifiées : il compte pour la moitié des points.
 - **Mot de passe exposé** (+30)
   - +30 – Un mot de passe que vous avez vérifié apparaît 3 120 fois dans des listes de fuites connues : c’est l’un des premiers que les fraudeurs essaient. Cessez de l’utiliser partout.
 - **Fuites récentes** (+13,12)

@@ -15,6 +15,7 @@ pub mod cmd {
     pub const ACCEPT_CONSENT: &str = "accept_consent";
     pub const FINISH_WALKTHROUGH: &str = "finish_walkthrough";
     pub const SET_THEME: &str = "set_theme";
+    pub const SET_DISPLAY_MODE: &str = "set_display_mode";
     pub const SET_LOCALE: &str = "set_locale";
     pub const RESET_STORAGE: &str = "reset_storage";
     pub const GET_PROFILE: &str = "get_profile";
@@ -101,6 +102,49 @@ impl Theme {
     }
 }
 
+/// How much detail the window shows. Display only: it never changes what Vestige checks,
+/// sends, stores, scores or exports. Simple is the default.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DisplayMode {
+    /// Plain language and the most useful actions.
+    #[default]
+    Simple,
+    /// Adds technical details: identifiers, addresses, codes, sources.
+    Advanced,
+}
+
+impl DisplayMode {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Simple => "simple",
+            Self::Advanced => "advanced",
+        }
+    }
+
+    /// Only the two saved values are recognised; anything else is `None` (read as Simple).
+    #[must_use]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "simple" => Some(Self::Simple),
+            "advanced" => Some(Self::Advanced),
+            _ => None,
+        }
+    }
+
+    #[must_use]
+    pub fn is_advanced(self) -> bool {
+        self == Self::Advanced
+    }
+}
+
+/// Payload of [`cmd::SET_DISPLAY_MODE`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SetDisplayMode {
+    pub mode: DisplayMode,
+}
+
 /// Why local storage is unavailable. The UI explains each case in plain language.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -157,6 +201,12 @@ pub struct AppStatus {
     /// The password generator's last options (never a password).
     #[serde(default)]
     pub generator: vestige_core::generator::GeneratorOptions,
+    /// Simple or Advanced view (display only).
+    #[serde(default)]
+    pub display: DisplayMode,
+    /// The first-run question "Simple or Advanced?" was answered (asked once).
+    #[serde(default)]
+    pub display_chosen: bool,
 }
 
 /// Answer of [`cmd::USERNAME_CHECK_STATUS`], polled by the UI while a check runs. Counts only.
@@ -177,6 +227,24 @@ pub struct UsernameCheckStatus {
     /// The running (or last) check is a one-off check of a typed username.
     #[serde(default)]
     pub once: bool,
+    /// Entries of the site list Vestige never uses, by reason (Advanced view).
+    #[serde(default)]
+    pub excluded: ListExclusions,
+}
+
+/// Entries of the WhatsMyName list left out by Vestige's rules, by reason.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ListExclusions {
+    /// Marked broken in the list itself.
+    pub broken: u32,
+    /// Need a POST request.
+    pub post: u32,
+    /// Need cookies or other headers Vestige does not send.
+    pub headers: u32,
+    /// Plain, unencrypted HTTP.
+    pub http: u32,
+    /// Behind an anti-robot wall (CAPTCHA, proof of work).
+    pub challenge: u32,
 }
 
 /// Payload of [`cmd::ACCEPT_CONSENT`].
@@ -219,6 +287,28 @@ mod tests {
         assert_eq!(Theme::default(), Theme::Dark);
     }
 
+    /// Test 1 of the Simple/Advanced design: a missing or unknown value reads as Simple; only
+    /// `simple` and `advanced` are recognised.
+    #[test]
+    fn display_mode_defaults_to_simple() {
+        for mode in [DisplayMode::Simple, DisplayMode::Advanced] {
+            assert_eq!(DisplayMode::parse(mode.as_str()), Some(mode));
+        }
+        for bad in ["", "Advanced", "expert", "true", "advanced "] {
+            assert_eq!(DisplayMode::parse(bad), None, "{bad:?}");
+        }
+        assert_eq!(DisplayMode::default(), DisplayMode::Simple);
+        let old: AppStatus = serde_json::from_str(
+            r#"{"app_version":"0.1.0","storage_problem":null,"cipher_version":null,
+            "consent_accepted":true,"walkthrough_done":true,"theme":"dark","locale":null,
+            "offline":false,"demo":false}"#,
+        )
+        .unwrap();
+        assert_eq!(old.display, DisplayMode::Simple);
+        assert!(!old.display_chosen);
+        assert!(serde_json::from_str::<SetDisplayMode>(r#"{"mode":"expert"}"#).is_err());
+    }
+
     #[test]
     fn status_serializes_with_snake_case_enums() {
         let status = AppStatus {
@@ -237,6 +327,8 @@ mod tests {
             username_host_site_count: 21,
             test_data: false,
             generator: vestige_core::generator::GeneratorOptions::default(),
+            display: DisplayMode::Advanced,
+            display_chosen: true,
         };
         let json = serde_json::to_string(&status).unwrap();
         assert!(

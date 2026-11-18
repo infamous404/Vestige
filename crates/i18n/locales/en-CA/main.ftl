@@ -21,7 +21,7 @@ factor-breach-count = Number of breaches
 factor-public-profiles = Public profiles
 
 factor-exposed-data-help = The kinds of personal data found in breaches. Passwords, financial and ID data weigh the most.
-factor-exposed-password-help = Whether a password you checked is in known breach lists. Only the first 5 characters of its fingerprint (hash) leave your computer.
+factor-exposed-password-help = Whether a password you checked is in known breach lists. Only a tiny part of a scrambled fingerprint of it leaves your computer, never the password.
 factor-recency-help = Recent breaches count more: their data is fresher and more useful to scammers.
 factor-breach-count-help = Each breach your email is in adds points, each additional one a little less. Breach lists circulate among scammers for years.
 factor-public-profiles-help = Public profiles that match your usernames, once the username check is available.
@@ -83,7 +83,7 @@ reason-data-username =
        *[other] { $count } breaches
     } ({ $breaches }). It can link your accounts across sites.
 reason-data-location =
-    Your IP address or location was exposed in { $count ->
+    Your internet address or location was exposed in { $count ->
         [one] one breach
        *[other] { $count } breaches
     } ({ $breaches }). It reveals roughly where you are.
@@ -279,7 +279,7 @@ kind-address = home addresses
 kind-birth-date = dates of birth
 kind-name = names
 kind-username = usernames
-kind-location = IP addresses or locations
+kind-location = internet addresses or locations
 
 key-exposure-password = A leaked password appears { $countText } times in breach lists.
 key-exposure-passwords = Passwords or security answers exposed in { $breaches }.
@@ -291,7 +291,7 @@ key-exposure-address = Home address exposed in { $breaches }.
 key-exposure-birth-date = Date of birth exposed in { $breaches }.
 key-exposure-name = Name exposed in { $breaches }.
 key-exposure-username = Username exposed in { $breaches }.
-key-exposure-location = IP address or location exposed in { $breaches }.
+key-exposure-location = Internet address or location exposed in { $breaches }.
 key-exposure-recent = Recent breach: { $breach } ({ $date }).
 key-exposures-none = No key exposures.
 key-exposure-profile = A public profile on { $site } matches your username.
@@ -327,7 +327,7 @@ profile-usernames = Usernames
 profile-username-placeholder = sample_user
 profile-usernames-help = Used by “Check usernames” on the Profiles page. Each website checked sees a request for the username.
 profile-password = Password to check (optional)
-profile-password-help = Never saved. Only the first 5 characters of its SHA-1 fingerprint leave your computer, never the password.
+profile-password-help = Never saved. Only a tiny part of a scrambled fingerprint of it leaves your computer, never the password.
 profile-no-emails = Add at least one email address to run a scan.
 error-invalid-email = This email address is not valid.
 error-invalid-username = A username is 1 to 64 characters, without spaces.
@@ -390,7 +390,7 @@ profiles-usernames-help = Add or remove usernames on the Dashboard.
 profiles-about = Vestige looks for a public profile under each username on { $sites } websites from the WhatsMyName list. Only public profile pages are requested: no login, no password.
 profiles-archived = The WhatsMyName project stopped on 2026-11-09, so some detections will slowly go out of date.
 notice-title = Before the first username check
-notice-body = For each username, Vestige will request a public profile page on { $sites } websites, directly from your internet connection. Each site will see a request for this username coming from your IP address.
+notice-body = For each username, Vestige will request a public profile page on { $sites } websites, directly from your internet connection. Each site will see a request for this username coming from your internet address (IP address).
 notice-body-2 = No password or login is used, and Vestige never tries to get around anti-bot checks such as CAPTCHAs. A check takes a few minutes and you can cancel it at any time.
 notice-confirm = I understand that each site will see a request for my username.
 notice-start = Start the check
@@ -438,7 +438,7 @@ uncertain-unexpected = The site answered, but not the way the list expects. It h
 uncertain-ambiguous = The answer matched both “found” and “not found”.
 uncertain-redirected = The site sent Vestige to another page, often a sign-in or home page. Vestige does not follow it.
 skipped-not-applicable = Not asked: this username cannot appear in this site’s address.
-skipped-username-in-host = Not asked: this site puts the username in its host name, which is off by default (Settings).
+skipped-username-in-host = Not asked: this site puts the username at the start of its web address, which is off by default (Settings).
 skipped-not-reached = Not asked: the check ended before this site.
 once-title = Check a username
 once-help = No email and no profile needed. Each site on the list sees a request for this username. The result stays on this page only: it is not saved, not added to your history and does not change your score.
@@ -454,7 +454,26 @@ sites-every = { $count ->
        *[other] All { $count } sites, site by site
     }
 sites-filter = Filter sites by result
-sites-technical = Technical details
+profiles-host-sites-on = Username checks also include the sites that put the username in their address. Your internet provider and your network can see the username for those sites. You can turn this off in Settings.
+profiles-list-technical = List: { $dataset }. Entries Vestige never uses: { $broken } marked broken, { $post } need a form submission, { $headers } need cookies or special headers, { $http } unencrypted, { $challenge } behind an anti-robot wall.
+display-label = Detail level
+display-simple = Simple
+display-advanced = Advanced
+display-choice-title = How much detail do you want to see?
+display-choice-intro = This only changes what you see. It never changes what Vestige checks, sends or saves.
+display-choice-simple = Simple (recommended)
+display-choice-simple-body = Plain language, your results and the most useful things to do.
+display-choice-advanced = Advanced
+display-choice-advanced-body = Everything in Simple, plus technical details: identifiers, network addresses, codes and sources.
+display-choice-later = You can change this at any time, at the top of the window or in Settings. Not sure? Choose Simple.
+settings-display-help = Simple uses plain language and shows the most useful things to do. Advanced adds technical details. This only changes what you see.
+why-weights-version = Scoring weights version { $version }. The method is described in docs/scoring.md.
+confidence-confirmed = confirmed
+confidence-unverified = unverified
+plan-step-key = Step key: { $key }
+history-none = none
+history-row-technical = Weights version { $version } · Breaches: { $breaches } · Sites: { $sites }
+settings-export-schema = Format: docs/export-format.md; schema: docs/schema/vestige-export-v1.schema.json.
 sites-http-status = HTTP { $code }
 sites-approximate = Approximate, never proof: a profile found under this username may belong to someone else, and a site may have changed since the list was made.
 attribution-wmn = Site list: WhatsMyName by Micah Hoffman and contributors (CC BY-SA 4.0), final version of 2026-11-09
@@ -628,13 +647,13 @@ generator-legend-digits = Digits (underlined)
 generator-legend-symbols = Symbols (bold)
 generator-bits-short = { $bits } bits
 generator-strength-basic = Basic
-generator-strength-basic-help = Under 64 bits: could be guessed with a lot of computing power if a site’s password list leaks. More characters help most.
+generator-strength-basic-help = Could be guessed with a lot of computing power if a site’s password list leaks. Adding characters helps most.
 generator-strength-good = Good
-generator-strength-good-help = 64 to 79 bits: out of reach of online guessing, and costly to guess even from a leaked password list.
+generator-strength-good-help = Out of reach of guessing online, and costly to guess even from a leaked password list.
 generator-strength-strong = Strong
-generator-strength-strong-help = 80 to 127 bits: beyond what guessing can realistically reach today.
+generator-strength-strong-help = Beyond what guessing can realistically reach today.
 generator-strength-very-strong = Very strong
-generator-strength-very-strong-help = 128 bits or more: as hard to guess as a modern encryption key.
+generator-strength-very-strong-help = As hard to guess as a modern encryption key.
 generator-bits-explained = { $length } characters, each picked at random from { $chars }: { $bits } bits. Each extra bit doubles the number of guesses needed. This holds only if you use the password on one site.
 generator-new = New password
 generator-copy = Copy
@@ -740,7 +759,7 @@ conn-what-title = What you can do
 conn-what-body = If you do not recognise a program: note its name and folder, find the publisher’s official site, and uninstall what you do not use. To stop a program from connecting, use its own settings or your firewall.
 error-connections = The connection list could not be read.
 conn-listen-open = open to other devices
-conn-note-windows-system = This is Windows’ own “System” process, which runs the core of Windows and its drivers. Vestige has no Microsoft page to cite for it, so it is not marked as known. Windows file and printer sharing listens on ports 139 and 445; if you see them here and do not share files on this network, you can turn sharing off in Windows Settings.
+conn-note-windows-system = This is Windows’ own “System” program, which runs the core of Windows and its drivers. Vestige has no Microsoft page to cite for it, so it is not marked as known. It is often Windows file and printer sharing; if you do not share files on this network, you can turn sharing off in Windows Settings.
 
 ## My connections, review 2: where it goes, Wi-Fi
 
@@ -768,7 +787,7 @@ conn-where-more = { $count ->
         [one] one more country
        *[other] { $countText } more countries
     }
-conn-where-network = The network operator with the most connections is { $owner } (AS{ $asn }).
+conn-where-network = Network operator with the most connections: { $owner }
 conn-where-country-count = { $country } ({ $count })
 conn-place-unknown = Country unknown
 conn-asn = AS{ $asn }

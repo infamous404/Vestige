@@ -668,14 +668,14 @@ mod connections {
         assert_eq!(
             en.explain(Subject::Destinations(&report.destinations)),
             "5 of 6 internet addresses were placed in a country. Countries with the most \
-             connections: Canada (3), United States (2) and Netherlands (1). The network \
-             operator with the most connections is Example Cloud Inc. (AS64500)."
+             connections: Canada (3), United States (2) and Netherlands (1). Network \
+             operator with the most connections: Example Cloud Inc."
         );
         assert_eq!(
             fr.explain(Subject::Destinations(&report.destinations)),
             "5 adresses Internet sur 6 ont été situées dans un pays. Pays qui reçoivent le plus \
-             de connexions\u{a0}: Canada (3), États-Unis (2) et Pays-Bas (1). L’opérateur de \
-             réseau qui reçoit le plus de connexions est Example Cloud Inc. (AS64500)."
+             de connexions\u{a0}: Canada (3), États-Unis (2) et Pays-Bas (1). Opérateur de \
+             réseau qui reçoit le plus de connexions\u{a0}: Example Cloud Inc."
         );
         let empty = vestige_core::connections::Destinations::default();
         assert_eq!(

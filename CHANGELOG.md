@@ -47,6 +47,12 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
   scan of files, history and builds, pre-push hook. CycloneDX SBOM of the whole workspace
   (`cargo xtask sbom`: local paths replaced, scanned before it is attached).
 
+### Display
+- Simple and Advanced views: Simple (the default, chosen once at first run) uses plain language
+  and shows the most useful actions; Advanced adds technical details (finding IDs and
+  confidence, HTTP codes, step keys, sizes, allowlists, JSON export). Warnings, "approximate"
+  and "unverified" labels, score points and attributions show in both. Display only.
+
 ### Languages
 - French (Canada) and English (Canada), complete; language checks for banned French terms,
   missing and unused keys, and a pseudo-locale for layout checks.

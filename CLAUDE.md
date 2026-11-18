@@ -223,6 +223,31 @@ Original steps 1–6 are done (providers, scoring, dashboard, username check, re
 history/PDF/settings); the CLI moved into the list below. Then the password generator and the
 `Explainer` boundary (done 2026-11-17).
 
+**Plan to a first private push** (owner, 2026-11-18; current, replaces steps 5–8 below until
+the push). Stop for the owner's review after each:
+1. Simple/Advanced, as designed, with all 9 tests and a native checklist item (done, review).
+2. Minimal README (en/fr) and essential repo files: LICENSE (Apache-2.0), NOTICE ("Copyright 2026
+   infamous404" plus third-party notices: DB-IP CC BY 4.0, GeoNames CC BY 3.0, WhatsMyName
+   CC BY-SA 4.0, the bundled font's licence, others from cargo-deny), SECURITY.md, PRIVACY.md,
+   short DATA_SOURCES.md. Licence and authors (handle only, no email) in every workspace
+   Cargo.toml; data crates keep their own licences. "Created by infamous404" in the README and
+   About page; app text that says "MIT or Apache-2.0" updated. cargo-deny and a test check every
+   crate has a licence field and NOTICE exists.
+3. CI on Windows and Linux: build, tests, clippy, cargo-deny, cargo-audit, privacy scan, host
+   allowlist guard, "no internet" test, silent installer test (Windows runner), .deb and
+   AppImage, checksums. Every action pinned to a full commit SHA, read-only permissions by
+   default, no secrets, release workflow only on a version tag. Report runner-minute costs on a
+   private repo.
+4. Clean-up: stale dev wasm in `app/dist`; recheck RUSTSEC-2026-0543 (`chrono`).
+5. Push-readiness report: all scans with real output; no remote configured; author and
+   committer are the noreply address; no file over 50 MB; nothing from local tools
+   history; everything the first CI run will do.
+6. STOP. The owner has an empty private repo and gives its address when ready. No remote, no
+   push until the owner says "push now". Never use or ask for the owner's GitHub token.
+After the push: fix CI on both systems, step 6 (CLI), full docs, Linux run-time work (ask before
+the clipboard and Secret Service crates), final native pass on both systems, last privacy scan.
+Public only on the owner's word.
+
 **v1.0 core to finish** (owner, 2026-11-17, latest version; replaces earlier orders). Bugs from
 the owner's native checklist come first. One at a time, stop for the owner's review after each,
 Windows and Linux:
@@ -487,7 +512,8 @@ Artifact Signing).
 | 2026-11-18 | Owner accepted step 4; A17 and A18 passed natively (Wi-Fi item reopened). **cargo-auditable** (0.7.7, rust-secure-code, MIT OR Apache-2.0) approved for CI release builds only, after a test build through Tauri worked: `cargo xtask release --auditable` makes xtask Tauri's `--runner`, which hands the build to `cargo auditable build`; the embedded list holds crate names, versions and "crates.io"/"local" only, no paths (checked); `cargo audit bin` reads it. **cargo-cyclonedx** (0.5.10, CycloneDX project, Apache-2.0) approved as a local dev tool: `cargo xtask sbom` collects the SBOMs in `target/sbom/`, replaces the repository path (it named the user) with `/vestige`, checks them and privacy-scans them; the release workflow uses the same command. Neither ships in the app. |
 | 2026-11-18 | Username check bugs (owner's native report): the check worked, but the button needed a Dashboard username and about half the sites came back "uncertain" with no visible reason (measured once with a made-up handle; numbers in `docs/threat-model.md`). Fixes: "Check a username" on the Profiles page (one typed username, no email or profile, same notice, client, allowlist and ledger; result in memory only, never saved, scored or exported); every site has an outcome (`vestige_core::profile::SiteOutcome`: found, not found, error with reason and HTTP status, skipped with reason) shown site by site with plain reasons; new reason "redirected" (redirects are still never followed). Live diagnosis tool: `crates/providers/examples/username_probe.rs` (made-up handles only). |
 | 2026-11-18 | Wi-Fi card: with a VPN (or a cable) carrying the internet, Windows reports that as the internet connection, so the card said "not through Wi-Fi". Now it falls back to the Wi-Fi adapter's own connected profile (`GetConnectionProfiles`, `GetNetworkConnectivityLevel`; `windows` feature `Foundation_Collections`, no new crate, no `unsafe`) and says another connection carries the traffic. Still never the network name, router address, channel or location. |
-| 2026-11-18 | Simple/Advanced views: design written (`docs/design/simple-advanced.md`, fr/en), **waiting for the owner's review**; nothing built. |
+| 2026-11-18 | Simple/Advanced views: design written (`docs/design/simple-advanced.md`, fr/en). |
+| 2026-11-18 | Owner: A19 and the Wi-Fi items of A17 passed natively. Simple/Advanced approved and **built** with two additions: plain, non-technical Simple wording in both languages ("program", not "process"; no hash, bits or AS numbers in Simple), and a first-run question asked once (Simple recommended). Display-only setting `ui.display` (`simple`/`advanced`, unknown reads as Simple), command `set_display_mode`, top-bar switch and Settings row; UI module `display.rs` with `<AdvancedOnly>` and `<AdvancedOrWhileOn>` (settings that change what leaves the computer stay visible in Simple while on); My connections button starts from the global choice. Tests: unit, flow, two guard tests (protected texts never inside `<AdvancedOnly>`; the mode read only in `display.rs`), browser-preview checks (both views, fr/en, light/dark, pseudo-locale at 1100 and 900 px, keyboard); native item A20. Licence decision (Apache-2.0, holder "infamous404") recorded for step 2. |
 
 ## Commands
 
@@ -608,7 +634,10 @@ those results. Its history and command output never go into the repo.
 - [x] My connections review 2 and best-practices page (2026-11-17): accepted; A17 passed
       (Wi-Fi on a real Wi-Fi connection still untested); A18 pending the owner's native run.
 - [x] v1.0 core step 4, release readiness (2026-11-18): accepted by the owner; A17, A18 passed.
-- [ ] Now (2026-11-18): username-check and Wi-Fi fixes, cargo-auditable (CI) and local SBOM
-      done; **waiting for the owner**: native checks A17 Wi-Fi items and A19, and review of the
-      Simple/Advanced design. Then build Simple/Advanced, then step 5 (README and docs).
+- [x] Username-check and Wi-Fi fixes, cargo-auditable (CI) and local SBOM (2026-11-18); A19 and
+      the A17 Wi-Fi items passed natively.
+- [ ] Now (2026-11-18): plan to the first private push, step 1 (Simple/Advanced) built,
+      **waiting for the owner's review** and native item A20. Then step 2 (minimal README and
+      repo files, Apache-2.0 licence), step 3 (CI), step 4 (clean-up), step 5 (push-readiness
+      report), step 6 stop until the owner says "push now".
 - [ ] Branding (logo refinement) still pending, in the separate logo session.

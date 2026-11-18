@@ -15,6 +15,7 @@ use vestige_ipc::LedgerView;
 
 use super::dashboard::format::date_time;
 use crate::app::Errors;
+use crate::display::AdvancedOnly;
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -119,8 +120,10 @@ fn requests_table(tr: Tr, entries: &[LedgerEntry], show_all: RwSignal<bool>) -> 
                         <th scope="col">{tr.t("ledger-col-purpose")}</th>
                         <th scope="col">{tr.t("ledger-col-data")}</th>
                         <th scope="col" class="num">{tr.t("ledger-col-requests")}</th>
-                        <th scope="col" class="num">{tr.t("ledger-col-sent")}</th>
-                        <th scope="col" class="num">{tr.t("ledger-col-received")}</th>
+                        <AdvancedOnly>
+                            <th scope="col" class="num">{tr.t("ledger-col-sent")}</th>
+                            <th scope="col" class="num">{tr.t("ledger-col-received")}</th>
+                        </AdvancedOnly>
                         <th scope="col">{tr.t("ledger-col-last")}</th>
                     </tr>
                 </thead>
@@ -147,8 +150,10 @@ fn requests_table(tr: Tr, entries: &[LedgerEntry], show_all: RwSignal<bool>) -> 
                                                 view! { <span class="subtle small">" · " {text}</span> }
                                             })}
                                     </td>
-                                    <td class="num">{size(tr, row.sent)}</td>
-                                    <td class="num">{size(tr, row.received)}</td>
+                                    <AdvancedOnly>
+                                        <td class="num">{size(tr, row.sent)}</td>
+                                        <td class="num">{size(tr, row.received)}</td>
+                                    </AdvancedOnly>
                                     <td>{date_time(row.last, locale)}</td>
                                 </tr>
                             }
@@ -286,7 +291,9 @@ pub(crate) fn LedgerPage() -> impl IntoView {
                                         }
                                     })}
                                 {requests_table(tr, &entries, show_all)}
-                                <p class="subtle small">{tr.t("ledger-sizes-note")}</p>
+                                <AdvancedOnly>
+                                    <p class="subtle small">{tr.t("ledger-sizes-note")}</p>
+                                </AdvancedOnly>
                                 <div class="btn-row">
                                     <button type="button" class="btn btn-outline btn-sm" on:click=clear>
                                         {tr.t("ledger-clear")}
@@ -297,12 +304,23 @@ pub(crate) fn LedgerPage() -> impl IntoView {
                         }}
                     </section>
 
+                    // A setting that changes what leaves the computer is visible in both views.
+                    {host_sites_on
+                        .then(|| {
+                            view! {
+                                <p class="banner banner-warning" role="note">
+                                    {icon(Icon::Warning)}
+                                    <span>{tr.t("profiles-host-sites-on")}</span>
+                                </p>
+                            }
+                        })}
+                    <AdvancedOnly>
                     <section class="card" aria-labelledby="ledger-allowed-title">
                         <h2 id="ledger-allowed-title">{tr.t("ledger-allowed-title")}</h2>
                         <p>{tr.t("ledger-allowed-intro")}</p>
                         <h3>{tr.t("ledger-allowed-lookups")}</h3>
                         <ul class="ledger-totals">
-                            {lookup_hosts
+                            {lookup_hosts.clone()
                                 .into_iter()
                                 .map(|allowed| {
                                     let what = allowed
@@ -332,7 +350,7 @@ pub(crate) fn LedgerPage() -> impl IntoView {
                             <summary>
                                 {tr.t_counts("ledger-allowed-show-sites", &[("count", site_count)])}
                             </summary>
-                            {host_list(username_hosts)}
+                            {host_list(username_hosts.clone())}
                         </details>
                         <h3>{tr.t("ledger-allowed-host-sites")}</h3>
                         <p class="banner" class:banner-warning=host_sites_on class:banner-info=!host_sites_on role="note">
@@ -353,10 +371,11 @@ pub(crate) fn LedgerPage() -> impl IntoView {
                             <summary>
                                 {tr.t_counts("ledger-allowed-show-sites", &[("count", pattern_count)])}
                             </summary>
-                            {host_list(patterns)}
+                            {host_list(patterns.clone())}
                         </details>
                         <p class="subtle small">{tr.t("ledger-allowed-nothing-else")}</p>
                     </section>
+                    </AdvancedOnly>
                 }
                     .into_any()
             }}

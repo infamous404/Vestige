@@ -7,6 +7,7 @@ use vestige_i18n::Locale;
 use vestige_ipc::Theme;
 
 use crate::app::{Errors, StatusCtx, ThemeCtx};
+use crate::display::{AdvancedOnly, AdvancedOrWhileOn, DisplaySwitch};
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon, icon_with_class};
 use crate::ipc;
@@ -131,6 +132,13 @@ pub(crate) fn Settings() -> impl IntoView {
                 </div>
                 <div class="settings-row">
                     <div class="label">
+                        <strong>{move || tr.t("display-label")}</strong>
+                        <span>{move || tr.t("settings-display-help")}</span>
+                    </div>
+                    <DisplaySwitch />
+                </div>
+                <div class="settings-row">
+                    <div class="label">
                         <strong>{move || tr.t("lang-label")}</strong>
                         <span>{move || tr.t("settings-language-help")}</span>
                     </div>
@@ -150,7 +158,9 @@ pub(crate) fn Settings() -> impl IntoView {
                             {move || tr.t_strings("settings-encrypted", &[("cipher", cipher())])}
                         </span>
                     </li>
-                    <li>{icon(Icon::Key)} <span>{move || tr.t("settings-key-location")}</span></li>
+                    <AdvancedOnly>
+                        <li>{icon(Icon::Key)} <span>{move || tr.t("settings-key-location")}</span></li>
+                    </AdvancedOnly>
                     <li>{icon(Icon::Shield)} <span>{move || tr.t("settings-no-telemetry")}</span></li>
                 </ul>
             </section>
@@ -163,14 +173,21 @@ pub(crate) fn Settings() -> impl IntoView {
                     "settings-offline-help",
                     |s| s.as_ref().is_some_and(|s| s.offline),
                 )}
-                {switch(
-                    "demo",
-                    "settings-demo",
-                    "settings-demo-help",
-                    |s| s.as_ref().is_some_and(|s| s.demo),
-                )}
+                <AdvancedOrWhileOn on=Signal::derive(move || {
+                    status.get().is_some_and(|s| s.demo)
+                })>
+                    {switch(
+                        "demo",
+                        "settings-demo",
+                        "settings-demo-help",
+                        |s| s.as_ref().is_some_and(|s| s.demo),
+                    )}
+                </AdvancedOrWhileOn>
             </section>
 
+            <AdvancedOrWhileOn on=Signal::derive(move || {
+                status.get().is_some_and(|s| s.username_host_sites)
+            })>
             <section class="card" aria-labelledby="username-check-title">
                 <h2 id="username-check-title">{move || tr.t("settings-username-check")}</h2>
                 {switch(
@@ -191,6 +208,7 @@ pub(crate) fn Settings() -> impl IntoView {
                     </span>
                 </p>
             </section>
+            </AdvancedOrWhileOn>
 
             <section class="card" aria-labelledby="sources-title">
                 <h2 id="sources-title">{move || tr.t("settings-attribution")}</h2>
@@ -283,16 +301,21 @@ fn ExportCard() -> impl IntoView {
                 >
                     {move || tr.t("settings-export-button")}
                 </button>
-                <button
-                    type="button"
-                    class="btn btn-outline"
-                    disabled=move || busy.get()
-                    on:click=move |_| export(true)
-                >
-                    {move || tr.t("settings-export-json-button")}
-                </button>
+                <AdvancedOnly>
+                    <button
+                        type="button"
+                        class="btn btn-outline"
+                        disabled=move || busy.get()
+                        on:click=move |_| export(true)
+                    >
+                        {move || tr.t("settings-export-json-button")}
+                    </button>
+                </AdvancedOnly>
             </div>
-            <p class="subtle">{move || tr.t("settings-export-json-note")}</p>
+            <AdvancedOnly>
+                <p class="subtle">{move || tr.t("settings-export-json-note")}</p>
+                <p class="subtle small">{move || tr.t("settings-export-schema")}</p>
+            </AdvancedOnly>
             {move || {
                 saved
                     .get()

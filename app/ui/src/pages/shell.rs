@@ -13,6 +13,7 @@ use super::practices::PracticesPage;
 use super::profiles::ProfilesPage;
 use super::settings::Settings;
 use crate::app::{Errors, LanguageSwitch, StatusCtx, ThemeToggle, Wordmark};
+use crate::display::DisplaySwitch;
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -106,6 +107,7 @@ pub(crate) fn MainShell() -> impl IntoView {
             <header class="topbar">
                 <Wordmark />
                 <div class="topbar-actions">
+                    <DisplaySwitch />
                     <LanguageSwitch />
                     <ThemeToggle />
                 </div>

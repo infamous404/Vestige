@@ -5,10 +5,11 @@ use leptos::task::spawn_local;
 use vestige_i18n::Locale;
 use vestige_ipc::{AppStatus, StorageProblem, Theme};
 
+use crate::display::DisplayCtx;
 use crate::i18n::{Tr, system_locale, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
-use crate::pages::{ConsentScreen, MainShell, StorageErrorScreen, Walkthrough};
+use crate::pages::{ConsentScreen, DisplayChoice, MainShell, StorageErrorScreen, Walkthrough};
 
 /// The active theme, provided as context.
 #[derive(Clone, Copy)]
@@ -25,6 +26,8 @@ enum Phase {
     Storage(StorageProblem),
     Consent,
     Walkthrough,
+    /// "Simple (recommended) or Advanced?", asked once.
+    DisplayChoice,
     Main,
 }
 
@@ -37,6 +40,8 @@ pub(crate) fn App() -> impl IntoView {
 
     let status = RwSignal::new(None::<AppStatus>);
     provide_context(StatusCtx(status));
+    let display = RwSignal::new(vestige_ipc::DisplayMode::default());
+    provide_context(DisplayCtx(display));
     let load_failed = RwSignal::new(false);
     lock_browser_shortcuts();
 
@@ -47,6 +52,7 @@ pub(crate) fn App() -> impl IntoView {
                     tr.locale.set(locale);
                 }
                 theme.set(s.theme);
+                display.set(s.display);
                 status.set(Some(s));
             }
             Err(_) => load_failed.set(true),
@@ -72,6 +78,7 @@ pub(crate) fn App() -> impl IntoView {
                 Some(problem) => Phase::Storage(problem),
                 None if !s.consent_accepted => Phase::Consent,
                 None if !s.walkthrough_done => Phase::Walkthrough,
+                None if !s.display_chosen => Phase::DisplayChoice,
                 None => Phase::Main,
             },
         }
@@ -112,6 +119,7 @@ pub(crate) fn App() -> impl IntoView {
             Phase::Storage(problem) => view! { <StorageErrorScreen problem=problem /> }.into_any(),
             Phase::Consent => view! { <ConsentScreen on_accepted=on_consent /> }.into_any(),
             Phase::Walkthrough => view! { <Walkthrough on_done=on_walkthrough_done /> }.into_any(),
+            Phase::DisplayChoice => view! { <DisplayChoice /> }.into_any(),
             Phase::Main => view! { <MainShell /> }.into_any(),
         }}
     }

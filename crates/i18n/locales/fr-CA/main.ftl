@@ -25,7 +25,7 @@ factor-breach-count = Nombre de fuites
 factor-public-profiles = Profils publics
 
 factor-exposed-data-help = Les types de renseignements personnels trouvés dans des fuites. Les mots de passe, les données financières et les pièces d’identité pèsent le plus.
-factor-exposed-password-help = Si un mot de passe que vous avez vérifié figure dans des listes de fuites connues. Seuls les 5 premiers caractères de son empreinte (hachage) quittent votre ordinateur.
+factor-exposed-password-help = Si un mot de passe que vous avez vérifié figure dans des listes de fuites connues. Seule une infime partie d’une empreinte brouillée de ce mot de passe quitte votre ordinateur, jamais le mot de passe.
 factor-recency-help = Les fuites récentes comptent davantage : leurs données sont plus fraîches et plus utiles aux fraudeurs.
 factor-breach-count-help = Chaque fuite où figure votre courriel ajoute des points, et chaque fuite supplémentaire un peu moins. Les listes de fuites circulent chez les fraudeurs pendant des années.
 factor-public-profiles-help = Les profils publics qui correspondent à vos noms d’utilisateur, dès que la vérification des noms d’utilisateur sera offerte.
@@ -87,7 +87,7 @@ reason-data-username =
        *[other] { $count } fuites
     } ({ $breaches }). Il peut relier vos comptes d’un site à l’autre.
 reason-data-location =
-    Votre adresse IP ou votre localisation a été exposée dans { $count ->
+    Votre adresse Internet ou votre localisation a été exposée dans { $count ->
         [one] une fuite
        *[other] { $count } fuites
     } ({ $breaches }). Elle révèle approximativement où vous êtes.
@@ -286,7 +286,7 @@ kind-address = des adresses postales
 kind-birth-date = des dates de naissance
 kind-name = des noms
 kind-username = des noms d’utilisateur
-kind-location = des adresses IP ou des localisations
+kind-location = des adresses Internet ou des localisations
 
 key-exposure-password = Un mot de passe fuité apparaît { $countText } fois dans des listes de fuites.
 key-exposure-passwords = Mots de passe ou réponses de sécurité exposés dans { $breaches }.
@@ -298,7 +298,7 @@ key-exposure-address = Adresse postale exposée dans { $breaches }.
 key-exposure-birth-date = Date de naissance exposée dans { $breaches }.
 key-exposure-name = Nom exposé dans { $breaches }.
 key-exposure-username = Nom d’utilisateur exposé dans { $breaches }.
-key-exposure-location = Adresse IP ou localisation exposée dans { $breaches }.
+key-exposure-location = Adresse Internet ou localisation exposée dans { $breaches }.
 key-exposure-recent = Fuite récente : { $breach } ({ $date }).
 key-exposures-none = Aucune exposition importante.
 key-exposure-profile = Un profil public sur { $site } correspond à votre nom d’utilisateur.
@@ -334,7 +334,7 @@ profile-usernames = Noms d’utilisateur
 profile-username-placeholder = utilisateur_exemple
 profile-usernames-help = Utilisés par « Vérifier les noms d’utilisateur » dans la page Profils. Chaque site vérifié voit une demande pour ce nom d’utilisateur.
 profile-password = Mot de passe à vérifier (facultatif)
-profile-password-help = Jamais enregistré. Seuls les 5 premiers caractères de son empreinte SHA-1 quittent votre ordinateur, jamais le mot de passe.
+profile-password-help = Jamais enregistré. Seule une infime partie d’une empreinte brouillée de ce mot de passe quitte votre ordinateur, jamais le mot de passe.
 profile-no-emails = Ajoutez au moins une adresse courriel pour lancer une analyse.
 error-invalid-email = Cette adresse courriel n’est pas valide.
 error-invalid-username = Un nom d’utilisateur compte de 1 à 64 caractères, sans espaces.
@@ -397,7 +397,7 @@ profiles-usernames-help = Ajoutez ou retirez des noms d’utilisateur dans le ta
 profiles-about = Vestige cherche un profil public sous chaque nom d’utilisateur sur { $sites } sites Web de la liste WhatsMyName. Seules des pages de profil publiques sont demandées, sans connexion ni mot de passe.
 profiles-archived = Le projet WhatsMyName a pris fin le 2026-11-09, certaines détections vieilliront donc peu à peu.
 notice-title = Avant la première vérification des noms d’utilisateur
-notice-body = Pour chaque nom d’utilisateur, Vestige demandera une page de profil publique sur { $sites } sites Web, directement depuis votre connexion Internet. Chaque site verra une demande pour ce nom d’utilisateur provenant de votre adresse IP.
+notice-body = Pour chaque nom d’utilisateur, Vestige demandera une page de profil publique sur { $sites } sites Web, directement depuis votre connexion Internet. Chaque site verra une demande pour ce nom d’utilisateur provenant de votre adresse Internet (adresse IP).
 notice-body-2 = Aucun mot de passe ni aucune connexion ne sont utilisés, et Vestige ne tente jamais de contourner les vérifications anti-robots comme les CAPTCHA. Une vérification prend quelques minutes et peut être annulée à tout moment.
 notice-confirm = Je comprends que chaque site verra une demande pour mon nom d’utilisateur.
 notice-start = Lancer la vérification
@@ -448,7 +448,7 @@ uncertain-unexpected = Le site a répondu, mais pas comme la liste le prévoit. 
 uncertain-ambiguous = La réponse correspondait à la fois à « trouvé » et à « introuvable ».
 uncertain-redirected = Le site a envoyé Vestige vers une autre page, souvent une page de connexion ou d’accueil. Vestige ne la suit pas.
 skipped-not-applicable = Non demandé : ce nom d’utilisateur ne peut pas figurer dans l’adresse de ce site.
-skipped-username-in-host = Non demandé : ce site met le nom d’utilisateur dans son nom d’hôte, ce qui est désactivé par défaut (Paramètres).
+skipped-username-in-host = Non demandé : ce site met le nom d’utilisateur au début de son adresse Web, ce qui est désactivé par défaut (Paramètres).
 skipped-not-reached = Non demandé : la vérification s’est arrêtée avant ce site.
 once-title = Vérifier un nom d’utilisateur
 once-help = Aucun courriel ni profil nécessaire. Chaque site de la liste voit une demande pour ce nom d’utilisateur. Le résultat reste sur cette page seulement : il n’est pas enregistré, n’est pas ajouté à votre historique et ne change pas votre score.
@@ -464,7 +464,26 @@ sites-every = { $count ->
        *[other] Les { $count } sites, un par un
     }
 sites-filter = Filtrer les sites par résultat
-sites-technical = Détails techniques
+profiles-host-sites-on = Les vérifications de noms d’utilisateur incluent aussi les sites qui mettent le nom d’utilisateur dans leur adresse. Votre fournisseur Internet et votre réseau peuvent voir le nom d’utilisateur pour ces sites. Vous pouvez désactiver cette option dans les Paramètres.
+profiles-list-technical = Liste : { $dataset }. Entrées que Vestige n’utilise jamais : { $broken } marquées brisées, { $post } demandent l’envoi d’un formulaire, { $headers } demandent des témoins ou des en-têtes particuliers, { $http } non chiffrées, { $challenge } derrière un mur anti-robots.
+display-label = Niveau de détail
+display-simple = Simple
+display-advanced = Avancé
+display-choice-title = Combien de détails voulez-vous voir?
+display-choice-intro = Ce choix ne change que ce que vous voyez. Il ne change jamais ce que Vestige vérifie, envoie ou enregistre.
+display-choice-simple = Simple (recommandé)
+display-choice-simple-body = Un langage clair, vos résultats et les choses les plus utiles à faire.
+display-choice-advanced = Avancé
+display-choice-advanced-body = Tout ce qu’offre Simple, plus des détails techniques : identifiants, adresses réseau, codes et sources.
+display-choice-later = Vous pouvez changer ce choix en tout temps, en haut de la fenêtre ou dans les Paramètres. Vous hésitez? Choisissez Simple.
+settings-display-help = Simple utilise un langage clair et montre les choses les plus utiles à faire. Avancé ajoute des détails techniques. Ce choix ne change que ce que vous voyez.
+why-weights-version = Pondérations du score, version { $version }. La méthode est décrite dans docs/scoring.md.
+confidence-confirmed = confirmé
+confidence-unverified = non vérifié
+plan-step-key = Clé de l’étape : { $key }
+history-none = aucun
+history-row-technical = Pondérations version { $version } · Fuites : { $breaches } · Sites : { $sites }
+settings-export-schema = Format : docs/export-format.md; schéma : docs/schema/vestige-export-v1.schema.json.
 sites-http-status = HTTP { $code }
 sites-approximate = Approximatif, jamais une preuve : un profil trouvé sous ce nom d’utilisateur peut appartenir à quelqu’un d’autre, et un site peut avoir changé depuis la création de la liste.
 attribution-wmn = Liste des sites : WhatsMyName, par Micah Hoffman et ses contributeurs (CC BY-SA 4.0), version finale du 2026-11-09
@@ -638,13 +657,13 @@ generator-legend-digits = Chiffres (soulignés)
 generator-legend-symbols = Symboles (gras)
 generator-bits-short = { $bits } bits
 generator-strength-basic = De base
-generator-strength-basic-help = Moins de 64 bits : pourrait être deviné avec beaucoup de puissance de calcul si la liste de mots de passe d’un site fuit. Ajouter des caractères aide le plus.
+generator-strength-basic-help = Pourrait être deviné avec beaucoup de puissance de calcul si la liste de mots de passe d’un site fuit. Ajouter des caractères aide le plus.
 generator-strength-good = Bon
-generator-strength-good-help = De 64 à 79 bits : hors de portée des essais en ligne, et coûteux à deviner même à partir d’une liste de mots de passe qui a fuité.
+generator-strength-good-help = Hors de portée des essais en ligne, et coûteux à deviner même à partir d’une liste de mots de passe qui a fuité.
 generator-strength-strong = Fort
-generator-strength-strong-help = De 80 à 127 bits : au-delà de ce que les essais peuvent raisonnablement atteindre aujourd’hui.
+generator-strength-strong-help = Au-delà de ce que les essais peuvent raisonnablement atteindre aujourd’hui.
 generator-strength-very-strong = Très fort
-generator-strength-very-strong-help = 128 bits ou plus : aussi difficile à deviner qu’une clé de chiffrement moderne.
+generator-strength-very-strong-help = Aussi difficile à deviner qu’une clé de chiffrement moderne.
 generator-bits-explained = { $length } caractères, chacun tiré au hasard parmi { $chars } : { $bits } bits. Chaque bit de plus double le nombre d’essais nécessaires. Cela ne vaut que si vous utilisez ce mot de passe sur un seul site.
 generator-new = Nouveau mot de passe
 generator-copy = Copier
@@ -750,7 +769,7 @@ conn-what-title = Ce que vous pouvez faire
 conn-what-body = Si vous ne reconnaissez pas un programme : notez son nom et son dossier, trouvez le site officiel de l’éditeur et désinstallez ce que vous n’utilisez pas. Pour empêcher un programme de se connecter, utilisez ses propres paramètres ou votre pare-feu.
 error-connections = La liste des connexions n’a pas pu être lue.
 conn-listen-open = ouvert aux autres appareils
-conn-note-windows-system = C’est le processus « System » de Windows lui-même, qui exécute le cœur de Windows et ses pilotes. Vestige n’a pas de page de Microsoft à citer à son sujet, alors il n’est pas marqué comme connu. Le partage de fichiers et d’imprimantes de Windows écoute sur les ports 139 et 445; si vous les voyez ici et ne partagez pas de fichiers sur ce réseau, vous pouvez désactiver le partage dans les Paramètres de Windows.
+conn-note-windows-system = C’est le programme « System » de Windows lui-même, qui exécute le cœur de Windows et ses pilotes. Vestige n’a pas de page de Microsoft à citer à son sujet, alors il n’est pas marqué comme connu. Il s’agit souvent du partage de fichiers et d’imprimantes de Windows; si vous ne partagez pas de fichiers sur ce réseau, vous pouvez désactiver le partage dans les Paramètres de Windows.
 
 ## Mes connexions, revue 2 : où elles vont, Wi-Fi
 
@@ -778,7 +797,7 @@ conn-where-more = { $count ->
         [one] un autre pays
        *[other] { $countText } autres pays
     }
-conn-where-network = L’opérateur de réseau qui reçoit le plus de connexions est { $owner } (AS{ $asn }).
+conn-where-network = Opérateur de réseau qui reçoit le plus de connexions : { $owner }
 conn-where-country-count = { $country } ({ $count })
 conn-place-unknown = Pays inconnu
 conn-asn = AS{ $asn }

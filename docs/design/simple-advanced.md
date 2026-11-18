@@ -1,6 +1,17 @@
-# Simple and Advanced views — design (draft for the owner's review)
+# Simple and Advanced views — design
 
-Status: **proposal, nothing built.** Français plus bas.
+Status: **approved by the owner on 2026-11-18 and built**, with two additions from the owner:
+Simple wording is plain and non-technical in both languages ("program", not "process"), and the
+first run asks once: Simple (recommended) or Advanced. Français plus bas.
+
+**As built (differences from the table below):** the Simple status line for a setting that is on
+also covers demo mode; such settings use `<AdvancedOrWhileOn>` (shown in Advanced, and in Simple
+while on, so they can be turned off). "Open source: yes / no" stays in Simple on the
+best-practices page (plain and useful); the font credit and licence line stay in Simple
+(attributions). The connections page's own Advanced view is unchanged. Test 2 checks that the
+choice is read back from the encrypted database on every status read; flow tests cannot restart
+the app (throwaway data keeps its keys in memory only), and settings surviving a restart are
+covered by the storage tests and native checklist item A20.
 
 ## The switch
 

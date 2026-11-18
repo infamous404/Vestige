@@ -12,6 +12,7 @@ use vestige_core::practices::{OpenSource, Practice, PracticeCategory, link_host}
 use vestige_i18n::Locale;
 
 use crate::app::Errors;
+use crate::display::AdvancedOnly;
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -77,20 +78,25 @@ fn entry_view(tr: Tr, p: Practice) -> impl IntoView {
             }}
             <p>{move || p.with_value(|p| text(tr, &p.purpose))}</p>
             <dl class="conn-advanced bp-facts">
-                <dt>{move || tr.t("bp-licence")}</dt>
-                <dd>{p.with_value(|p| p.licence.clone())}</dd>
                 <dt>{move || tr.t("bp-open-source")}</dt>
                 <dd>{move || tr.t(p.with_value(|p| open_source_key(p.open_source)))}</dd>
-                <dt>{move || tr.t("bp-maintenance")}</dt>
-                <dd>{move || p.with_value(|p| text(tr, &p.maintenance))}</dd>
-                <dt>{move || tr.t("bp-audit")}</dt>
-                <dd>{move || p.with_value(|p| text(tr, &p.audit))}</dd>
+                <AdvancedOnly>
+                    <dt>{move || tr.t("bp-licence")}</dt>
+                    <dd>{p.with_value(|p| p.licence.clone())}</dd>
+                    <dt>{move || tr.t("bp-maintenance")}</dt>
+                    <dd>{move || p.with_value(|p| text(tr, &p.maintenance))}</dd>
+                    <dt>{move || tr.t("bp-audit")}</dt>
+                    <dd>{move || p.with_value(|p| text(tr, &p.audit))}</dd>
+                </AdvancedOnly>
             </dl>
-            <p class="subtle">
-                {move || {
-                    tr.t_strings("bp-checked", &[("date", p.with_value(|p| p.last_verified.clone()))])
-                }}
-            </p>
+            <AdvancedOnly>
+                <p class="subtle">
+                    {move || {
+                        tr.t_strings("bp-checked", &[("date", p.with_value(|p| p.last_verified.clone()))])
+                    }}
+                </p>
+            </AdvancedOnly>
+            <AdvancedOnly>
             <details class="bp-sources">
                 <summary>{move || tr.t("bp-sources")}</summary>
                 // Plain text, not links: these are the pages read to check the facts.
@@ -101,6 +107,7 @@ fn entry_view(tr: Tr, p: Practice) -> impl IntoView {
                         .collect_view()}
                 </ul>
             </details>
+            </AdvancedOnly>
             <div class="bp-link">
                 {move || {
                     if asking.get() {

@@ -1409,3 +1409,48 @@ async fn one_username_checked_once_without_a_profile() {
     data::delete_all_data(flow.state(), DeleteAll { confirmed: true }).unwrap();
     assert!(cmd::username_once_result(flow.state()).is_none());
 }
+
+/// Test 2 of the Simple/Advanced design: Simple by default and not yet chosen; the choice is
+/// saved in the database (read back by every status read); switching sends nothing (the ledger
+/// does not grow); "Delete all my data" returns to Simple and asks again.
+#[tokio::test]
+async fn display_mode_is_saved_sends_nothing_and_resets_with_delete_all() {
+    use vestige_ipc::{DisplayMode, SetDisplayMode};
+    let flow = Flow::start().await;
+    flow.first_run();
+    let status = cmd::app_status(flow.state());
+    assert_eq!(status.display, DisplayMode::Simple, "Simple by default");
+    assert!(
+        !status.display_chosen,
+        "the first-run question is still due"
+    );
+
+    let ledger_before = data::get_ledger(flow.state()).entries.len();
+    let set = |mode| cmd::set_display_mode(flow.state(), SetDisplayMode { mode }).unwrap();
+    let status = set(DisplayMode::Advanced);
+    assert_eq!(status.display, DisplayMode::Advanced);
+    assert!(status.display_chosen);
+    // Read again from the database: kept.
+    assert_eq!(cmd::app_status(flow.state()).display, DisplayMode::Advanced);
+    set(DisplayMode::Simple);
+    let status = cmd::app_status(flow.state());
+    assert_eq!(status.display, DisplayMode::Simple);
+    assert!(
+        status.display_chosen,
+        "Simple chosen on purpose is still a choice"
+    );
+    assert_eq!(
+        data::get_ledger(flow.state()).entries.len(),
+        ledger_before,
+        "switching views makes no network request"
+    );
+
+    set(DisplayMode::Advanced);
+    data::delete_all_data(flow.state(), DeleteAll { confirmed: true }).unwrap();
+    let status = cmd::app_status(flow.state());
+    assert_eq!(status.display, DisplayMode::Simple);
+    assert!(
+        !status.display_chosen,
+        "asked again after Delete all my data"
+    );
+}

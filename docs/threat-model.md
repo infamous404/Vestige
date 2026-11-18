@@ -303,6 +303,14 @@ after start; all 8 flags present, profile deleted at exit, real data folder unch
 was started during the run. The embedded dependency list (`--auditable`) changes nothing on the
 network.
 
+**Measurement of 2026-11-18, after the Simple and Advanced views** (`cargo xtask release
+--no-bundle`, then `cargo xtask netcheck --seconds 90`, throwaway data folder): Vestige 0
+connections; Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 1
+connection, to a Microsoft address in `40.96.0.0/12` (the same front door), about 15 seconds
+after start; all 8 flags present, profile deleted at exit, real data folder unchanged. The
+display choice is a local setting: switching views sends nothing (flow test: the Network ledger
+does not grow).
+
 A fourth run, after the Network ledger page was added, also showed no WebView2 connection in
 120 seconds (Vestige 0, Chromium's log 0 outside hosts). Two quiet runs in a row are still
 within the variation seen so far (one earlier 45-second run was quiet too).

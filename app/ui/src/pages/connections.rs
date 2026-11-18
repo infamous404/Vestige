@@ -358,7 +358,9 @@ fn wifi_view(tr: Tr, status: WifiStatus, os: Os) -> impl IntoView {
 pub(crate) fn ConnectionsPage() -> impl IntoView {
     let tr = use_tr();
     let report = RwSignal::new(None::<Result<ConnectionsReport, ()>>);
-    let advanced = RwSignal::new(false);
+    // Starts from the global Simple/Advanced choice; the button changes this page only, for as
+    // long as it is open (not saved).
+    let advanced = RwSignal::new(crate::display::global_advanced());
     let loading = RwSignal::new(false);
     let wifi = RwSignal::new(None::<WifiStatus>);
 

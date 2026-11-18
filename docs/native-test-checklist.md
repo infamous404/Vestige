@@ -195,9 +195,7 @@ Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 
 ### A17. Where does it go? and My Wi-Fi (added later: do it before A13)
 
-**Result (owner, 2026-11-18): passed** (native rerun after the fix). Advanced opens and closes
-the rows. **Wi-Fi card: open.** On Wi-Fi it said the connection does not go through
-Wi-Fi when another connection carried the traffic; fix in progress, not passed until verified.
+**Result (owner, 2026-11-18): passed, Wi-Fi items included** (native rerun after the fixes). Advanced opens and closes the rows.
 
 **Notes, bug reported by the owner (2026-11-17, native window): "Advanced" does nothing.**
 Cause, reproduced in the browser preview: the click worked (state and `aria-pressed` changed)
@@ -215,12 +213,12 @@ Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 - [x] Open a row: its countries and operators show; with **Advanced**, each address has its
       country and operator.
 - [x] Settings → Data sources lists DB-IP and GeoNames.
-- [ ] (not tested yet; fixed 2026-11-18) On Wi-Fi, with nothing else connected: "My Wi-Fi" shows protection,
+- [x] (fixed 2026-11-18) On Wi-Fi, with nothing else connected: "My Wi-Fi" shows protection,
       encryption and signal bars, and **no network name** anywhere. Windows asks for **no**
       location permission.
-- [ ] On Wi-Fi, with another connection carrying the internet: the same facts, plus "Windows reports another connection, such as a
+- [x] On Wi-Fi, with another connection carrying the internet: the same facts, plus "Windows reports another connection, such as a
       VPN or a cable, as the one that carries your internet traffic".
-- [ ] On a cable with Wi-Fi turned off: it says the connection does not go through Wi-Fi. On a
+- [x] On a cable with Wi-Fi turned off: it says the connection does not go through Wi-Fi. On a
       cable with Wi-Fi also connected: Wi-Fi facts plus the "another connection" line.
 - [x] Network ledger: nothing new after using the page.
 
@@ -239,23 +237,53 @@ Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 
 ### A19. Username check without a profile (added 2026-11-18: do it before A13)
 
+**Result (owner, 2026-11-18): passed in the native window.**
+
 Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`). Use a made-up
 handle (for example `vstgprobe7q2xk`) unless you choose otherwise; never someone else's.
 
-- [ ] Profiles → **Check a username**: no email and no profile username are needed. Type the
+- [x] Profiles → **Check a username**: no email and no profile username are needed. Type the
       handle, press **Check this username**. The first time, the notice ("each site will see a
       request") comes first; nothing is sent before **Start the check**.
-- [ ] Progress shows; **Cancel** stops it (unchecked sites show as "Skipped: the check ended
+- [x] Progress shows; **Cancel** stops it (unchecked sites show as "Skipped: the check ended
       before this site").
-- [ ] At the end, "Result for this username": pills Found / Error / Skipped / Not found with
+- [x] At the end, "Result for this username": pills Found / Error / Skipped / Not found with
       counts; every error has a plain reason; **Technical details** adds the HTTP code.
       "Approximate, never proof" is shown.
-- [ ] Network ledger: one entry per site asked (about 632), purpose "username check".
-- [ ] History and Dashboard: unchanged (the one-off result is not saved or scored). Close and
+- [x] Network ledger: one entry per site asked (about 632), purpose "username check".
+- [x] History and Dashboard: unchanged (the one-off result is not saved or scored). Close and
       reopen Vestige: the one-off result is gone.
-- [ ] **Check my usernames** (with a username added on the Dashboard) also shows "All N sites,
+- [x] **Check my usernames** (with a username added on the Dashboard) also shows "All N sites,
       site by site" under the results.
-- [ ] French: switch language and read the card, pills and reasons.
+- [x] French: switch language and read the card, pills and reasons.
+
+### A20. Simple and Advanced views (added 2026-11-18: do it before A13)
+
+Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`). The demo uses an
+empty throwaway folder, so it starts with the first-run screens.
+
+- [ ] After the consent and the walkthrough, Vestige asks once: **Simple (recommended)** or
+      **Advanced**. Pick Simple; Settings → Detail level shows Simple.
+- [ ] Kept after closing (development build, as in Part B: `cargo tauri dev`): choose Advanced,
+      close, run again: still Advanced and not asked again. Settings → Delete all my data: asked
+      again at the next start.
+- [ ] Top bar: **Simple | Advanced**. Keyboard: Tab reaches it, Space switches, focus is
+      visible. Narrator (Ctrl+Win+Enter) reads "Detail level", then "Simple, pressed" /
+      « Niveau de détail », « Simple, activé ».
+- [ ] Settings → Demo mode on. In Simple: the Dashboard's "Why this score" shows the points and
+      reasons, no codes like `breach/...`; Action plan has no "Step key"; Password generator shows
+      the strength in words, no "bits"; Best practices shows no licence, audit or sources;
+      Network ledger has no size columns or list of allowed hosts; Settings has no "Export as
+      JSON".
+- [ ] Switch to Advanced: each of those appears; the page you are on stays open (with "Why this
+      score" still open) and does not jump.
+- [ ] In both views: warnings, "Approximate, never proof", "unverified" labels, the score points,
+      attributions and the "this leaves Vestige" notice are shown.
+- [ ] My connections in Simple: its **Advanced** button starts off; pressing it changes that page
+      only (the top bar still says Simple); leave and come back: off again.
+- [ ] Simple wording: no "process", "port", "hash", "bits" or "IP" without explanation on the
+      pages above (French too).
+- [ ] Network ledger: nothing new after switching views. PDF export: same content in both views.
 
 ## Part B: development build (restart checks)
 

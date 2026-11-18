@@ -13,10 +13,11 @@ use vestige_core::plan::{StepKind, build_plan};
 use vestige_core::scan::{BreachCheck, EmailKey, ScanResult, demo_result};
 use vestige_core::scoring::ScoringWeights;
 use vestige_ipc::{
-    AcceptConsent, ActionPlanView, AppStatus, CONSENT_VERSION, EmailPayload, EmailRef, IpcError,
-    MAX_PROFILE_EMAILS, MAX_PROFILE_USERNAMES, Profile, ProfileEmail, ResetStorage, ScanRequest,
-    SetFlag, SetLocale, SetTheme, StepResolved, Theme, USERNAME_NOTICE_VERSION,
-    UsernameCheckStatus, UsernamePayload, WEBVIEW_NOTICE_VERSION, normalize_username,
+    AcceptConsent, ActionPlanView, AppStatus, CONSENT_VERSION, DisplayMode, EmailPayload, EmailRef,
+    IpcError, MAX_PROFILE_EMAILS, MAX_PROFILE_USERNAMES, Profile, ProfileEmail, ResetStorage,
+    ScanRequest, SetDisplayMode, SetFlag, SetLocale, SetTheme, StepResolved, Theme,
+    USERNAME_NOTICE_VERSION, UsernameCheckStatus, UsernamePayload, WEBVIEW_NOTICE_VERSION,
+    normalize_username,
 };
 use vestige_providers::cache::{CacheKeyer, RefKind};
 use vestige_providers::profiles::{CheckControl, UsernameInput, check_usernames as run_check};
@@ -86,8 +87,11 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
             username_host_site_count: host_site_count(state),
             test_data,
             generator: vestige_core::generator::GeneratorOptions::default(),
+            display: DisplayMode::default(),
+            display_chosen: false,
         };
     };
+    let display = read(db, SettingKey::DisplayMode);
     let consent_accepted = consent_current(db);
     AppStatus {
         app_version,
@@ -114,6 +118,11 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
             })
             .map(vestige_core::generator::GeneratorOptions::normalized)
             .unwrap_or_default(),
+        display: display
+            .as_deref()
+            .and_then(DisplayMode::parse)
+            .unwrap_or_default(),
+        display_chosen: display.as_deref().and_then(DisplayMode::parse).is_some(),
     }
 }
 
@@ -235,6 +244,20 @@ pub(crate) fn set_theme(state: State<'_, AppState>, payload: SetTheme) -> CmdRes
     with_db(&state, |db| {
         save(db, SettingKey::Theme, payload.theme.as_str())
     })
+}
+
+/// Simple or Advanced view, from the first-run question, the top-bar switch or Settings.
+/// Display only: saved like the theme (one of two fixed values), no network request.
+#[tauri::command]
+pub(crate) fn set_display_mode(
+    state: State<'_, AppState>,
+    payload: SetDisplayMode,
+) -> CmdResult<AppStatus> {
+    tracing::debug!(mode = payload.mode.as_str(), "set_display_mode");
+    with_db(&state, |db| {
+        save(db, SettingKey::DisplayMode, payload.mode.as_str())
+    })?;
+    Ok(status(&state))
 }
 
 #[tauri::command]
@@ -823,12 +846,22 @@ pub(crate) fn username_check_status(state: State<'_, AppState>) -> UsernameCheck
     } else {
         &state.sites
     };
-    let (sites, dataset) = list.as_ref().map_or((0, String::new()), |s| {
-        (
-            u32::try_from(s.sites.len()).unwrap_or(u32::MAX),
-            s.dataset.clone(),
-        )
-    });
+    let (sites, dataset, excluded) = list.as_ref().map_or(
+        (0, String::new(), vestige_ipc::ListExclusions::default()),
+        |s| {
+            (
+                u32::try_from(s.sites.len()).unwrap_or(u32::MAX),
+                s.dataset.clone(),
+                vestige_ipc::ListExclusions {
+                    broken: s.skipped.broken,
+                    post: s.skipped.post,
+                    headers: s.skipped.headers,
+                    http: s.skipped.http,
+                    challenge: s.skipped.challenge,
+                },
+            )
+        },
+    );
     let control = state.username_job.control().clone();
     let progress = control.as_ref().map(|c| c.progress()).unwrap_or_default();
     UsernameCheckStatus {
@@ -841,6 +874,7 @@ pub(crate) fn username_check_status(state: State<'_, AppState>) -> UsernameCheck
         dataset,
         error: *state.username_job.error(),
         once: state.username_job.once.load(Ordering::SeqCst),
+        excluded,
     }
 }
 

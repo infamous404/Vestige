@@ -101,6 +101,14 @@ thread_local! {
             username_host_site_count: PREVIEW_HOST_SITES,
             test_data: preview_flag("test-data"),
             generator: vestige_core::generator::GeneratorOptions::default(),
+            // `#advanced` opens in the Advanced view; `#choose` shows the first-run question
+            // even with `#skip-intro`.
+            display: if preview_flag("advanced") {
+                vestige_ipc::DisplayMode::Advanced
+            } else {
+                vestige_ipc::DisplayMode::Simple
+            },
+            display_chosen: preview_flag("skip-intro") && !preview_flag("choose"),
         },
         profile: Profile {
             emails: vec![ProfileEmail {
@@ -259,6 +267,22 @@ pub(crate) async fn set_theme(theme: Theme) -> IpcResult<()> {
     } else {
         preview(|p| p.status.theme = theme);
         Ok(())
+    }
+}
+
+pub(crate) async fn set_display_mode(mode: vestige_ipc::DisplayMode) -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(
+            cmd::SET_DISPLAY_MODE,
+            Some(vestige_ipc::SetDisplayMode { mode }),
+        )
+        .await
+    } else {
+        Ok(preview(|p| {
+            p.status.display = mode;
+            p.status.display_chosen = true;
+            p.status.clone()
+        }))
     }
 }
 
@@ -522,6 +546,14 @@ pub(crate) async fn username_check_status() -> IpcResult<UsernameCheckStatus> {
             let mut status = UsernameCheckStatus {
                 sites: PREVIEW_SITES,
                 dataset: "WhatsMyName 2026-11-09".into(),
+                // Made-up counts for the preview (the app reports the real list's).
+                excluded: vestige_ipc::ListExclusions {
+                    broken: 30,
+                    post: 2,
+                    headers: 3,
+                    http: 1,
+                    challenge: 2,
+                },
                 ..UsernameCheckStatus::default()
             };
             let Some(done) = p.check else {

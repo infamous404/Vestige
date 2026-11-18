@@ -82,6 +82,9 @@ pub enum SettingKey {
     UsernameHostSites,
     /// The password generator's options as JSON (length and character kinds; never a password).
     GeneratorOptions,
+    /// "simple" or "advanced": how much detail the window shows (display only). Absent until
+    /// the user answers the first-run question.
+    DisplayMode,
 }
 
 impl SettingKey {
@@ -99,6 +102,7 @@ impl SettingKey {
             Self::WebviewNotice => "notice.webview",
             Self::UsernameHostSites => "check.username_host_sites",
             Self::GeneratorOptions => "generator.options",
+            Self::DisplayMode => "ui.display",
         }
     }
 }

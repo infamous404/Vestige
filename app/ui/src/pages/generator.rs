@@ -17,6 +17,7 @@ use vestige_ipc::PASSWORD_HIDE_SECS;
 use zeroize::Zeroize as _;
 
 use crate::app::{Errors, StatusCtx};
+use crate::display::AdvancedOnly;
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -280,9 +281,11 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
                                 <p class=format!("strength-label {class}")>
                                     {icon(Icon::Shield)}
                                     <span>{tr.t(label)}</span>
-                                    <span class="strength-bits">
-                                        {tr.t_counts("generator-bits-short", &[("bits", u64::from(bits()))])}
-                                    </span>
+                                    <AdvancedOnly>
+                                        <span class="strength-bits">
+                                            {tr.t_counts("generator-bits-short", &[("bits", u64::from(bits()))])}
+                                        </span>
+                                    </AdvancedOnly>
                                 </p>
                                 <p class="subtle">{tr.t(help)}</p>
                             </div>
@@ -332,21 +335,23 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
                             .into_any(),
                     ),
                 }}
-                <p class="subtle">
-                    {move || {
-                        options
-                            .with(|o| {
-                                tr.t_counts(
-                                    "generator-bits-explained",
-                                    &[
-                                        ("bits", u64::from(o.whole_bits())),
-                                        ("length", u64::from(o.length)),
-                                        ("chars", o.alphabet().len() as u64),
-                                    ],
-                                )
-                            })
-                    }}
-                </p>
+                <AdvancedOnly>
+                    <p class="subtle">
+                        {move || {
+                            options
+                                .with(|o| {
+                                    tr.t_counts(
+                                        "generator-bits-explained",
+                                        &[
+                                            ("bits", u64::from(o.whole_bits())),
+                                            ("length", u64::from(o.length)),
+                                            ("chars", o.alphabet().len() as u64),
+                                        ],
+                                    )
+                                })
+                        }}
+                    </p>
+                </AdvancedOnly>
             </section>
 
             <section class="card" aria-labelledby="generator-options-title">

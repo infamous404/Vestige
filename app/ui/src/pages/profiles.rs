@@ -18,6 +18,7 @@ use vestige_ipc::{IpcError, Profile, UsernameCheckStatus};
 use super::dashboard::format::date_time;
 use super::plan::card_view;
 use crate::app::{Errors, StatusCtx};
+use crate::display::AdvancedOnly;
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon, icon_with_class};
 use crate::ipc;
@@ -119,8 +120,6 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
     let once = RwSignal::new(None::<ProfileScan>);
     let draft = RwSignal::new(String::new());
     let pending = RwSignal::new(None::<Pending>);
-    // Display only, nothing saved: HTTP status codes in the per-site list.
-    let technical = RwSignal::new(false);
     let errors = Errors::get();
     provide_context(ProfileCards(cards));
     let targets = Targets {
@@ -230,15 +229,6 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
         <div class="page-head">
             <h1>{move || tr.t("nav-profiles")}</h1>
             <div class="btn-row">
-            <button
-                type="button"
-                class="btn btn-outline toggle-btn"
-                aria-pressed=move || technical.get().to_string()
-                on:click=move |_| technical.update(|v| *v = !*v)
-            >
-                {move || technical.get().then(|| icon(Icon::Check))}
-                <span>{move || tr.t("sites-technical")}</span>
-            </button>
             <Show
                 when=running
                 fallback=move || {
@@ -390,7 +380,7 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
                             <section class="card" aria-labelledby="once-result-title">
                                 <h2 id="once-result-title">{tr.t("once-result-title")}</h2>
                                 {stopped_banner(tr, scan.stopped)}
-                                {site_list(tr, scan, technical)}
+                                {site_list(tr, scan)}
                                 <p class="attribution">{tr.t("attribution-wmn")}</p>
                             </section>
                         }
@@ -421,6 +411,32 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
                     {move || tr.t_strings("profiles-about", &[("sites", sites().to_string())])}
                 </p>
                 <p class="note">{move || tr.t("profiles-archived")}</p>
+                // A setting that changes what leaves the computer is visible in both views.
+                <Show when=move || status.get().is_some_and(|s| s.username_host_sites)>
+                    <p class="banner banner-warning" role="note">
+                        {icon(Icon::Warning)}
+                        <span>{move || tr.t("profiles-host-sites-on")}</span>
+                    </p>
+                </Show>
+                <AdvancedOnly>
+                    <p class="subtle small">
+                        {move || {
+                            let c = check.get();
+                            let e = c.excluded;
+                            tr.t_strings(
+                                "profiles-list-technical",
+                                &[
+                                    ("dataset", c.dataset.clone()),
+                                    ("broken", e.broken.to_string()),
+                                    ("post", e.post.to_string()),
+                                    ("headers", e.headers.to_string()),
+                                    ("http", e.http.to_string()),
+                                    ("challenge", e.challenge.to_string()),
+                                ],
+                            )
+                        }}
+                    </p>
+                </AdvancedOnly>
             </section>
 
             {move || match profiles() {
@@ -435,7 +451,7 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
                 Some(p) => {
                     // Demo results are fake: never compare them with the real profile.
                     let current_users = if demo() { 0 } else { profile.with(|pr| pr.usernames.len()) };
-                    results(tr, p, current_users, filter, selected, technical).into_any()
+                    results(tr, p, current_users, filter, selected).into_any()
                 }
             }}
         </div>
@@ -449,7 +465,6 @@ fn results(
     current_users: usize,
     filter: RwSignal<Filter>,
     selected: RwSignal<Option<(String, String)>>,
-    technical: RwSignal<bool>,
 ) -> impl IntoView {
     let found: Vec<ProfileHit> = p.found().cloned().collect();
     let all_sites = p.clone();
@@ -608,7 +623,7 @@ fn results(
                                     )
                                 }}
                             </summary>
-                            {site_list(tr, all_sites, technical)}
+                            {site_list(tr, all_sites)}
                         </details>
                     }
                 })}
@@ -685,7 +700,7 @@ fn outcome_rank(outcome: &SiteOutcome) -> u8 {
 /// Every site of a check with its outcome and, for errors and skipped sites, a plain reason
 /// (HTTP status codes only with "Technical details"). Found sites show their public profile
 /// address as text. Approximate, never proof.
-fn site_list(tr: Tr, scan: ProfileScan, technical: RwSignal<bool>) -> impl IntoView {
+fn site_list(tr: Tr, scan: ProfileScan) -> impl IntoView {
     let mut rows: Vec<(SiteCheck, Option<String>)> = scan
         .results
         .iter()
@@ -736,11 +751,10 @@ fn site_list(tr: Tr, scan: ProfileScan, technical: RwSignal<bool>) -> impl IntoV
         <ul class="site-list">
             {move || {
                 let f = filter.get();
-                let show_codes = technical.get();
                 rows.with_value(|all| {
                     all.iter()
                         .filter(|(r, _)| f.matches(&r.outcome))
-                        .map(|(r, url)| site_row(tr, r.clone(), url.clone(), show_codes))
+                        .map(|(r, url)| site_row(tr, r.clone(), url.clone()))
                         .collect_view()
                 })
             }}
@@ -749,7 +763,7 @@ fn site_list(tr: Tr, scan: ProfileScan, technical: RwSignal<bool>) -> impl IntoV
     }
 }
 
-fn site_row(tr: Tr, r: SiteCheck, url: Option<String>, show_codes: bool) -> impl IntoView {
+fn site_row(tr: Tr, r: SiteCheck, url: Option<String>) -> impl IntoView {
     let (tag_class, label) = match r.outcome {
         SiteOutcome::Found => ("tag tag-danger", "outcome-found"),
         SiteOutcome::NotFound => ("tag", "outcome-not-found"),
@@ -765,7 +779,7 @@ fn site_row(tr: Tr, r: SiteCheck, url: Option<String>, show_codes: bool) -> impl
         SiteOutcome::Error {
             http_status: Some(code),
             ..
-        } if show_codes => Some(tr.t_strings("sites-http-status", &[("code", code.to_string())])),
+        } => Some(tr.t_strings("sites-http-status", &[("code", code.to_string())])),
         _ => None,
     };
     let found_url = (r.outcome == SiteOutcome::Found).then_some(url).flatten();
@@ -779,7 +793,14 @@ fn site_row(tr: Tr, r: SiteCheck, url: Option<String>, show_codes: bool) -> impl
             </span>
             <span class=tag_class>{tr.t(label)}</span>
             {reason.map(|text| view! { <span class="site-reason subtle small">{text}</span> })}
-            {code.map(|text| view! { <code class="site-code">{text}</code> })}
+            {code
+                .map(|text| {
+                    view! {
+                        <AdvancedOnly>
+                            <code class="site-code">{text.clone()}</code>
+                        </AdvancedOnly>
+                    }
+                })}
             {found_url.map(|u| view! { <code class="profile-url site-url">{u}</code> })}
         </li>
     }
