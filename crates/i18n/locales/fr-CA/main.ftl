@@ -223,7 +223,8 @@ settings-delete-all = Supprimer toutes mes données
 settings-delete-all-body = Supprime tout ce que Vestige a enregistré sur cet ordinateur : votre profil, vos résultats, l’historique, les recherches enregistrées et les paramètres, ainsi que les deux clés de chiffrement dans le Gestionnaire d’identification Windows.
 settings-about = À propos
 settings-version = Version { $version }
-settings-license = Logiciel libre et gratuit, sous licence MIT ou Apache-2.0.
+settings-license = Logiciel libre et gratuit, sous licence Apache-2.0.
+settings-created-by = Créé par infamous404.
 settings-font-credit = Police Inter © The Inter Project Authors, licence SIL Open Font License 1.1.
 
 ## Aperçu du design (versions de développement seulement)
@@ -371,7 +372,7 @@ why-intro = Chaque point provient d’un constat ci-dessous. Chaque constat supp
 
 attribution-xon = Données de fuites : XposedOrNot (xposedornot.com)
 attribution-pwned = Vérification du mot de passe : Pwned Passwords (haveibeenpwned.com)
-attribution-notice = Vestige est gratuit pour un usage personnel, et son code est libre (MIT ou Apache-2.0). Les données de fuites proviennent de XposedOrNot, dont les conditions exigent une licence de XposedOrNot pour toute utilisation commerciale de leurs données. Le fournisseur de données sur les fuites peut être remplacé.
+attribution-notice = Vestige est gratuit pour un usage personnel, et son code est libre (Apache-2.0). Les données de fuites proviennent de XposedOrNot, dont les conditions exigent une licence de XposedOrNot pour toute utilisation commerciale de leurs données. Le fournisseur de données sur les fuites peut être remplacé.
 
 ## Paramètres : hors ligne et démo
 

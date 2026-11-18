@@ -27,7 +27,7 @@ A test in `vestige-providers` fails if `wmn-data.json` changes.
 
 ## How the dataset stays separate from Vestige's code
 
-Vestige's code is licensed MIT OR Apache-2.0. This dataset is CC BY-SA 4.0, a share-alike
+Vestige's code is licensed Apache-2.0. This dataset is CC BY-SA 4.0, a share-alike
 license: anyone who **adapts** the dataset must share the adaptation under the same license.
 
 - The dataset is kept **unmodified** in this crate, which is licensed `CC-BY-SA-4.0` (not MIT or

@@ -1,6 +1,6 @@
 # Third-party notices
 
-Vestige's own code is licensed under MIT OR Apache-2.0. It bundles or uses the following
+Vestige's own code is licensed under Apache-2.0 (copyright 2026 infamous404; see LICENSE and NOTICE). It bundles or uses the following
 third-party works, each under its own license. Rust crate dependencies and their licenses are
 checked by `cargo deny` (see `deny.toml`) and listed in the SBOM attached to each release.
 
@@ -26,7 +26,7 @@ checked by `cargo deny` (see `deny.toml`) and listed in the SBOM attached to eac
 - **SHA-256:** `a8b8385bee4b4c79f1fcdd458749ec89ba9d8dab94230353d09020b90b436324`
 - **Copyright:** © 2015-2026 Micah Hoffman and the WhatsMyName contributors.
 - **License:** Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0). The
-  dataset sits in its own crate under that license, separate from Vestige's MIT OR Apache-2.0
+  dataset sits in its own crate under that license, separate from Vestige's Apache-2.0
   code; see `crates/wmn-data/README.md`. Attribution is shown next to username results and in
   Settings → Data sources.
 

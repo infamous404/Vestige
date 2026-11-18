@@ -70,7 +70,7 @@ pub fn validate(list: &[KnownProgram]) -> Vec<String> {
                 ));
             }
         }
-        let own_doc = k.source.starts_with("docs/") && k.publisher == "The Vestige contributors";
+        let own_doc = k.source.starts_with("docs/") && k.publisher == "infamous404 (Vestige)";
         if !(k.source.starts_with("https://") || own_doc) {
             problems.push(format!("{}: source must be an https page", k.id));
         }

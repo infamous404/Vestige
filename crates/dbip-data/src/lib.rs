@@ -6,7 +6,7 @@
 //! CC BY 3.0. See `README.md`.
 //!
 //! This crate only exposes the files as bytes. Reading them (with `maxminddb`, from bytes)
-//! lives in `vestige-connections` (Vestige's own code, MIT OR Apache-2.0).
+//! lives in `vestige-connections` (Vestige's own code, Apache-2.0).
 
 #![no_std]
 

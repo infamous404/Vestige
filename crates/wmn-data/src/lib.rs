@@ -7,7 +7,7 @@
 //! (<https://creativecommons.org/licenses/by-sa/4.0/>). See `README.md` and `LICENSE.md`.
 //!
 //! This crate only exposes the file as text. Parsing and filtering live in
-//! `vestige-providers` (Vestige's own code, MIT OR Apache-2.0).
+//! `vestige-providers` (Vestige's own code, Apache-2.0).
 
 #![no_std]
 

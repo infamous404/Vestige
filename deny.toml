@@ -14,7 +14,7 @@ ignore = [
 confidence-threshold = 0.9
 # Some allowed licenses only appear once the app and SQLCipher land.
 unused-allowed-license = "allow"
-# Permissive licenses compatible with distributing Vestige under MIT OR Apache-2.0.
+# Permissive licenses compatible with distributing Vestige under Apache-2.0.
 allow = [
   "Apache-2.0",
   "Apache-2.0 WITH LLVM-exception",
@@ -41,13 +41,13 @@ crate = "sqlcipher-src"
 allow = ["blessing", "WTFPL"]
 
 # The WhatsMyName dataset (share-alike), bundled unmodified in its own data-only crate, apart
-# from Vestige's MIT OR Apache-2.0 code. See crates/wmn-data/README.md.
+# from Vestige's Apache-2.0 code. See crates/wmn-data/README.md.
 [[licenses.exceptions]]
 crate = "vestige-wmn-data"
 allow = ["CC-BY-SA-4.0"]
 
 # DB-IP Lite (country and ASN), bundled unmodified in its own data-only crate, apart from
-# Vestige's MIT OR Apache-2.0 code. See crates/dbip-data/README.md.
+# Vestige's Apache-2.0 code. See crates/dbip-data/README.md.
 [[licenses.exceptions]]
 crate = "vestige-dbip-data"
 allow = ["CC-BY-4.0"]

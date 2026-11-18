@@ -15,6 +15,8 @@ ever.** Allowed later (build nothing for it now):
 - a **team roll-up** built only from redacted summaries that each person exports from their own
   copy of Vestige. An admin never enters other people's emails or usernames.
 
+Licence: Apache-2.0, copyright 2026 infamous404 (`LICENSE`, `NOTICE`).
+
 Stack: Tauri 2 (Rust backend) + Leptos (Rust/WASM frontend), Cargo workspace. **Windows and
 Linux for v1.0** (see "Cross-platform"); macOS later. Bilingual **fr-CA and en-CA**; French is first-class, not a translation afterthought.
 
@@ -388,7 +390,7 @@ Artifact Signing).
 
 ## To-do (cross-step, do not drop)
 
-- [ ] **Attribution and licensing notice**: done in the app (next to results, Settings → Data
+- [x] **Attribution and licensing notice** (README added 2026-11-18): done in the app (next to results, Settings → Data
       sources) on 2026-11-14; **still to add to the README** (docs step). Original item: README *and* app (dashboard next to
       breach results, plus the About page), in fr-CA and en-CA:
   - "Breach data: XposedOrNot" with a link, wherever XposedOrNot results are shown (their
@@ -399,7 +401,7 @@ Artifact Signing).
     trait, see `docs/providers.md`).
   - Wording note: the *code* is MIT OR Apache-2.0 (commercial use of the code is allowed); the
     commercial restriction applies to XposedOrNot's *data*. Phrase it so the two don't conflict.
-- [ ] README: add the WhatsMyName attribution (CC BY-SA 4.0, unmodified, separate crate) next to
+- [x] README: add the WhatsMyName attribution (CC BY-SA 4.0, unmodified, separate crate) next to
       the XposedOrNot one.
 - [ ] Later (not now): optional, user-triggered "update site list". WhatsMyName is archived, so
       it would need a maintained fork; any changed list must stay CC BY-SA 4.0 in a data-only crate.
@@ -422,7 +424,7 @@ Artifact Signing).
 | 2026-11-14 | Styling in plain CSS with design tokens (no Node toolchain). |
 | 2026-11-14 | i18n via `fluent-bundle` in a shared `vestige-i18n` crate (used by app, CLI, report text). |
 | 2026-11-14 | DB key: random 256-bit key generated on first run, stored in OS keychain. |
-| 2026-11-14 | License: dual `MIT OR Apache-2.0` (LICENSE-MIT + LICENSE-APACHE, holder "The Vestige contributors"). |
+| 2026-11-14 | License: dual `MIT OR Apache-2.0` (LICENSE-MIT + LICENSE-APACHE, holder "The Vestige contributors"). Replaced on 2026-11-18, see below. |
 | 2026-11-14 | SQLCipher via `rusqlite` `bundled-sqlcipher-vendored-openssl`. Strawberry Perl is a build-time-only dependency on Windows (approved). |
 | 2026-11-14 | Default git branch: `main`. No remote configured until the owner allows a push. |
 | 2026-11-14 | Toolchain pinned in `rust-toolchain.toml` (1.100.0, edition 2024). Bump deliberately. |
@@ -515,6 +517,7 @@ Artifact Signing).
 | 2026-11-18 | Simple/Advanced views: design written (`docs/design/simple-advanced.md`, fr/en). |
 | 2026-11-18 | Owner: A19 and the Wi-Fi items of A17 passed natively. Simple/Advanced approved and **built** with two additions: plain, non-technical Simple wording in both languages ("program", not "process"; no hash, bits or AS numbers in Simple), and a first-run question asked once (Simple recommended). Display-only setting `ui.display` (`simple`/`advanced`, unknown reads as Simple), command `set_display_mode`, top-bar switch and Settings row; UI module `display.rs` with `<AdvancedOnly>` and `<AdvancedOrWhileOn>` (settings that change what leaves the computer stay visible in Simple while on); My connections button starts from the global choice. Tests: unit, flow, two guard tests (protected texts never inside `<AdvancedOnly>`; the mode read only in `display.rs`), browser-preview checks (both views, fr/en, light/dark, pseudo-locale at 1100 and 900 px, keyboard); native item A20. Licence decision (Apache-2.0, holder "infamous404") recorded for step 2. |
 | 2026-11-18 | Owner: **A20 not passed** (native). Cause: the switch worked, but Advanced additions sat in closed rows, cards and panels, and Simple hid almost nothing. Fixed: Advanced opens "Why this score", action cards, My connections rows and the username site list; Simple hides more secondary detail; `<SimpleOnly>` and `use_advanced()` added to `display.rs`; My connections' own Advanced button removed (the global switch controls the page). **Profiles page merged into the Dashboard** (inputs, "Check a username" with no email, username results in place, score and summary, top 3 actions; Profiles nav entry, empty "Profiles found" box and duplicate usernames card removed; texts updated in both languages). **My connections three states**: Known (green), Not on Vestige's list yet (grey, calm), Take a look (amber: listed name in another folder, name imitating a system program, program in a temporary or Downloads folder); overview counts; owner-editable list with `category`, `cargo xtask check-programs` and `docs/known-programs-editing.md`; 22 entries, each re-read on its official page (Dropbox, Proton VPN, Mullvad, lsass, sshd, chronyd, systemd-timesyncd and -networkd added). Publisher reading needs a new dependency (asked); "I know this program" proposed only. UX review in `docs/design/ux-review.md` (nothing built). Native items A20 (rerun), A21, A22. |
+| 2026-11-18 | **Licence (owner): Apache-2.0**, copyright holder "infamous404" (handle only, no real name or email): `LICENSE` (Apache-2.0 text; `LICENSE-MIT` removed), `NOTICE` (copyright, DB-IP CC BY 4.0, GeoNames CC BY 3.0, WhatsMyName CC BY-SA 4.0, Inter OFL, dependency licences from cargo-deny), `license = "Apache-2.0"` and `authors = ["infamous404"]` in the workspace (data crates keep CC-BY-4.0 / CC-BY-SA-4.0), Tauri bundle copyright and licence, app texts and "Created by infamous404" on the About page; guard test for licence fields, LICENSE and NOTICE. Minimal README (en/fr), SECURITY.md, PRIVACY.md, DATA_SOURCES.md (step 2 of the plan to the first push). |
 
 ## Commands
 
@@ -612,7 +615,7 @@ those results. Its history and command output never go into the repo.
       tests. Bugs fixed: no profile cap, arbitrary "resolved" keys, stale help text for
       usernames, stale "deleted at next start" text. Native checks (F5, Ctrl+R, Ctrl+P, F12,
       right-click, one-time notice, `EBWebView` gone after closing) are on the owner's list.
-- [ ] README: purity table (Rust only; `unsafe` only in `app/webview2`).
+- [x] README: purity line (2026-11-18; a full table can come with the full docs) (Rust only; `unsafe` only in `app/webview2`).
 - [x] Part 1 (2026-11-16): username-in-host sites skipped by default, Settings switch with
       warning, tests, docs. 253 tests. **Waiting for the owner's review.**
 - [x] Part 2 (2026-11-16): Network ledger page (fr/en), ledger recorded in the HTTP client,
@@ -641,7 +644,7 @@ those results. Its history and command output never go into the repo.
       the A17 Wi-Fi items passed natively.
 - [ ] Now (2026-11-18): A20 failed natively and was reworked; Dashboard merge and My
       connections recognition built (native items A20 rerun, A21, A22). Plan to the first
-      private push, step 1 (Simple/Advanced) built,
+      private push: step 1 reworked, step 2 (licence, README, repo files) done,
       **waiting for the owner's review** and native item A20. Then step 2 (minimal README and
       repo files, Apache-2.0 licence), step 3 (CI), step 4 (clean-up), step 5 (push-readiness
       report), step 6 stop until the owner says "push now".

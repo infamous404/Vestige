@@ -372,3 +372,69 @@ fn the_display_mode_is_read_only_through_the_display_module() {
         }
     }
 }
+
+/// Licence (owner, 2026-11-18): the code is Apache-2.0, copyright "infamous404" (handle only,
+/// no real name or email). Every workspace crate declares a licence (the workspace one, or its
+/// own for the data-only crates), and LICENSE and NOTICE are present. cargo-deny checks the
+/// workspace crates' licences against `deny.toml` too.
+#[test]
+fn every_crate_has_a_licence_and_the_notice_is_present() {
+    let root = root();
+    let workspace = read("Cargo.toml");
+    assert!(
+        workspace.contains("license = \"Apache-2.0\""),
+        "workspace licence"
+    );
+    assert!(
+        workspace.contains("authors = [\"infamous404\"]"),
+        "workspace authors"
+    );
+    assert!(
+        !workspace.contains('@'),
+        "no email address in the workspace manifest"
+    );
+    let licence = read("LICENSE");
+    assert!(licence.starts_with("Apache License") && licence.contains("Version 2.0"));
+    assert!(
+        !root.join("LICENSE-MIT").exists(),
+        "the MIT licence file is gone"
+    );
+    let notice = read("NOTICE");
+    assert!(notice.contains("Copyright 2026 infamous404"));
+    for credit in [
+        "DB-IP",
+        "GeoNames",
+        "WhatsMyName",
+        "Inter",
+        "CC BY 4.0",
+        "CC BY-SA 4.0",
+    ] {
+        assert!(notice.contains(credit), "NOTICE lacks {credit}");
+    }
+    let mut manifests = Vec::new();
+    for dir in ["crates", "app"] {
+        for entry in fs::read_dir(root.join(dir)).unwrap().flatten() {
+            let manifest = entry.path().join("Cargo.toml");
+            if manifest.exists() {
+                manifests.push(manifest);
+            }
+        }
+    }
+    manifests.push(root.join("xtask/Cargo.toml"));
+    assert!(manifests.len() >= 14, "found {} crates", manifests.len());
+    for manifest in manifests {
+        let text = fs::read_to_string(&manifest).unwrap();
+        let data_crate =
+            text.contains("license = \"CC-BY-4.0\"") || text.contains("license = \"CC-BY-SA-4.0\"");
+        assert!(
+            text.contains("license.workspace = true") || data_crate,
+            "{}: no licence field (use license.workspace = true)",
+            manifest.display()
+        );
+        assert!(
+            !text.contains("license = \"MIT OR Apache-2.0\""),
+            "{}",
+            manifest.display()
+        );
+    }
+}

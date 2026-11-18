@@ -42,8 +42,8 @@
     "category": "Utility",
     "shortDescription": "Check your own online exposure and get a plan to reduce it.",
     "longDescription": "Vestige is a free, open-source, privacy-first app that checks your own digital footprint (data breaches, leaked passwords, public profiles) and gives you a clear plan to reduce it. Everything stays on your computer.",
-    "copyright": "The Vestige contributors",
-    "license": "MIT OR Apache-2.0",
+    "copyright": "Copyright 2026 infamous404",
+    "license": "Apache-2.0",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

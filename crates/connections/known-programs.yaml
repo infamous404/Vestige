@@ -116,7 +116,7 @@
   category: other
   names: [vestige-app.exe]
   kind: app
-  publisher: The Vestige contributors
+  publisher: infamous404 (Vestige)
   description:
     en: Vestige itself. It connects only for the lookups you start; see the Network ledger.
     fr: Vestige lui-même. Il ne se connecte que pour les vérifications que vous lancez; voyez le Registre réseau.
@@ -176,7 +176,7 @@
   category: other
   names: [vestige-app]
   kind: app
-  publisher: The Vestige contributors
+  publisher: infamous404 (Vestige)
   description:
     en: Vestige itself. It connects only for the lookups you start; see the Network ledger.
     fr: Vestige lui-même. Il ne se connecte que pour les vérifications que vous lancez; voyez le Registre réseau.

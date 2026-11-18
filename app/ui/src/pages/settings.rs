@@ -236,6 +236,10 @@ pub(crate) fn Settings() -> impl IntoView {
                         </span>
                     </li>
                     <li>
+                        {icon(Icon::Info)}
+                        <span>{move || tr.t("settings-created-by")}</span>
+                    </li>
+                    <li>
                         {icon_with_class(Icon::Palette, "icon")}
                         <span>{move || tr.t("settings-font-credit")}</span>
                     </li>

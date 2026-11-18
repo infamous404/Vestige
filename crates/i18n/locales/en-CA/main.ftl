@@ -219,7 +219,8 @@ settings-delete-all = Delete all my data
 settings-delete-all-body = Deletes everything Vestige stored on this computer: your profile, results, history, saved lookups and settings, and both encryption keys in Windows Credential Manager.
 settings-about = About
 settings-version = Version { $version }
-settings-license = Free and open-source software, licensed MIT or Apache-2.0.
+settings-license = Free and open-source software, licensed Apache-2.0.
+settings-created-by = Created by infamous404.
 settings-font-credit = Inter typeface © The Inter Project Authors, SIL Open Font License 1.1.
 
 ## Design preview (development builds only)
@@ -364,7 +365,7 @@ why-intro = Every point comes from a finding below. Each extra finding in a grou
 
 attribution-xon = Breach data: XposedOrNot (xposedornot.com)
 attribution-pwned = Password check: Pwned Passwords (haveibeenpwned.com)
-attribution-notice = Vestige is free for personal use, and its code is open source (MIT or Apache-2.0). Breach data comes from XposedOrNot, whose terms require a licence from XposedOrNot for any commercial use of their data. The breach data provider can be changed.
+attribution-notice = Vestige is free for personal use, and its code is open source (Apache-2.0). Breach data comes from XposedOrNot, whose terms require a licence from XposedOrNot for any commercial use of their data. The breach data provider can be changed.
 
 ## Settings: offline and demo
 

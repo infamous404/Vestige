@@ -37,7 +37,7 @@ approximate country and the network owner of the addresses on the My connections
 
 ## How the dataset stays separate from Vestige's code
 
-Vestige's code is licensed MIT OR Apache-2.0. This dataset is CC BY 4.0. It lives in this
+Vestige's code is licensed Apache-2.0. This dataset is CC BY 4.0. It lives in this
 data-only crate with its own license field and its own `cargo-deny` exception; Vestige's code
 reads it through `maxminddb` (from bytes, never memory-mapped) in `vestige-connections`.
 
