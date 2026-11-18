@@ -119,7 +119,7 @@ pub fn reach(ip: IpAddr) -> Reach {
 }
 
 /// Text in both languages.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize)]
 pub struct Localized {
     pub en: String,
     pub fr: String,
@@ -180,6 +180,31 @@ pub enum TagNote {
     WindowsSystem,
 }
 
+/// A country, from an offline database. Approximate: where the address is located or
+/// registered, never who owns or controls the server.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct Country {
+    /// ISO 3166-1 alpha-2 code (`CA`).
+    pub code: String,
+    /// Name in both languages, from the database.
+    pub name: Localized,
+}
+
+/// The network an address belongs to (autonomous system), from an offline database.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct Network {
+    pub asn: u32,
+    /// The organisation the database names for that network.
+    pub owner: String,
+}
+
+/// What the offline database says about an internet address.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize)]
+pub struct Place {
+    pub country: Option<Country>,
+    pub network: Option<Network>,
+}
+
 /// One remote address a program talks to.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Endpoint {
@@ -188,6 +213,10 @@ pub struct Endpoint {
     pub port: u16,
     /// Open connections to this address and port.
     pub count: u32,
+    /// Country and network owner, internet addresses only. `None`: not in the database (or no
+    /// database).
+    #[serde(default)]
+    pub place: Option<Place>,
 }
 
 /// A port a program listens on.
@@ -248,6 +277,9 @@ pub struct ConnectionsReport {
     pub os: Os,
     pub taken_at: u64,
     pub overview: Overview,
+    /// "Where does it go?": internet connections by country and by network operator.
+    #[serde(default)]
+    pub destinations: Destinations,
     /// "Take a look" first, then by internet connections.
     pub rows: Vec<ProgramRow>,
     /// Made-up example data (demo mode), never the user's.
@@ -292,6 +324,18 @@ fn classify<'a>(
 /// Groups a snapshot by program, tags each one and counts the overview.
 #[must_use]
 pub fn analyze(snapshot: &Snapshot, list: &[KnownProgram], demo: bool) -> ConnectionsReport {
+    analyze_with(snapshot, list, demo, &|_| None)
+}
+
+/// [`analyze`], placing every internet address with `locate` (an offline database lookup).
+/// Private, local and loopback addresses are never looked up.
+#[must_use]
+pub fn analyze_with(
+    snapshot: &Snapshot,
+    list: &[KnownProgram],
+    demo: bool,
+    locate: &dyn Fn(IpAddr) -> Option<Place>,
+) -> ConnectionsReport {
     // Group by (name, path); unidentified sockets form one row.
     type Key = (Option<String>, Option<String>);
     let mut groups: BTreeMap<Key, ProgramRow> = BTreeMap::new();
@@ -349,11 +393,15 @@ pub fn analyze(snapshot: &Snapshot, list: &[KnownProgram], demo: bool) -> Connec
         {
             e.count += 1;
         } else {
+            let where_ = reach(c.remote);
             row.endpoints.push(Endpoint {
-                reach: reach(c.remote),
+                reach: where_,
                 address: c.remote,
                 port: c.remote_port,
                 count: 1,
+                place: (where_ == Reach::Internet)
+                    .then(|| locate(c.remote))
+                    .flatten(),
             });
         }
     }
@@ -424,13 +472,174 @@ pub fn analyze(snapshot: &Snapshot, list: &[KnownProgram], demo: bool) -> Connec
             .then(b.internet.cmp(&a.internet))
             .then(a.name.cmp(&b.name))
     });
+    let destinations = destinations(&rows);
     ConnectionsReport {
         os: snapshot.os,
         taken_at: snapshot.taken_at,
         overview,
+        destinations,
         rows,
         demo,
     }
+}
+
+/// Internet connections and addresses grouped under one country or one network operator.
+/// `None` is "not in the database": it is shown as unknown and never counted as any country.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Bucket<T> {
+    pub key: Option<T>,
+    pub connections: u32,
+    pub addresses: u32,
+}
+
+/// "Where does it go?" Neutral counts, no verdict. Also the input of the later sovereignty
+/// indicator (connections layer), so it keeps the coverage numbers.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Destinations {
+    /// Most connections first; unknown last.
+    pub by_country: Vec<Bucket<Country>>,
+    pub by_network: Vec<Bucket<Network>>,
+    /// Distinct internet addresses, and how many the database placed in a country.
+    pub addresses: u32,
+    pub placed: u32,
+}
+
+fn bucket<T: Clone + Ord>(items: &[(IpAddr, u32, Option<T>)]) -> Vec<Bucket<T>> {
+    let mut map: BTreeMap<Option<T>, (u32, std::collections::BTreeSet<IpAddr>)> = BTreeMap::new();
+    for (addr, count, key) in items {
+        let e = map.entry(key.clone()).or_default();
+        e.0 += count;
+        e.1.insert(*addr);
+    }
+    let mut out: Vec<Bucket<T>> = map
+        .into_iter()
+        .map(|(key, (connections, addrs))| Bucket {
+            key,
+            connections,
+            addresses: u32::try_from(addrs.len()).unwrap_or(u32::MAX),
+        })
+        .collect();
+    out.sort_by(|a, b| {
+        a.key
+            .is_none()
+            .cmp(&b.key.is_none())
+            .then(b.connections.cmp(&a.connections))
+            .then(a.key.cmp(&b.key))
+    });
+    out
+}
+
+fn destinations(rows: &[ProgramRow]) -> Destinations {
+    let mut countries = Vec::new();
+    let mut networks = Vec::new();
+    let mut addresses = std::collections::BTreeSet::new();
+    let mut placed = std::collections::BTreeSet::new();
+    for e in rows.iter().flat_map(|r| &r.endpoints) {
+        if e.reach != Reach::Internet {
+            continue;
+        }
+        let place = e.place.clone().unwrap_or_default();
+        addresses.insert(e.address);
+        if place.country.is_some() {
+            placed.insert(e.address);
+        }
+        countries.push((e.address, e.count, place.country));
+        networks.push((e.address, e.count, place.network));
+    }
+    Destinations {
+        by_country: bucket(&countries),
+        by_network: bucket(&networks),
+        addresses: u32::try_from(addresses.len()).unwrap_or(u32::MAX),
+        placed: u32::try_from(placed.len()).unwrap_or(u32::MAX),
+    }
+}
+
+/// Made-up places for the demo snapshot's documentation addresses (demo mode, tests,
+/// screenshots). Network numbers are from the documentation range 64496-64511.
+#[must_use]
+pub fn demo_place(ip: IpAddr) -> Option<Place> {
+    let country = |code: &str, en: &str, fr: &str| Country {
+        code: code.to_owned(),
+        name: Localized {
+            en: en.to_owned(),
+            fr: fr.to_owned(),
+        },
+    };
+    let network = |asn: u32, owner: &str| Network {
+        asn,
+        owner: owner.to_owned(),
+    };
+    let text = ip.to_string();
+    let (c, n) = if text.starts_with("198.51.100.") {
+        (
+            country("CA", "Canada", "Canada"),
+            network(64_500, "Example Cloud Inc."),
+        )
+    } else if text == "203.0.113.42" {
+        (
+            country("NL", "Netherlands", "Pays-Bas"),
+            network(64_501, "Example Hosting B.V."),
+        )
+    } else if text.starts_with("203.0.113.") || text.starts_with("2001:db8:") {
+        (
+            country("US", "United States", "États-Unis"),
+            network(64_502, "Example Content Network"),
+        )
+    } else {
+        return None;
+    };
+    Some(Place {
+        country: Some(c),
+        network: Some(n),
+    })
+}
+
+/// How a Wi-Fi network is protected, as the operating system reports it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Protection {
+    /// No password.
+    Open,
+    /// Open network with Opportunistic Wireless Encryption ("Enhanced Open").
+    EnhancedOpen,
+    Wep,
+    WpaPersonal,
+    WpaEnterprise,
+    Wpa2Personal,
+    Wpa2Enterprise,
+    Wpa3Personal,
+    Wpa3Enterprise,
+    /// Reported, but not one of the above.
+    Other,
+}
+
+/// The encryption the connection uses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Encryption {
+    None,
+    Wep,
+    Tkip,
+    /// CCMP (AES).
+    Ccmp,
+    /// GCMP (AES), used by WPA3.
+    Gcmp,
+    Other,
+}
+
+/// The minimal Wi-Fi card. Never carries the network's name, its hardware address, its
+/// channel or a location: the platform code never reads them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WifiStatus {
+    /// The internet connection does not go through Wi-Fi (or there is none).
+    NotWifi,
+    Connected {
+        /// `None`: the operating system does not say (Linux without extra access).
+        protection: Option<Protection>,
+        encryption: Option<Encryption>,
+        /// Signal from 0 to 5 bars.
+        bars: Option<u8>,
+    },
+    /// The system would not tell.
+    Unavailable,
 }
 
 /// Made-up connections for demo mode, tests and screenshots: documentation addresses
@@ -633,6 +842,36 @@ mod tests {
         // Listening only: not counted as a program to check, but as open to the network.
         assert_eq!(report.overview.to_check, 1);
         assert_eq!(report.overview.open_to_network, 2);
+    }
+
+    #[test]
+    fn where_does_it_go_groups_by_country_and_network() {
+        let report = analyze_with(&demo_snapshot(Os::Windows, 0), &list(), true, &demo_place);
+        let d = &report.destinations;
+        // 6 internet addresses, 5 placed (192.0.2.55 is unknown).
+        assert_eq!((d.addresses, d.placed), (6, 5));
+        let first = &d.by_country[0];
+        assert_eq!(first.key.as_ref().unwrap().code, "CA");
+        assert_eq!((first.connections, first.addresses), (3, 2));
+        assert!(d.by_country.last().unwrap().key.is_none());
+        assert_eq!(d.by_country.iter().map(|b| b.connections).sum::<u32>(), 7);
+        assert_eq!(d.by_network[0].key.as_ref().unwrap().asn, 64_500);
+        // The local-network address is never looked up.
+        let local = report
+            .rows
+            .iter()
+            .flat_map(|r| &r.endpoints)
+            .find(|e| e.reach == Reach::LocalNetwork)
+            .unwrap();
+        assert!(local.place.is_none());
+    }
+
+    #[test]
+    fn without_a_database_nothing_is_placed() {
+        let report = analyze(&demo_snapshot(Os::Windows, 0), &list(), false);
+        assert_eq!(report.destinations.placed, 0);
+        assert_eq!(report.destinations.by_country.len(), 1);
+        assert!(report.destinations.by_country[0].key.is_none());
     }
 
     #[test]

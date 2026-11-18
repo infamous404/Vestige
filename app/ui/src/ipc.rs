@@ -921,7 +921,7 @@ pub(crate) async fn copy_password(password: String) -> IpcResult<vestige_ipc::Co
 pub(crate) async fn connections_snapshot() -> IpcResult<vestige_core::connections::ConnectionsReport>
 {
     use vestige_core::connections::{
-        KnownKind, KnownProgram, Localized, Os, analyze, demo_snapshot,
+        KnownKind, KnownProgram, Localized, Os, analyze_with, demo_place, demo_snapshot,
     };
     if in_tauri() {
         call(cmd::CONNECTIONS_SNAPSHOT, None::<()>).await
@@ -958,6 +958,25 @@ pub(crate) async fn connections_snapshot() -> IpcResult<vestige_core::connection
             ),
         ];
         let now = (js_sys::Date::now() / 1000.0) as u64;
-        Ok(analyze(&demo_snapshot(Os::Windows, now), &list, true))
+        Ok(analyze_with(
+            &demo_snapshot(Os::Windows, now),
+            &list,
+            true,
+            &demo_place,
+        ))
+    }
+}
+
+/// The minimal Wi-Fi card (made-up values in demo mode and the browser preview).
+pub(crate) async fn wifi_status() -> IpcResult<vestige_core::connections::WifiStatus> {
+    use vestige_core::connections::{Encryption, Protection, WifiStatus};
+    if in_tauri() {
+        call(cmd::WIFI_STATUS, None::<()>).await
+    } else {
+        Ok(WifiStatus::Connected {
+            protection: Some(Protection::Wpa2Personal),
+            encryption: Some(Encryption::Ccmp),
+            bars: Some(4),
+        })
     }
 }

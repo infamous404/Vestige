@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/core",
     "crates/connections",
+    "crates/dbip-data",
     "crates/i18n",
     "crates/providers",
     "crates/storage",
@@ -28,6 +29,7 @@ publish = false
 # Internal crates
 vestige-connections = { path = "crates/connections" }
 vestige-core = { path = "crates/core" }
+vestige-dbip-data = { path = "crates/dbip-data" }
 vestige-i18n = { path = "crates/i18n" }
 vestige-ipc = { path = "app/ipc" }
 vestige-providers = { path = "crates/providers" }
@@ -49,6 +51,7 @@ hex = "0.4.3"
 hmac = "0.13.0"
 keyring-core = "1.0.1"
 serde-saphyr = { version = "=2.0.0" }
+maxminddb = { version = "=0.33.0", default-features = false }
 rusqlite = { version = "0.42.0", default-features = false, features = ["bundled-sqlcipher-vendored-openssl"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2", "charset", "system-proxy", "json"] }
 secrecy = "0.10.3"

@@ -2,12 +2,12 @@
 //! using the templates in `locales/*/main.ftl`.
 
 use fluent_bundle::{FluentArgs, FluentValue};
-use vestige_core::connections::{Os, Overview};
+use vestige_core::connections::{Bucket, Destinations, Os, Overview};
 use vestige_core::explain::{Explainer, Subject};
 use vestige_core::report::{KeyExposure, PasswordLine, ProfileLine, ReportSummary};
 use vestige_core::scoring::RecencyBucket;
 
-use crate::I18n;
+use crate::{I18n, Locale};
 
 /// The v1.0 explainer: templates and rules, no model.
 impl Explainer for I18n {
@@ -16,6 +16,7 @@ impl Explainer for I18n {
             Subject::Summary(summary) => self.summary(summary),
             Subject::KeyExposure(exposure) => self.key_exposure(exposure),
             Subject::Connections(overview) => self.connections_overview(overview),
+            Subject::Destinations(d) => self.destinations(d),
         }
     }
 }
@@ -215,6 +216,60 @@ impl I18n {
                 _ => "conn-normal-unidentified-windows",
             };
             sentences.push(self.with_count(id, u64::from(o.unidentified), &[]));
+        }
+        sentences.join(" ")
+    }
+
+    /// My connections: "Where does it go?" in plain, neutral words (counts and names only).
+    pub(crate) fn destinations(&self, d: &Destinations) -> String {
+        if d.addresses == 0 {
+            return self.text("conn-where-none", None);
+        }
+        let mut sentences = Vec::new();
+        let mut args = FluentArgs::new();
+        args.set("placed", FluentValue::from(u64::from(d.placed)));
+        args.set("count", FluentValue::from(u64::from(d.addresses)));
+        args.set("countText", self.number(u64::from(d.addresses)));
+        sentences.push(self.text("conn-where-placed", Some(&args)));
+
+        let known: Vec<_> = d.by_country.iter().filter(|b| b.key.is_some()).collect();
+        if !known.is_empty() {
+            let mut names: Vec<String> = known
+                .iter()
+                .take(3)
+                .filter_map(|b| {
+                    let c = b.key.as_ref()?;
+                    let name = match self.locale() {
+                        Locale::FrCa => c.name.fr.clone(),
+                        Locale::EnCa => c.name.en.clone(),
+                    };
+                    Some(self.with_strings(
+                        "conn-where-country-count",
+                        &[
+                            ("country", name),
+                            ("count", self.number(u64::from(b.connections))),
+                        ],
+                    ))
+                })
+                .collect();
+            let more = known.len().saturating_sub(3) as u64;
+            if more > 0 {
+                names.push(self.with_count("conn-where-more", more, &[]));
+            }
+            sentences
+                .push(self.with_strings("conn-where-top", &[("countries", self.join_and(&names))]));
+        }
+        if let Some(Bucket {
+            key: Some(network), ..
+        }) = d.by_network.first()
+        {
+            sentences.push(self.with_strings(
+                "conn-where-network",
+                &[
+                    ("owner", network.owner.clone()),
+                    ("asn", network.asn.to_string()),
+                ],
+            ));
         }
         sentences.join(" ")
     }

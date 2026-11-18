@@ -1,0 +1,21 @@
+[package]
+name = "vestige-dbip-data"
+description = "DB-IP Lite IP-to-country and IP-to-ASN databases (MMDB, unmodified), bundled for Vestige's My connections."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+# This crate only carries a third-party dataset, under the dataset's own license.
+# It is kept apart from Vestige's MIT OR Apache-2.0 code: see README.md.
+license = "CC-BY-4.0"
+authors = ["DB-IP.com"]
+readme = "README.md"
+
+[dependencies]
+
+[dev-dependencies]
+sha2.workspace = true
+hex.workspace = true
+
+[lints]
+workspace = true

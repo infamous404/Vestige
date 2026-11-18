@@ -47,7 +47,12 @@ pub(crate) struct Wiring {
     pub(crate) clipboard_clear_after: Duration,
     /// Where My connections snapshots come from (the real table in production).
     pub(crate) connections: ConnectionSource,
+    /// Where the Wi-Fi card's state comes from (the system in production).
+    pub(crate) wifi: WifiSource,
 }
+
+/// Reads the Wi-Fi card's state.
+pub(crate) type WifiSource = Arc<dyn Fn() -> vestige_core::connections::WifiStatus + Send + Sync>;
 
 /// Takes a connection snapshot at the given Unix time.
 pub(crate) type ConnectionSource = Arc<
@@ -68,6 +73,7 @@ impl Wiring {
                 vestige_ipc::CLIPBOARD_CLEAR_SECS,
             )),
             connections: Arc::new(vestige_connections::snapshot),
+            wifi: Arc::new(vestige_connections::wifi::status),
         }
     }
 }
@@ -111,7 +117,11 @@ pub(crate) struct AppState {
     pub(crate) clipboard_clear_after: Duration,
     /// My connections: the snapshot source and the reviewed list of known programs.
     pub(crate) connections: ConnectionSource,
+    pub(crate) wifi: WifiSource,
     pub(crate) known_programs: Arc<Vec<vestige_core::connections::KnownProgram>>,
+    /// The bundled DB-IP Lite databases (country, network owner). `None` only if they could
+    /// not be opened (tests prevent that); addresses are then shown without a country.
+    pub(crate) geo: Option<Arc<vestige_connections::geo::Geo>>,
     /// Lookup service addresses when they are not the real ones (tests only).
     xposedornot_url: Option<tauri::Url>,
     pwned_passwords_url: Option<tauri::Url>,
@@ -275,6 +285,8 @@ impl AppState {
             clipboard_copies: Arc::new(AtomicU64::new(0)),
             clipboard_clear_after: wiring.clipboard_clear_after,
             connections: wiring.connections,
+            wifi: wiring.wifi,
+            geo: vestige_connections::geo::Geo::bundled().map(Arc::new).ok(),
             known_programs: Arc::new(vestige_connections::known::load().unwrap_or_else(|_| {
                 tracing::warn!("known-programs list could not be read");
                 Vec::new()

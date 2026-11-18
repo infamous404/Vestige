@@ -2106,3 +2106,52 @@ details > summary {
 .mono {
   font-feature-settings: "tnum", "zero";
 }
+
+/* ---------- My connections: where it goes, Wi-Fi ---------- */
+
+.where-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px 24px;
+  margin: 8px 0;
+}
+
+.where-grid h3 {
+  font-size: 0.95rem;
+  margin: 0 0 6px;
+  color: var(--text-2);
+}
+
+.where-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.where-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--divider);
+  overflow-wrap: anywhere;
+}
+
+.conn-approximate {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding-left: 10px;
+  border-left: 3px solid var(--accent-text);
+  color: var(--text-2);
+}
+
+.conn-places {
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+.wifi-help {
+  display: block;
+  margin-top: 2px;
+}

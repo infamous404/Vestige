@@ -261,6 +261,14 @@ range described above); all 8 flags present, profile deleted at exit, real data 
 unchanged. My connections was not opened during the run (the measurement starts no action);
 it reads local tables only and makes no request by design (flow test: Network ledger empty).
 
+**Measurement of 2026-11-17, after My connections review 2** (`cargo xtask release`, then
+`cargo xtask netcheck --seconds 90`, throwaway data folder): Vestige 0 connections; Chromium's
+log 0 hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 1 connection, a Microsoft
+address in `40.96.0.0/12`, port 443, at +10.2 s (the Outlook/Office 365 range described
+above); all 8 flags present, profile deleted at exit, real data folder unchanged. The page was
+not opened during the run; the country lookups are local by design (bundled database, no
+request; flow test: Network ledger empty).
+
 A fourth run, after the Network ledger page was added, also showed no WebView2 connection in
 120 seconds (Vestige 0, Chromium's log 0 outside hosts). Two quiet runs in a row are still
 within the variation seen so far (one earlier 45-second run was quiet too).
@@ -422,8 +430,12 @@ Chromium's network stack show an address but no host name.
     readable only for the user's own programs (Windows: non-elevated). On Linux, connections
     of other users' programs and system services get no program at all; the page counts them
     as unidentified and says why.
-- **What it never does:** no network request, no reverse DNS, no lookup of any address
-  (review 2 will add an offline country database, still with no lookup). Nothing is saved
+- **What it never does:** no network request, no reverse DNS, no online lookup of any
+  address. The country and network owner come from the DB-IP Lite databases bundled in the
+  app (`crates/dbip-data`, CC BY 4.0, read from bytes with `maxminddb`, never memory-mapped):
+  a lookup is a search in those bytes on this computer. Only internet addresses are looked up;
+  private and local addresses never are. The app never downloads or updates the databases;
+  they are refreshed by hand before a release (`docs/data-sources.md`). Nothing is saved
   to the database, the history, the PDF or a log; the backend logs only the command name.
   The snapshot goes to the window and is dropped when the user leaves the page. The Network
   ledger stays empty for this feature (flow test).
@@ -440,6 +452,19 @@ Chromium's network stack show an address but no host name.
   Windows' own "System" process (process 4) is not on the list, because no Microsoft page
   documents it that the list could cite; it stays "take a look" with a calm note that Windows
   file and printer sharing listens on ports 139 and 445.
+- **"Where does it go?"** counts the internet connections by country and by network operator,
+  with how many addresses the database could place. It is never saved and makes no judgement:
+  no country is "good" or "bad". The page says the country is approximate and never proof
+  (where an address is located or registered, not who owns or controls the server), and shows
+  the DB-IP and GeoNames attributions.
+- **Wi-Fi card:** protection type, encryption and signal bars only.
+  - Windows: WinRT `NetworkInformation.GetInternetConnectionProfile`, then only
+    `IsWlanConnectionProfile`, `NetworkSecuritySettings` and `GetSignalBars` (safe calls in the
+    `windows` crate; no location consent is involved).
+  - Linux: signal bars only, from `/proc/net/wireless`. The protection type would need
+    NetworkManager over D-Bus (a dependency not approved).
+  - The network name (SSID), the access point's hardware address, the channel and the location
+    are never read; a test fails if the Wi-Fi code mentions the calls that return them.
 - **Limits stated in the app:** a snapshot can miss short connections; UDP sockets in the
   operating system's temporary port range are left out of the listening ports (programs open
   them for their own outgoing traffic); Vestige shows what the system reports, never what is

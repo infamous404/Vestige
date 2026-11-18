@@ -745,3 +745,68 @@ conn-what-body = Si vous ne reconnaissez pas un programme : notez son nom et so
 error-connections = La liste des connexions n’a pas pu être lue.
 conn-listen-open = ouvert aux autres appareils
 conn-note-windows-system = C’est le processus « System » de Windows lui-même, qui exécute le cœur de Windows et ses pilotes. Vestige n’a pas de page de Microsoft à citer à son sujet, alors il n’est pas marqué comme connu. Le partage de fichiers et d’imprimantes de Windows écoute sur les ports 139 et 445; si vous les voyez ici et ne partagez pas de fichiers sur ce réseau, vous pouvez désactiver le partage dans les Paramètres de Windows.
+
+## Mes connexions, revue 2 : où elles vont, Wi-Fi
+
+attribution-dbip = Pays et propriétaires de réseau : IP Geolocation by DB-IP (db-ip.com), CC BY 4.0, édition 2026-11; une partie des données de DB-IP provient de GeoNames (geonames.org), CC BY 3.0
+conn-attribution = IP Geolocation by DB-IP (db-ip.com), CC BY 4.0, édition 2026-11. Une partie des données de DB-IP provient de GeoNames (geonames.org), CC BY 3.0. Recherche faite sur cet ordinateur : aucune adresse n’en sort.
+conn-approximate = Approximatif, jamais une preuve : le pays est celui où une adresse est située ou enregistrée, pas celui de qui possède ou contrôle le serveur. Les réseaux de diffusion de contenu, les fournisseurs infonuagiques et les RPV le rendent souvent trompeur.
+conn-where-title = Où vont vos connexions?
+conn-where-countries = Par pays
+conn-where-networks = Par opérateur de réseau
+conn-where-unknown = Absent de la base de données
+conn-where-row = { $connections ->
+        [one] 1 connexion
+       *[other] { $connections } connexions
+    } vers { $addresses ->
+        [one] 1 adresse
+       *[other] { $addresses } adresses
+    }
+conn-where-none = Aucune connexion vers Internet en ce moment, donc rien à situer.
+conn-where-placed = { $placed ->
+        [one] { $placed } adresse Internet sur { $countText } a été située
+       *[other] { $placed } adresses Internet sur { $countText } ont été situées
+    } dans un pays.
+conn-where-top = Pays qui reçoivent le plus de connexions : { $countries }.
+conn-where-more = { $count ->
+        [one] un autre pays
+       *[other] { $countText } autres pays
+    }
+conn-where-network = L’opérateur de réseau qui reçoit le plus de connexions est { $owner } (AS{ $asn }).
+conn-where-country-count = { $country } ({ $count })
+conn-place-unknown = Pays inconnu
+conn-asn = AS{ $asn }
+wifi-title = Mon Wi-Fi
+wifi-not-wifi = La connexion Internet de cet ordinateur ne passe pas par le Wi-Fi en ce moment.
+wifi-unavailable = Le système n’a pas indiqué l’état du Wi-Fi.
+wifi-protection = Protection
+wifi-encryption = Chiffrement
+wifi-signal = Signal
+wifi-bars = { $bars } barres sur 5
+wifi-not-reported = Non indiqué
+wifi-protection-linux = Pas encore disponible sous Linux : il faudrait un accès à NetworkManager, que Vestige n’a pas.
+wifi-no-name = Vestige ne lit pas le nom du réseau, l’adresse du routeur, le canal ni votre position.
+wifi-protection-open = Sans mot de passe
+wifi-protection-open-help = Les gens à proximité peuvent voir le trafic qui n’est pas chiffré autrement. Les sites qui utilisent HTTPS restent chiffrés.
+wifi-protection-enhanced-open = Ouvert amélioré (sans mot de passe, chiffré)
+wifi-protection-enhanced-open-help = Aucun mot de passe n’est demandé, mais le trafic de chaque appareil est chiffré.
+wifi-protection-wep = WEP (désuet)
+wifi-protection-wep-help = Le WEP peut être cassé rapidement avec des outils gratuits. Si votre routeur offre le WPA2 ou le WPA3, passez-y.
+wifi-protection-wpa = WPA (désuet)
+wifi-protection-wpa-help = Le WPA est désuet. Si votre routeur offre le WPA2 ou le WPA3, passez-y.
+wifi-protection-wpa2-personal = WPA2-Personnel
+wifi-protection-wpa2-personal-help = Très répandu et solide avec un mot de passe Wi-Fi long et unique.
+wifi-protection-wpa2-enterprise = WPA2-Entreprise
+wifi-protection-wpa2-enterprise-help = Chaque personne se connecte avec son propre compte, comme au travail ou à l’école.
+wifi-protection-wpa3-personal = WPA3-Personnel
+wifi-protection-wpa3-personal-help = La norme actuelle pour les réseaux à la maison.
+wifi-protection-wpa3-enterprise = WPA3-Entreprise
+wifi-protection-wpa3-enterprise-help = La norme actuelle pour les réseaux de travail et d’école.
+wifi-protection-other = Autre
+wifi-protection-other-help = Le système a indiqué un type que Vestige ne décrit pas.
+wifi-encryption-none = Aucun
+wifi-encryption-wep = WEP (désuet)
+wifi-encryption-tkip = TKIP (désuet)
+wifi-encryption-ccmp = AES (CCMP)
+wifi-encryption-gcmp = AES (GCMP)
+wifi-encryption-other = Autre

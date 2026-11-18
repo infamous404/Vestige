@@ -587,7 +587,13 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
             // Tracked files of the working tree, and new files git would add (not ignored), so
             // a file is scanned before its first commit.
             println!("==> tracked and new (not ignored) files");
-            let listed = git(&["ls-files", "-z", "--cached", "--others", "--exclude-standard"])?;
+            let listed = git(&[
+                "ls-files",
+                "-z",
+                "--cached",
+                "--others",
+                "--exclude-standard",
+            ])?;
             for path in listed.split(|&b| b == 0).filter(|p| !p.is_empty()) {
                 let path = String::from_utf8_lossy(path).into_owned();
                 let Ok(content) = std::fs::read(&path) else {

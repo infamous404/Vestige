@@ -656,4 +656,38 @@ mod connections {
             }
         }
     }
+
+    #[test]
+    fn where_does_it_go_is_neutral_in_both_languages() {
+        use vestige_core::connections::{
+            KnownProgram, Os, analyze_with, demo_place, demo_snapshot,
+        };
+        let list: Vec<KnownProgram> = Vec::new();
+        let report = analyze_with(&demo_snapshot(Os::Windows, 0), &list, true, &demo_place);
+        let en = I18n::new(Locale::EnCa).unwrap();
+        let fr = I18n::new(Locale::FrCa).unwrap();
+        assert_eq!(
+            en.explain(Subject::Destinations(&report.destinations)),
+            "5 of 6 internet addresses were placed in a country. Countries with the most \
+             connections: Canada (3), United States (2) and Netherlands (1). The network \
+             operator with the most connections is Example Cloud Inc. (AS64500)."
+        );
+        assert_eq!(
+            fr.explain(Subject::Destinations(&report.destinations)),
+            "5 adresses Internet sur 6 ont été situées dans un pays. Pays qui reçoivent le plus \
+             de connexions\u{a0}: Canada (3), États-Unis (2) et Pays-Bas (1). L’opérateur de \
+             réseau qui reçoit le plus de connexions est Example Cloud Inc. (AS64500)."
+        );
+        let empty = vestige_core::connections::Destinations::default();
+        assert_eq!(
+            en.explain(Subject::Destinations(&empty)),
+            "No connection to the internet right now, so nothing to place."
+        );
+        for locale in Locale::ALL {
+            let i18n = I18n::new(locale).unwrap();
+            let text =
+                i18n.text_with_counts("conn-where-row", &[("connections", 1), ("addresses", 3)]);
+            assert!(!text.contains('['), "{text}");
+        }
+    }
 }

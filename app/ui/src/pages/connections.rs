@@ -6,7 +6,10 @@
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
-use vestige_core::connections::{ConnectionsReport, Os, ProgramRow, Reach, Tag, TagNote};
+use vestige_core::connections::{
+    Bucket, ConnectionsReport, Country, Encryption, Network, Os, Place, ProgramRow, Protection,
+    Reach, Tag, TagNote, WifiStatus,
+};
 use vestige_core::explain::{Explainer as _, Subject};
 use vestige_i18n::Locale;
 
@@ -29,6 +32,33 @@ fn tag_view(tr: Tr, tag: Tag, os: Os) -> impl IntoView {
         Tag::Known => ("conn-tag-known", "badge badge-low"),
     };
     view! { <span class=class>{tr.t(key)}</span> }
+}
+
+fn country_name(tr: Tr, c: &Country) -> String {
+    match tr.locale.get_untracked() {
+        Locale::FrCa => c.name.fr.clone(),
+        Locale::EnCa => c.name.en.clone(),
+    }
+}
+
+fn network_text(tr: Tr, n: &Network) -> String {
+    let asn = tr.t_strings("conn-asn", &[("asn", n.asn.to_string())]);
+    if n.owner.is_empty() {
+        asn
+    } else {
+        format!("{} ({asn})", n.owner)
+    }
+}
+
+/// "Canada · Example Cloud Inc. (AS64500)", or "Country unknown".
+fn place_text(tr: Tr, place: Option<&Place>) -> String {
+    let country = place
+        .and_then(|p| p.country.as_ref())
+        .map_or_else(|| tr.t("conn-place-unknown"), |c| country_name(tr, c));
+    match place.and_then(|p| p.network.as_ref()) {
+        Some(n) => format!("{country} · {}", network_text(tr, n)),
+        None => country,
+    }
 }
 
 fn row_view(tr: Tr, row: ProgramRow, os: Os, advanced: RwSignal<bool>) -> impl IntoView {
@@ -72,100 +102,249 @@ fn row_view(tr: Tr, row: ProgramRow, os: Os, advanced: RwSignal<bool>) -> impl I
         TagNote::WindowsSystem => tr.t("conn-note-windows-system"),
     });
     let known = row.known.clone();
+    // Distinct places of this program's internet addresses (approximate).
+    let places: Vec<String> = {
+        let mut seen = Vec::new();
+        for e in row.endpoints.iter().filter(|e| e.reach == Reach::Internet) {
+            let text = place_text(tr, e.place.as_ref());
+            if !seen.contains(&text) {
+                seen.push(text);
+            }
+        }
+        seen
+    };
     let endpoints = row.endpoints.clone();
     let listening = row.listening.clone();
     let pids = row.pids.clone();
     let path = row.path.clone();
     let take_a_look = row.tag == Tag::TakeALook;
     view! {
-        <li>
-            <details class="conn-row" class:conn-row-check=take_a_look>
-                <summary>
-                    <span class="conn-name">
-                        <strong>{name}</strong>
-                        <span class="subtle">{description}</span>
-                    </span>
-                    {tag_view(tr, row.tag, os)}
-                    <span class="conn-counts">{counts}</span>
-                </summary>
-                <div class="conn-details">
-                    {note.map(|n| view! { <p class="conn-note">{n}</p> })}
-                    {known
-                        .map(|k| {
-                            view! {
-                                <p class="subtle">
-                                    {tr.t_strings("conn-publisher", &[("publisher", k.publisher)])}
-                                </p>
-                                <p class="subtle conn-source">
-                                    {tr.t_strings("conn-source", &[("source", k.source)])}
-                                </p>
-                            }
-                        })}
-                    <Show when=move || advanced.get()>
-                        <dl class="conn-advanced">
-                            <dt>{tr.t("conn-details-addresses")}</dt>
-                            <dd>
-                                <ul class="plain-list mono">
-                                    {endpoints
-                                        .iter()
-                                        .map(|e| {
-                                            let reach = match e.reach {
-                                                Reach::Internet => tr.t("conn-reach-internet"),
-                                                _ => tr.t("conn-reach-local"),
-                                            };
-                                            let addr = match e.address {
-                                                std::net::IpAddr::V6(v6) => format!("[{v6}]:{}", e.port),
-                                                std::net::IpAddr::V4(v4) => format!("{v4}:{}", e.port),
-                                            };
-                                            let times = if e.count > 1 {
-                                                format!(" ×{}", e.count)
-                                            } else {
-                                                String::new()
-                                            };
-                                            view! { <li>{addr}{times} " (" {reach} ")"</li> }
-                                        })
-                                        .collect_view()}
-                                </ul>
-                            </dd>
-                            {(!listening.is_empty())
-                                .then(|| {
-                                    let text = listening
-                                        .iter()
-                                        .map(|l| {
-                                            format!(
-                                                "{} {}{}",
-                                                match l.protocol {
-                                                    vestige_core::connections::Protocol::Tcp => "TCP",
-                                                    vestige_core::connections::Protocol::Udp => "UDP",
-                                                },
-                                                l.port,
-                                                if l.open_to_network {
-                                                    format!(" ({})", tr.t("conn-listen-open"))
-                                                } else {
-                                                    String::new()
-                                                },
-                                            )
-                                        })
-                                        .collect::<Vec<_>>()
-                                        .join(", ");
-                                    view! {
-                                        <dt>{tr.t("conn-details-listening")}</dt>
-                                        <dd class="mono">{text}</dd>
-                                    }
-                                })}
-                            <dt>{tr.t("conn-details-pids")}</dt>
-                            <dd class="mono">
-                                {pids.iter().map(u32::to_string).collect::<Vec<_>>().join(", ")}
-                            </dd>
-                            <dt>{tr.t("conn-details-folder")}</dt>
-                            <dd class="mono">
-                                {path.clone().unwrap_or_else(|| tr.t("conn-details-folder-unknown"))}
-                            </dd>
-                        </dl>
-                    </Show>
-                </div>
-            </details>
-        </li>
+           <li>
+               <details class="conn-row" class:conn-row-check=take_a_look>
+                   <summary>
+                       <span class="conn-name">
+                           <strong>{name}</strong>
+                           <span class="subtle">{description}</span>
+                       </span>
+                       {tag_view(tr, row.tag, os)}
+                       <span class="conn-counts">{counts}</span>
+                   </summary>
+                   <div class="conn-details">
+                       {note.map(|n| view! { <p class="conn-note">{n}</p> })}
+                       {(!places.is_empty())
+                           .then(|| {
+                               view! {
+                                   <ul class="plain-list conn-places">
+                                       {places.into_iter().map(|p| view! { <li>{p}</li> }).collect_view()}
+                                   </ul>
+                               }
+                           })}
+                       {known
+                           .map(|k| {
+                               view! {
+                                   <p class="subtle">
+                                       {tr.t_strings("conn-publisher", &[("publisher", k.publisher)])}
+                                   </p>
+                                   <p class="subtle conn-source">
+                                       {tr.t_strings("conn-source", &[("source", k.source)])}
+                                   </p>
+                               }
+                           })}
+                       <Show when=move || advanced.get()>
+                           <dl class="conn-advanced">
+                               <dt>{tr.t("conn-details-addresses")}</dt>
+                               <dd>
+                                   <ul class="plain-list mono">
+                                       {endpoints
+                                           .iter()
+                                           .map(|e| {
+                                               let reach = match e.reach {
+                                                   Reach::Internet => tr.t("conn-reach-internet"),
+                                                   _ => tr.t("conn-reach-local"),
+                                               };
+                                               let addr = match e.address {
+                                                   std::net::IpAddr::V6(v6) => format!("[{v6}]:{}", e.port),
+                                                   std::net::IpAddr::V4(v4) => format!("{v4}:{}", e.port),
+                                               };
+                                               let times = if e.count > 1 {
+                                                   format!(" ×{}", e.count)
+                                               } else {
+                                                   String::new()
+                                               };
+                                               let place = if e.reach == Reach::Internet {
+    format!(" · {}", place_text(tr, e.place.as_ref()))
+    } else {
+    String::new()
+    };
+                                               view! { <li>{addr}{times} " (" {reach} ")" {place}</li> }
+                                           })
+                                           .collect_view()}
+                                   </ul>
+                               </dd>
+                               {(!listening.is_empty())
+                                   .then(|| {
+                                       let text = listening
+                                           .iter()
+                                           .map(|l| {
+                                               format!(
+                                                   "{} {}{}",
+                                                   match l.protocol {
+                                                       vestige_core::connections::Protocol::Tcp => "TCP",
+                                                       vestige_core::connections::Protocol::Udp => "UDP",
+                                                   },
+                                                   l.port,
+                                                   if l.open_to_network {
+                                                       format!(" ({})", tr.t("conn-listen-open"))
+                                                   } else {
+                                                       String::new()
+                                                   },
+                                               )
+                                           })
+                                           .collect::<Vec<_>>()
+                                           .join(", ");
+                                       view! {
+                                           <dt>{tr.t("conn-details-listening")}</dt>
+                                           <dd class="mono">{text}</dd>
+                                       }
+                                   })}
+                               <dt>{tr.t("conn-details-pids")}</dt>
+                               <dd class="mono">
+                                   {pids.iter().map(u32::to_string).collect::<Vec<_>>().join(", ")}
+                               </dd>
+                               <dt>{tr.t("conn-details-folder")}</dt>
+                               <dd class="mono">
+                                   {path.clone().unwrap_or_else(|| tr.t("conn-details-folder-unknown"))}
+                               </dd>
+                           </dl>
+                       </Show>
+                   </div>
+               </details>
+           </li>
+       }
+}
+
+fn bucket_list<T>(tr: Tr, buckets: &[Bucket<T>], label: impl Fn(&T) -> String) -> impl IntoView {
+    let items: Vec<(String, String)> = buckets
+        .iter()
+        .map(|b| {
+            let name = b
+                .key
+                .as_ref()
+                .map_or_else(|| tr.t("conn-where-unknown"), &label);
+            let counts = tr.t_counts(
+                "conn-where-row",
+                &[
+                    ("connections", u64::from(b.connections)),
+                    ("addresses", u64::from(b.addresses)),
+                ],
+            );
+            (name, counts)
+        })
+        .collect();
+    view! {
+        <ul class="where-list">
+            {items
+                .into_iter()
+                .map(|(name, counts)| {
+                    view! {
+                        <li>
+                            <span>{name}</span>
+                            <span class="subtle">{counts}</span>
+                        </li>
+                    }
+                })
+                .collect_view()}
+        </ul>
+    }
+}
+
+fn protection_keys(p: Protection) -> (&'static str, &'static str) {
+    match p {
+        Protection::Open => ("wifi-protection-open", "wifi-protection-open-help"),
+        Protection::EnhancedOpen => (
+            "wifi-protection-enhanced-open",
+            "wifi-protection-enhanced-open-help",
+        ),
+        Protection::Wep => ("wifi-protection-wep", "wifi-protection-wep-help"),
+        Protection::WpaPersonal | Protection::WpaEnterprise => {
+            ("wifi-protection-wpa", "wifi-protection-wpa-help")
+        }
+        Protection::Wpa2Personal => (
+            "wifi-protection-wpa2-personal",
+            "wifi-protection-wpa2-personal-help",
+        ),
+        Protection::Wpa2Enterprise => (
+            "wifi-protection-wpa2-enterprise",
+            "wifi-protection-wpa2-enterprise-help",
+        ),
+        Protection::Wpa3Personal => (
+            "wifi-protection-wpa3-personal",
+            "wifi-protection-wpa3-personal-help",
+        ),
+        Protection::Wpa3Enterprise => (
+            "wifi-protection-wpa3-enterprise",
+            "wifi-protection-wpa3-enterprise-help",
+        ),
+        Protection::Other => ("wifi-protection-other", "wifi-protection-other-help"),
+    }
+}
+
+fn encryption_key(e: Encryption) -> &'static str {
+    match e {
+        Encryption::None => "wifi-encryption-none",
+        Encryption::Wep => "wifi-encryption-wep",
+        Encryption::Tkip => "wifi-encryption-tkip",
+        Encryption::Ccmp => "wifi-encryption-ccmp",
+        Encryption::Gcmp => "wifi-encryption-gcmp",
+        Encryption::Other => "wifi-encryption-other",
+    }
+}
+
+fn wifi_view(tr: Tr, status: WifiStatus, os: Os) -> impl IntoView {
+    let body = match status {
+        WifiStatus::NotWifi => view! { <p>{tr.t("wifi-not-wifi")}</p> }.into_any(),
+        WifiStatus::Unavailable => view! { <p>{tr.t("wifi-unavailable")}</p> }.into_any(),
+        WifiStatus::Connected {
+            protection,
+            encryption,
+            bars,
+        } => {
+            let (protection_text, help) = match protection {
+                Some(p) => {
+                    let (label, help) = protection_keys(p);
+                    (tr.t(label), Some(tr.t(help)))
+                }
+                None if os == Os::Linux => (tr.t("wifi-protection-linux"), None),
+                None => (tr.t("wifi-not-reported"), None),
+            };
+            let encryption_text =
+                encryption.map_or_else(|| tr.t("wifi-not-reported"), |e| tr.t(encryption_key(e)));
+            let bars_text = bars.map_or_else(
+                || tr.t("wifi-not-reported"),
+                |b| tr.t_counts("wifi-bars", &[("bars", u64::from(b))]),
+            );
+            view! {
+                <dl class="conn-advanced wifi-facts">
+                    <dt>{tr.t("wifi-protection")}</dt>
+                    <dd>
+                        {protection_text}
+                        {help.map(|h| view! { <span class="subtle wifi-help">{h}</span> })}
+                    </dd>
+                    <dt>{tr.t("wifi-encryption")}</dt>
+                    <dd>{encryption_text}</dd>
+                    <dt>{tr.t("wifi-signal")}</dt>
+                    <dd>{bars_text}</dd>
+                </dl>
+            }
+            .into_any()
+        }
+    };
+    view! {
+        <section class="card" aria-labelledby="wifi-title">
+            <h2 id="wifi-title">{tr.t("wifi-title")}</h2>
+            {body}
+            <p class="subtle">{tr.t("wifi-no-name")}</p>
+        </section>
     }
 }
 
@@ -175,6 +354,7 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
     let report = RwSignal::new(None::<Result<ConnectionsReport, ()>>);
     let advanced = RwSignal::new(false);
     let loading = RwSignal::new(false);
+    let wifi = RwSignal::new(None::<WifiStatus>);
 
     let refresh = move || {
         loading.set(true);
@@ -183,11 +363,16 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
             report.try_set(Some(result));
             loading.try_set(false);
         });
+        spawn_local(async move {
+            let status = ipc::wifi_status().await.unwrap_or(WifiStatus::Unavailable);
+            wifi.try_set(Some(status));
+        });
     };
     refresh();
     // The snapshot is page state only: dropped with the page.
     on_cleanup(move || {
         report.try_set(None);
+        wifi.try_set(None);
     });
 
     view! {
@@ -254,6 +439,40 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
                             <p class="subtle">{taken}</p>
                             <p class="subtle">{tr.t("conn-limits")}</p>
                         </section>
+                        <section class="card" aria-labelledby="conn-where-title">
+                            <h2 id="conn-where-title">{tr.t("conn-where-title")}</h2>
+                            <p>
+                                {tr.with(|i18n| i18n.explain(Subject::Destinations(&r.destinations)))}
+                            </p>
+                            {(r.destinations.addresses > 0)
+                                .then(|| {
+                                    view! {
+                                        <div class="where-grid">
+                                            <div>
+                                                <h3>{tr.t("conn-where-countries")}</h3>
+                                                {bucket_list(
+                                                    tr,
+                                                    &r.destinations.by_country,
+                                                    move |c| country_name(tr, c),
+                                                )}
+                                            </div>
+                                            <div>
+                                                <h3>{tr.t("conn-where-networks")}</h3>
+                                                {bucket_list(
+                                                    tr,
+                                                    &r.destinations.by_network,
+                                                    move |n| network_text(tr, n),
+                                                )}
+                                            </div>
+                                        </div>
+                                    }
+                                })}
+                            <p class="conn-approximate">
+                                {icon(Icon::Info)} <span>{tr.t("conn-approximate")}</span>
+                            </p>
+                            <p class="subtle">{tr.t("conn-attribution")}</p>
+                        </section>
+                        {move || wifi.get().map(|w| wifi_view(tr, w, os))}
                         <section class="card" aria-labelledby="conn-programs-title">
                             <h2 id="conn-programs-title">{tr.t("conn-programs-title")}</h2>
                             {if empty {

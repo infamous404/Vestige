@@ -111,6 +111,8 @@ impl Flow {
             sites: Some((sites, profile_config)),
             clipboard: clipboard.clone(),
             clipboard_clear_after: Duration::from_millis(200),
+            // Never the real Wi-Fi state in tests.
+            wifi: Arc::new(|| vestige_core::connections::WifiStatus::NotWifi),
             // Never the real connection table in tests: a made-up snapshot.
             connections: Arc::new(|now| {
                 Ok(vestige_core::connections::demo_snapshot(
@@ -1216,10 +1218,27 @@ async fn my_connections_is_a_live_snapshot_that_is_never_kept() {
     }
     assert!(data::get_ledger(flow.state()).entries.is_empty());
 
-    // Demo mode: example data, marked as such.
+    // The bundled database is used, but documentation addresses are in no database.
+    assert_eq!(report.destinations.addresses, 6);
+    assert_eq!(report.destinations.placed, 0);
+    assert_eq!(
+        crate::commands_connections::wifi_status(flow.state())
+            .await
+            .unwrap(),
+        vestige_core::connections::WifiStatus::NotWifi
+    );
+
+    // Demo mode: example data, marked as such, with made-up places.
     cmd::set_demo(flow.state(), SetFlag { enabled: true }).unwrap();
     let demo = crate::commands_connections::connections_snapshot(flow.state())
         .await
         .unwrap();
     assert!(demo.demo);
+    assert_eq!(demo.destinations.placed, 5);
+    assert!(matches!(
+        crate::commands_connections::wifi_status(flow.state())
+            .await
+            .unwrap(),
+        vestige_core::connections::WifiStatus::Connected { .. }
+    ));
 }

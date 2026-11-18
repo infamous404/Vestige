@@ -13,6 +13,9 @@ vestige-core.workspace = true
 serde.workspace = true
 serde-saphyr.workspace = true
 thiserror.workspace = true
+# Offline country and network owner (DB-IP Lite, read from bytes, never memory-mapped).
+maxminddb.workspace = true
+vestige-dbip-data.workspace = true
 
 # Windows: the connection table (IP Helper) and process names. The `windows` crate exposes
 # these calls only as `unsafe` functions, which Vestige forbids outside `app/webview2`; these two
@@ -20,6 +23,8 @@ thiserror.workspace = true
 [target.'cfg(windows)'.dependencies]
 netstat2 = "=0.11.2"
 sysinfo = { version = "=0.40.1", default-features = false, features = ["system"] }
+# Wi-Fi card: WinRT NetworkInformation (safe calls). Same 0.62 as app/webview2 and Tauri.
+windows = { version = "0.62", features = ["Networking_Connectivity", "Foundation"] }
 
 [lints]
 workspace = true

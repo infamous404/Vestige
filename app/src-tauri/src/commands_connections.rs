@@ -5,7 +5,9 @@
 //! table.
 
 use tauri::State;
-use vestige_core::connections::{ConnectionsReport, analyze, demo_snapshot};
+use vestige_core::connections::{
+    ConnectionsReport, Encryption, Protection, WifiStatus, analyze_with, demo_place, demo_snapshot,
+};
 use vestige_ipc::IpcError;
 use vestige_storage::SettingKey;
 
@@ -24,12 +26,39 @@ pub(crate) async fn connections_snapshot(
     let demo = with_db(&state, |db| Ok(flag(db, SettingKey::DemoMode))).unwrap_or(false);
     let list = state.known_programs.clone();
     if demo {
-        return Ok(analyze(&demo_snapshot(os, now), &list, true));
+        return Ok(analyze_with(
+            &demo_snapshot(os, now),
+            &list,
+            true,
+            &demo_place,
+        ));
     }
     let source = state.connections.clone();
-    let snapshot = tauri::async_runtime::spawn_blocking(move || source(now))
+    let geo = state.geo.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let snapshot = source(now).map_err(|_| IpcError::Connections)?;
+        // Offline lookups in the bundled database; internet addresses only.
+        let locate = |ip| geo.as_ref().and_then(|g| g.locate(ip));
+        Ok(analyze_with(&snapshot, &list, false, &locate))
+    })
+    .await
+    .map_err(|_| IpcError::Internal)?
+}
+
+/// The minimal Wi-Fi card: protection, encryption, signal bars. Never the network name.
+#[tauri::command]
+pub(crate) async fn wifi_status(state: State<'_, AppState>) -> CmdResult<WifiStatus> {
+    tracing::info!("wifi_status");
+    let demo = with_db(&state, |db| Ok(flag(db, SettingKey::DemoMode))).unwrap_or(false);
+    if demo {
+        return Ok(WifiStatus::Connected {
+            protection: Some(Protection::Wpa2Personal),
+            encryption: Some(Encryption::Ccmp),
+            bars: Some(4),
+        });
+    }
+    let read = state.wifi.clone();
+    tauri::async_runtime::spawn_blocking(move || read())
         .await
-        .map_err(|_| IpcError::Internal)?
-        .map_err(|_| IpcError::Connections)?;
-    Ok(analyze(&snapshot, &list, false))
+        .map_err(|_| IpcError::Internal)
 }

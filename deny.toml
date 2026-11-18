@@ -46,6 +46,12 @@ allow = ["blessing", "WTFPL"]
 crate = "vestige-wmn-data"
 allow = ["CC-BY-SA-4.0"]
 
+# DB-IP Lite (country and ASN), bundled unmodified in its own data-only crate, apart from
+# Vestige's MIT OR Apache-2.0 code. See crates/dbip-data/README.md.
+[[licenses.exceptions]]
+crate = "vestige-dbip-data"
+allow = ["CC-BY-4.0"]
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"

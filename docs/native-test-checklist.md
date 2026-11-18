@@ -193,6 +193,21 @@ Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 - [x] Network ledger: nothing new after using My connections. French: switch language and
       check the page reads well.
 
+### A17. Where does it go? and My Wi-Fi (added later: do it before A13)
+
+Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
+
+- [ ] My connections, with a browser open on a few sites: "Where does it go?" lists countries
+      and network operators with counts, says how many addresses were placed, and shows
+      "Approximate, never proof" and the DB-IP / GeoNames attribution.
+- [ ] Open a row: its countries and operators show; with **Advanced**, each address has its
+      country and operator.
+- [ ] Settings → Data sources lists DB-IP and GeoNames.
+- [ ] On Wi-Fi: "My Wi-Fi" shows protection, encryption and signal bars, and **no network
+      name** anywhere. Windows asks for **no** location permission. On a cable: it says the
+      connection does not go through Wi-Fi.
+- [ ] Network ledger: nothing new after using the page.
+
 ## Part B: development build (restart checks)
 
 ```powershell

@@ -12,7 +12,7 @@
 //! - An explanation only explains. It never changes a score, a plan step or any decision; those
 //!   are computed before the explainer is called and do not depend on its output.
 
-use crate::connections::Overview;
+use crate::connections::{Destinations, Overview};
 use crate::report::{KeyExposure, ReportSummary};
 
 /// What can be explained in plain language.
@@ -24,6 +24,8 @@ pub enum Subject<'a> {
     KeyExposure(&'a KeyExposure),
     /// My connections: the "Is this normal?" paragraph (counts only, no address or name).
     Connections(&'a Overview),
+    /// My connections: "Where does it go?" (country and network counts, neutral).
+    Destinations(&'a Destinations),
 }
 
 /// Turns a [`Subject`] into text in the implementation's language.

@@ -106,6 +106,7 @@ All behind a `Provider` trait in `crates/providers`: swappable, cached, with fal
 | XposedOrNot API | Email breach lookups | No key. Email is sent to XON (documented in threat model). |
 | Pwned Passwords | Password exposure | k-anonymity: send **only the first 5 hex chars of SHA-1**. Use `Add-Padding`. |
 | Have I Been Pwned | Email breaches (optional) | **Postponed to v1.5.** Provider code exists but is unreachable: no key screen, and its host is off the allowlist. Only ever with the user's own API key (keychain). |
+| DB-IP Lite (bundled) | Country and network owner on My connections | **Offline**: country and ASN MMDB files bundled unmodified in `crates/dbip-data` (CC BY 4.0, kept apart from the MIT/Apache code); GeoNames credited too (DB-IP's terms). No lookup leaves the PC; never downloaded by the app; refreshed by hand (`docs/data-sources.md`). "Approximate, never proof". |
 | WhatsMyName dataset | Username presence on public sites | 632 sites by default; the 21 that put the username in the host name are opt-in (Settings, with a warning). Final dataset (2026-11-09, project archived) bundled unmodified in `crates/wmn-data` (CC BY-SA 4.0, kept apart from the MIT/Apache code, attribution shown). Public profile pages only. Each site sees the request from the user's IP. |
 
 HTTP politeness (shared client): per-host rate limits, timeouts, bounded retries with backoff,
@@ -120,6 +121,7 @@ vestige/
 ├─ crates/
 │  ├─ core/                # vestige-core: models, scoring, report rules. NO I/O. Must compile to wasm32.
 │  ├─ connections/         # vestige-connections: My connections snapshot (Windows, Linux) + known-programs.yaml
+│  ├─ dbip-data/           # vestige-dbip-data: DB-IP Lite country + ASN MMDB, unmodified (CC BY 4.0, data only)
 │  ├─ i18n/                # vestige-i18n: Fluent (fluent-bundle) fr-CA / en-CA. wasm-safe.
 │  ├─ providers/           # vestige-providers: Provider trait, HTTP client, cache, fallback, sources
 │  ├─ remediation/         # vestige-remediation: guide loader + JSON schema; guides/*.yaml
@@ -479,8 +481,14 @@ Artifact Signing).
 | 2026-11-17 | Owner: cross-platform rule (Windows and Linux for every core feature before v1.0, one platform interface per feature, Windows-only `unsafe` stays in `app/webview2`); "v1.0 core to finish" list (8 steps, see Order of work) replaces earlier orders; v1.1 starts with the metadata stripper; added to after-v1.0: opt-in update check, JSON import, passphrases, SignPath application. |
 | 2026-11-17 | My connections review 1: rules in `vestige_core::connections` (reach of an address, grouping per program, tags Known / System / Take a look / Unidentified, folder check against the list, overview counts, demo snapshot with documentation addresses); platform crate `vestige-connections` (one `snapshot()`; Windows via `netstat2` =0.11.2 + `sysinfo` =0.40.1 as approved, because the `windows` crate exposes IP Helper only as `unsafe` functions; Linux via `/proc/net` with std only); reviewed list `crates/connections/known-programs.yaml` (14 entries, each with an official source and `last_verified`, validated by tests); "Is this normal?" through `Explainer` (`Subject::Connections`); command `connections_snapshot` (async, demo mode, nothing saved or logged); page with Advanced toggle; home folder masked in paths. UDP ports in the OS temporary range are not counted as listening. |
 | 2026-11-17 | Owner (after review 1 accepted): Linux Rust target added to the toolchain (type-check only; `vestige-connections` passes clippy for Linux); "My PC" family defined under Later; phone manual note moved to Later; docs fixed (no `crates/cli/` until step 6, `keyring-core`, Linux data folder and Secret Service rule, Quality CI/Release lines). Windows "System" (PID 4): no Microsoft page documents it, so it stays "take a look" with a calm file-sharing note. Linux clipboard (`arboard`) and Secret Service store: ask the owner with licence and maintenance details when those steps come. Native checklist A16 passed. |
+| 2026-11-17 | My connections review 2: DB-IP Lite country and ASN (November 2026) downloaded once as a developer step and bundled unmodified in the data-only crate `vestige-dbip-data` (CC-BY-4.0, own cargo-deny exception; MD5/SHA-1 match DB-IP's pages, our SHA-256 pinned by a test; source, date and terms in `docs/data-sources.md`); read with `maxminddb` =0.33.0 (no default features, `from_source` on bytes, never `open_mmap`; brings `ipnetwork`); internet addresses only. "Where does it go?" (`Destinations`: by country, by network operator, placed/total; neutral; reusable by the sovereignty indicator) through the `Explainer`. Wi-Fi card: Windows via WinRT (`windows` features `Networking_Connectivity`, `Foundation`; all calls safe, no `unsafe`), Linux signal only; never the network name. DB-IP and GeoNames attribution on the page and in Settings. History fold of 2026-11-17 (owner): fix commit folded into the review 1 commit, backup bundle kept outside the repo, reflog expired and objects collected. Scans and measurements run directly. |
 
 ## Commands
+
+**Command-output tool** (the owner's choice at the time): it may shorten command output.
+For `cargo xtask privacy-scan`, `cargo xtask netcheck` and any measurement, run the command as
+`<command>` and report the real, unshortened output; a shortened summary never replaces
+those results. Its history and command output never go into the repo.
 
 - `cargo tauri dev` (repo root): run the desktop app. See `docs/development.md`.
 - `cargo xtask ci`: fmt check, clippy `-D warnings`, all tests (same as CI).

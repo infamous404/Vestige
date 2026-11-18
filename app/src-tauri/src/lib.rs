@@ -106,6 +106,7 @@ pub fn run() {
             commands_generator::generate_password,
             commands_generator::copy_password,
             commands_connections::connections_snapshot,
+            commands_connections::wifi_status,
         ])
         .build(tauri::generate_context!());
 

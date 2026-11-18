@@ -45,6 +45,7 @@ pub mod cmd {
     pub const GENERATE_PASSWORD: &str = "generate_password";
     pub const COPY_PASSWORD: &str = "copy_password";
     pub const CONNECTIONS_SNAPSHOT: &str = "connections_snapshot";
+    pub const WIFI_STATUS: &str = "wifi_status";
 }
 
 /// A copied password is removed from the clipboard after this many seconds (if it is still

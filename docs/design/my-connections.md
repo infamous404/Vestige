@@ -1,4 +1,4 @@
-# My connections: design notes (v1.0; review 1 built 2026-11-17, review 2 not yet)
+# My connections: design notes (v1.0; reviews 1 and 2 built 2026-11-17)
 
 Findings from a spike on 2026-11-17, rewritten without any measurement of a real machine.
 Examples use fake programs and documentation IP ranges (`192.0.2.0/24`, `198.51.100.0/24`,

@@ -198,6 +198,7 @@ pub(crate) fn Settings() -> impl IntoView {
                     <li>{icon(Icon::Globe)} <span>{move || tr.t("attribution-xon")}</span></li>
                     <li>{icon(Icon::Lock)} <span>{move || tr.t("attribution-pwned")}</span></li>
                     <li>{icon(Icon::Profiles)} <span>{move || tr.t("attribution-wmn")}</span></li>
+                    <li>{icon(Icon::Link)} <span>{move || tr.t("attribution-dbip")}</span></li>
                 </ul>
                 <p class="attribution-notice">{move || tr.t("attribution-notice")}</p>
             </section>

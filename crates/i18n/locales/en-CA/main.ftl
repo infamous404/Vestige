@@ -735,3 +735,68 @@ conn-what-body = If you do not recognise a program: note its name and folder, fi
 error-connections = The connection list could not be read.
 conn-listen-open = open to other devices
 conn-note-windows-system = This is Windows’ own “System” process, which runs the core of Windows and its drivers. Vestige has no Microsoft page to cite for it, so it is not marked as known. Windows file and printer sharing listens on ports 139 and 445; if you see them here and do not share files on this network, you can turn sharing off in Windows Settings.
+
+## My connections, review 2: where it goes, Wi-Fi
+
+attribution-dbip = Countries and network owners: IP Geolocation by DB-IP (db-ip.com), CC BY 4.0, edition 2026-11; part of DB-IP’s data comes from GeoNames (geonames.org), CC BY 3.0
+conn-attribution = IP Geolocation by DB-IP (db-ip.com), CC BY 4.0, edition 2026-11. Part of DB-IP’s data comes from GeoNames (geonames.org), CC BY 3.0. Looked up on this computer: no address leaves it.
+conn-approximate = Approximate, never proof: the country is where an address is located or registered, not who owns or controls the server. Content networks, cloud providers and VPNs often make it misleading.
+conn-where-title = Where does it go?
+conn-where-countries = By country
+conn-where-networks = By network operator
+conn-where-unknown = Not in the database
+conn-where-row = { $connections ->
+        [one] 1 connection
+       *[other] { $connections } connections
+    } to { $addresses ->
+        [one] 1 address
+       *[other] { $addresses } addresses
+    }
+conn-where-none = No connection to the internet right now, so nothing to place.
+conn-where-placed = { $placed } of { $count ->
+        [one] 1 internet address was
+       *[other] { $countText } internet addresses were
+    } placed in a country.
+conn-where-top = Countries with the most connections: { $countries }.
+conn-where-more = { $count ->
+        [one] one more country
+       *[other] { $countText } more countries
+    }
+conn-where-network = The network operator with the most connections is { $owner } (AS{ $asn }).
+conn-where-country-count = { $country } ({ $count })
+conn-place-unknown = Country unknown
+conn-asn = AS{ $asn }
+wifi-title = My Wi-Fi
+wifi-not-wifi = This computer’s internet connection does not go through Wi-Fi right now.
+wifi-unavailable = The system did not report the Wi-Fi state.
+wifi-protection = Protection
+wifi-encryption = Encryption
+wifi-signal = Signal
+wifi-bars = { $bars } of 5 bars
+wifi-not-reported = Not reported
+wifi-protection-linux = Not available on Linux yet: it would need access to NetworkManager, which Vestige does not have.
+wifi-no-name = Vestige does not read the network’s name, the router’s address, the channel or your location.
+wifi-protection-open = No password
+wifi-protection-open-help = People nearby can see traffic that is not encrypted some other way. Websites using HTTPS stay encrypted.
+wifi-protection-enhanced-open = Enhanced Open (no password, encrypted)
+wifi-protection-enhanced-open-help = No password is needed, but each device’s traffic is encrypted.
+wifi-protection-wep = WEP (outdated)
+wifi-protection-wep-help = WEP can be broken quickly with free tools. If your router offers WPA2 or WPA3, switch to it.
+wifi-protection-wpa = WPA (outdated)
+wifi-protection-wpa-help = WPA is outdated. If your router offers WPA2 or WPA3, switch to it.
+wifi-protection-wpa2-personal = WPA2-Personal
+wifi-protection-wpa2-personal-help = Widely used and sound with a long, unique Wi-Fi password.
+wifi-protection-wpa2-enterprise = WPA2-Enterprise
+wifi-protection-wpa2-enterprise-help = Each person signs in with their own account, as at work or school.
+wifi-protection-wpa3-personal = WPA3-Personal
+wifi-protection-wpa3-personal-help = The current standard for home networks.
+wifi-protection-wpa3-enterprise = WPA3-Enterprise
+wifi-protection-wpa3-enterprise-help = The current standard for work and school networks.
+wifi-protection-other = Other
+wifi-protection-other-help = The system reported a type Vestige does not describe.
+wifi-encryption-none = None
+wifi-encryption-wep = WEP (outdated)
+wifi-encryption-tkip = TKIP (outdated)
+wifi-encryption-ccmp = AES (CCMP)
+wifi-encryption-gcmp = AES (GCMP)
+wifi-encryption-other = Other
