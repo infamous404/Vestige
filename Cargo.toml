@@ -4,6 +4,7 @@ members = [
     "crates/core",
     "crates/connections",
     "crates/dbip-data",
+    "crates/practices",
     "crates/i18n",
     "crates/providers",
     "crates/storage",
@@ -30,6 +31,7 @@ publish = false
 vestige-connections = { path = "crates/connections" }
 vestige-core = { path = "crates/core" }
 vestige-dbip-data = { path = "crates/dbip-data" }
+vestige-practices = { path = "crates/practices" }
 vestige-i18n = { path = "crates/i18n" }
 vestige-ipc = { path = "app/ipc" }
 vestige-providers = { path = "crates/providers" }

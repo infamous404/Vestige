@@ -23,6 +23,7 @@ tracing.workspace = true
 tracing-subscriber = { version = "0.3.20", default-features = false, features = ["fmt", "ansi", "registry", "std"] }
 vestige-connections.workspace = true
 vestige-core.workspace = true
+vestige-practices.workspace = true
 vestige-ipc.workspace = true
 vestige-providers.workspace = true
 vestige-remediation.workspace = true

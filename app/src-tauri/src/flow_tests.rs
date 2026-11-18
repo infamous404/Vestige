@@ -52,6 +52,7 @@ const PWNED_RANGE: &str =
 
 struct Flow {
     tmp: tempfile::TempDir,
+    opened: Arc<std::sync::Mutex<Vec<String>>>,
     clipboard: Arc<FakeClipboard>,
     server: MockServer,
     app: tauri::App<MockRuntime>,
@@ -104,6 +105,7 @@ impl Flow {
             ..local(profiles::http_config(&sites))
         };
         let clipboard = Arc::new(FakeClipboard::default());
+        let opened = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
         let wiring = Wiring {
             lookup: local(HttpConfig::default()),
             xposedornot: Some(base.clone()),
@@ -111,6 +113,14 @@ impl Flow {
             sites: Some((sites, profile_config)),
             clipboard: clipboard.clone(),
             clipboard_clear_after: Duration::from_millis(200),
+            // Never opens a browser in tests: remembers the links it was given.
+            open_link: {
+                let opened = opened.clone();
+                Arc::new(move |url: &str| {
+                    opened.lock().unwrap().push(url.to_owned());
+                    Ok(())
+                })
+            },
             // Never the real Wi-Fi state in tests.
             wifi: Arc::new(|| vestige_core::connections::WifiStatus::NotWifi),
             // Never the real connection table in tests: a made-up snapshot.
@@ -130,6 +140,7 @@ impl Flow {
         app.manage(AppState::open_wired(location, wiring));
         Self {
             tmp,
+            opened,
             clipboard,
             server,
             app,
@@ -1241,4 +1252,52 @@ async fn my_connections_is_a_live_snapshot_that_is_never_kept() {
             .unwrap(),
         vestige_core::connections::WifiStatus::Connected { .. }
     ));
+}
+
+#[tokio::test]
+async fn best_practice_links_open_only_from_the_data_file() {
+    use vestige_ipc::OpenPracticeLink;
+
+    let flow = Flow::start().await;
+    let entries = crate::commands_practices::best_practices(flow.state());
+    assert!(entries.len() >= 12);
+    let opc = entries.iter().find(|e| e.id == "opc").unwrap();
+
+    crate::commands_practices::open_practice_link(
+        flow.state(),
+        OpenPracticeLink {
+            id: "opc".into(),
+            french: true,
+        },
+    )
+    .unwrap();
+    crate::commands_practices::open_practice_link(
+        flow.state(),
+        OpenPracticeLink {
+            id: "keepassxc".into(),
+            french: true,
+        },
+    )
+    .unwrap();
+    let opened = flow.opened.lock().unwrap().clone();
+    // French page when there is one, the only page otherwise.
+    assert_eq!(opened[0], *opc.url_fr.as_ref().unwrap());
+    let keepassxc = entries.iter().find(|e| e.id == "keepassxc").unwrap();
+    assert!(keepassxc.url_fr.is_none());
+    assert_eq!(opened[1], keepassxc.url);
+
+    // An id that is not in the file opens nothing (the window cannot pass a URL).
+    assert_eq!(
+        crate::commands_practices::open_practice_link(
+            flow.state(),
+            OpenPracticeLink {
+                id: "https://example.com/".into(),
+                french: false,
+            },
+        ),
+        Err(IpcError::Internal)
+    );
+    assert_eq!(flow.opened.lock().unwrap().len(), 2);
+    // Vestige itself sent nothing.
+    assert!(data::get_ledger(flow.state()).entries.is_empty());
 }

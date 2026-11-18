@@ -49,7 +49,12 @@ pub(crate) struct Wiring {
     pub(crate) connections: ConnectionSource,
     /// Where the Wi-Fi card's state comes from (the system in production).
     pub(crate) wifi: WifiSource,
+    /// Hands a best-practices link to the default browser (a stand-in in tests).
+    pub(crate) open_link: LinkOpener,
 }
+
+/// Opens a (validated) link in the default browser.
+pub(crate) type LinkOpener = Arc<dyn Fn(&str) -> Result<(), ()> + Send + Sync>;
 
 /// Reads the Wi-Fi card's state.
 pub(crate) type WifiSource = Arc<dyn Fn() -> vestige_core::connections::WifiStatus + Send + Sync>;
@@ -74,6 +79,7 @@ impl Wiring {
             )),
             connections: Arc::new(vestige_connections::snapshot),
             wifi: Arc::new(vestige_connections::wifi::status),
+            open_link: Arc::new(|url| crate::open_link::open_in_browser(url).map_err(|_| ())),
         }
     }
 }
@@ -118,6 +124,9 @@ pub(crate) struct AppState {
     /// My connections: the snapshot source and the reviewed list of known programs.
     pub(crate) connections: ConnectionSource,
     pub(crate) wifi: WifiSource,
+    pub(crate) open_link: LinkOpener,
+    /// The best-practices entries (bundled data file, validated by tests).
+    pub(crate) practices: Arc<Vec<vestige_core::practices::Practice>>,
     pub(crate) known_programs: Arc<Vec<vestige_core::connections::KnownProgram>>,
     /// The bundled DB-IP Lite databases (country, network owner). `None` only if they could
     /// not be opened (tests prevent that); addresses are then shown without a country.
@@ -286,6 +295,11 @@ impl AppState {
             clipboard_clear_after: wiring.clipboard_clear_after,
             connections: wiring.connections,
             wifi: wiring.wifi,
+            open_link: wiring.open_link,
+            practices: Arc::new(vestige_practices::load().unwrap_or_else(|_| {
+                tracing::warn!("best-practices file could not be read");
+                Vec::new()
+            })),
             geo: vestige_connections::geo::Geo::bundled().map(Arc::new).ok(),
             known_programs: Arc::new(vestige_connections::known::load().unwrap_or_else(|_| {
                 tracing::warn!("known-programs list could not be read");

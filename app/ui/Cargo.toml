@@ -21,6 +21,8 @@ console_error_panic_hook = "0.1.7"
 vestige-core.workspace = true
 vestige-i18n.workspace = true
 vestige-ipc.workspace = true
+# Browser preview only (development builds): the real best-practices file.
+vestige-practices.workspace = true
 zeroize.workspace = true
 
 [lints]

@@ -47,6 +47,7 @@ fn main() -> ExitCode {
         Some("netcheck") => Err("netcheck is Windows-only for now".into()),
         Some("demo") => sandbox::demo(&args[1..]),
         Some("privacy-scan") => privacy::run(&args[1..]),
+        Some("check-practices") => check_practices(),
         Some("release") => release::run(&args[1..]),
         Some("sync-blocks") if args.len() >= 3 => sync_blocks(Path::new(&args[1]), &args[2..]),
         Some("render-icon") if args.len() >= 3 => {
@@ -67,8 +68,28 @@ fn main() -> ExitCode {
     }
 }
 
+/// Checks the owner-editable best-practices file as it is on disk now (no rebuild needed).
+fn check_practices() -> Result<(), String> {
+    let path = Path::new("crates/practices/best-practices.yaml");
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    let problems = vestige_practices::problems(&text);
+    if problems.is_empty() {
+        let count = vestige_practices::parse(&text)
+            .map(|e| e.len())
+            .unwrap_or(0);
+        println!("==> {}: {count} entries, all rules met", path.display());
+        Ok(())
+    } else {
+        for p in &problems {
+            println!("  {p}");
+        }
+        Err(format!("{}: {} problem(s)", path.display(), problems.len()))
+    }
+}
+
 fn usage() -> String {
-    "usage: cargo xtask <ci | checksums <dir> | netcheck [--exe <path>] [--seconds <n>] | demo [--exe <path>] | privacy-scan [--history | --files <path>...] | release [--no-bundle] | sync-blocks <doc> <generated>... | render-icon <svg> <png> [size]>".into()
+    "usage: cargo xtask <ci | checksums <dir> | netcheck [--exe <path>] [--seconds <n>] | demo [--exe <path>] | privacy-scan [--history | --files <path>...] | check-practices | release [--no-bundle] | sync-blocks <doc> <generated>... | render-icon <svg> <png> [size]>".into()
 }
 
 fn ci() -> Result<(), String> {

@@ -13,6 +13,7 @@ pub mod history;
 pub mod ledger;
 pub mod password;
 pub mod plan;
+pub mod practices;
 pub mod profile;
 pub mod provider;
 pub mod remediation;

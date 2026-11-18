@@ -9,6 +9,7 @@ mod generator;
 mod history;
 mod ledger;
 mod plan;
+mod practices;
 mod profiles;
 mod settings;
 mod shell;

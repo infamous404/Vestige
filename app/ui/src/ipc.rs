@@ -980,3 +980,38 @@ pub(crate) async fn wifi_status() -> IpcResult<vestige_core::connections::WifiSt
         })
     }
 }
+
+/// The best-practices entries (the bundled data file).
+pub(crate) async fn best_practices() -> IpcResult<Vec<vestige_core::practices::Practice>> {
+    if in_tauri() {
+        call(cmd::BEST_PRACTICES, None::<()>).await
+    } else {
+        preview_practices()
+    }
+}
+
+/// Browser preview, development builds: the same file the app bundles. Release builds have no
+/// preview data (the window always runs inside Vestige).
+#[cfg(debug_assertions)]
+fn preview_practices() -> IpcResult<Vec<vestige_core::practices::Practice>> {
+    vestige_practices::load().map_err(|_| IpcError::Internal)
+}
+
+#[cfg(not(debug_assertions))]
+fn preview_practices() -> IpcResult<Vec<vestige_core::practices::Practice>> {
+    Ok(Vec::new())
+}
+
+/// Asks the backend to open entry `id`'s page in the default browser (by id, never a URL).
+pub(crate) async fn open_practice_link(id: String, french: bool) -> IpcResult<()> {
+    if in_tauri() {
+        call(
+            cmd::OPEN_PRACTICE_LINK,
+            Some(vestige_ipc::OpenPracticeLink { id, french }),
+        )
+        .await
+    } else {
+        // Browser preview: nothing is opened.
+        Ok(())
+    }
+}

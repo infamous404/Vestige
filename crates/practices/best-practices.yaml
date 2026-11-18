@@ -1,0 +1,282 @@
+# Vestige best-practices page: one entry per tool, guide or official source.
+#
+# Edit by hand; see docs/best-practices-editing.md for every field and an example.
+# Check your changes with:  cargo xtask check-practices
+#
+# Rules (enforced): name, purpose (en + fr), licence, open_source, maintenance (en + fr),
+# audit (en + fr), url, at least one source page and last_verified (the day you read the
+# source) are required. Links must be https with no tracking parameters. Never write "best".
+# No affiliate links, no sponsors. Vestige never runs, installs or downloads anything listed.
+
+- id: bitwarden
+  category: accounts
+  name: Bitwarden
+  purpose:
+    en: Password manager that encrypts your vault on your device before it syncs, on Windows, Linux, phones and browsers.
+    fr: Gestionnaire de mots de passe qui chiffre votre coffre sur votre appareil avant de le synchroniser, sous Windows, Linux, sur téléphone et dans le navigateur.
+  licence: GPL-3.0 (apps); AGPL-3.0 (server, except one folder under the Bitwarden License)
+  open_source: yes
+  maintenance:
+    en: Maintained by Bitwarden. Its audits page lists several outside assessments in 2025.
+    fr: Maintenu par Bitwarden. Sa page d’audits présente plusieurs évaluations externes en 2025.
+  audit:
+    en: "2025: Cure53 (browser extension, core application, desktop app, RustCrypto, web vault), ETH Zurich (cryptography report), Unit 42 (mobile app), Fracture Labs (web app and network)."
+    fr: "2025 : Cure53 (extension de navigateur, application principale, application de bureau, RustCrypto, coffre Web), ETH Zurich (rapport de cryptographie), Unit 42 (application mobile), Fracture Labs (application Web et réseau)."
+  url: https://bitwarden.com/
+  source:
+    - https://github.com/bitwarden/clients/blob/main/LICENSE_GPL.txt
+    - https://github.com/bitwarden/server/blob/main/LICENSE.txt
+    - https://bitwarden.com/help/is-bitwarden-audited/
+  last_verified: 2026-11-17
+
+- id: keepassxc
+  category: accounts
+  name: KeePassXC
+  purpose:
+    en: Password manager that keeps your passwords in one encrypted file on your own computer. No account and no cloud.
+    fr: Gestionnaire de mots de passe qui garde vos mots de passe dans un fichier chiffré sur votre propre ordinateur. Aucun compte, aucun nuage.
+  licence: GPL-2.0 or GPL-3.0 (your choice), released under GPL-3.0
+  open_source: yes
+  maintenance:
+    en: Community project. Version 2.8.0 was released on 2026-10-21.
+    fr: Projet communautaire. La version 2.8.0 est sortie le 2026-10-21.
+  audit:
+    en: French ANSSI security visa CSPN-2025/16 for version 2.7.9 on Windows 10 (valid until 2028); independent security review of version 2.7.4 (2023).
+    fr: Visa de sécurité de l’ANSSI (France) CSPN-2025/16 pour la version 2.7.9 sous Windows 10 (valide jusqu’en 2028); revue de sécurité indépendante de la version 2.7.4 (2023).
+  url: https://keepassxc.org/
+  source:
+    - https://github.com/keepassxreboot/keepassxc/blob/develop/COPYING
+    - https://keepassxc.org/download/
+    - https://keepassxc.org/audits/
+    - https://github.com/keepassxreboot/keepassxc/releases
+  last_verified: 2026-11-17
+
+- id: mullvad-vpn
+  category: network
+  name: Mullvad VPN
+  purpose:
+    en: VPN that hides your IP address from the sites you visit and from your local network. No email address needed to sign up.
+    fr: RPV qui cache votre adresse IP aux sites que vous visitez et à votre réseau local. Aucune adresse courriel n’est demandée pour s’inscrire.
+  licence: GPL-3.0 (apps)
+  open_source: yes
+  maintenance:
+    en: Maintained by Mullvad. Desktop version 2026.5 was released on 2026-09-14.
+    fr: Maintenu par Mullvad. La version de bureau 2026.5 est sortie le 2026-09-14.
+  audit:
+    en: Full app audit by X41 D-Sec (2024); infrastructure audit by Cure53 (2024); 2026 audits of its account API (X41 D-Sec), its WireGuard code (Assured) and its Android app (Leviathan).
+    fr: Audit complet des applications par X41 D-Sec (2024); audit de l’infrastructure par Cure53 (2024); audits en 2026 de son API de compte (X41 D-Sec), de son code WireGuard (Assured) et de son application Android (Leviathan).
+  warning:
+    en: A VPN moves trust from your internet provider to the VPN company, which can see where your traffic goes. It does not make you anonymous on its own.
+    fr: Un RPV déplace la confiance de votre fournisseur Internet vers l’entreprise du RPV, qui peut voir où va votre trafic. Il ne vous rend pas anonyme à lui seul.
+  url: https://mullvad.net/
+  source:
+    - https://github.com/mullvad/mullvadvpn-app/blob/main/LICENSE.md
+    - https://github.com/mullvad/mullvadvpn-app/releases
+    - https://mullvad.net/en/blog/tag/audits
+  last_verified: 2026-11-17
+
+- id: signal
+  category: messaging-email
+  name: Signal
+  purpose:
+    en: Messaging and calls with end-to-end encryption by default, on phones and computers.
+    fr: Messagerie et appels chiffrés de bout en bout par défaut, sur téléphone et ordinateur.
+  licence: AGPL-3.0 (apps and server)
+  open_source: yes
+  maintenance:
+    en: Maintained by the Signal Foundation. Desktop version 8.35.0 was released on 2026-11-11.
+    fr: Maintenu par la Signal Foundation. La version de bureau 8.35.0 est sortie le 2026-11-11.
+  audit:
+    en: Its encryption protocols have published formal analyses. We found no public audit that covers the whole Signal system (apps, server and infrastructure) at once.
+    fr: Ses protocoles de chiffrement ont fait l’objet d’analyses formelles publiées. Nous n’avons trouvé aucun audit public qui couvre tout le système Signal (applications, serveur et infrastructure) à la fois.
+  url: https://signal.org/
+  url_fr: https://signal.org/fr/
+  source:
+    - https://github.com/signalapp/Signal-Desktop/blob/main/LICENSE
+    - https://github.com/signalapp/Signal-Android/blob/main/LICENSE
+    - https://github.com/signalapp/Signal-Server/blob/main/LICENSE
+    - https://github.com/signalapp/Signal-Desktop/releases
+    - https://signal.org/docs/
+    - https://signal.org/blog/spqr/
+  last_verified: 2026-11-17
+
+- id: veracrypt
+  category: devices
+  name: VeraCrypt
+  purpose:
+    en: Encrypts a whole disk, a USB key or a file container, on Windows and Linux.
+    fr: Chiffre un disque entier, une clé USB ou un conteneur de fichiers, sous Windows et Linux.
+  licence: Apache-2.0 and TrueCrypt License 3.0 (the product as a whole is under the TrueCrypt License)
+  open_source: yes
+  maintenance:
+    en: Maintained by IDRIX. Version 1.26.31 was released on 2026-11-02.
+    fr: Maintenu par IDRIX. La version 1.26.31 est sortie le 2026-11-02.
+  audit:
+    en: Quarkslab audit funded by OSTIF; its fixes shipped in version 1.19 (2016). No newer audit is listed.
+    fr: Audit de Quarkslab financé par l’OSTIF; ses correctifs sont arrivés dans la version 1.19 (2016). Aucun audit plus récent n’est indiqué.
+  warning:
+    en: If you forget the password, the data cannot be recovered. Keep a backup.
+    fr: Si vous oubliez le mot de passe, les données ne peuvent pas être récupérées. Gardez une copie de sauvegarde.
+  url: https://veracrypt.io/
+  source:
+    - https://veracrypt.io/en/VeraCrypt%20License.html
+    - https://veracrypt.io/en/Release%20Notes.html
+    - https://veracrypt.io/en/Home.html
+  last_verified: 2026-11-17
+
+- id: virustotal
+  category: checking-tools
+  name: VirusTotal
+  purpose:
+    en: Checks a file or a link against many antivirus engines at once, online.
+    fr: Vérifie un fichier ou un lien auprès de nombreux antivirus à la fois, en ligne.
+  licence: Online service (not open source)
+  open_source: no
+  maintenance:
+    en: Online service; its documentation was updated in 2025 and 2026.
+    fr: Service en ligne; sa documentation a été mise à jour en 2025 et 2026.
+  audit:
+    en: Not applicable (online service).
+    fr: Sans objet (service en ligne).
+  warning:
+    en: Do not upload private files. Scan reports are shared with the VirusTotal community and the contents of submitted files may be shared with paying customers. Searching by a file’s hash is safer than uploading it.
+    fr: Ne téléversez pas de fichiers privés. Les rapports d’analyse sont partagés avec la communauté VirusTotal et le contenu des fichiers soumis peut être partagé avec des clients payants. Chercher l’empreinte (hachage) d’un fichier est plus sûr que de le téléverser.
+  url: https://www.virustotal.com/
+  source:
+    - https://docs.virustotal.com/docs/how-it-works
+    - https://docs.virustotal.com/docs/results-reports
+    - https://docs.virustotal.com/reference/overview
+  last_verified: 2026-11-17
+
+- id: privacy-guides
+  category: learning
+  name: Privacy Guides
+  purpose:
+    en: Non-profit site with guides and tool recommendations for privacy and security, with published selection criteria.
+    fr: Site à but non lucratif avec des guides et des recommandations d’outils pour la vie privée et la sécurité, avec des critères de sélection publiés.
+  licence: CC BY-SA 4.0 (content)
+  open_source: yes
+  maintenance:
+    en: Run by volunteers and staff through a non-profit fund. No ads and no affiliate links; criteria page updated on 2026-10-31.
+    fr: Géré par des bénévoles et du personnel grâce à un fonds sans but lucratif. Aucune publicité ni lien d’affiliation; page des critères mise à jour le 2026-10-31.
+  audit:
+    en: Not applicable (guide).
+    fr: Sans objet (guide).
+  url: https://www.privacyguides.org/en/
+  url_fr: https://www.privacyguides.org/fr/
+  source:
+    - https://www.privacyguides.org/en/about/
+    - https://www.privacyguides.org/en/about/criteria/
+    - https://github.com/privacyguides/privacyguides.org/blob/main/LICENSE
+  last_verified: 2026-11-17
+
+- id: eff-ssd
+  category: learning
+  name: Surveillance Self-Defense (EFF)
+  purpose:
+    en: Plain-language guides from the Electronic Frontier Foundation on protecting yourself and your communications.
+    fr: Guides en langage clair de l’Electronic Frontier Foundation pour vous protéger, vous et vos communications.
+  licence: CC BY (per the site footer)
+  open_source: not-applicable
+  maintenance:
+    en: Published by the EFF, a member-supported non-profit. Each guide shows when it was last reviewed.
+    fr: Publié par l’EFF, un organisme sans but lucratif soutenu par ses membres. Chaque guide indique la date de sa dernière révision.
+  audit:
+    en: Not applicable (guide).
+    fr: Sans objet (guide).
+  url: https://ssd.eff.org/
+  url_fr: https://ssd.eff.org/fr/
+  source:
+    - https://ssd.eff.org/
+    - https://ssd.eff.org/about-surveillance-self-defense
+  last_verified: 2026-11-17
+
+- id: cyber-centre
+  category: learning
+  name: Canadian Centre for Cyber Security
+  purpose:
+    en: The Government of Canada’s cyber security authority, part of the Communications Security Establishment. Its page for individuals explains how to protect yourself.
+    fr: L’autorité du gouvernement du Canada en cybersécurité, qui fait partie du Centre de la sécurité des télécommunications. Sa page pour le grand public explique comment vous protéger.
+  licence: Government of Canada website (terms of use on canada.ca)
+  open_source: not-applicable
+  maintenance:
+    en: Official site; its home page was updated in February 2026.
+    fr: Site officiel; sa page d’accueil a été mise à jour en février 2026.
+  audit:
+    en: Not applicable (official source).
+    fr: Sans objet (source officielle).
+  url: https://www.cyber.gc.ca/en/individuals
+  url_fr: https://www.cyber.gc.ca/fr/grand-public
+  source:
+    - https://www.cyber.gc.ca/en
+    - https://www.cyber.gc.ca/fr
+    - https://www.cyber.gc.ca/en/individuals
+  last_verified: 2026-11-17
+
+- id: get-cyber-safe
+  category: learning
+  name: Get Cyber Safe
+  purpose:
+    en: The Government of Canada’s public awareness campaign on securing your accounts, devices and connections, with a short checkup.
+    fr: La campagne de sensibilisation du gouvernement du Canada pour sécuriser vos comptes, vos appareils et vos connexions, avec un court bilan.
+  licence: Government of Canada website (terms of use on canada.ca)
+  open_source: not-applicable
+  maintenance:
+    en: Led by the Canadian Centre for Cyber Security; pages updated in November 2026.
+    fr: Dirigée par le Centre canadien pour la cybersécurité; pages mises à jour en novembre 2026.
+  audit:
+    en: Not applicable (official source).
+    fr: Sans objet (source officielle).
+  url: https://www.getcybersafe.gc.ca/en
+  url_fr: https://www.pensezcybersecurite.gc.ca/fr
+  source:
+    - https://www.getcybersafe.gc.ca/en
+    - https://www.pensezcybersecurite.gc.ca/fr
+    - https://www.cyber.gc.ca/en/individuals
+  last_verified: 2026-11-17
+
+- id: opc
+  category: rights-canada
+  name: Office of the Privacy Commissioner of Canada
+  purpose:
+    en: Oversees Canada’s federal privacy laws (the Privacy Act and PIPEDA) and takes complaints from individuals about how organizations handle their personal information.
+    fr: Surveille l’application des lois fédérales sur la protection des renseignements personnels (la Loi sur la protection des renseignements personnels et la LPRPDE) et reçoit les plaintes des individus sur la façon dont les organisations traitent leurs renseignements personnels.
+  licence: Government of Canada website (terms of use on canada.ca)
+  open_source: not-applicable
+  maintenance:
+    en: Official site; its page for individuals was updated in June 2026.
+    fr: Site officiel; sa page pour les individus a été mise à jour en juin 2026.
+  audit:
+    en: Not applicable (official source).
+    fr: Sans objet (source officielle).
+  url: https://www.priv.gc.ca/en/for-individuals/
+  url_fr: https://www.priv.gc.ca/fr/pour-les-individus/
+  source:
+    - https://www.priv.gc.ca/en/
+    - https://www.priv.gc.ca/fr/
+    - https://www.priv.gc.ca/en/for-individuals/
+  last_verified: 2026-11-17
+
+- id: winutil
+  category: debloat
+  name: Chris Titus Tech’s Windows Utility (WinUtil)
+  purpose:
+    en: Windows tool that gathers settings, privacy options and update choices in one window.
+    fr: Outil Windows qui regroupe des réglages, des options de confidentialité et des choix de mises à jour dans une seule fenêtre.
+  licence: MIT
+  open_source: yes
+  maintenance:
+    en: Maintained by CT Tech Group. Release 26.11.13 was published on 2026-11-13.
+    fr: Maintenu par CT Tech Group. La version 26.11.13 a été publiée le 2026-11-13.
+  audit:
+    en: No independent security audit found.
+    fr: Aucun audit de sécurité indépendant trouvé.
+  warning:
+    en: It runs as administrator from PowerShell with a command that downloads a script from the internet and runs it at once. Read the script first, create a restore point and a backup, and only change what you understand. Vestige never runs it.
+    fr: Il s’exécute en administrateur depuis PowerShell, avec une commande qui télécharge un script d’Internet et l’exécute aussitôt. Lisez d’abord le script, créez un point de restauration et une sauvegarde, et ne changez que ce que vous comprenez. Vestige ne l’exécute jamais.
+  url: https://github.com/ChrisTitusTech/winutil
+  source:
+    - https://github.com/ChrisTitusTech/winutil
+    - https://github.com/ChrisTitusTech/winutil/blob/main/LICENSE
+    - https://github.com/ChrisTitusTech/winutil/releases
+  last_verified: 2026-11-17

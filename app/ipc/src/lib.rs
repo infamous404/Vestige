@@ -46,6 +46,8 @@ pub mod cmd {
     pub const COPY_PASSWORD: &str = "copy_password";
     pub const CONNECTIONS_SNAPSHOT: &str = "connections_snapshot";
     pub const WIFI_STATUS: &str = "wifi_status";
+    pub const BEST_PRACTICES: &str = "best_practices";
+    pub const OPEN_PRACTICE_LINK: &str = "open_practice_link";
 }
 
 /// A copied password is removed from the clipboard after this many seconds (if it is still
@@ -329,6 +331,14 @@ pub struct CopyResult {
     pub clear_after_secs: u32,
 }
 
+/// Payload of [`cmd::OPEN_PRACTICE_LINK`]: an entry id, never a URL.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OpenPracticeLink {
+    pub id: String,
+    /// Open the French page when the entry has one.
+    pub french: bool,
+}
+
 /// Payload of [`cmd::SET_OFFLINE`] / [`cmd::SET_DEMO`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SetFlag {
@@ -355,6 +365,8 @@ pub enum IpcError {
     NoResults,
     /// The PDF could not be written to the Downloads folder.
     ExportFailed,
+    /// The link could not be handed to the default browser.
+    OpenLink,
     /// My connections: the connection table could not be read (or no support on this system).
     Connections,
     /// The clipboard could not be used (another program holds it, or no clipboard support).
@@ -382,6 +394,7 @@ impl IpcError {
             Self::ExportFailed => "error-export",
             Self::Clipboard => "error-clipboard",
             Self::Connections => "error-connections",
+            Self::OpenLink => "error-open-link",
             Self::ConsentRequired | Self::Internal => "error-internal",
         }
     }

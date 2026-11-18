@@ -195,6 +195,10 @@ Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 
 ### A17. Where does it go? and My Wi-Fi (added later: do it before A13)
 
+**Result (owner, 2026-11-17, native rerun after the fix): passed.** Advanced opens and closes
+the rows. **Still not tested: the Wi-Fi card on a real Wi-Fi connection** (the developer's live
+check also saw "not through Wi-Fi").
+
 **Notes, bug reported by the owner (2026-11-17, native window): "Advanced" does nothing.**
 Cause, reproduced in the browser preview: the click worked (state and `aria-pressed` changed)
 but the Advanced details live inside the program rows, which all start closed, so nothing
@@ -205,16 +209,27 @@ reruns it**. The Advanced items of A16 depend on the same fix: re-check them too
 
 Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 
-- [ ] My connections, with a browser open on a few sites: "Where does it go?" lists countries
+- [x] My connections, with a browser open on a few sites: "Where does it go?" lists countries
       and network operators with counts, says how many addresses were placed, and shows
       "Approximate, never proof" and the DB-IP / GeoNames attribution.
-- [ ] Open a row: its countries and operators show; with **Advanced**, each address has its
+- [x] Open a row: its countries and operators show; with **Advanced**, each address has its
       country and operator.
-- [ ] Settings → Data sources lists DB-IP and GeoNames.
-- [ ] On Wi-Fi: "My Wi-Fi" shows protection, encryption and signal bars, and **no network
+- [x] Settings → Data sources lists DB-IP and GeoNames.
+- [ ] (not tested yet) On Wi-Fi: "My Wi-Fi" shows protection, encryption and signal bars, and **no network
       name** anywhere. Windows asks for **no** location permission. On a cable: it says the
       connection does not go through Wi-Fi.
-- [ ] Network ledger: nothing new after using the page.
+- [x] Network ledger: nothing new after using the page.
+
+### A18. Best practices (added later: do it before A13)
+
+Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
+
+- [ ] Sidebar → **Best practices**: "How we choose" box, then sections with entries; empty
+      sections are not shown; the debloat section starts with its warnings.
+- [ ] **Open the page** shows the site and "leaves Vestige" first; **Cancel** does nothing.
+- [ ] **Open in my browser** opens the page in your default browser (French page when the app
+      is in French and the entry has one). The Vestige window itself does not navigate.
+- [ ] Network ledger: nothing new.
 
 ## Part B: development build (restart checks)
 

@@ -8,10 +8,12 @@ mod commands;
 mod commands_connections;
 mod commands_data;
 mod commands_generator;
+mod commands_practices;
 mod datadir;
 mod export;
 #[cfg(test)]
 mod flow_tests;
+mod open_link;
 mod results;
 mod state;
 mod window;
@@ -107,6 +109,8 @@ pub fn run() {
             commands_generator::copy_password,
             commands_connections::connections_snapshot,
             commands_connections::wifi_status,
+            commands_practices::best_practices,
+            commands_practices::open_practice_link,
         ])
         .build(tauri::generate_context!());
 

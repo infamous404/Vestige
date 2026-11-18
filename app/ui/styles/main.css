@@ -2169,3 +2169,36 @@ details > summary {
   background: var(--accent-hover);
 }
 
+/* ---------- Best practices ---------- */
+
+.bp-category {
+  display: grid;
+  gap: 12px;
+}
+
+.bp-category > h2 {
+  margin: 12px 0 0;
+}
+
+.bp-entry h3 {
+  margin: 0 0 8px;
+}
+
+.bp-warning {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.bp-sources summary {
+  font-size: 0.9rem;
+}
+
+.bp-sources li {
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
+
+.bp-link {
+  margin-top: 10px;
+}

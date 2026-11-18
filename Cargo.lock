@@ -6420,6 +6420,7 @@ dependencies = [
  "vestige-core",
  "vestige-i18n",
  "vestige-ipc",
+ "vestige-practices",
  "vestige-providers",
  "vestige-remediation",
  "vestige-report",
@@ -6483,6 +6484,15 @@ dependencies = [
  "serde_json",
  "vestige-core",
  "zeroize",
+]
+
+[[package]]
+name = "vestige-practices"
+version = "0.1.0"
+dependencies = [
+ "serde-saphyr",
+ "thiserror 2.0.21",
+ "vestige-core",
 ]
 
 [[package]]
@@ -6559,6 +6569,7 @@ dependencies = [
  "vestige-core",
  "vestige-i18n",
  "vestige-ipc",
+ "vestige-practices",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -7384,6 +7395,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.1",
  "sysinfo",
+ "vestige-practices",
 ]
 
 [[package]]

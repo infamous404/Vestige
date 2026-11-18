@@ -269,6 +269,13 @@ above); all 8 flags present, profile deleted at exit, real data folder unchanged
 not opened during the run; the country lookups are local by design (bundled database, no
 request; flow test: Network ledger empty).
 
+**Measurement of 2026-11-17, after the best-practices page** (`cargo xtask release
+--no-bundle`, then `cargo xtask netcheck --seconds 90`, throwaway data folder): Vestige 0
+connections; Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 0
+connections in 90 seconds; all 8 flags present, profile deleted at exit, real data folder
+unchanged. No link was opened during the run (links open only on the user's click, in the
+user's browser).
+
 A fourth run, after the Network ledger page was added, also showed no WebView2 connection in
 120 seconds (Vestige 0, Chromium's log 0 outside hosts). Two quiet runs in a row are still
 within the variation seen so far (one earlier 45-second run was quiet too).
@@ -471,6 +478,21 @@ Chromium's network stack show an address but no host name.
   sent, and never closes or blocks a program.
 - **Demo mode and tests** use made-up connections with documentation addresses only; tests
   never read the real table (a live check exists as an ignored test that prints counts only).
+
+## The best-practices page
+
+- Text only, from the data file `crates/practices/best-practices.yaml` (validated by tests and
+  `cargo xtask check-practices`). The page loads no remote image, font or script (the CSP
+  allows none) and Vestige makes no connection for it.
+- **Links open only after two clicks:** "Open the page" shows the site the link leads to and
+  that it leaves Vestige; "Open in my browser" sends the entry's **id** (never a URL) to the
+  backend, which takes the link from the data file, checks it again (`https://`, no user name,
+  no tracking parameters, URL characters only) and hands it as one argument to the system's
+  opener (`%SystemRoot%\explorer.exe` on Windows, `xdg-open` on Linux), never through a shell.
+  The browser then connects under its own settings; that traffic is the browser's, not
+  Vestige's, and is not in the Network ledger.
+- This is the only place in Vestige's code that starts another program; a test fails if any
+  other file does (`xtask/tests/workspace_guard.rs`).
 
 ## Outside Vestige's control
 

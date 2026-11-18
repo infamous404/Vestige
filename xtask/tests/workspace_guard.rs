@@ -168,3 +168,49 @@ fn measurements_stay_out_of_tracked_files_and_the_privacy_scan_guards_pushes() {
     assert!(ci.contains("cargo xtask privacy-scan --history"));
     assert!(ci.contains("fetch-depth: 0"));
 }
+
+/// Only `app/src-tauri/src/open_link.rs` may start another program (the browser, for a
+/// best-practices link the user clicked). Anything else that runs a process needs review.
+#[test]
+fn only_the_link_opener_starts_programs() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut offenders = Vec::new();
+    let mut stack = vec![root.join("app"), root.join("crates")];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or_default();
+            if path.is_dir() {
+                if !matches!(name, "target" | "dist" | "node_modules" | "gen" | "data") {
+                    stack.push(path);
+                }
+                continue;
+            }
+            if path.extension().and_then(|e| e.to_str()) != Some("rs") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap_or_default();
+            let starts = ["Command::new", "process::Command"]
+                .iter()
+                .any(|needle| text.contains(needle));
+            let rel = path
+                .strip_prefix(&root)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            if starts && rel != "app/src-tauri/src/open_link.rs" {
+                offenders.push(rel);
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "these files start programs: {offenders:?}"
+    );
+}

@@ -9,6 +9,7 @@ use super::generator::GeneratorPage;
 use super::history::HistoryPage;
 use super::ledger::LedgerPage;
 use super::plan::ActionPlanPage;
+use super::practices::PracticesPage;
 use super::profiles::ProfilesPage;
 use super::settings::Settings;
 use crate::app::{Errors, LanguageSwitch, StatusCtx, ThemeToggle, Wordmark};
@@ -26,6 +27,8 @@ pub(crate) enum Page {
     Connections,
     /// Random password generator (nothing saved).
     Generator,
+    /// Trusted tools, habits and official sources (text only).
+    Practices,
     /// What Vestige sent over the network this session.
     Ledger,
     Settings,
@@ -37,13 +40,14 @@ pub(crate) enum Page {
 #[derive(Clone, Copy)]
 pub(crate) struct Nav(pub(crate) RwSignal<Page>);
 
-const NAV: [(Page, &str, Icon); 8] = [
+const NAV: [(Page, &str, Icon); 9] = [
     (Page::Dashboard, "nav-dashboard", Icon::Dashboard),
     (Page::Profiles, "nav-profiles", Icon::Profiles),
     (Page::ActionPlan, "nav-action-plan", Icon::ActionPlan),
     (Page::History, "nav-history", Icon::History),
     (Page::Connections, "nav-connections", Icon::Link),
     (Page::Generator, "nav-generator", Icon::Key),
+    (Page::Practices, "nav-practices", Icon::Shield),
     (Page::Ledger, "nav-ledger", Icon::Globe),
     (Page::Settings, "nav-settings", Icon::Settings),
 ];
@@ -76,6 +80,7 @@ pub(crate) fn MainShell() -> impl IntoView {
         Some("history") => Page::History,
         Some("generator") => Page::Generator,
         Some("connections") => Page::Connections,
+        Some("practices") => Page::Practices,
         Some("ledger") => Page::Ledger,
         Some("settings") => Page::Settings,
         Some("design") if cfg!(debug_assertions) => Page::DesignPreview,
@@ -176,6 +181,7 @@ pub(crate) fn MainShell() -> impl IntoView {
                     Page::History => view! { <HistoryPage /> }.into_any(),
                     Page::Generator => view! { <GeneratorPage /> }.into_any(),
                     Page::Connections => view! { <ConnectionsPage /> }.into_any(),
+                    Page::Practices => view! { <PracticesPage /> }.into_any(),
                     Page::Ledger => view! { <LedgerPage /> }.into_any(),
                     Page::Settings => view! { <Settings /> }.into_any(),
                     Page::DesignPreview => design_preview().into_any(),
