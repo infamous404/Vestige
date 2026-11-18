@@ -30,6 +30,7 @@ pub(crate) enum Icon {
     Refresh,
     Copy,
     Link,
+    Check,
 }
 
 fn paths(kind: Icon) -> &'static [&'static str] {
@@ -114,6 +115,7 @@ fn paths(kind: Icon) -> &'static [&'static str] {
             "M4 13a8 8 0 0 0 14.7 4.3",
             "M20 20v-4h-4",
         ],
+        Icon::Check => &["M5 12.5l4.5 4.5L19 7.5"],
         Icon::Link => &[
             "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1",
             "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",

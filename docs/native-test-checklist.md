@@ -195,6 +195,14 @@ Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 
 ### A17. Where does it go? and My Wi-Fi (added later: do it before A13)
 
+**Notes, bug reported by the owner (2026-11-17, native window): "Advanced" does nothing.**
+Cause, reproduced in the browser preview: the click worked (state and `aria-pressed` changed)
+but the Advanced details live inside the program rows, which all start closed, so nothing
+showed; and the button's "on" look matched the page background. Fix: Advanced now opens every
+program row (and closes them when turned off), and the button is filled blue with a check mark
+when on. Checked in the browser preview in English and French; **A17 not passed until the owner
+reruns it**. The Advanced items of A16 depend on the same fix: re-check them too.
+
 Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 
 - [ ] My connections, with a browser open on a few sites: "Where does it go?" lists countries

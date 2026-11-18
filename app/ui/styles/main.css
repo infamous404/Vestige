@@ -2155,3 +2155,17 @@ details > summary {
   display: block;
   margin-top: 2px;
 }
+
+/* ---------- On/off buttons (aria-pressed) ---------- */
+
+/* An outlined button that is clearly filled when on, whatever the background behind it. */
+.toggle-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.toggle-btn[aria-pressed="true"]:hover {
+  background: var(--accent-hover);
+}
+

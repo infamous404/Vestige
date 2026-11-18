@@ -120,7 +120,11 @@ fn row_view(tr: Tr, row: ProgramRow, os: Os, advanced: RwSignal<bool>) -> impl I
     let take_a_look = row.tag == Tag::TakeALook;
     view! {
            <li>
-               <details class="conn-row" class:conn-row-check=take_a_look>
+               <details
+                class="conn-row"
+                class:conn-row-check=take_a_look
+                prop:open=move || advanced.get()
+            >
                    <summary>
                        <span class="conn-name">
                            <strong>{name}</strong>
@@ -379,14 +383,16 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
         <div class="page-head">
             <h1>{move || tr.t("nav-connections")}</h1>
             <div class="btn-row">
+                // A real on/off button: filled and checked when on. Turning it on opens every
+                // program row so the details show at once (display only, nothing saved).
                 <button
                     type="button"
-                    class="seg-btn conn-advanced-toggle"
-                    class:active=move || advanced.get()
+                    class="btn btn-outline toggle-btn conn-advanced-toggle"
                     aria-pressed=move || advanced.get().to_string()
                     on:click=move |_| advanced.update(|a| *a = !*a)
                 >
-                    {move || tr.t("conn-advanced")}
+                    {move || advanced.get().then(|| icon(Icon::Check))}
+                    <span>{move || tr.t("conn-advanced")}</span>
                 </button>
                 <button
                     type="button"
