@@ -581,3 +581,79 @@ fn no_text_announces_a_feature_that_already_exists() {
     assert!(fr.text("webview-notice-tip", None).contains("non vérifiés"));
     assert!(fr.text("profile-usernames-help", None).contains("Profils"));
 }
+
+mod connections {
+    use vestige_core::connections::{Os, Overview};
+    use vestige_core::explain::{Explainer as _, Subject};
+    use vestige_i18n::{I18n, Locale};
+
+    #[test]
+    fn is_this_normal_reads_well_in_both_languages() {
+        let en = I18n::new(Locale::EnCa).unwrap();
+        let fr = I18n::new(Locale::FrCa).unwrap();
+        let busy = Overview {
+            os: Some(Os::Windows),
+            programs_online: 4,
+            servers: 1,
+            to_check: 1,
+            open_to_network: 2,
+            unidentified: 1,
+            recently_closed: 3,
+        };
+        let text = en.explain(Subject::Connections(&busy));
+        assert_eq!(
+            text,
+            "4 programs are connected to the internet, to one address. One program is not on \
+             Vestige’s reviewed list or runs from an unusual folder: take a look below. That alone does not \
+             mean anything is wrong. 2 programs accept connections from other devices on your \
+             network. Windows did not say which program owns one connection (that needs \
+             administrator rights, which Vestige does not ask for)."
+        );
+        let quiet = Overview {
+            os: Some(Os::Linux),
+            programs_online: 1,
+            servers: 3,
+            ..Overview::default()
+        };
+        assert_eq!(
+            en.explain(Subject::Connections(&quiet)),
+            "One program is connected to the internet, to 3 addresses. All of them are on \
+             Vestige’s reviewed list of known programs."
+        );
+        assert_eq!(
+            fr.explain(Subject::Connections(&quiet)),
+            "Un programme est connecté à Internet, vers 3 adresses. Ils figurent tous dans la \
+             liste vérifiée de programmes connus de Vestige."
+        );
+        let fr_busy = fr.explain(Subject::Connections(&busy));
+        assert!(
+            fr_busy.contains("ou s’exécute depuis un dossier inhabituel\u{a0}: jetez-y"),
+            "{fr_busy}"
+        );
+        assert!(fr_busy.contains("droits d’administrateur"), "{fr_busy}");
+        assert_eq!(
+            en.explain(Subject::Connections(&Overview::default())),
+            "No program is connected to the internet right now."
+        );
+    }
+
+    /// Every My connections message the page renders with a count works for 1 and for many
+    /// (catches a message that needs an argument the page does not pass).
+    #[test]
+    fn page_messages_render_with_a_count() {
+        for locale in Locale::ALL {
+            let i18n = I18n::new(locale).unwrap();
+            for id in [
+                "conn-row-internet",
+                "conn-row-local",
+                "conn-recently-closed",
+            ] {
+                for n in [1, 4] {
+                    let text = i18n.text_with_counts(id, &[("count", n)]);
+                    assert!(!text.contains('['), "{id} {n} {locale:?}: {text}");
+                    assert!(!text.is_empty());
+                }
+            }
+        }
+    }
+}

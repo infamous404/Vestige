@@ -111,6 +111,13 @@ impl Flow {
             sites: Some((sites, profile_config)),
             clipboard: clipboard.clone(),
             clipboard_clear_after: Duration::from_millis(200),
+            // Never the real connection table in tests: a made-up snapshot.
+            connections: Arc::new(|now| {
+                Ok(vestige_core::connections::demo_snapshot(
+                    vestige_core::connections::Os::Windows,
+                    now,
+                ))
+            }),
         };
         let location = DataLocation {
             dir: tmp.path().join("data"),
@@ -1181,4 +1188,38 @@ async fn generated_passwords_follow_the_options_and_only_the_options_are_kept() 
         .unwrap_err(),
         IpcError::Internal
     );
+}
+
+#[tokio::test]
+async fn my_connections_is_a_live_snapshot_that_is_never_kept() {
+    use vestige_core::connections::Tag;
+
+    let flow = Flow::start().await;
+    let report = crate::commands_connections::connections_snapshot(flow.state())
+        .await
+        .unwrap();
+    assert!(!report.demo);
+    assert_eq!(report.overview.programs_online, 4);
+    assert_eq!(report.rows[0].tag, Tag::TakeALook);
+    // Known programs come from the bundled reviewed list.
+    assert!(report.rows.iter().any(
+        |r| r.tag == Tag::Known && r.known.as_ref().is_some_and(|k| k.id == "mozilla-firefox")
+    ));
+    // Nothing written: no address of the snapshot is in the data folder, nothing in the ledger.
+    for file in files_under(&flow.data_dir())
+        .into_iter()
+        .filter(|f| !f.ends_with("vestige.lock"))
+    {
+        let bytes = std::fs::read(&file).unwrap();
+        assert!(!contains(&bytes, "203.0.113.42"), "{}", file.display());
+        assert!(!contains(&bytes, "updater.exe"), "{}", file.display());
+    }
+    assert!(data::get_ledger(flow.state()).entries.is_empty());
+
+    // Demo mode: example data, marked as such.
+    cmd::set_demo(flow.state(), SetFlag { enabled: true }).unwrap();
+    let demo = crate::commands_connections::connections_snapshot(flow.state())
+        .await
+        .unwrap();
+    assert!(demo.demo);
 }

@@ -916,3 +916,48 @@ pub(crate) async fn copy_password(password: String) -> IpcResult<vestige_ipc::Co
         })
     }
 }
+
+/// My connections: a live snapshot taken by the backend (made-up data in demo mode).
+pub(crate) async fn connections_snapshot() -> IpcResult<vestige_core::connections::ConnectionsReport>
+{
+    use vestige_core::connections::{
+        KnownKind, KnownProgram, Localized, Os, analyze, demo_snapshot,
+    };
+    if in_tauri() {
+        call(cmd::CONNECTIONS_SNAPSHOT, None::<()>).await
+    } else {
+        // Browser preview: the demo snapshot with a two-entry stand-in list (fake data only).
+        let entry = |id: &str, name: &str, kind, en: &str, fr: &str| KnownProgram {
+            id: id.to_owned(),
+            os: Os::Windows,
+            names: vec![name.to_owned()],
+            kind,
+            publisher: "Example".to_owned(),
+            description: Localized {
+                en: en.to_owned(),
+                fr: fr.to_owned(),
+            },
+            folders: Vec::new(),
+            source: "https://example.com/".to_owned(),
+            last_verified: "2026-11-17".to_owned(),
+        };
+        let list = vec![
+            entry(
+                "mozilla-firefox",
+                "firefox.exe",
+                KnownKind::App,
+                "Firefox web browser.",
+                "Navigateur Web Firefox.",
+            ),
+            entry(
+                "windows-svchost",
+                "svchost.exe",
+                KnownKind::System,
+                "Windows service host.",
+                "Hôte de services Windows.",
+            ),
+        ];
+        let now = (js_sys::Date::now() / 1000.0) as u64;
+        Ok(analyze(&demo_snapshot(Os::Windows, now), &list, true))
+    }
+}

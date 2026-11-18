@@ -1,5 +1,6 @@
 //! Screens.
 
+mod connections;
 mod consent;
 mod dashboard;
 #[cfg(debug_assertions)]

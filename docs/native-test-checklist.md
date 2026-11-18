@@ -174,6 +174,25 @@ Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 - [ ] Narrator (Ctrl+Win+Enter) reads the labels of the slider and switches, and says "New
       password generated" (it does not read the password unless you move to it).
 
+### A16. My connections (added later: do it before A13)
+
+**Result (owner, 2026-11-17): passed in the native window, no problems found.**
+
+Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
+
+- [x] Sidebar → **My connections**: "Is this normal?" shows counts in plain words; the list
+      shows programs with a tag (Known program, Part of Windows, Take a look, Unidentified).
+- [x] Open a browser and load a page, then **Refresh**: the browser appears with internet
+      connections.
+- [x] **Advanced** shows addresses, ports, process numbers and folders; a folder in your
+      user profile starts with `%USERPROFILE%`, never your user name.
+- [x] A program you know is not on the list shows "Take a look" with a calm explanation, never
+      "dangerous".
+- [x] Keyboard only: Tab reaches Advanced, Refresh and each row; Enter or Space opens a row.
+- [x] Settings → Demo mode on: the page says "Example data"; turn demo mode off again.
+- [x] Network ledger: nothing new after using My connections. French: switch language and
+      check the page reads well.
+
 ## Part B: development build (restart checks)
 
 ```powershell

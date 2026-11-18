@@ -253,6 +253,14 @@ Microsoft connection described above. The generator itself was not used during t
 measurement starts no action); it makes no network request by design (flow test: Network
 ledger stays empty).
 
+**Measurement of 2026-11-17, after My connections review 1** (`cargo xtask release
+--no-bundle`, then `cargo xtask netcheck --seconds 90`, throwaway data folder): Vestige 0
+connections; Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 1
+connection, a Microsoft address in `52.96.0.0/12`, port 443, at +32.8 s (the Outlook/Office 365
+range described above); all 8 flags present, profile deleted at exit, real data folder
+unchanged. My connections was not opened during the run (the measurement starts no action);
+it reads local tables only and makes no request by design (flow test: Network ledger empty).
+
 A fourth run, after the Network ledger page was added, also showed no WebView2 connection in
 120 seconds (Vestige 0, Chromium's log 0 outside hosts). Two quiet runs in a row are still
 within the variation seen so far (one earlier 45-second run was quiet too).
@@ -400,6 +408,44 @@ Chromium's network stack show an address but no host name.
   the request, that the 30-second clear works natively, and that the format check transfers
   no data (the flow tests use a stand-in clipboard). Other clipboard managers may ignore the request and keep a copy; the page says
   so.
+
+## My connections
+
+- **What it reads:** the operating system's own connection tables, at the moment the page
+  opens or Refresh is pressed.
+  - Windows: the IP Helper TCP and UDP tables through `netstat2`, and process names and
+    folders through `sysinfo`. These two crates keep the `unsafe` Windows calls inside them;
+    Vestige's code has none.
+  - Linux: `/proc/net/{tcp,tcp6,udp,udp6}` and `/proc/<pid>/{fd,comm,exe}` with the standard
+    library.
+  - No administrator or root rights are asked for. Without them, a program's folder is
+    readable only for the user's own programs (Windows: non-elevated). On Linux, connections
+    of other users' programs and system services get no program at all; the page counts them
+    as unidentified and says why.
+- **What it never does:** no network request, no reverse DNS, no lookup of any address
+  (review 2 will add an offline country database, still with no lookup). Nothing is saved
+  to the database, the history, the PDF or a log; the backend logs only the command name.
+  The snapshot goes to the window and is dropped when the user leaves the page. The Network
+  ledger stays empty for this feature (flow test).
+- **What the window gets:** program names, remote addresses and ports, listening ports,
+  process numbers, and program folders with the user's home folder replaced by
+  `%USERPROFILE%` or `~`, so the user name does not appear on screen or in a screenshot.
+  Local addresses of this computer are not sent to the window.
+- **The reviewed list** (`crates/connections/known-programs.yaml`): each entry names an
+  official source and a `last_verified` date, checked by tests. A match is by process name
+  only, which anyone can copy. Where the list gives the usual folder and the real folder is
+  readable and different, the program is shown as "take a look", not as known. When the folder
+  cannot be read, the page says only the name was checked. Not being on the list is never
+  called harmful.
+  Windows' own "System" process (process 4) is not on the list, because no Microsoft page
+  documents it that the list could cite; it stays "take a look" with a calm note that Windows
+  file and printer sharing listens on ports 139 and 445.
+- **Limits stated in the app:** a snapshot can miss short connections; UDP sockets in the
+  operating system's temporary port range are left out of the listening ports (programs open
+  them for their own outgoing traffic); Vestige shows what the system reports, never what is
+  sent, and never closes or blocks a program.
+- **Demo mode and tests** use made-up connections with documentation addresses only; tests
+  never read the real table (a live check exists as an ignored test that prints counts only).
 
 ## Outside Vestige's control
 

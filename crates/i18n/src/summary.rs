@@ -2,6 +2,7 @@
 //! using the templates in `locales/*/main.ftl`.
 
 use fluent_bundle::{FluentArgs, FluentValue};
+use vestige_core::connections::{Os, Overview};
 use vestige_core::explain::{Explainer, Subject};
 use vestige_core::report::{KeyExposure, PasswordLine, ProfileLine, ReportSummary};
 use vestige_core::scoring::RecencyBucket;
@@ -14,6 +15,7 @@ impl Explainer for I18n {
         match subject {
             Subject::Summary(summary) => self.summary(summary),
             Subject::KeyExposure(exposure) => self.key_exposure(exposure),
+            Subject::Connections(overview) => self.connections_overview(overview),
         }
     }
 }
@@ -183,6 +185,40 @@ impl I18n {
 
     /// A message with `$count` (number, drives plurals), `$countText` (grouped digits) and
     /// extra text arguments.
+    /// My connections: "Is this normal?" in plain words, from counts only.
+    pub(crate) fn connections_overview(&self, o: &Overview) -> String {
+        let mut sentences = Vec::new();
+        let online = u64::from(o.programs_online);
+        if online == 0 {
+            sentences.push(self.text("conn-normal-none", None));
+        } else {
+            let mut args = FluentArgs::new();
+            args.set("count", FluentValue::from(online));
+            args.set("countText", self.number(online));
+            args.set("serverCount", FluentValue::from(u64::from(o.servers)));
+            args.set("servers", self.number(u64::from(o.servers)));
+            sentences.push(self.text("conn-normal-online", Some(&args)));
+        }
+        if o.to_check == 0 {
+            if online > 0 {
+                sentences.push(self.text("conn-normal-all-known", None));
+            }
+        } else {
+            sentences.push(self.with_count("conn-normal-to-check", u64::from(o.to_check), &[]));
+        }
+        if o.open_to_network > 0 {
+            sentences.push(self.with_count("conn-normal-open", u64::from(o.open_to_network), &[]));
+        }
+        if o.unidentified > 0 {
+            let id = match o.os {
+                Some(Os::Linux) => "conn-normal-unidentified-linux",
+                _ => "conn-normal-unidentified-windows",
+            };
+            sentences.push(self.with_count(id, u64::from(o.unidentified), &[]));
+        }
+        sentences.join(" ")
+    }
+
     fn with_count(&self, id: &str, count: u64, extra: &[(&'static str, String)]) -> String {
         let mut args = FluentArgs::new();
         args.set("count", FluentValue::from(count));

@@ -668,3 +668,80 @@ generator-privacy-nothing-saved = Il n’est jamais enregistré, journalisé, ni
 generator-privacy-clipboard = La copie demande à Windows d’exclure le mot de passe de l’historique du presse-papiers (Win+V) et du presse-papiers infonuagique, puis vide le presse-papiers après { $secs } secondes. D’autres outils de presse-papiers peuvent quand même en garder une copie; Vestige ne les contrôle pas.
 generator-privacy-manager = Vestige n’a pas de coffre-fort. Enregistrez le mot de passe dans un gestionnaire de mots de passe.
 error-clipboard = Le presse-papiers n’a pas pu être utilisé. Réessayez.
+
+## Mes connexions
+
+nav-connections = Mes connexions
+conn-intro = Quels programmes de cet ordinateur sont connectés à d’autres ordinateurs en ce moment. Vestige prend cet instantané quand vous ouvrez la page ou cliquez sur Actualiser. Rien n’est enregistré, conservé ni recherché en ligne.
+conn-refresh = Actualiser
+conn-advanced = Avancé
+conn-taken-at = Instantané pris { $time }
+conn-normal-title = Est-ce normal?
+conn-normal-none = Aucun programme n’est connecté à Internet en ce moment.
+conn-normal-online = { $count ->
+        [one] Un programme est connecté
+       *[other] { $countText } programmes sont connectés
+    } à Internet, vers { $serverCount ->
+        [one] une adresse
+       *[other] { $servers } adresses
+    }.
+conn-normal-all-known = Ils figurent tous dans la liste vérifiée de programmes connus de Vestige.
+conn-normal-to-check = { $count ->
+        [one] Un programme ne figure pas dans la liste vérifiée de Vestige ou s’exécute depuis un dossier inhabituel
+       *[other] { $countText } programmes ne figurent pas dans la liste vérifiée de Vestige ou s’exécutent depuis un dossier inhabituel
+    } : jetez-y un œil plus bas. Cela ne veut pas dire à lui seul qu’il y a un problème.
+conn-normal-open = { $count ->
+        [one] Un programme accepte
+       *[other] { $countText } programmes acceptent
+    } des connexions d’autres appareils de votre réseau.
+conn-normal-unidentified-windows = Windows n’a pas indiqué quel programme utilise { $count ->
+        [one] une connexion
+       *[other] { $countText } connexions
+    } (il faudrait des droits d’administrateur, que Vestige ne demande pas).
+conn-normal-unidentified-linux = Linux n’a pas indiqué quel programme utilise { $count ->
+        [one] une connexion
+       *[other] { $countText } connexions
+    } (les programmes d’autres utilisateurs et les services système demandent les droits root, que Vestige ne demande pas).
+conn-limits = Vestige compare le nom des programmes à une courte liste vérifiée. Un nom familier n’est pas une preuve : Vestige montre seulement ce que le système d’exploitation rapporte, jamais ce qui est envoyé. Il ne ferme ni ne bloque jamais un programme.
+conn-programs-title = Programmes connectés en ce moment
+conn-empty = Aucun programme n’est connecté à un autre ordinateur en ce moment.
+conn-error = La liste des connexions n’a pas pu être lue.
+conn-demo = Données d’exemple (mode démo) : ce ne sont pas les connexions de cet ordinateur.
+conn-recently-closed = { $count ->
+        [one] Une connexion qui vient de se fermer n’est pas affichée.
+       *[other] { $count } connexions qui viennent de se fermer ne sont pas affichées.
+    }
+conn-tag-take-a-look = À vérifier
+conn-tag-unidentified = Non identifié
+conn-tag-system-windows = Fait partie de Windows
+conn-tag-system-linux = Fait partie de Linux
+conn-tag-known = Programme connu
+conn-unidentified-name = Programme inconnu
+conn-not-on-list-description = Absent de la liste de Vestige.
+conn-note-not-on-list = Vestige ne connaît pas ce programme. Cherchez son nom et son éditeur, ou vérifiez où il est installé (Avancé montre le dossier quand il peut être lu).
+conn-note-unusual-folder = Le nom figure dans la liste de Vestige, mais cette copie s’exécute depuis un autre dossier que d’habitude. Cela peut être sans danger (une copie portable) ou un programme qui emprunte un nom familier.
+conn-note-name-only = Son dossier n’a pas pu être lu sans droits d’administrateur ou root, alors seul le nom a été vérifié.
+conn-row-internet = { $count ->
+        [one] 1 connexion
+       *[other] { $count } connexions
+    } vers Internet
+conn-row-local = { $count ->
+        [one] 1 connexion
+       *[other] { $count } connexions
+    } sur le réseau local
+conn-row-listening = Accepte des connexions d’autres appareils
+conn-row-listening-local = À l’écoute sur cet ordinateur seulement
+conn-publisher = Éditeur : { $publisher }
+conn-source = Source de cette entrée : { $source }
+conn-details-addresses = Adresses
+conn-details-listening = Ports à l’écoute
+conn-details-pids = Numéros de processus
+conn-details-folder = Dossier
+conn-details-folder-unknown = Illisible sans droits d’administrateur ou root.
+conn-reach-internet = Internet
+conn-reach-local = réseau local
+conn-what-title = Ce que vous pouvez faire
+conn-what-body = Si vous ne reconnaissez pas un programme : notez son nom et son dossier, trouvez le site officiel de l’éditeur et désinstallez ce que vous n’utilisez pas. Pour empêcher un programme de se connecter, utilisez ses propres paramètres ou votre pare-feu.
+error-connections = La liste des connexions n’a pas pu être lue.
+conn-listen-open = ouvert aux autres appareils
+conn-note-windows-system = C’est le processus « System » de Windows lui-même, qui exécute le cœur de Windows et ses pilotes. Vestige n’a pas de page de Microsoft à citer à son sujet, alors il n’est pas marqué comme connu. Le partage de fichiers et d’imprimantes de Windows écoute sur les ports 139 et 445; si vous les voyez ici et ne partagez pas de fichiers sur ce réseau, vous pouvez désactiver le partage dans les Paramètres de Windows.

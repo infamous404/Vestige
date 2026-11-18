@@ -5,6 +5,7 @@ mod cache;
 mod clipboard;
 mod clock;
 mod commands;
+mod commands_connections;
 mod commands_data;
 mod commands_generator;
 mod datadir;
@@ -104,6 +105,7 @@ pub fn run() {
             commands::set_username_host_sites,
             commands_generator::generate_password,
             commands_generator::copy_password,
+            commands_connections::connections_snapshot,
         ])
         .build(tauri::generate_context!());
 

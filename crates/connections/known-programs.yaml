@@ -1,0 +1,167 @@
+# Reviewed list of known programs for "My connections".
+#
+# Rules (checked by tests in src/known.rs):
+# - One entry per program and operating system. `names` are process names in lower case, as
+#   the operating system reports them (Linux: /proc/<pid>/comm, at most 15 characters).
+# - `source` is an official page of the publisher (or the project's own documentation) that
+#   names the program and its process. No entry without a source; no guessing.
+# - `folders` (optional) are the folders the program runs from, only when the source or the
+#   operating system's own layout documents them. A program with the right name running from
+#   another folder is shown as "take a look".
+# - `last_verified` is the day the source was read.
+# - Being on this list means "this name belongs to a known program", nothing more.
+
+- id: windows-svchost
+  os: windows
+  names: [svchost.exe]
+  kind: system
+  publisher: Microsoft
+  description:
+    en: Windows service host. Runs Windows services such as updates, time sync and network discovery.
+    fr: Hôte de services Windows. Exécute des services Windows comme les mises à jour, la synchronisation de l’heure et la découverte du réseau.
+  folders: ['c:\windows\system32\', 'c:\windows\syswow64\']
+  source: https://learn.microsoft.com/en-us/windows/application-management/svchost-service-refactoring
+  last_verified: 2026-11-17
+
+- id: windows-defender
+  os: windows
+  names: [msmpeng.exe]
+  kind: system
+  publisher: Microsoft
+  description:
+    en: Microsoft Defender Antivirus. Checks for threats and downloads security updates.
+    fr: Antivirus Microsoft Defender. Recherche les menaces et télécharge les mises à jour de sécurité.
+  source: https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-antivirus-windows
+  last_verified: 2026-11-17
+
+- id: windows-webview2
+  os: windows
+  names: [msedgewebview2.exe]
+  kind: system
+  publisher: Microsoft
+  description:
+    en: Microsoft Edge WebView2, the web engine many apps (Vestige included) use for their window.
+    fr: Microsoft Edge WebView2, le moteur Web que beaucoup d’applications (dont Vestige) utilisent pour leur fenêtre.
+  source: https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/process-model
+  last_verified: 2026-11-17
+
+- id: microsoft-edge
+  os: windows
+  names: [msedge.exe]
+  kind: app
+  publisher: Microsoft
+  description:
+    en: Microsoft Edge web browser.
+    fr: Navigateur Web Microsoft Edge.
+  source: https://learn.microsoft.com/en-us/troubleshoot/microsoft-edge/performance/edge-crashes-fails-to-launch
+  last_verified: 2026-11-17
+
+- id: microsoft-onedrive
+  os: windows
+  names: [onedrive.exe]
+  kind: app
+  publisher: Microsoft
+  description:
+    en: OneDrive, Microsoft's file sync app.
+    fr: OneDrive, l’application de synchronisation de fichiers de Microsoft.
+  source: https://learn.microsoft.com/en-us/sharepoint/sync-client-update-process
+  last_verified: 2026-11-17
+
+- id: microsoft-teams
+  os: windows
+  names: [ms-teams.exe]
+  kind: app
+  publisher: Microsoft
+  description:
+    en: Microsoft Teams (new Teams) chat and video calls.
+    fr: Microsoft Teams (nouveau Teams), clavardage et appels vidéo.
+  source: https://learn.microsoft.com/en-us/troubleshoot/microsoftteams/teams-administration/include-exclude-teams-from-antivirus-dlp
+  last_verified: 2026-11-17
+
+- id: mozilla-firefox
+  os: windows
+  names: [firefox.exe]
+  kind: app
+  publisher: Mozilla
+  description:
+    en: Firefox web browser.
+    fr: Navigateur Web Firefox.
+  source: https://support.mozilla.org/en-US/kb/firefox-already-running-not-responding
+  last_verified: 2026-11-17
+
+- id: google-chrome
+  os: windows
+  names: [chrome.exe]
+  kind: app
+  publisher: Google
+  description:
+    en: Google Chrome web browser.
+    fr: Navigateur Web Google Chrome.
+  source: https://support.google.com/chrome/answer/142063
+  last_verified: 2026-11-17
+
+- id: vestige
+  os: windows
+  names: [vestige-app.exe]
+  kind: app
+  publisher: The Vestige contributors
+  description:
+    en: Vestige itself. It connects only for the lookups you start; see the Network ledger.
+    fr: Vestige lui-même. Il ne se connecte que pour les vérifications que vous lancez; voyez le Registre réseau.
+  source: docs/egress.md
+  last_verified: 2026-11-17
+
+- id: linux-systemd-resolved
+  os: linux
+  names: [systemd-resolve]
+  kind: system
+  publisher: systemd project
+  description:
+    en: systemd-resolved, the system's name resolver (DNS, and local names through LLMNR and mDNS).
+    fr: systemd-resolved, le résolveur de noms du système (DNS, et noms locaux par LLMNR et mDNS).
+  source: https://www.freedesktop.org/software/systemd/man/latest/systemd-resolved.service.html
+  last_verified: 2026-11-17
+
+- id: linux-networkmanager
+  os: linux
+  names: [networkmanager]
+  kind: system
+  publisher: NetworkManager project
+  description:
+    en: NetworkManager, which sets up wired, Wi-Fi and mobile connections.
+    fr: NetworkManager, qui configure les connexions filaires, Wi-Fi et mobiles.
+  source: https://networkmanager.dev/docs/api/latest/NetworkManager.html
+  last_verified: 2026-11-17
+
+- id: linux-avahi
+  os: linux
+  names: [avahi-daemon]
+  kind: system
+  publisher: Avahi project
+  description:
+    en: Avahi, which finds printers and other devices on the local network (mDNS / DNS-SD).
+    fr: Avahi, qui trouve les imprimantes et autres appareils du réseau local (mDNS / DNS-SD).
+  source: https://manpages.debian.org/bullseye/avahi-daemon/avahi-daemon.8.en.html
+  last_verified: 2026-11-17
+
+- id: linux-cups
+  os: linux
+  names: [cupsd]
+  kind: system
+  publisher: OpenPrinting
+  description:
+    en: CUPS, the printing service.
+    fr: CUPS, le service d’impression.
+  source: https://openprinting.github.io/cups/doc/man-cupsd.html
+  last_verified: 2026-11-17
+
+- id: vestige-linux
+  os: linux
+  names: [vestige-app]
+  kind: app
+  publisher: The Vestige contributors
+  description:
+    en: Vestige itself. It connects only for the lookups you start; see the Network ledger.
+    fr: Vestige lui-même. Il ne se connecte que pour les vérifications que vous lancez; voyez le Registre réseau.
+  source: docs/egress.md
+  last_verified: 2026-11-17

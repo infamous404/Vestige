@@ -1,4 +1,4 @@
-# My connections: design notes (v1.0, not built yet)
+# My connections: design notes (v1.0; review 1 built 2026-11-17, review 2 not yet)
 
 Findings from a spike on 2026-11-17, rewritten without any measurement of a real machine.
 Examples use fake programs and documentation IP ranges (`192.0.2.0/24`, `198.51.100.0/24`,
@@ -81,3 +81,17 @@ the mockup: Firefox → Canada, "Example Cloud Inc."; an unknown `updater.exe` �
    data for demo mode and tests, guard tests that nothing is persisted or logged.
 2. DB-IP country and network owner, attribution in the page and Settings → Data sources,
    accuracy text, installer size measured.
+
+## Linux (review 1)
+
+- Connection tables: `/proc/net/{tcp,tcp6,udp,udp6}`, parsed with the standard library
+  (`crates/connections/src/procnet.rs`, tested on every system with made-up rows).
+- Socket to program: the inode of each socket is matched with the `socket:[inode]` links in
+  `/proc/<pid>/fd`. **Without root**, the `fd` folders of other users' processes cannot be
+  read, so connections of system services (resolver, NetworkManager, CUPS...) and other users
+  have no program: the page counts them as unidentified and says root would be needed.
+- Names from `/proc/<pid>/comm` (readable for all; at most 15 characters, hence
+  `systemd-resolve` in the list); folders from `/proc/<pid>/exe` (own processes only).
+- Type-checked for Linux (`cargo clippy -p vestige-connections --target
+  x86_64-unknown-linux-gnu --all-targets`, 2026-11-17: no errors or warnings). Not yet run on
+  Linux: that needs WSL2 or Docker (owner's approval first). The parser tests run on Windows.

@@ -1,7 +1,7 @@
 //! The one boundary for plain-language explanations.
 //!
 //! Every sentence that explains a result to the user in prose (the report summary, the
-//! "Key exposures" bullets, and later "Is this normal?") is produced through [`Explainer`].
+//! "Key exposures" bullets, "Is this normal?" on My connections) is produced through [`Explainer`].
 //! The default and only v1.0 implementation is the template-and-rules renderer in
 //! `vestige-i18n` (`impl Explainer for I18n`). An optional local model could be added later as
 //! another implementation without touching the callers.
@@ -12,6 +12,7 @@
 //! - An explanation only explains. It never changes a score, a plan step or any decision; those
 //!   are computed before the explainer is called and do not depend on its output.
 
+use crate::connections::Overview;
 use crate::report::{KeyExposure, ReportSummary};
 
 /// What can be explained in plain language.
@@ -21,6 +22,8 @@ pub enum Subject<'a> {
     Summary(&'a ReportSummary),
     /// One "Key exposures" bullet.
     KeyExposure(&'a KeyExposure),
+    /// My connections: the "Is this normal?" paragraph (counts only, no address or name).
+    Connections(&'a Overview),
 }
 
 /// Turns a [`Subject`] into text in the implementation's language.

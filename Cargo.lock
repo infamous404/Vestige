@@ -6398,6 +6398,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "vestige-connections",
  "vestige-core",
  "vestige-i18n",
  "vestige-ipc",
@@ -6409,6 +6410,18 @@ dependencies = [
  "windows",
  "wiremock",
  "zeroize",
+]
+
+[[package]]
+name = "vestige-connections"
+version = "0.1.0"
+dependencies = [
+ "netstat2",
+ "serde",
+ "serde-saphyr",
+ "sysinfo",
+ "thiserror 2.0.21",
+ "vestige-core",
 ]
 
 [[package]]

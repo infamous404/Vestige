@@ -44,6 +44,7 @@ pub mod cmd {
     pub const CLEAR_LEDGER: &str = "clear_ledger";
     pub const GENERATE_PASSWORD: &str = "generate_password";
     pub const COPY_PASSWORD: &str = "copy_password";
+    pub const CONNECTIONS_SNAPSHOT: &str = "connections_snapshot";
 }
 
 /// A copied password is removed from the clipboard after this many seconds (if it is still
@@ -353,6 +354,8 @@ pub enum IpcError {
     NoResults,
     /// The PDF could not be written to the Downloads folder.
     ExportFailed,
+    /// My connections: the connection table could not be read (or no support on this system).
+    Connections,
     /// The clipboard could not be used (another program holds it, or no clipboard support).
     Clipboard,
     Storage,
@@ -377,6 +380,7 @@ impl IpcError {
             Self::NoResults => "error-no-results",
             Self::ExportFailed => "error-export",
             Self::Clipboard => "error-clipboard",
+            Self::Connections => "error-connections",
             Self::ConsentRequired | Self::Internal => "error-internal",
         }
     }

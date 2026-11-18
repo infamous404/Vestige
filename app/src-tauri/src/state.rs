@@ -45,7 +45,16 @@ pub(crate) struct Wiring {
     /// Where copied passwords go, and how long until they are cleared.
     pub(crate) clipboard: Arc<dyn Clipboard>,
     pub(crate) clipboard_clear_after: Duration,
+    /// Where My connections snapshots come from (the real table in production).
+    pub(crate) connections: ConnectionSource,
 }
+
+/// Takes a connection snapshot at the given Unix time.
+pub(crate) type ConnectionSource = Arc<
+    dyn Fn(u64) -> Result<vestige_core::connections::Snapshot, vestige_connections::SnapshotError>
+        + Send
+        + Sync,
+>;
 
 impl Wiring {
     pub(crate) fn production() -> Self {
@@ -58,6 +67,7 @@ impl Wiring {
             clipboard_clear_after: Duration::from_secs(u64::from(
                 vestige_ipc::CLIPBOARD_CLEAR_SECS,
             )),
+            connections: Arc::new(vestige_connections::snapshot),
         }
     }
 }
@@ -99,6 +109,9 @@ pub(crate) struct AppState {
     pub(crate) clipboard: Arc<dyn Clipboard>,
     pub(crate) clipboard_copies: Arc<AtomicU64>,
     pub(crate) clipboard_clear_after: Duration,
+    /// My connections: the snapshot source and the reviewed list of known programs.
+    pub(crate) connections: ConnectionSource,
+    pub(crate) known_programs: Arc<Vec<vestige_core::connections::KnownProgram>>,
     /// Lookup service addresses when they are not the real ones (tests only).
     xposedornot_url: Option<tauri::Url>,
     pwned_passwords_url: Option<tauri::Url>,
@@ -261,6 +274,11 @@ impl AppState {
             clipboard: wiring.clipboard,
             clipboard_copies: Arc::new(AtomicU64::new(0)),
             clipboard_clear_after: wiring.clipboard_clear_after,
+            connections: wiring.connections,
+            known_programs: Arc::new(vestige_connections::known::load().unwrap_or_else(|_| {
+                tracing::warn!("known-programs list could not be read");
+                Vec::new()
+            })),
             xposedornot_url: wiring.xposedornot,
             pwned_passwords_url: wiring.pwned_passwords,
         }

@@ -4,6 +4,7 @@
 //! It must keep compiling for `wasm32-unknown-unknown` so the Leptos frontend can share its types.
 
 pub mod breach;
+pub mod connections;
 pub mod date;
 pub mod email;
 pub mod explain;

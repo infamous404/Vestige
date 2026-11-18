@@ -1,0 +1,25 @@
+[package]
+name = "vestige-connections"
+description = "Vestige My connections: live snapshot of this computer's connections (Windows, Linux) and the reviewed list of known programs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+vestige-core.workspace = true
+serde.workspace = true
+serde-saphyr.workspace = true
+thiserror.workspace = true
+
+# Windows: the connection table (IP Helper) and process names. The `windows` crate exposes
+# these calls only as `unsafe` functions, which Vestige forbids outside `app/webview2`; these two
+# crates keep that code inside them. Same pinned versions as xtask (already reviewed).
+[target.'cfg(windows)'.dependencies]
+netstat2 = "=0.11.2"
+sysinfo = { version = "=0.40.1", default-features = false, features = ["system"] }
+
+[lints]
+workspace = true

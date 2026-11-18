@@ -733,7 +733,7 @@ pub(crate) fn check_usernames(state: State<'_, AppState>) -> CmdResult<()> {
     Ok(())
 }
 
-fn now_unix_u64() -> u64 {
+pub(crate) fn now_unix_u64() -> u64 {
     unix_seconds(SystemTime::now())
 }
 
