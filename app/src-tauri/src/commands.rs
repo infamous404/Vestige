@@ -693,6 +693,7 @@ pub(crate) fn check_usernames(state: State<'_, AppState>) -> CmdResult<()> {
     let control = Arc::new(CheckControl::new());
     *state.username_job.control() = Some(control.clone());
     *state.username_job.error() = None;
+    state.username_job.once.store(false, Ordering::SeqCst);
     let storage = state.storage.clone();
     let job = state.username_job.clone();
     tracing::info!(
@@ -733,6 +734,81 @@ pub(crate) fn check_usernames(state: State<'_, AppState>) -> CmdResult<()> {
     Ok(())
 }
 
+/// "Check this username": one username typed on the page, checked once against the same list
+/// with the same polite client (every request in the Network ledger). No email and no profile
+/// needed. The result stays in memory only: never saved, never in history, never scored, and
+/// the username itself is not kept once the check ends (results hold it masked, plus the
+/// public profile addresses of found and error sites). Same guards as "Check usernames":
+/// consent, the one-time notice, offline mode, one check at a time.
+#[tauri::command]
+pub(crate) fn check_username_once(
+    state: State<'_, AppState>,
+    payload: UsernamePayload,
+) -> CmdResult<()> {
+    let username = normalize_username(&payload.username).ok_or(IpcError::InvalidUsername)?;
+    drop(payload);
+    let (host_sites, demo, consent, notice) = with_db(&state, |db| {
+        Ok((
+            flag(db, SettingKey::UsernameHostSites),
+            flag(db, SettingKey::DemoMode),
+            consent_current(db),
+            notice_accepted(db),
+        ))
+    })?;
+    if demo {
+        // Demo mode: the fake example's sites, nothing is checked.
+        *state.username_job.once_result() = demo_result().profiles;
+        state.username_job.once.store(true, Ordering::SeqCst);
+        return Ok(());
+    }
+    if !consent {
+        return Err(IpcError::ConsentRequired);
+    }
+    if state.offline.is_offline() {
+        return Err(IpcError::Offline);
+    }
+    if !notice {
+        return Err(IpcError::NoticeRequired);
+    }
+    let (client, sites) = if host_sites {
+        (state.profile_client_all.clone(), state.sites_all.clone())
+    } else {
+        (state.profile_client.clone(), state.sites.clone())
+    };
+    let client = client.ok_or(IpcError::Internal)?;
+    let sites = sites.ok_or(IpcError::Internal)?;
+    let guard = ScanGuard::acquire(&state.scanning)?;
+
+    let users = vec![UsernameInput {
+        username,
+        user_ref: "once".to_owned(),
+    }];
+    let control = Arc::new(CheckControl::new());
+    *state.username_job.control() = Some(control.clone());
+    *state.username_job.error() = None;
+    *state.username_job.once_result() = None;
+    state.username_job.once.store(true, Ordering::SeqCst);
+    let job = state.username_job.clone();
+    tracing::info!(sites = sites.sites.len(), "one-off username check started");
+
+    tauri::async_runtime::spawn(async move {
+        let scan = run_check(&client, &sites, &users, &control, now_unix_u64()).await;
+        drop(users);
+        *job.once_result() = Some(scan);
+        drop(guard);
+        *job.control() = None;
+    });
+    Ok(())
+}
+
+/// The result of the last one-off check (memory only), or `None`.
+#[tauri::command]
+pub(crate) fn username_once_result(
+    state: State<'_, AppState>,
+) -> Option<vestige_core::profile::ProfileScan> {
+    state.username_job.once_result().clone()
+}
+
 pub(crate) fn now_unix_u64() -> u64 {
     unix_seconds(SystemTime::now())
 }
@@ -764,6 +840,7 @@ pub(crate) fn username_check_status(state: State<'_, AppState>) -> UsernameCheck
         sites,
         dataset,
         error: *state.username_job.error(),
+        once: state.username_job.once.load(Ordering::SeqCst),
     }
 }
 

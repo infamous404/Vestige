@@ -225,7 +225,8 @@ fn the_release_workflow_builds_through_xtask_release() {
     assert!(!wf.contains("cargo tauri build"), "use cargo xtask release");
     for needed in [
         "cargo xtask checksums",
-        "cargo cyclonedx",
+        "cargo xtask release --auditable",
+        "cargo xtask sbom",
         "attest-build-provenance",
         "draft: true",
     ] {

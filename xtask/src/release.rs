@@ -1,5 +1,11 @@
-//! `cargo xtask release [--no-bundle]`: a release build that carries no trace of the machine
-//! it was built on.
+//! `cargo xtask release [--no-bundle] [--auditable]`: a release build that carries no trace of
+//! the machine it was built on.
+//!
+//! `--auditable` (CI release builds only, owner 2026-11-18) embeds the dependency list in the
+//! executable with `cargo-auditable` (a build tool installed separately, never shipped), so
+//! `cargo audit bin` and other scanners can check a shipped binary. The list holds crate names,
+//! versions and "crates.io" / "local" only, no paths (checked 2026-11-18). Tauri's build calls
+//! xtask itself as its runner, and xtask passes the build on to `cargo auditable build`.
 //!
 //! A plain `cargo tauri build` embeds absolute paths in the executable and the UI's
 //! WebAssembly: crate sources under the Cargo home (`C:\Users\<name>\.cargo\...`), the
@@ -21,6 +27,23 @@ const WINDOWS_TRIPLE_ENV: &str = "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS"
 const WASM_TRIPLE_ENV: &str = "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS";
 /// Read by the `cc` crate for every C file built for the Windows target.
 const C_FLAGS_ENV: &str = "CFLAGS_x86_64_pc_windows_msvc";
+/// Set when Tauri's build should run through `cargo auditable` (see [`auditable_runner`]).
+pub(crate) const AUDITABLE_RUNNER_ENV: &str = "VESTIGE_AUDITABLE_RUNNER";
+
+/// Tauri's `--runner` calls `<runner> build <args>`; `cargo-auditable` only runs as
+/// `cargo auditable <args>`. With [`AUDITABLE_RUNNER_ENV`] set, xtask is that runner: it hands
+/// the arguments to `cargo auditable` and returns its exit code.
+pub(crate) fn auditable_runner(args: &[String]) -> std::process::ExitCode {
+    let status = Command::new("cargo").arg("auditable").args(args).status();
+    match status {
+        Ok(s) if s.success() => std::process::ExitCode::SUCCESS,
+        Ok(_) => std::process::ExitCode::FAILURE,
+        Err(e) => {
+            eprintln!("xtask: cannot run cargo auditable: {e}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
 
 /// The 8.3 short form of a path (`C:\Users\NAME\CARGO~1`), which some C builds use. Asked from
 /// `cmd` so no Windows API call (and no `unsafe`) is needed here.
@@ -74,11 +97,26 @@ pub(crate) fn remap_flags(prefixes: &[(PathBuf, &str)], windows: bool) -> Result
 }
 
 pub(crate) fn run(args: &[String]) -> Result<(), String> {
-    let no_bundle = match args {
-        [] => false,
-        [flag] if flag == "--no-bundle" => true,
-        _ => return Err("usage: cargo xtask release [--no-bundle]".into()),
-    };
+    let usage = "usage: cargo xtask release [--no-bundle] [--auditable]";
+    if args
+        .iter()
+        .any(|a| a != "--no-bundle" && a != "--auditable")
+    {
+        return Err(usage.into());
+    }
+    let no_bundle = args.iter().any(|a| a == "--no-bundle");
+    let auditable = args.iter().any(|a| a == "--auditable");
+    if auditable {
+        let found = Command::new("cargo")
+            .args(["auditable", "--version"])
+            .output()
+            .is_ok_and(|o| o.status.success());
+        if !found {
+            return Err(
+                "--auditable needs cargo-auditable (cargo install --locked cargo-auditable)".into(),
+            );
+        }
+    }
     let repo = std::env::current_dir().map_err(|e| e.to_string())?;
     let build = build_dir();
     let build_text = build.display().to_string().to_ascii_lowercase();
@@ -118,6 +156,14 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
     command.args(["tauri", "build"]);
     if no_bundle {
         command.arg("--no-bundle");
+    }
+    if auditable {
+        let me = std::env::current_exe().map_err(|e| format!("cannot find xtask itself: {e}"))?;
+        command
+            .arg("--runner")
+            .arg(me)
+            .env(AUDITABLE_RUNNER_ENV, "1");
+        println!("    dependency list embedded with cargo auditable");
     }
     // C code (aws-lc, SQLCipher, OpenSSL) records its source files' paths through `__FILE__`;
     // MSVC's `/d1trimfile:` cuts a prefix from them. Long and 8.3 short forms both appear.

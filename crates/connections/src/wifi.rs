@@ -1,9 +1,12 @@
 //! The minimal Wi-Fi card: protection type, encryption, signal bars. Nothing else.
 //!
 //! One platform interface, [`status`]:
-//! - **Windows**: WinRT `NetworkInformation.GetInternetConnectionProfile`, then only
-//!   `IsWlanConnectionProfile`, `NetworkSecuritySettings` (authentication and encryption type)
-//!   and `GetSignalBars`. Safe calls in the `windows` crate (no `unsafe`), no location consent.
+//! - **Windows**: WinRT `NetworkInformation`. The internet connection profile first; if it is
+//!   not Wi-Fi (a VPN or a cable carries the internet), the Wi-Fi adapter's own connected
+//!   profile from `GetConnectionProfiles`. Of a profile only `IsWlanConnectionProfile`,
+//!   `GetNetworkConnectivityLevel` (connected or not), `NetworkSecuritySettings`
+//!   (authentication and encryption type) and `GetSignalBars` are read. Safe calls in the
+//!   `windows` crate (no `unsafe`), no location consent.
 //! - **Linux**: signal only, from `/proc/net/wireless` (standard library). The protection type
 //!   would need NetworkManager over D-Bus, a new dependency the owner has not approved.
 //!
@@ -57,6 +60,7 @@ fn linux_status(text: &str) -> WifiStatus {
                 protection: None,
                 encryption: None,
                 bars: Some(bars),
+                internet_elsewhere: false,
             }
         }
         _ => WifiStatus::NotWifi,
@@ -67,7 +71,8 @@ fn linux_status(text: &str) -> WifiStatus {
 mod windows_impl {
     use vestige_core::connections::{Encryption, Protection, WifiStatus};
     use windows::Networking::Connectivity::{
-        NetworkAuthenticationType as Auth, NetworkEncryptionType as Enc, NetworkInformation,
+        ConnectionProfile, NetworkAuthenticationType as Auth, NetworkConnectivityLevel as Level,
+        NetworkEncryptionType as Enc, NetworkInformation,
     };
 
     fn protection(a: Auth) -> Option<Protection> {
@@ -98,16 +103,33 @@ mod windows_impl {
         })
     }
 
+    /// A connection profile of a Wi-Fi adapter that is connected now (saved networks that are
+    /// not connected report no connectivity at all).
+    fn connected_wlan(profile: &ConnectionProfile) -> bool {
+        profile.IsWlanConnectionProfile().unwrap_or(false)
+            && profile
+                .GetNetworkConnectivityLevel()
+                .is_ok_and(|level| level != Level::None)
+    }
+
     pub(super) fn status() -> WifiStatus {
-        let Ok(profile) = NetworkInformation::GetInternetConnectionProfile() else {
-            // No internet connection profile at all.
-            return WifiStatus::NotWifi;
-        };
-        match profile.IsWlanConnectionProfile() {
-            Ok(true) => {}
-            Ok(false) => return WifiStatus::NotWifi,
-            Err(_) => return WifiStatus::Unavailable,
+        let internet = NetworkInformation::GetInternetConnectionProfile().ok();
+        if let Some(profile) = internet.as_ref().filter(|p| connected_wlan(p)) {
+            return read(profile, false);
         }
+        // The internet may go through another connection (a VPN reports itself as the
+        // internet connection; so does a cable): look at the Wi-Fi adapter's own connection.
+        let Ok(profiles) = NetworkInformation::GetConnectionProfiles() else {
+            return WifiStatus::Unavailable;
+        };
+        let wifi = profiles.into_iter().find(connected_wlan);
+        match wifi {
+            Some(profile) => read(&profile, internet.is_some()),
+            None => WifiStatus::NotWifi,
+        }
+    }
+
+    fn read(profile: &ConnectionProfile, internet_elsewhere: bool) -> WifiStatus {
         let security = profile.NetworkSecuritySettings().ok();
         WifiStatus::Connected {
             protection: security
@@ -123,6 +145,7 @@ mod windows_impl {
                 .ok()
                 .and_then(|r| r.Value().ok())
                 .map(|b| b.min(5)),
+            internet_elsewhere,
         }
     }
 }
@@ -143,7 +166,8 @@ mod tests {
             WifiStatus::Connected {
                 protection: None,
                 encryption: None,
-                bars: Some(4)
+                bars: Some(4),
+                internet_elsewhere: false,
             }
         );
         let header_only = text.lines().take(2).collect::<Vec<_>>().join("\n");
@@ -189,8 +213,9 @@ mod live {
                 protection,
                 encryption,
                 bars,
+                internet_elsewhere,
             } => println!(
-                "wifi: connected; protection readable {}, encryption readable {}, bars readable {}",
+                "wifi: connected; protection readable {}, encryption readable {}, bars readable {}, internet through another connection {internet_elsewhere}",
                 protection.is_some(),
                 encryption.is_some(),
                 bars.is_some()

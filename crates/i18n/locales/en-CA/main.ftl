@@ -382,10 +382,10 @@ settings-attribution = Data sources
 
 ## Profiles page (username check)
 
-profiles-check = Check usernames
+profiles-check = Check my usernames
 profiles-cancel = Cancel
 profiles-usernames-title = Your usernames
-profiles-usernames-none = No username yet. Add one on the Dashboard to check it.
+profiles-usernames-none = No username in your profile yet. Use “Check a username” above, or add one on the Dashboard to include it in your score and history.
 profiles-usernames-help = Add or remove usernames on the Dashboard.
 profiles-about = Vestige looks for a public profile under each username on { $sites } websites from the WhatsMyName list. Only public profile pages are requested: no login, no password.
 profiles-archived = The WhatsMyName project stopped on 2026-11-09, so some detections will slowly go out of date.
@@ -431,11 +431,32 @@ profile-group-professional = Professional
 profile-group-hobbies = Gaming and hobbies
 profile-group-sensitive = Sensitive
 profile-group-other = Other
-uncertain-blocked = Blocked, or an anti-bot page
+uncertain-blocked = The site refuses automated checks (it blocked the request or showed an anti-robot page). Vestige never tries to get around this.
 uncertain-rate-limited = The site asked to slow down
-uncertain-unreachable = No answer (timeout or error)
-uncertain-unexpected = Unexpected answer (the site may have changed)
-uncertain-ambiguous = Ambiguous answer
+uncertain-unreachable = No usable answer: the site took too long, could not be reached, or had a server error.
+uncertain-unexpected = The site answered, but not the way the list expects. It has probably changed since the list was last updated (the list is archived).
+uncertain-ambiguous = The answer matched both “found” and “not found”.
+uncertain-redirected = The site sent Vestige to another page, often a sign-in or home page. Vestige does not follow it.
+skipped-not-applicable = Not asked: this username cannot appear in this site’s address.
+skipped-username-in-host = Not asked: this site puts the username in its host name, which is off by default (Settings).
+skipped-not-reached = Not asked: the check ended before this site.
+once-title = Check a username
+once-help = No email and no profile needed. Each site on the list sees a request for this username. The result stays on this page only: it is not saved, not added to your history and does not change your score.
+once-label = Username
+once-button = Check this username
+once-result-title = Result for this username
+outcome-found = Found
+outcome-not-found = Not found
+outcome-error = Error
+outcome-skipped = Skipped
+sites-every = { $count ->
+        [one] One site, site by site
+       *[other] All { $count } sites, site by site
+    }
+sites-filter = Filter sites by result
+sites-technical = Technical details
+sites-http-status = HTTP { $code }
+sites-approximate = Approximate, never proof: a profile found under this username may belong to someone else, and a site may have changed since the list was made.
 attribution-wmn = Site list: WhatsMyName by Micah Hoffman and contributors (CC BY-SA 4.0), final version of 2026-11-09
 error-no-usernames = Add at least one username first.
 error-notice-required = Please confirm the notice first.
@@ -754,6 +775,7 @@ conn-asn = AS{ $asn }
 wifi-title = My Wi-Fi
 wifi-not-wifi = This computer’s internet connection does not go through Wi-Fi right now.
 wifi-unavailable = The system did not report the Wi-Fi state.
+wifi-internet-elsewhere = Wi-Fi is connected. Windows reports another connection, such as a VPN or a cable, as the one that carries your internet traffic.
 wifi-protection = Protection
 wifi-encryption = Encryption
 wifi-signal = Signal

@@ -32,16 +32,19 @@ word; the release workflow only makes a **draft**.
 
 ## What the release workflow produces (`.github/workflows/release.yml`)
 
-- [ ] Installer built with `cargo xtask release` (paths remapped, built files scanned).
+- [ ] Installer built with `cargo xtask release --auditable` (paths remapped, dependency list
+      embedded with cargo-auditable, built files scanned). Check: `cargo audit bin` on the
+      executable lists only the known warnings.
 - [ ] `SHA256SUMS.txt` (`cargo xtask checksums`), same format as `sha256sum`.
-- [ ] CycloneDX SBOM of the whole workspace (`cargo cyclonedx --format json --all`).
+- [ ] CycloneDX SBOM of the whole workspace (`cargo xtask sbom`: runs
+      `cargo cyclonedx --format json --all`, replaces the repository path with `/vestige`,
+      checks and privacy-scans the files in `target/sbom/`). Run it locally before the first
+      push too (`cargo install --locked cargo-cyclonedx`, dev tool only).
 - [ ] Build-provenance attestation for the installer and the checksums file
       (`actions/attest-build-provenance`); users can check it with `gh attestation verify`.
 - [ ] Draft release reviewed by the owner before anything is published.
 
 ## Pending decisions (owner)
 
-- `cargo-auditable` (embeds the dependency list in the executable): needs a new build tool;
-  see the step 4 report.
 - Linux `.deb` and AppImage, and pinning actions to commit SHAs: v1.0 step 7.
 - Code signing: SignPath application once the repository is public.

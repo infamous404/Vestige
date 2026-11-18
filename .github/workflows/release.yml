@@ -30,14 +30,16 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-binstall,cargo-cyclonedx
+          tool: cargo-binstall,cargo-cyclonedx,cargo-auditable
       - run: cargo binstall --no-confirm --locked trunk tauri-cli wasm-bindgen-cli@0.2.130
-      - name: Release build (paths remapped, built files scanned)
-        run: cargo xtask release
+      # --auditable embeds the dependency list in the executable (cargo-auditable, CI only), so
+      # `cargo audit bin` can check the shipped binary.
+      - name: Release build (paths remapped, dependency list embedded, built files scanned)
+        run: cargo xtask release --auditable
       - name: SHA-256 checksums
         run: cargo xtask checksums target/release/bundle/nsis
-      - name: SBOM (CycloneDX, whole workspace)
-        run: cargo cyclonedx --format json --all
+      - name: SBOM (CycloneDX, whole workspace; paths neutral, scanned)
+        run: cargo xtask sbom
       - name: Build provenance attestation
         uses: actions/attest-build-provenance@v2
         with:
@@ -49,4 +51,4 @@ jobs:
           draft: true
           files: |
             target/release/bundle/nsis/*
-            **/*.cdx.json
+            target/sbom/*.cdx.json

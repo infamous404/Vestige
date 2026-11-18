@@ -27,6 +27,10 @@ pub mod cmd {
     pub const SET_OFFLINE: &str = "set_offline";
     pub const SET_DEMO: &str = "set_demo";
     pub const CHECK_USERNAMES: &str = "check_usernames";
+    /// One username typed on the page, checked once: kept in memory only, never saved or
+    /// scored, no profile needed.
+    pub const CHECK_USERNAME_ONCE: &str = "check_username_once";
+    pub const USERNAME_ONCE_RESULT: &str = "username_once_result";
     pub const USERNAME_CHECK_STATUS: &str = "username_check_status";
     pub const CANCEL_USERNAME_CHECK: &str = "cancel_username_check";
     pub const ACCEPT_USERNAME_NOTICE: &str = "accept_username_notice";
@@ -170,6 +174,9 @@ pub struct UsernameCheckStatus {
     pub dataset: String,
     /// Why the last check could not be saved, if it failed.
     pub error: Option<IpcError>,
+    /// The running (or last) check is a one-off check of a typed username.
+    #[serde(default)]
+    pub once: bool,
 }
 
 /// Payload of [`cmd::ACCEPT_CONSENT`].

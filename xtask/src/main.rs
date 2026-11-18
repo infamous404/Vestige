@@ -11,8 +11,10 @@
 //!   Like `netcheck`, it never uses the real data (see `sandbox.rs`).
 //! - `privacy-scan [--history | --files <path>...]`: look for personal or machine details in
 //!   tracked files, every commit of every branch, or built files (see `privacy.rs`).
-//! - `release [--no-bundle]`: release build with no trace of the build machine (neutral build
+//! - `release [--no-bundle] [--auditable]`: release build with no trace of the build machine (neutral build
 //!   folder, remapped paths), then a privacy scan of the results (see `release.rs`).
+//! - `sbom`: CycloneDX SBOM of every workspace crate (`cargo cyclonedx`, a dev tool installed
+//!   separately), collected in `target/sbom/`, checked, and scanned for personal details.
 //! - `sync-blocks <doc> <generated>...`: replace each `<!-- BEGIN name -->…<!-- END name -->`
 //!   block in `<doc>` with the same-named block from the generated files (written by the docs
 //!   tests to `target/tmp/`).
@@ -33,8 +35,88 @@ mod sandbox;
 
 const SUMS_FILE: &str = "SHA256SUMS.txt";
 
+/// `cargo xtask sbom`: runs `cargo cyclonedx --format json --all` (the same command as the
+/// release workflow), moves the `*.cdx.json` files it writes next to each crate into
+/// `target/sbom/`, checks each is a CycloneDX document that lists components, then scans them
+/// for personal or machine details (an SBOM can carry local paths of path dependencies).
+fn sbom() -> Result<(), String> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .ok_or("no workspace root")?
+        .to_path_buf();
+    println!("==> cargo cyclonedx --format json --all");
+    let status = Command::new("cargo")
+        .args(["cyclonedx", "--format", "json", "--all"])
+        .current_dir(&root)
+        .status()
+        .map_err(|e| format!("cannot run cargo cyclonedx (installed?): {e}"))?;
+    if !status.success() {
+        return Err(format!("cargo cyclonedx failed ({status})"));
+    }
+    let out = root.join("target").join("sbom");
+    fs::create_dir_all(&out).map_err(|e| format!("cannot create {}: {e}", out.display()))?;
+    let mut found = Vec::new();
+    let mut stack = vec![root.clone()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if path.is_dir() {
+                if !matches!(name.as_str(), "target" | ".git" | "dist" | "node_modules") {
+                    stack.push(path);
+                }
+            } else if name.ends_with(".cdx.json") {
+                found.push(path);
+            }
+        }
+    }
+    if found.is_empty() {
+        return Err("cargo cyclonedx wrote no .cdx.json file".into());
+    }
+    let root_url = root
+        .display()
+        .to_string()
+        .replace('\\', "/")
+        .trim_start_matches('/')
+        .to_owned();
+    let mut moved = Vec::new();
+    for path in found {
+        let name = path.file_name().ok_or("bad file name")?;
+        let dest = out.join(name);
+        // Workspace crates are referenced as `path+file:///<repo root>/crates/...`: the root is
+        // replaced by the neutral `/vestige`, as in release builds.
+        let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let text = text.replace(&format!("file:///{root_url}"), "file:///vestige");
+        fs::write(&dest, &text).map_err(|e| format!("{}: {e}", dest.display()))?;
+        fs::remove_file(&path).map_err(|e| format!("cannot remove {}: {e}", path.display()))?;
+        let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+        if !compact.contains("\"bomFormat\":\"CycloneDX\"") {
+            return Err(format!("{} is not a CycloneDX document", dest.display()));
+        }
+        let components = compact.matches("\"purl\":").count();
+        println!(
+            "    {}: {components} components with a package URL",
+            dest.file_name().unwrap_or_default().to_string_lossy()
+        );
+        moved.push(dest.display().to_string());
+    }
+    println!("==> {} SBOM files in {}", moved.len(), out.display());
+    let mut scan = vec!["--files".to_owned()];
+    scan.extend(moved);
+    privacy::run(&scan)
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // Called by Tauri's build as its runner (`cargo xtask release --auditable`).
+    if std::env::var_os(release::AUDITABLE_RUNNER_ENV).is_some()
+        && args.first().map(String::as_str) == Some("build")
+    {
+        return release::auditable_runner(&args);
+    }
     let result = match args.first().map(String::as_str) {
         Some("ci") => ci(),
         Some("checksums") => match args.get(1) {
@@ -48,6 +130,7 @@ fn main() -> ExitCode {
         Some("demo") => sandbox::demo(&args[1..]),
         Some("privacy-scan") => privacy::run(&args[1..]),
         Some("check-practices") => check_practices(),
+        Some("sbom") => sbom(),
         Some("release") => release::run(&args[1..]),
         Some("sync-blocks") if args.len() >= 3 => sync_blocks(Path::new(&args[1]), &args[2..]),
         Some("render-icon") if args.len() >= 3 => {
@@ -89,7 +172,7 @@ fn check_practices() -> Result<(), String> {
 }
 
 fn usage() -> String {
-    "usage: cargo xtask <ci | checksums <dir> | netcheck [--exe <path>] [--seconds <n>] | demo [--exe <path>] | privacy-scan [--history | --files <path>...] | check-practices | release [--no-bundle] | sync-blocks <doc> <generated>... | render-icon <svg> <png> [size]>".into()
+    "usage: cargo xtask <ci | checksums <dir> | netcheck [--exe <path>] [--seconds <n>] | demo [--exe <path>] | privacy-scan [--history | --files <path>...] | check-practices | sbom | release [--no-bundle] [--auditable] | sync-blocks <doc> <generated>... | render-icon <svg> <png> [size]>".into()
 }
 
 fn ci() -> Result<(), String> {

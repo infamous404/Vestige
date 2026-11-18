@@ -91,6 +91,8 @@ pub fn run() {
             commands::set_demo,
             commands::accept_username_notice,
             commands::check_usernames,
+            commands::check_username_once,
+            commands::username_once_result,
             commands::username_check_status,
             commands::cancel_username_check,
             commands::get_action_plan,

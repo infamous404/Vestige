@@ -2215,3 +2215,48 @@ details > summary {
 .top-actions-list li strong {
   display: block;
 }
+
+/* Username check: every site with its outcome (Profiles page). */
+.site-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  max-height: 28rem;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.site-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.55rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.site-row:last-child {
+  border-bottom: none;
+}
+
+.site-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 10rem;
+  flex: 1 1 10rem;
+}
+
+.site-reason {
+  flex: 1 1 100%;
+}
+
+.site-code {
+  font-size: 0.8rem;
+  color: var(--text-3);
+}
+
+.site-url {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}

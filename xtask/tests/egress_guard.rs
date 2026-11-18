@@ -262,15 +262,20 @@ fn the_username_check_client_is_only_used_when_the_user_starts_a_check() {
         .match_indices("profile_client")
         .map(|(i, _)| i)
         .collect();
-    let start = commands
-        .find("fn check_usernames(")
-        .expect("the check_usernames command exists");
-    let end = commands[start..].find("\n}\n").map(|e| start + e).unwrap();
+    // The two commands a button starts: "Check my usernames" and "Check this username".
+    let body = |name: &str| {
+        let start = commands
+            .find(&format!("fn {name}("))
+            .unwrap_or_else(|| panic!("the {name} command exists"));
+        let end = commands[start..].find("\n}\n").map(|e| start + e).unwrap();
+        start..end
+    };
+    let allowed = [body("check_usernames"), body("check_username_once")];
     assert!(!uses.is_empty());
     for i in uses {
         assert!(
-            (start..end).contains(&i),
-            "profile_client used outside the user-triggered check_usernames command"
+            allowed.iter().any(|range| range.contains(&i)),
+            "profile_client used outside the user-triggered username-check commands"
         );
     }
     for (file, text) in rust_files(&["app/src-tauri/src"]) {

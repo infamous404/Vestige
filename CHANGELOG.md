@@ -10,7 +10,10 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
   five characters of the password's SHA-1 leave the computer). Explainable risk score 0–100,
   report summary built from rules and templates (no AI).
 - Username check against the bundled WhatsMyName list (632 public sites by default; sites that
-  put the username in their address are opt-in).
+  put the username in their address are opt-in). "Check a username" works with one typed
+  username and no profile (result kept in memory only, not saved or scored). Every site shows
+  its outcome (found, not found, error, skipped) with a plain reason; redirects are reported as
+  such.
 - Action plan with 15 remediation cards (French and English, official sources), resolved marks,
   and a "Your top 3 actions" box on the dashboard.
 - History with trend, PDF report, and a JSON export with a documented schema
@@ -22,7 +25,8 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
   "Is this normal?" summary, a reviewed list of known programs with sources, an Advanced view,
   and "Where does it go?" by country and network operator from the bundled DB-IP Lite
   databases (offline, approximate, never proof). Minimal Wi-Fi card (protection, encryption,
-  signal; never the network name or location).
+  signal; never the network name or location). It reads the Wi-Fi adapter directly, so it
+  also works when a VPN or a cable carries the internet traffic.
 - Password generator: random characters from the operating system's secure generator,
   unbiased, exact strength in bits; copy keeps the password out of clipboard history and
   clears it after 30 seconds.
@@ -40,7 +44,8 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 - Runtime host allowlist and Network ledger of every request Vestige sends; generated
   `docs/egress.md`.
 - Release builds without traces of the build machine (`cargo xtask release`), personal-data
-  scan of files, history and builds, pre-push hook.
+  scan of files, history and builds, pre-push hook. CycloneDX SBOM of the whole workspace
+  (`cargo xtask sbom`: local paths replaced, scanned before it is attached).
 
 ### Languages
 - French (Canada) and English (Canada), complete; language checks for banned French terms,

@@ -49,3 +49,6 @@ EBWebView/
 *.db-wal
 *.db-shm
 
+
+# CycloneDX SBOMs: written next to each crate by cargo cyclonedx; `cargo xtask sbom` moves them to target/sbom/
+*.cdx.json

@@ -64,6 +64,10 @@ struct Preview {
     scan: Option<ScanResult>,
     /// Simulated username check: site checks done so far.
     check: Option<u32>,
+    /// The simulated check is a one-off check of a typed username.
+    once: bool,
+    /// Result of the last simulated one-off check.
+    once_result: Option<ProfileScan>,
     /// Resolved plan steps (preview only).
     resolved: std::collections::BTreeSet<String>,
     /// "Clear history" was pressed (preview only).
@@ -107,6 +111,8 @@ thread_local! {
         },
         scan: preview_scan(),
         check: (preview_value("check").as_deref() == Some("running")).then_some(260),
+        once: false,
+        once_result: None,
         resolved: std::collections::BTreeSet::new(),
         history_cleared: false,
         ledger_cleared: false,
@@ -461,8 +467,49 @@ pub(crate) async fn check_usernames() -> IpcResult<()> {
                 return Err(IpcError::ScanInProgress);
             }
             p.check = Some(0);
+            p.once = false;
             Ok(())
         })
+    }
+}
+
+/// Checks one typed username once (memory only); poll [`username_check_status`], then load
+/// [`username_once_result`].
+pub(crate) async fn check_username_once(username: String) -> IpcResult<()> {
+    if in_tauri() {
+        call(cmd::CHECK_USERNAME_ONCE, Some(UsernamePayload { username })).await
+    } else {
+        preview(|p| {
+            if vestige_ipc::normalize_username(&username).is_none() {
+                return Err(IpcError::InvalidUsername);
+            }
+            if p.status.demo {
+                p.once = true;
+                p.once_result = demo_result().profiles;
+                return Ok(());
+            }
+            if p.status.offline {
+                return Err(IpcError::Offline);
+            }
+            if !p.status.username_notice_accepted {
+                return Err(IpcError::NoticeRequired);
+            }
+            if p.check.is_some() {
+                return Err(IpcError::ScanInProgress);
+            }
+            p.check = Some(0);
+            p.once = true;
+            p.once_result = None;
+            Ok(())
+        })
+    }
+}
+
+pub(crate) async fn username_once_result() -> IpcResult<Option<ProfileScan>> {
+    if in_tauri() {
+        call(cmd::USERNAME_ONCE_RESULT, None::<()>).await
+    } else {
+        Ok(preview(|p| p.once_result.clone()))
     }
 }
 
@@ -482,9 +529,14 @@ pub(crate) async fn username_check_status() -> IpcResult<UsernameCheckStatus> {
             };
             // Each poll advances the fake check; it ends after a few seconds.
             let done = (done + 41).min(planned);
+            status.once = p.once;
             if done >= planned {
                 p.check = None;
-                p.scan = Some(preview_with_profiles(p.scan.as_ref(), None, planned));
+                if p.once {
+                    p.once_result = demo_result().profiles;
+                } else {
+                    p.scan = Some(preview_with_profiles(p.scan.as_ref(), None, planned));
+                }
                 return status;
             }
             p.check = Some(done);
@@ -504,6 +556,13 @@ pub(crate) async fn cancel_username_check() -> IpcResult<()> {
     } else {
         preview(|p| {
             if let Some(done) = p.check.take() {
+                if p.once {
+                    p.once_result = demo_result().profiles.map(|mut s| {
+                        s.stopped = Some(CheckStop::Cancelled);
+                        s
+                    });
+                    return;
+                }
                 p.scan = Some(preview_with_profiles(
                     p.scan.as_ref(),
                     Some(CheckStop::Cancelled),
@@ -530,6 +589,7 @@ fn preview_with_profiles(
         stopped: None,
         usernames: vec![],
         hits: vec![],
+        results: vec![],
     });
     profiles.stopped = stopped;
     profiles.checked = checked.min(profiles.planned);
@@ -995,6 +1055,7 @@ pub(crate) async fn wifi_status() -> IpcResult<vestige_core::connections::WifiSt
             protection: Some(Protection::Wpa2Personal),
             encryption: Some(Encryption::Ccmp),
             bars: Some(4),
+            internet_elsewhere: false,
         })
     }
 }

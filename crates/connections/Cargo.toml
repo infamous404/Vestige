@@ -24,7 +24,7 @@ vestige-dbip-data.workspace = true
 netstat2 = "=0.11.2"
 sysinfo = { version = "=0.40.1", default-features = false, features = ["system"] }
 # Wi-Fi card: WinRT NetworkInformation (safe calls). Same 0.62 as app/webview2 and Tauri.
-windows = { version = "0.62", features = ["Networking_Connectivity", "Foundation"] }
+windows = { version = "0.62", features = ["Networking_Connectivity", "Foundation", "Foundation_Collections"] }
 
 [lints]
 workspace = true

@@ -101,13 +101,17 @@ pub enum UncertainReason {
     Unexpected,
     /// The answer matched both "found" and "not found".
     Ambiguous,
+    /// The site sent Vestige to another page (often a sign-in or home page). Redirects are
+    /// never followed: they could lead to another host.
+    Redirected,
 }
 
 impl UncertainReason {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Blocked,
         Self::RateLimited,
         Self::Unreachable,
+        Self::Redirected,
         Self::Unexpected,
         Self::Ambiguous,
     ];
@@ -121,6 +125,7 @@ impl UncertainReason {
             Self::Unreachable => "uncertain-unreachable",
             Self::Unexpected => "uncertain-unexpected",
             Self::Ambiguous => "uncertain-ambiguous",
+            Self::Redirected => "uncertain-redirected",
         }
     }
 }
@@ -132,6 +137,87 @@ pub enum SiteStatus {
     Found,
     NotFound,
     Uncertain { reason: UncertainReason },
+}
+
+/// Why a site of the list was not asked at all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SkipReason {
+    /// This username cannot appear in the site's address (e.g. an underscore in a subdomain).
+    NotApplicable,
+    /// The site puts the username in its host name; off by default (Settings).
+    UsernameInHost,
+    /// The check ended (Cancel or offline mode) before this site was asked.
+    NotReached,
+}
+
+impl SkipReason {
+    pub const ALL: [Self; 3] = [Self::NotApplicable, Self::UsernameInHost, Self::NotReached];
+
+    /// Fluent message id of the explanation.
+    #[must_use]
+    pub fn message_id(self) -> &'static str {
+        match self {
+            Self::NotApplicable => "skipped-not-applicable",
+            Self::UsernameInHost => "skipped-username-in-host",
+            Self::NotReached => "skipped-not-reached",
+        }
+    }
+}
+
+/// Outcome of one site for one username, for the per-site list. "Error" is an uncertain
+/// result: never shown as found, never as clean.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum SiteOutcome {
+    Found,
+    NotFound,
+    Error {
+        reason: UncertainReason,
+        /// HTTP status of the answer, if there was one (Advanced view only).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        http_status: Option<u16>,
+    },
+    Skipped {
+        reason: SkipReason,
+    },
+}
+
+impl SiteOutcome {
+    /// Stable short name: `found`, `not_found`, `error`, `skipped`.
+    #[must_use]
+    pub fn label(&self) -> &'static str {
+        match self {
+            Self::Found => "found",
+            Self::NotFound => "not_found",
+            Self::Error { .. } => "error",
+            Self::Skipped { .. } => "skipped",
+        }
+    }
+
+    /// The outcome of an answered request.
+    #[must_use]
+    pub fn from_status(status: SiteStatus, http_status: Option<u16>) -> Self {
+        match status {
+            SiteStatus::Found => Self::Found,
+            SiteStatus::NotFound => Self::NotFound,
+            SiteStatus::Uncertain { reason } => Self::Error {
+                reason,
+                http_status,
+            },
+        }
+    }
+}
+
+/// One line of the per-site list: a site and what it answered for one username. Holds no
+/// username and no profile address (those are in [`ProfileHit`] for found and error sites).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SiteCheck {
+    /// Opaque reference to the username, as in [`ProfileHit::user_ref`].
+    pub user_ref: String,
+    pub site: String,
+    pub category: String,
+    pub outcome: SiteOutcome,
 }
 
 /// Decides a site check from the HTTP answer, following the WhatsMyName rules: "found" needs the
@@ -154,6 +240,8 @@ pub fn classify_response(
         (false, false) => SiteStatus::Uncertain {
             reason: if status == 429 {
                 UncertainReason::RateLimited
+            } else if (300..400).contains(&status) {
+                UncertainReason::Redirected
             } else if matches!(status, 401 | 403 | 407 | 451 | 503) || looks_like_challenge(body) {
                 UncertainReason::Blocked
             } else {
@@ -257,6 +345,10 @@ pub struct ProfileScan {
     pub usernames: Vec<UsernameTally>,
     /// Found results first (sensitive first, then by site), then uncertain ones.
     pub hits: Vec<ProfileHit>,
+    /// Every site of the list for every username: found, not found, error or skipped, so a
+    /// failure is never silent. Empty in results saved before this list existed.
+    #[serde(default)]
+    pub results: Vec<SiteCheck>,
 }
 
 impl ProfileScan {
@@ -306,6 +398,7 @@ impl ProfileScan {
         let removed = self.usernames.len() - usernames.len();
         let mut scan = self.clone();
         scan.hits.retain(|h| keep(&h.user_ref));
+        scan.results.retain(|r| keep(&r.user_ref));
         if removed > 0 {
             let per_user = |t: &UsernameTally| t.found + t.not_found + t.uncertain;
             scan.checked = usernames.iter().map(per_user).sum();
@@ -412,6 +505,26 @@ mod tests {
                 reason: UncertainReason::RateLimited
             }
         );
+        // A redirect is never followed: the site sent us elsewhere (often a sign-in page).
+        for moved in [301, 302, 307, 308] {
+            assert_eq!(
+                c(moved, ""),
+                SiteStatus::Uncertain {
+                    reason: UncertainReason::Redirected
+                }
+            );
+        }
+        assert_eq!(
+            SiteOutcome::from_status(c(403, ""), Some(403)),
+            SiteOutcome::Error {
+                reason: UncertainReason::Blocked,
+                http_status: Some(403)
+            }
+        );
+        assert_eq!(
+            SiteOutcome::from_status(c(404, "Not found"), Some(404)).label(),
+            "not_found"
+        );
         // Same status for both outcomes: decided by the strings, and both present is ambiguous.
         let same = |body| classify_response(200, body, (200, "user-card"), (200, "no such user"));
         assert_eq!(same("user-card"), SiteStatus::Found);
@@ -465,6 +578,7 @@ mod tests {
                     not_applicable: 1,
                 },
             ],
+            results: vec![],
             hits: vec![
                 hit("ref-a", "ExampleSocial", SiteStatus::Found, false),
                 hit("ref-a", "SampleForum", uncertain, false),

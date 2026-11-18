@@ -312,6 +312,7 @@ fn wifi_view(tr: Tr, status: WifiStatus, os: Os) -> impl IntoView {
             protection,
             encryption,
             bars,
+            internet_elsewhere,
         } => {
             let (protection_text, help) = match protection {
                 Some(p) => {
@@ -328,6 +329,7 @@ fn wifi_view(tr: Tr, status: WifiStatus, os: Os) -> impl IntoView {
                 |b| tr.t_counts("wifi-bars", &[("bars", u64::from(b))]),
             );
             view! {
+                {internet_elsewhere.then(|| view! { <p>{tr.t("wifi-internet-elsewhere")}</p> })}
                 <dl class="conn-advanced wifi-facts">
                     <dt>{tr.t("wifi-protection")}</dt>
                     <dd>

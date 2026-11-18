@@ -484,6 +484,10 @@ Artifact Signing).
 | 2026-11-17 | My connections review 2: DB-IP Lite country and ASN (November 2026) downloaded once as a developer step and bundled unmodified in the data-only crate `vestige-dbip-data` (CC-BY-4.0, own cargo-deny exception; MD5/SHA-1 match DB-IP's pages, our SHA-256 pinned by a test; source, date and terms in `docs/data-sources.md`); read with `maxminddb` =0.33.0 (no default features, `from_source` on bytes, never `open_mmap`; brings `ipnetwork`); internet addresses only. "Where does it go?" (`Destinations`: by country, by network operator, placed/total; neutral; reusable by the sovereignty indicator) through the `Explainer`. Wi-Fi card: Windows via WinRT (`windows` features `Networking_Connectivity`, `Foundation`; all calls safe, no `unsafe`), Linux signal only; never the network name. DB-IP and GeoNames attribution on the page and in Settings. History fold of 2026-11-17 (owner): fix commit folded into the review 1 commit, backup bundle kept outside the repo, reflog expired and objects collected. Scans and measurements run directly. |
 | 2026-11-17 | Best-practices page (v1.0 step 3): entries in the owner-editable data file `crates/practices/best-practices.yaml` (model and rules in `vestige_core::practices`, loader in `vestige-practices`, check with `cargo xtask check-practices` and tests; guide in `docs/best-practices-editing.md`). 12 starter entries, each re-read on its official page and licence file on 2026-11-17. No Quebec projects, no O&O ShutUp10++. **Links now open on click (owner, 2026-11-17; replaces "links stay text")**: two clicks with a "this leaves Vestige" notice; the window sends an entry id only; the backend checks the link and starts the system opener (`explorer.exe` / `xdg-open`) with one argument, no shell, no plugin, no new dependency; the only place that starts a program (guard test). |
 | 2026-11-18 | Release readiness (v1.0 step 4): stable finding IDs (`vestige_core::findings`: `password`, `data/<kind>`, `breach/<id>`, `recent/<id>`, `profile/<site>`; fixed names, never derived from type names) and confidence (`confirmed` / `unverified`); JSON export `vestige-export` v1 (`vestige_report::json`, Settings → Export as JSON, Downloads, never overwrites; emails and usernames always masked, profile addresses only with full details; schema `docs/schema/vestige-export-v1.schema.json` validated by tests with `boon`; doc `docs/export-format.md`); "Your top 3 actions" on the dashboard; language rules test (banned fr terms in messages and data files, missing and orphan keys, pseudo-locale) and `#pseudo` preview shortcut; 15 unused messages removed; `CHANGELOG.md`; `docs/release-checklist.md` (incl. DB-IP refresh and SHA-256 pin); release workflow builds with `cargo xtask release` and adds an SBOM of the whole workspace and a build-provenance attestation (guard test). cargo-auditable pending the owner. |
+| 2026-11-18 | Owner accepted step 4; A17 and A18 passed natively (Wi-Fi item reopened). **cargo-auditable** (0.7.7, rust-secure-code, MIT OR Apache-2.0) approved for CI release builds only, after a test build through Tauri worked: `cargo xtask release --auditable` makes xtask Tauri's `--runner`, which hands the build to `cargo auditable build`; the embedded list holds crate names, versions and "crates.io"/"local" only, no paths (checked); `cargo audit bin` reads it. **cargo-cyclonedx** (0.5.10, CycloneDX project, Apache-2.0) approved as a local dev tool: `cargo xtask sbom` collects the SBOMs in `target/sbom/`, replaces the repository path (it named the user) with `/vestige`, checks them and privacy-scans them; the release workflow uses the same command. Neither ships in the app. |
+| 2026-11-18 | Username check bugs (owner's native report): the check worked, but the button needed a Dashboard username and about half the sites came back "uncertain" with no visible reason (measured once with a made-up handle; numbers in `docs/threat-model.md`). Fixes: "Check a username" on the Profiles page (one typed username, no email or profile, same notice, client, allowlist and ledger; result in memory only, never saved, scored or exported); every site has an outcome (`vestige_core::profile::SiteOutcome`: found, not found, error with reason and HTTP status, skipped with reason) shown site by site with plain reasons; new reason "redirected" (redirects are still never followed). Live diagnosis tool: `crates/providers/examples/username_probe.rs` (made-up handles only). |
+| 2026-11-18 | Wi-Fi card: with a VPN (or a cable) carrying the internet, Windows reports that as the internet connection, so the card said "not through Wi-Fi". Now it falls back to the Wi-Fi adapter's own connected profile (`GetConnectionProfiles`, `GetNetworkConnectivityLevel`; `windows` feature `Foundation_Collections`, no new crate, no `unsafe`) and says another connection carries the traffic. Still never the network name, router address, channel or location. |
+| 2026-11-18 | Simple/Advanced views: design written (`docs/design/simple-advanced.md`, fr/en), **waiting for the owner's review**; nothing built. |
 
 ## Commands
 
@@ -509,6 +513,13 @@ those results. Its history and command output never go into the repo.
   and new (not ignored) files, of every commit of every branch, or of built files. Run it
   **before** committing new files.
 - Release: follow `docs/release-checklist.md` (data refresh, checks, what the workflow builds).
+- `cargo xtask sbom`: CycloneDX SBOM of every workspace crate in `target/sbom/` (needs
+  `cargo install --locked cargo-cyclonedx`; paths neutralised and privacy-scanned).
+- `cargo xtask release --auditable`: also embeds the dependency list (needs `cargo-auditable`;
+  used by the release workflow; locally only to test it).
+- `cargo run -p vestige-providers --example username_probe -- <made-up-handle>`: live
+  per-site diagnosis of the username check. Made-up handles only (ask the owner before any
+  real username); output stays out of the repo.
 - `cargo xtask check-practices`: check the owner-editable best-practices file
   (`docs/best-practices-editing.md`).
 - `cargo deny check` / `cargo audit`: supply-chain checks (installed locally).
@@ -596,6 +607,8 @@ those results. Its history and command output never go into the repo.
 - [x] My connections review 1 (2026-11-17): accepted by the owner; A16 passed natively.
 - [x] My connections review 2 and best-practices page (2026-11-17): accepted; A17 passed
       (Wi-Fi on a real Wi-Fi connection still untested); A18 pending the owner's native run.
-- [ ] Now: v1.0 core step 4, release readiness (2026-11-18), **waiting for the owner's review**.
-      Bugs from the owner's native checklist come first.
+- [x] v1.0 core step 4, release readiness (2026-11-18): accepted by the owner; A17, A18 passed.
+- [ ] Now (2026-11-18): username-check and Wi-Fi fixes, cargo-auditable (CI) and local SBOM
+      done; **waiting for the owner**: native checks A17 Wi-Fi items and A19, and review of the
+      Simple/Advanced design. Then build Simple/Advanced, then step 5 (README and docs).
 - [ ] Branding (logo refinement) still pending, in the separate logo session.

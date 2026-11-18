@@ -143,6 +143,11 @@ pub(crate) struct UsernameJob {
     pub(crate) control: Mutex<Option<Arc<CheckControl>>>,
     /// Why the last check could not be saved.
     pub(crate) error: Mutex<Option<IpcError>>,
+    /// The running (or last) check is a one-off check of a typed username.
+    pub(crate) once: std::sync::atomic::AtomicBool,
+    /// Result of the last one-off check: in memory only, never saved, cleared by "Delete all
+    /// my data" and when the app closes.
+    pub(crate) once_result: Mutex<Option<vestige_core::profile::ProfileScan>>,
 }
 
 impl UsernameJob {
@@ -152,6 +157,12 @@ impl UsernameJob {
 
     pub(crate) fn error(&self) -> MutexGuard<'_, Option<IpcError>> {
         self.error.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn once_result(&self) -> MutexGuard<'_, Option<vestige_core::profile::ProfileScan>> {
+        self.once_result
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -406,6 +417,7 @@ impl AppState {
             .unwrap_or_else(PoisonError::into_inner)
             .clear();
         *self.username_job.error() = None;
+        *self.username_job.once_result() = None;
         self.ledger.clear();
         self.offline.set(false);
         outcome.map_err(|_| IpcError::Storage)

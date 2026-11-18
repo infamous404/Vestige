@@ -1,12 +1,16 @@
 //! Profiles page: the username check (one-time notice, progress, Cancel) and its results:
-//! confirmed profiles by group with a details panel, and uncertain sites listed apart (never as
-//! found, never as clean).
+//! confirmed profiles by group with a details panel, uncertain sites listed apart (never as
+//! found, never as clean), and every site with its outcome and a plain reason, so a failure is
+//! never silent. "Check this username" checks one typed username without any profile; its
+//! result stays in memory only (not saved, not scored).
 
 use std::time::Duration;
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
-use vestige_core::profile::{CheckStop, ProfileGroup, ProfileHit, ProfileScan, UncertainReason};
+use vestige_core::profile::{
+    CheckStop, ProfileGroup, ProfileHit, ProfileScan, SiteCheck, SiteOutcome, UncertainReason,
+};
 use vestige_core::remediation::{ActionKind, Card};
 use vestige_core::scan::ScanResult;
 use vestige_ipc::{IpcError, Profile, UsernameCheckStatus};
@@ -40,13 +44,33 @@ impl Filter {
     }
 }
 
-/// Asks for progress until the check ends, then loads the saved result. Stops by itself if the
-/// page was left (its signals are gone).
-fn poll_status(
+/// What the notice's "Start the check" button starts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Pending {
+    /// "Check my usernames": the profile's usernames, saved and scored.
+    Profile,
+    /// "Check this username": one typed username, memory only.
+    Once(String),
+}
+
+/// Where a finished check's result goes.
+#[derive(Clone, Copy)]
+struct Targets {
     check: RwSignal<UsernameCheckStatus>,
     scan: RwSignal<Option<ScanResult>>,
+    once: RwSignal<Option<ProfileScan>>,
     error: RwSignal<Option<IpcError>>,
-) {
+}
+
+/// Asks for progress until the check ends, then loads the result (the saved one, or the
+/// one-off result kept in memory). Stops by itself if the page was left (its signals are gone).
+fn poll_status(t: Targets) {
+    let Targets {
+        check,
+        scan,
+        once,
+        error,
+    } = t;
     set_timeout(
         move || {
             spawn_local(async move {
@@ -55,16 +79,21 @@ fn poll_status(
                 };
                 let running = status.running;
                 let failed = status.error;
+                let is_once = status.once;
                 if check.try_set(status).is_some() {
                     return; // page closed
                 }
                 if running {
-                    poll_status(check, scan, error);
+                    poll_status(t);
                 } else {
                     if let Some(err) = failed {
                         error.try_set(Some(err));
                     }
-                    if let Ok(latest) = ipc::latest_scan().await {
+                    if is_once {
+                        if let Ok(result) = ipc::username_once_result().await {
+                            once.try_set(result);
+                        }
+                    } else if let Ok(latest) = ipc::latest_scan().await {
                         scan.try_set(latest);
                     }
                 }
@@ -87,8 +116,19 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
     let filter = RwSignal::new(Filter::All);
     let selected = RwSignal::new(None::<(String, String)>);
     let cards = RwSignal::new(Vec::<Card>::new());
+    let once = RwSignal::new(None::<ProfileScan>);
+    let draft = RwSignal::new(String::new());
+    let pending = RwSignal::new(None::<Pending>);
+    // Display only, nothing saved: HTTP status codes in the per-site list.
+    let technical = RwSignal::new(false);
     let errors = Errors::get();
     provide_context(ProfileCards(cards));
+    let targets = Targets {
+        check,
+        scan,
+        once,
+        error,
+    };
 
     spawn_local(async move {
         if let Some(p) = errors.loaded(ipc::get_profile().await) {
@@ -100,12 +140,15 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
         if let Some(c) = errors.loaded(ipc::profile_cards().await) {
             cards.set(c);
         }
+        if let Some(result) = errors.loaded(ipc::username_once_result().await) {
+            once.set(result);
+        }
         // A check may already be running (the page was left and opened again).
         if let Some(s) = errors.loaded(ipc::username_check_status().await) {
             let running = s.running;
             check.set(s);
             if running {
-                poll_status(check, scan, error);
+                poll_status(targets);
             }
         }
     });
@@ -118,28 +161,46 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
     let sites = move || check.get().sites;
     let can_check =
         move || !running() && !demo() && !offline() && !profile.get().usernames.is_empty();
+    let can_check_once = move || !running() && !offline();
 
-    let start = move || {
+    let start = move |what: Pending| {
         error.set(None);
         spawn_local(async move {
-            match ipc::check_usernames().await {
+            let started = match what {
+                Pending::Profile => ipc::check_usernames().await,
+                Pending::Once(name) => {
+                    once.set(None);
+                    ipc::check_username_once(name).await
+                }
+            };
+            match started {
                 Ok(()) => {
                     check.update(|c| c.running = true);
-                    poll_status(check, scan, error);
+                    poll_status(targets);
                 }
                 Err(err) => error.set(Some(err)),
             }
         });
     };
-    let on_check = move |_| {
+    // The one-time notice comes first; it remembers which button was pressed.
+    let ask = move |what: Pending| {
         if status
             .get_untracked()
             .is_some_and(|s| s.username_notice_accepted)
         {
-            start();
+            start(what);
         } else {
+            pending.set(Some(what));
             understood.set(false);
             show_notice.set(true);
+        }
+    };
+    let on_check = move |_| ask(Pending::Profile);
+    let on_check_once = move |ev: leptos::ev::SubmitEvent| {
+        ev.prevent_default();
+        match vestige_ipc::normalize_username(&draft.get_untracked()) {
+            Some(name) => ask(Pending::Once(name)),
+            None => error.set(Some(IpcError::InvalidUsername)),
         }
     };
     let on_confirm = move |_| {
@@ -148,7 +209,10 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
                 Ok(new_status) => {
                     status.set(Some(new_status));
                     show_notice.set(false);
-                    start();
+                    if let Some(what) = pending.get_untracked() {
+                        pending.set(None);
+                        start(what);
+                    }
                 }
                 Err(err) => error.set(Some(err)),
             }
@@ -165,6 +229,16 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
     view! {
         <div class="page-head">
             <h1>{move || tr.t("nav-profiles")}</h1>
+            <div class="btn-row">
+            <button
+                type="button"
+                class="btn btn-outline toggle-btn"
+                aria-pressed=move || technical.get().to_string()
+                on:click=move |_| technical.update(|v| *v = !*v)
+            >
+                {move || technical.get().then(|| icon(Icon::Check))}
+                <span>{move || tr.t("sites-technical")}</span>
+            </button>
             <Show
                 when=running
                 fallback=move || {
@@ -184,6 +258,7 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
                     {move || tr.t("profiles-cancel")}
                 </button>
             </Show>
+            </div>
         </div>
 
         <div class="stack">
@@ -230,7 +305,10 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
                         <button
                             type="button"
                             class="btn btn-outline"
-                            on:click=move |_| show_notice.set(false)
+                            on:click=move |_| {
+                                show_notice.set(false);
+                                pending.set(None);
+                            }
                         >
                             {move || tr.t("notice-cancel")}
                         </button>
@@ -278,6 +356,47 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
                 </section>
             </Show>
 
+            <section class="card" aria-labelledby="once-title">
+                <h2 id="once-title">{move || tr.t("once-title")}</h2>
+                <p class="subtle">{move || tr.t("once-help")}</p>
+                <form class="add-row" on:submit=on_check_once>
+                    <input
+                        id="once-username"
+                        aria-label=move || tr.t("once-label")
+                        class="input"
+                        type="text"
+                        autocomplete="off"
+                        spellcheck="false"
+                        maxlength="64"
+                        placeholder=move || tr.t("once-label")
+                        prop:value=move || draft.get()
+                        on:input=move |ev| draft.set(event_target_value(&ev))
+                    />
+                    <button
+                        type="submit"
+                        class="btn btn-primary btn-sm"
+                        disabled=move || !can_check_once() || draft.with(|d| d.trim().is_empty())
+                    >
+                        {move || tr.t("once-button")}
+                    </button>
+                </form>
+                <p class="note">{move || tr.t("sites-approximate")}</p>
+            </section>
+
+            {move || {
+                once.get()
+                    .map(|scan| {
+                        view! {
+                            <section class="card" aria-labelledby="once-result-title">
+                                <h2 id="once-result-title">{tr.t("once-result-title")}</h2>
+                                {stopped_banner(tr, scan.stopped)}
+                                {site_list(tr, scan, technical)}
+                                <p class="attribution">{tr.t("attribution-wmn")}</p>
+                            </section>
+                        }
+                    })
+            }}
+
             <section class="card" aria-labelledby="usernames-title">
                 <h2 id="usernames-title">{move || tr.t("profiles-usernames-title")}</h2>
                 {move || {
@@ -316,7 +435,7 @@ pub(crate) fn ProfilesPage() -> impl IntoView {
                 Some(p) => {
                     // Demo results are fake: never compare them with the real profile.
                     let current_users = if demo() { 0 } else { profile.with(|pr| pr.usernames.len()) };
-                    results(tr, p, current_users, filter, selected).into_any()
+                    results(tr, p, current_users, filter, selected, technical).into_any()
                 }
             }}
         </div>
@@ -330,8 +449,11 @@ fn results(
     current_users: usize,
     filter: RwSignal<Filter>,
     selected: RwSignal<Option<(String, String)>>,
+    technical: RwSignal<bool>,
 ) -> impl IntoView {
     let found: Vec<ProfileHit> = p.found().cloned().collect();
+    let all_sites = p.clone();
+    let site_count_all = p.results.len() as u64;
     let uncertain: Vec<ProfileHit> = p.uncertain().cloned().collect();
     let checked_at = p.checked_at;
     let site_count = p.sites;
@@ -393,18 +515,7 @@ fn results(
                         </p>
                     }
                 })}
-            {stopped
-                .map(|s| {
-                    let key = match s {
-                        CheckStop::Cancelled => "profiles-stopped-cancelled",
-                        CheckStop::Offline => "profiles-stopped-offline",
-                    };
-                    view! {
-                        <p class="banner banner-warning" role="status">
-                            {icon(Icon::Warning)} <span>{move || tr.t(key)}</span>
-                        </p>
-                    }
-                })}
+            {stopped_banner(tr, stopped)}
             <div class="filters" role="group" aria-labelledby="profiles-title">
                 {pills
                     .into_iter()
@@ -485,8 +596,192 @@ fn results(
                     .into_any()
             }}
             {(!uncertain.is_empty()).then(|| uncertain_list(tr, uncertain))}
+            {(!all_sites.results.is_empty())
+                .then(|| {
+                    view! {
+                        <details class="uncertain">
+                            <summary>
+                                {move || {
+                                    tr.t_counts(
+                                        "sites-every",
+                                        &[("count", site_count_all)],
+                                    )
+                                }}
+                            </summary>
+                            {site_list(tr, all_sites, technical)}
+                        </details>
+                    }
+                })}
             <p class="attribution">{move || tr.t("attribution-wmn")}</p>
         </section>
+    }
+}
+
+/// The banner of a check that ended early.
+fn stopped_banner(tr: Tr, stopped: Option<CheckStop>) -> Option<impl IntoView> {
+    stopped.map(|s| {
+        let key = match s {
+            CheckStop::Cancelled => "profiles-stopped-cancelled",
+            CheckStop::Offline => "profiles-stopped-offline",
+        };
+        view! {
+            <p class="banner banner-warning" role="status">
+                {icon(Icon::Warning)} <span>{move || tr.t(key)}</span>
+            </p>
+        }
+    })
+}
+
+/// Outcome filter of the per-site list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OutcomeFilter {
+    All,
+    Found,
+    NotFound,
+    Error,
+    Skipped,
+}
+
+impl OutcomeFilter {
+    const ALL: [Self; 5] = [
+        Self::All,
+        Self::Found,
+        Self::Error,
+        Self::Skipped,
+        Self::NotFound,
+    ];
+
+    fn matches(self, outcome: &SiteOutcome) -> bool {
+        match self {
+            Self::All => true,
+            Self::Found => *outcome == SiteOutcome::Found,
+            Self::NotFound => *outcome == SiteOutcome::NotFound,
+            Self::Error => matches!(outcome, SiteOutcome::Error { .. }),
+            Self::Skipped => matches!(outcome, SiteOutcome::Skipped { .. }),
+        }
+    }
+
+    fn message_id(self) -> &'static str {
+        match self {
+            Self::All => "profiles-all",
+            Self::Found => "outcome-found",
+            Self::NotFound => "outcome-not-found",
+            Self::Error => "outcome-error",
+            Self::Skipped => "outcome-skipped",
+        }
+    }
+}
+
+/// Order in the list: found, errors, skipped, then not found; by site name within each.
+fn outcome_rank(outcome: &SiteOutcome) -> u8 {
+    match outcome {
+        SiteOutcome::Found => 0,
+        SiteOutcome::Error { .. } => 1,
+        SiteOutcome::Skipped { .. } => 2,
+        SiteOutcome::NotFound => 3,
+    }
+}
+
+/// Every site of a check with its outcome and, for errors and skipped sites, a plain reason
+/// (HTTP status codes only with "Technical details"). Found sites show their public profile
+/// address as text. Approximate, never proof.
+fn site_list(tr: Tr, scan: ProfileScan, technical: RwSignal<bool>) -> impl IntoView {
+    let mut rows: Vec<(SiteCheck, Option<String>)> = scan
+        .results
+        .iter()
+        .map(|r| {
+            let url = scan
+                .hits
+                .iter()
+                .find(|h| h.site == r.site && h.user_ref == r.user_ref)
+                .map(|h| h.url.clone());
+            (r.clone(), url)
+        })
+        .collect();
+    rows.sort_by(|(a, _), (b, _)| {
+        (outcome_rank(&a.outcome), a.site.to_lowercase())
+            .cmp(&(outcome_rank(&b.outcome), b.site.to_lowercase()))
+    });
+    let counts: Vec<(OutcomeFilter, usize)> = OutcomeFilter::ALL
+        .into_iter()
+        .map(|f| {
+            (
+                f,
+                rows.iter().filter(|(r, _)| f.matches(&r.outcome)).count(),
+            )
+        })
+        .collect();
+    let filter = RwSignal::new(OutcomeFilter::All);
+    let rows = StoredValue::new(rows);
+    view! {
+        <div class="filters" role="group" aria-label=move || tr.t("sites-filter")>
+            {counts
+                .into_iter()
+                .map(|(f, n)| {
+                    view! {
+                        <button
+                            type="button"
+                            class="filter-pill"
+                            class:active=move || filter.get() == f
+                            aria-pressed=move || (filter.get() == f).to_string()
+                            on:click=move |_| filter.set(f)
+                        >
+                            {move || tr.t(f.message_id())}
+                            <span class="count">{n}</span>
+                        </button>
+                    }
+                })
+                .collect_view()}
+        </div>
+        <ul class="site-list">
+            {move || {
+                let f = filter.get();
+                let show_codes = technical.get();
+                rows.with_value(|all| {
+                    all.iter()
+                        .filter(|(r, _)| f.matches(&r.outcome))
+                        .map(|(r, url)| site_row(tr, r.clone(), url.clone(), show_codes))
+                        .collect_view()
+                })
+            }}
+        </ul>
+        <p class="note">{move || tr.t("sites-approximate")}</p>
+    }
+}
+
+fn site_row(tr: Tr, r: SiteCheck, url: Option<String>, show_codes: bool) -> impl IntoView {
+    let (tag_class, label) = match r.outcome {
+        SiteOutcome::Found => ("tag tag-danger", "outcome-found"),
+        SiteOutcome::NotFound => ("tag", "outcome-not-found"),
+        SiteOutcome::Error { .. } => ("tag tag-warning", "outcome-error"),
+        SiteOutcome::Skipped { .. } => ("tag", "outcome-skipped"),
+    };
+    let reason = match r.outcome {
+        SiteOutcome::Error { reason, .. } => Some(tr.t(reason.message_id())),
+        SiteOutcome::Skipped { reason } => Some(tr.t(reason.message_id())),
+        SiteOutcome::Found | SiteOutcome::NotFound => None,
+    };
+    let code = match r.outcome {
+        SiteOutcome::Error {
+            http_status: Some(code),
+            ..
+        } if show_codes => Some(tr.t_strings("sites-http-status", &[("code", code.to_string())])),
+        _ => None,
+    };
+    let found_url = (r.outcome == SiteOutcome::Found).then_some(url).flatten();
+    view! {
+        <li class="site-row">
+            <span class="site-name">
+                <strong>{r.site}</strong>
+                <span class="subtle small">
+                    {tr.t(ProfileGroup::for_category(&r.category).message_id())}
+                </span>
+            </span>
+            <span class=tag_class>{tr.t(label)}</span>
+            {reason.map(|text| view! { <span class="site-reason subtle small">{text}</span> })}
+            {code.map(|text| view! { <code class="site-code">{text}</code> })}
+            {found_url.map(|u| view! { <code class="profile-url site-url">{u}</code> })}
+        </li>
     }
 }
 

@@ -637,6 +637,10 @@ pub enum WifiStatus {
         encryption: Option<Encryption>,
         /// Signal from 0 to 5 bars.
         bars: Option<u8>,
+        /// The Wi-Fi is connected, but the system reports another connection (a VPN or a
+        /// cable, for example) as the one that carries internet traffic.
+        #[serde(default)]
+        internet_elsewhere: bool,
     },
     /// The system would not tell.
     Unavailable,

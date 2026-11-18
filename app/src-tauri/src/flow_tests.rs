@@ -1342,3 +1342,70 @@ async fn json_export_is_masked_and_never_overwrites() {
     export(false).unwrap();
     assert_eq!(data::get_ledger(flow.state()).entries.len(), before);
 }
+
+/// "Check this username": no email, no profile username; every site gets an outcome (error
+/// with its HTTP status, skipped with a reason); nothing is saved, every request is in the
+/// ledger, and "Delete all my data" forgets the result.
+#[tokio::test]
+async fn one_username_checked_once_without_a_profile() {
+    use vestige_core::profile::{SiteOutcome, SkipReason, UncertainReason};
+    let flow = Flow::start().await;
+    flow.first_run();
+    let once = |name: &str| {
+        cmd::check_username_once(
+            flow.state(),
+            UsernamePayload {
+                username: name.to_owned(),
+            },
+        )
+    };
+    assert_eq!(once(USER).err(), Some(IpcError::NoticeRequired));
+    cmd::accept_username_notice(flow.state()).unwrap();
+    assert_eq!(once("two words").err(), Some(IpcError::InvalidUsername));
+
+    once(USER).unwrap();
+    for _ in 0..400 {
+        if !cmd::username_check_status(flow.state()).running {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    let status = cmd::username_check_status(flow.state());
+    assert!(!status.running && status.once);
+    let scan = cmd::username_once_result(flow.state()).expect("result kept in memory");
+    let outcome = |site: &str| {
+        scan.results
+            .iter()
+            .find(|r| r.site == site)
+            .map(|r| r.outcome)
+    };
+    assert_eq!(outcome("FoundSite"), Some(SiteOutcome::Found));
+    assert_eq!(outcome("MissingSite"), Some(SiteOutcome::NotFound));
+    assert_eq!(
+        outcome("BlockedSite"),
+        Some(SiteOutcome::Error {
+            reason: UncertainReason::Blocked,
+            http_status: Some(403)
+        })
+    );
+    assert_eq!(
+        outcome("HostSite"),
+        Some(SiteOutcome::Skipped {
+            reason: SkipReason::UsernameInHost
+        }),
+        "a site that is not asked is listed as skipped, never left out silently"
+    );
+    assert_eq!(scan.results.len(), 4);
+    assert!(
+        !wire(&scan.results).contains(USER),
+        "the per-site list holds no username"
+    );
+
+    // Nothing saved: no latest result, no history; the three requests are in the ledger.
+    assert!(cmd::latest_scan(flow.state()).unwrap().is_none());
+    assert!(data::get_history(flow.state()).unwrap().entries.is_empty());
+    assert_eq!(data::get_ledger(flow.state()).entries.len(), 3);
+
+    data::delete_all_data(flow.state(), DeleteAll { confirmed: true }).unwrap();
+    assert!(cmd::username_once_result(flow.state()).is_none());
+}

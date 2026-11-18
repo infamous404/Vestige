@@ -53,6 +53,8 @@ Everything below is in the encrypted database, on your computer only.
 | Saved breach lookups (used when the service cannot be reached) | 30 days after they were fetched, then deleted automatically. Stored under a keyed digest, never under the address. |
 | "Resolved" marks of the action plan, settings | You delete all data. |
 | A password you check | Never stored. |
+| "Check this username" (one typed username, no profile needed) | Never stored. The result (site names, outcomes, masked username, public addresses of found sites) stays in memory until the next one-off check, "Delete all my data", or closing Vestige. Not in the history, the score, the PDF or the export. The username itself is dropped when the check ends. |
+| The per-site list of a username check (site, outcome, reason, HTTP status) | Part of the latest result: replaced by the next check. Holds no username and no profile address. |
 | A generated password (password generator) | Never stored, logged, added to the history, the PDF or the Network ledger. Only the generator's options (length, character kinds) are saved, in the encrypted database. |
 
 Retention is applied when Vestige starts and after each check.
@@ -78,7 +80,7 @@ Only when you start a check, and never in offline mode:
 |---|---|---|
 | New scan, breaches | XposedOrNot (`api.xposedornot.com`) | Each email address you added, and your IP address. |
 | New scan, password (optional) | Pwned Passwords (`api.pwnedpasswords.com`) | A 5-character hash prefix and your IP address. Never the password. |
-| Check usernames (optional) | Each website in the WhatsMyName list, directly | A request for that username's public profile page, and your IP address. |
+| Check usernames, or "Check this username" (optional) | Each website in the WhatsMyName list, directly | A request for that username's public profile page, and your IP address. |
 
 The username check is the one with the widest reach: **each site sees a request for your
 username coming from your IP address**, 632 sites by default (653 if you turn on the sites
@@ -89,6 +91,15 @@ turns it off.
 
 Requests use an honest user-agent (`Vestige/<version> (open-source privacy self-check)`) with no
 personal data, HTTPS only, and no redirects.
+
+**Measured (2026-11-18, one run of the 632 default sites with a made-up handle nobody owns):** done in about 100 seconds; 325 sites answered "not found" as the
+list expects, 21 were skipped (username in the host name), and 307 gave no clear answer: 122
+refused the request (99 of them with 403: they block automated checks, and Vestige never
+pretends to be a browser), 48 redirected (Vestige does not follow redirects), 120 answered in a
+way the archived list no longer recognises (the site changed), 14 could not be reached and 3
+asked to slow down. These counts depend on the network and change over time. Every site now shows its
+outcome and a plain reason in the app, so an unclear answer is never silent and never counts as
+found or clean.
 
 ### What the services can learn about you
 
@@ -283,6 +294,15 @@ connections in 90 seconds; all 8 flags present, profile deleted at exit, real da
 unchanged. The JSON export is built and written on this computer only (flow test: the
 Network ledger does not grow).
 
+**Measurement of 2026-11-18, after the username-check and Wi-Fi fixes**
+(`cargo xtask release --no-bundle --auditable`, then `cargo xtask netcheck --seconds 90`,
+throwaway data folder): Vestige 0 connections; Chromium's log 0 hosts besides
+`tauri.localhost` / `ipc.localhost`; WebView2 1 connection, to a Microsoft address in
+`40.96.0.0/12` (the Outlook / Office 365 front door already described above), about 10 seconds
+after start; all 8 flags present, profile deleted at exit, real data folder unchanged. No check
+was started during the run. The embedded dependency list (`--auditable`) changes nothing on the
+network.
+
 A fourth run, after the Network ledger page was added, also showed no WebView2 connection in
 120 seconds (Vestige 0, Chromium's log 0 outside hosts). Two quiet runs in a row are still
 within the variation seen so far (one earlier 45-second run was quiet too).
@@ -472,9 +492,12 @@ Chromium's network stack show an address but no host name.
   (where an address is located or registered, not who owns or controls the server), and shows
   the DB-IP and GeoNames attributions.
 - **Wi-Fi card:** protection type, encryption and signal bars only.
-  - Windows: WinRT `NetworkInformation.GetInternetConnectionProfile`, then only
-    `IsWlanConnectionProfile`, `NetworkSecuritySettings` and `GetSignalBars` (safe calls in the
-    `windows` crate; no location consent is involved).
+  - Windows: WinRT `NetworkInformation`. The internet connection profile first; if it is not
+    Wi-Fi (a VPN, or a cable, reports itself as the internet connection), the Wi-Fi adapter's
+    own connected profile from `GetConnectionProfiles`, and the card then says another
+    connection carries the internet traffic. Of a profile only `IsWlanConnectionProfile`,
+    `GetNetworkConnectivityLevel`, `NetworkSecuritySettings` and `GetSignalBars` are read (safe
+    calls in the `windows` crate; no location consent is involved).
   - Linux: signal bars only, from `/proc/net/wireless`. The protection type would need
     NetworkManager over D-Bus (a dependency not approved).
   - The network name (SSID), the access point's hardware address, the channel and the location

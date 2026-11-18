@@ -22,8 +22,8 @@ use serde::Deserialize;
 use tokio::sync::watch;
 use url::Url;
 use vestige_core::profile::{
-    CheckStop, ProfileHit, ProfileScan, SiteStatus, UncertainReason, UsernameTally,
-    classify_response, is_sensitive_category, mask_username,
+    CheckStop, ProfileHit, ProfileScan, SiteCheck, SiteOutcome, SiteStatus, SkipReason,
+    UncertainReason, UsernameTally, classify_response, is_sensitive_category, mask_username,
 };
 
 use crate::ProviderError;
@@ -137,6 +137,9 @@ pub struct SiteList {
     pub skipped: Skipped,
     /// Label stored with results, e.g. "WhatsMyName 2026-11-09".
     pub dataset: String,
+    /// Sites left out because they put the username in the host name (name, category); shown
+    /// as "skipped" in the per-site list. Empty for the full list.
+    pub host_sites: Vec<(String, String)>,
     policy: SitePolicy,
 }
 
@@ -237,6 +240,7 @@ impl SiteList {
             sites,
             skipped,
             dataset: dataset.to_owned(),
+            host_sites: Vec::new(),
             policy,
         })
     }
@@ -252,7 +256,13 @@ impl SiteList {
             .filter(|site| !site.username_in_host())
             .cloned()
             .collect();
-        let removed = u32::try_from(self.sites.len() - sites.len()).unwrap_or(u32::MAX);
+        let host_sites: Vec<(String, String)> = self
+            .sites
+            .iter()
+            .filter(|site| site.username_in_host())
+            .map(|site| (site.name.clone(), site.category.clone()))
+            .collect();
+        let removed = u32::try_from(host_sites.len()).unwrap_or(u32::MAX);
         Self {
             sites,
             skipped: Skipped {
@@ -260,6 +270,7 @@ impl SiteList {
                 ..self.skipped
             },
             dataset: self.dataset.clone(),
+            host_sites,
             policy: self.policy,
         }
     }
@@ -366,8 +377,13 @@ fn percent_encode(s: &str) -> String {
     out
 }
 
-/// What one request means. `Err(())` = stop the whole check (offline mode turned on).
-async fn check_site(client: &PoliteClient, site: &Site, url: Url) -> Result<SiteStatus, ()> {
+/// What one request means, with the HTTP status if there was an answer. `Err(())` = stop the
+/// whole check (offline mode turned on).
+async fn check_site(
+    client: &PoliteClient,
+    site: &Site,
+    url: Url,
+) -> Result<(SiteStatus, Option<u16>), ()> {
     let mut headers = HeaderMap::new();
     for (name, value) in &site.headers {
         if let (Ok(n), Ok(v)) = (
@@ -377,23 +393,30 @@ async fn check_site(client: &PoliteClient, site: &Site, url: Url) -> Result<Site
             headers.insert(n, v);
         }
     }
-    let uncertain = |reason| Ok(SiteStatus::Uncertain { reason });
+    let uncertain = |reason, status| Ok((SiteStatus::Uncertain { reason }, status));
     match client.get(Purpose::UsernameCheck, url, headers).await {
-        Ok(resp) => Ok(classify_response(
-            resp.status,
-            &resp.body,
-            (site.e_code, &site.e_string),
-            (site.m_code, &site.m_string),
+        Ok(resp) => Ok((
+            classify_response(
+                resp.status,
+                &resp.body,
+                (site.e_code, &site.e_string),
+                (site.m_code, &site.m_string),
+            ),
+            Some(resp.status),
         )),
         Err(ProviderError::Offline) => Err(()),
-        Err(ProviderError::RateLimited { .. } | ProviderError::BudgetExhausted { .. }) => {
-            uncertain(UncertainReason::RateLimited)
+        Err(ProviderError::RateLimited { .. }) => {
+            uncertain(UncertainReason::RateLimited, Some(429))
         }
-        Err(ProviderError::Http { status: 503 }) => uncertain(UncertainReason::Blocked),
-        Err(ProviderError::Timeout | ProviderError::Network(_) | ProviderError::Http { .. }) => {
-            uncertain(UncertainReason::Unreachable)
+        Err(ProviderError::BudgetExhausted { .. }) => uncertain(UncertainReason::RateLimited, None),
+        Err(ProviderError::Http { status: 503 }) => uncertain(UncertainReason::Blocked, Some(503)),
+        Err(ProviderError::Http { status }) => {
+            uncertain(UncertainReason::Unreachable, Some(status))
         }
-        Err(_) => uncertain(UncertainReason::Unexpected),
+        Err(ProviderError::Timeout | ProviderError::Network(_)) => {
+            uncertain(UncertainReason::Unreachable, None)
+        }
+        Err(_) => uncertain(UncertainReason::Unexpected, None),
     }
 }
 
@@ -512,6 +535,13 @@ pub async fn check_usernames(
 
     // Username by username, so two requests to the same site are naturally far apart.
     let mut jobs: Vec<Job<'_>> = Vec::new();
+    let mut skipped: Vec<SiteCheck> = Vec::new();
+    let skip = |user: &UsernameInput, name: &str, category: &str, reason| SiteCheck {
+        user_ref: user.user_ref.clone(),
+        site: name.to_owned(),
+        category: category.to_owned(),
+        outcome: SiteOutcome::Skipped { reason },
+    };
     for (i, user) in users.iter().enumerate() {
         for site in &sites.sites {
             match target(site, &user.username, sites.policy) {
@@ -521,8 +551,19 @@ pub async fn check_usernames(
                     url,
                     pretty,
                 }),
-                None => tallies[i].not_applicable += 1,
+                None => {
+                    tallies[i].not_applicable += 1;
+                    skipped.push(skip(
+                        user,
+                        &site.name,
+                        &site.category,
+                        SkipReason::NotApplicable,
+                    ));
+                }
             }
+        }
+        for (name, category) in &sites.host_sites {
+            skipped.push(skip(user, name, category, SkipReason::UsernameInHost));
         }
     }
     let planned = u32::try_from(jobs.len()).unwrap_or(u32::MAX);
@@ -530,6 +571,8 @@ pub async fn check_usernames(
 
     let tallies = Mutex::new(tallies);
     let hits: Mutex<Vec<ProfileHit>> = Mutex::new(Vec::new());
+    // Outcome of each job, by job index (`None` = not reached).
+    let outcomes: Mutex<Vec<Option<SiteOutcome>>> = Mutex::new(vec![None; jobs.len()]);
     let next = AtomicUsize::new(0);
     let went_offline = std::sync::atomic::AtomicBool::new(false);
     let stop = watch::Sender::new(false);
@@ -540,7 +583,8 @@ pub async fn check_usernames(
             if control.is_cancelled() || *stop_rx.borrow() {
                 break;
             }
-            let Some(job) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) else {
+            let index = next.fetch_add(1, Ordering::Relaxed);
+            let Some(job) = jobs.get(index) else {
                 break;
             };
             let result = tokio::select! {
@@ -548,13 +592,20 @@ pub async fn check_usernames(
                 () = control.cancelled() => break,
                 _ = stop_rx.wait_for(|s| *s) => break,
             };
-            let Ok(status) = result else {
+            let Ok((status, http_status)) = result else {
                 went_offline.store(true, Ordering::Relaxed);
                 stop.send_replace(true);
                 break;
             };
+            if let Some(slot) = outcomes
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .get_mut(index)
+            {
+                *slot = Some(SiteOutcome::from_status(status, http_status));
+            }
             let masked = mask_username(&users[job.user].username);
-            tracing::debug!(site = %job.site.name, user = %masked, ?status, "site checked");
+            tracing::debug!(site = %job.site.name, user = %masked, ?status, ?http_status, "site checked");
             {
                 let mut t = tallies
                     .lock()
@@ -603,6 +654,22 @@ pub async fn check_usernames(
     } else {
         None
     };
+    let outcomes = outcomes
+        .into_inner()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut results: Vec<SiteCheck> = jobs
+        .iter()
+        .zip(outcomes)
+        .map(|(job, outcome)| SiteCheck {
+            user_ref: users[job.user].user_ref.clone(),
+            site: job.site.name.clone(),
+            category: job.site.category.clone(),
+            outcome: outcome.unwrap_or(SiteOutcome::Skipped {
+                reason: SkipReason::NotReached,
+            }),
+        })
+        .collect();
+    results.extend(skipped);
     let mut scan = ProfileScan {
         checked_at: now,
         dataset: sites.dataset.clone(),
@@ -614,6 +681,7 @@ pub async fn check_usernames(
         hits: hits
             .into_inner()
             .unwrap_or_else(std::sync::PoisonError::into_inner),
+        results,
     };
     scan.sort_hits();
     tracing::info!(

@@ -195,9 +195,9 @@ Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 
 ### A17. Where does it go? and My Wi-Fi (added later: do it before A13)
 
-**Result (owner, 2026-11-17, native rerun after the fix): passed.** Advanced opens and closes
-the rows. **Still not tested: the Wi-Fi card on a real Wi-Fi connection** (the developer's live
-check also saw "not through Wi-Fi").
+**Result (owner, 2026-11-18): passed** (native rerun after the fix). Advanced opens and closes
+the rows. **Wi-Fi card: open.** On Wi-Fi it said the connection does not go through
+Wi-Fi when another connection carried the traffic; fix in progress, not passed until verified.
 
 **Notes, bug reported by the owner (2026-11-17, native window): "Advanced" does nothing.**
 Cause, reproduced in the browser preview: the click worked (state and `aria-pressed` changed)
@@ -215,24 +215,47 @@ Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 - [x] Open a row: its countries and operators show; with **Advanced**, each address has its
       country and operator.
 - [x] Settings → Data sources lists DB-IP and GeoNames.
-- [ ] (not tested yet) On Wi-Fi: "My Wi-Fi" shows protection, encryption and signal bars, and **no network
-      name** anywhere. Windows asks for **no** location permission. On a cable: it says the
-      connection does not go through Wi-Fi.
+- [ ] (not tested yet; fixed 2026-11-18) On Wi-Fi, with nothing else connected: "My Wi-Fi" shows protection,
+      encryption and signal bars, and **no network name** anywhere. Windows asks for **no**
+      location permission.
+- [ ] On Wi-Fi, with another connection carrying the internet: the same facts, plus "Windows reports another connection, such as a
+      VPN or a cable, as the one that carries your internet traffic".
+- [ ] On a cable with Wi-Fi turned off: it says the connection does not go through Wi-Fi. On a
+      cable with Wi-Fi also connected: Wi-Fi facts plus the "another connection" line.
 - [x] Network ledger: nothing new after using the page.
 
 ### A18. Best practices (added later: do it before A13)
 
-**Status (2026-11-18): pending the owner's native run** (page, warnings first, one link opening
-in the default browser, French and English). Not passed until the owner says so.
+**Result (owner, 2026-11-18): passed in the native window.**
 
 Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 
-- [ ] Sidebar → **Best practices**: "How we choose" box, then sections with entries; empty
+- [x] Sidebar → **Best practices**: "How we choose" box, then sections with entries; empty
       sections are not shown; the debloat section starts with its warnings.
-- [ ] **Open the page** shows the site and "leaves Vestige" first; **Cancel** does nothing.
-- [ ] **Open in my browser** opens the page in your default browser (French page when the app
+- [x] **Open the page** shows the site and "leaves Vestige" first; **Cancel** does nothing.
+- [x] **Open in my browser** opens the page in your default browser (French page when the app
       is in French and the entry has one). The Vestige window itself does not navigate.
-- [ ] Network ledger: nothing new.
+- [x] Network ledger: nothing new.
+
+### A19. Username check without a profile (added 2026-11-18: do it before A13)
+
+Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`). Use a made-up
+handle (for example `vstgprobe7q2xk`) unless you choose otherwise; never someone else's.
+
+- [ ] Profiles → **Check a username**: no email and no profile username are needed. Type the
+      handle, press **Check this username**. The first time, the notice ("each site will see a
+      request") comes first; nothing is sent before **Start the check**.
+- [ ] Progress shows; **Cancel** stops it (unchecked sites show as "Skipped: the check ended
+      before this site").
+- [ ] At the end, "Result for this username": pills Found / Error / Skipped / Not found with
+      counts; every error has a plain reason; **Technical details** adds the HTTP code.
+      "Approximate, never proof" is shown.
+- [ ] Network ledger: one entry per site asked (about 632), purpose "username check".
+- [ ] History and Dashboard: unchanged (the one-off result is not saved or scored). Close and
+      reopen Vestige: the one-off result is gone.
+- [ ] **Check my usernames** (with a username added on the Dashboard) also shows "All N sites,
+      site by site" under the results.
+- [ ] French: switch language and read the card, pills and reasons.
 
 ## Part B: development build (restart checks)
 

@@ -11,7 +11,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::profile::{
-    ProfileHit, ProfileScan, SiteStatus, UncertainReason, UsernameTally, mask_username,
+    ProfileHit, ProfileScan, SiteCheck, SiteOutcome, SiteStatus, SkipReason, UncertainReason,
+    UsernameTally, mask_username,
 };
 use crate::report::{ProfileLine, ReportSummary, summarize};
 use crate::scoring::{ScoreInput, ScoreReport, ScoringWeights, examples, score};
@@ -347,8 +348,58 @@ fn demo_profiles(found: &[ProfileExposure]) -> ProfileScan {
             uncertain: 2,
             not_applicable: 0,
         }],
+        results: Vec::new(),
         hits,
     };
+    // Per-site list: the sites above, plus a few fake "not found" and "skipped" lines.
+    let check = |site: &str, category: &str, outcome: SiteOutcome| SiteCheck {
+        user_ref: "demo-user".into(),
+        site: site.into(),
+        category: category.into(),
+        outcome,
+    };
+    let mut results: Vec<SiteCheck> = scan
+        .hits
+        .iter()
+        .map(|h| {
+            let outcome = match h.status {
+                SiteStatus::Uncertain { reason } => SiteOutcome::Error {
+                    reason,
+                    http_status: Some(if reason == UncertainReason::RateLimited {
+                        429
+                    } else {
+                        403
+                    }),
+                },
+                status => SiteOutcome::from_status(status, Some(200)),
+            };
+            check(&h.site, &h.category, outcome)
+        })
+        .collect();
+    for (site, category) in [
+        ("ExamplePhotos", "images"),
+        ("SampleForum", "hobby"),
+        ("DemoMusic", "music"),
+        ("ExampleNews", "news"),
+    ] {
+        results.push(check(site, category, SiteOutcome::NotFound));
+    }
+    results.push(check(
+        "SampleTimeouts",
+        "tech",
+        SiteOutcome::Error {
+            reason: UncertainReason::Unreachable,
+            http_status: None,
+        },
+    ));
+    results.push(check(
+        "DemoBlogs",
+        "blog",
+        SiteOutcome::Skipped {
+            reason: SkipReason::UsernameInHost,
+        },
+    ));
+    scan.results = results;
     scan.sort_hits();
     scan
 }

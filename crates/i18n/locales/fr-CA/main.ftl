@@ -389,10 +389,10 @@ settings-attribution = Sources de données
 
 ## Page Profils (vérification des noms d’utilisateur)
 
-profiles-check = Vérifier les noms d’utilisateur
+profiles-check = Vérifier mes noms d’utilisateur
 profiles-cancel = Annuler
 profiles-usernames-title = Vos noms d’utilisateur
-profiles-usernames-none = Aucun nom d’utilisateur pour l’instant. Ajoutez-en un dans le tableau de bord pour le vérifier.
+profiles-usernames-none = Aucun nom d’utilisateur dans votre profil pour l’instant. Utilisez « Vérifier un nom d’utilisateur » ci-dessus, ou ajoutez-en un dans le tableau de bord pour l’inclure dans votre score et votre historique.
 profiles-usernames-help = Ajoutez ou retirez des noms d’utilisateur dans le tableau de bord.
 profiles-about = Vestige cherche un profil public sous chaque nom d’utilisateur sur { $sites } sites Web de la liste WhatsMyName. Seules des pages de profil publiques sont demandées, sans connexion ni mot de passe.
 profiles-archived = Le projet WhatsMyName a pris fin le 2026-11-09, certaines détections vieilliront donc peu à peu.
@@ -441,11 +441,32 @@ profile-group-professional = Professionnels
 profile-group-hobbies = Jeux et loisirs
 profile-group-sensitive = Sensibles
 profile-group-other = Autres
-uncertain-blocked = Bloqué, ou page anti-robots
+uncertain-blocked = Le site refuse les vérifications automatisées (demande bloquée ou page anti-robots). Vestige n’essaie jamais de contourner ce blocage.
 uncertain-rate-limited = Le site a demandé de ralentir
-uncertain-unreachable = Aucune réponse (délai dépassé ou erreur)
-uncertain-unexpected = Réponse inattendue (le site a peut-être changé)
-uncertain-ambiguous = Réponse ambiguë
+uncertain-unreachable = Aucune réponse utilisable : le site a mis trop de temps, était injoignable ou a eu une erreur de serveur.
+uncertain-unexpected = Le site a répondu, mais pas comme la liste le prévoit. Il a probablement changé depuis la dernière mise à jour de la liste (archivée).
+uncertain-ambiguous = La réponse correspondait à la fois à « trouvé » et à « introuvable ».
+uncertain-redirected = Le site a envoyé Vestige vers une autre page, souvent une page de connexion ou d’accueil. Vestige ne la suit pas.
+skipped-not-applicable = Non demandé : ce nom d’utilisateur ne peut pas figurer dans l’adresse de ce site.
+skipped-username-in-host = Non demandé : ce site met le nom d’utilisateur dans son nom d’hôte, ce qui est désactivé par défaut (Paramètres).
+skipped-not-reached = Non demandé : la vérification s’est arrêtée avant ce site.
+once-title = Vérifier un nom d’utilisateur
+once-help = Aucun courriel ni profil nécessaire. Chaque site de la liste voit une demande pour ce nom d’utilisateur. Le résultat reste sur cette page seulement : il n’est pas enregistré, n’est pas ajouté à votre historique et ne change pas votre score.
+once-label = Nom d’utilisateur
+once-button = Vérifier ce nom d’utilisateur
+once-result-title = Résultat pour ce nom d’utilisateur
+outcome-found = Trouvé
+outcome-not-found = Introuvable
+outcome-error = Erreur
+outcome-skipped = Ignoré
+sites-every = { $count ->
+        [one] Un site, un par un
+       *[other] Les { $count } sites, un par un
+    }
+sites-filter = Filtrer les sites par résultat
+sites-technical = Détails techniques
+sites-http-status = HTTP { $code }
+sites-approximate = Approximatif, jamais une preuve : un profil trouvé sous ce nom d’utilisateur peut appartenir à quelqu’un d’autre, et un site peut avoir changé depuis la création de la liste.
 attribution-wmn = Liste des sites : WhatsMyName, par Micah Hoffman et ses contributeurs (CC BY-SA 4.0), version finale du 2026-11-09
 error-no-usernames = Ajoutez d’abord au moins un nom d’utilisateur.
 error-notice-required = Veuillez d’abord confirmer l’avis.
@@ -764,6 +785,7 @@ conn-asn = AS{ $asn }
 wifi-title = Mon Wi-Fi
 wifi-not-wifi = La connexion Internet de cet ordinateur ne passe pas par le Wi-Fi en ce moment.
 wifi-unavailable = Le système n’a pas indiqué l’état du Wi-Fi.
+wifi-internet-elsewhere = Le Wi-Fi est connecté. Windows indique qu’une autre connexion, comme un RPV (VPN) ou un câble, transporte votre trafic Internet.
 wifi-protection = Protection
 wifi-encryption = Chiffrement
 wifi-signal = Signal

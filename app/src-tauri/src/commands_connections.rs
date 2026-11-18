@@ -55,6 +55,7 @@ pub(crate) async fn wifi_status(state: State<'_, AppState>) -> CmdResult<WifiSta
             protection: Some(Protection::Wpa2Personal),
             encryption: Some(Encryption::Ccmp),
             bars: Some(4),
+            internet_elsewhere: false,
         });
     }
     let read = state.wifi.clone();
