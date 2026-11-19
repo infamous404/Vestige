@@ -50,6 +50,18 @@ const FIXTURE_MARK: &str = concat!("// scan-", "fixture");
 /// trailer's address, which only appears in messages).
 const IDENTITY_SUFFIX_OK: &str = "@users.noreply.github.com";
 
+/// GitHub's Dependabot, exactly as it signs its own commits on `dependabot/*` branches
+/// (owner, 2026-11-19). Allowed only as this exact identity, never by pattern: author
+/// `DEPENDABOT_AUTHOR`, committer `DEPENDABOT_COMMITTER` (GitHub's web committer, accepted only
+/// on a commit whose author is Dependabot), and the one sign-off line `DEPENDABOT_SIGN_OFF`.
+/// Every other part of such a commit's message is still scanned.
+const DEPENDABOT_AUTHOR: (&str, &str) = (
+    "dependabot[bot]",
+    "49699333+dependabot[bot]@users.noreply.github.com",
+);
+const DEPENDABOT_COMMITTER: (&str, &str) = ("GitHub", "noreply@github.com"); // scan-fixture
+const DEPENDABOT_SIGN_OFF: &str = "Signed-off-by: dependabot[bot] <support@github.com>"; // scan-fixture
+
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Finding {
     pub(crate) kind: &'static str,
@@ -646,21 +658,20 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
                 .into_owned();
                 for record in log.split('\x1e').map(str::trim).filter(|r| !r.is_empty()) {
                     let fields: Vec<&str> = record.split('\0').collect();
-                    let [hash, _an, ae, _cn, ce, body] = fields[..] else {
+                    let [hash, an, ae, cn, ce, body] = fields[..] else {
                         continue;
                     };
-                    for email in [ae, ce] {
-                        if !email.ends_with(IDENTITY_SUFFIX_OK) {
-                            println!(
-                                "  commit {}: author/committer email is not a GitHub noreply address",
-                                &hash[..10]
-                            );
-                            total += 1;
-                        }
+                    let (bad_identities, body) = check_commit((an, ae), (cn, ce), body);
+                    for _ in 0..bad_identities {
+                        println!(
+                            "  commit {}: author/committer email is not a GitHub noreply address",
+                            &hash[..10]
+                        );
+                        total += 1;
                     }
                     report(
                         &format!("commit {} message", &hash[..10]),
-                        &scan_text("", body, &identity),
+                        &scan_text("", &body, &identity),
                         &mut total,
                     );
                 }
@@ -675,6 +686,30 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
             "privacy scan: {total} finding(s); fix them before pushing"
         ))
     }
+}
+
+/// Identity check of one commit: how many of its author and committer emails are not allowed,
+/// and the message left to scan. Allowed: GitHub noreply addresses, and Dependabot's exact
+/// identity (see [`DEPENDABOT_AUTHOR`]), whose exact sign-off line is removed from the message.
+fn check_commit(author: (&str, &str), committer: (&str, &str), body: &str) -> (usize, String) {
+    let dependabot = author == DEPENDABOT_AUTHOR;
+    let bad = [author, committer]
+        .iter()
+        .filter(|&&(name, email)| {
+            let allowed = email.ends_with(IDENTITY_SUFFIX_OK)
+                || (dependabot && (name, email) == DEPENDABOT_COMMITTER);
+            !allowed
+        })
+        .count();
+    let body = if dependabot {
+        body.lines()
+            .filter(|line| line.trim() != DEPENDABOT_SIGN_OFF)
+            .collect::<Vec<_>>()
+            .join("\n")
+    } else {
+        body.to_owned()
+    };
+    (bad, body)
 }
 
 fn git_batch_check(ids: &[String]) -> Result<Vec<String>, String> {
@@ -805,5 +840,70 @@ mod tests {
         named.find_in_binary(br"C:\Users\zzperson\CARGO~1\x.c", &mut words); // scan-fixture
         assert_eq!(words, ["local user name"]);
         assert_eq!(found, ["local absolute path", "local absolute path"]);
+    }
+
+    #[test]
+    fn dependabot_exact_identity_is_allowed_and_its_sign_off_removed() {
+        let body = "Build(deps): Bump x from 1 to 2\n\nSigned-off-by: dependabot[bot] <support@github.com>"; // scan-fixture
+        let (bad, rest) = check_commit(DEPENDABOT_AUTHOR, DEPENDABOT_COMMITTER, body);
+        assert_eq!(bad, 0);
+        assert!(!rest.contains("support@github.com")); // scan-fixture
+        assert!(scan_text("", &rest, &LocalIdentity::default()).is_empty());
+    }
+
+    #[test]
+    fn a_human_commit_with_a_real_email_is_still_flagged() {
+        let (bad, _) = check_commit(
+            ("Jane Doe", "jane.doe@gmail.com"), // scan-fixture
+            ("Jane Doe", "jane.doe@gmail.com"), // scan-fixture
+            "Fix a typo",
+        );
+        assert_eq!(bad, 2, "author and committer are both flagged");
+        // GitHub's web committer is accepted only on Dependabot's own commits.
+        let (bad, _) = check_commit(
+            ("someone", "1+someone@users.noreply.github.com"), // scan-fixture
+            DEPENDABOT_COMMITTER,
+            "Edit on github.com",
+        );
+        assert_eq!(bad, 1);
+        // A human commit carrying Dependabot's sign-off line keeps it, and it is flagged.
+        let (_, rest) = check_commit(
+            ("someone", "1+someone@users.noreply.github.com"), // scan-fixture
+            ("someone", "1+someone@users.noreply.github.com"), // scan-fixture
+            DEPENDABOT_SIGN_OFF,
+        );
+        assert_eq!(scan_text("", &rest, &LocalIdentity::default()).len(), 1);
+    }
+
+    #[test]
+    fn lookalikes_of_dependabot_get_no_exception() {
+        // Right name with another email, right email with another name: no exception.
+        // Expected: GitHub's committer is flagged in both; the first author is flagged too (not
+        // a noreply address).
+        for (author, expected_bad) in [
+            (("dependabot[bot]", "dependabot@example.org"), 2),
+            (
+                (
+                    "dependabot",
+                    "49699333+dependabot[bot]@users.noreply.github.com",
+                ),
+                1,
+            ),
+        ] {
+            let (bad, rest) = check_commit(author, DEPENDABOT_COMMITTER, DEPENDABOT_SIGN_OFF);
+            assert_eq!(bad, expected_bad, "no exception for {author:?}");
+            assert_eq!(
+                scan_text("", &rest, &LocalIdentity::default()).len(),
+                1,
+                "sign-off kept and flagged for {author:?}"
+            );
+        }
+        // A Dependabot commit with any other address in its message is still flagged.
+        let (_, rest) = check_commit(
+            DEPENDABOT_AUTHOR,
+            DEPENDABOT_COMMITTER,
+            "Bump\nCo-authored-by: Jane <jane.doe@gmail.com>", // scan-fixture
+        );
+        assert_eq!(scan_text("", &rest, &LocalIdentity::default()).len(), 1);
     }
 }
