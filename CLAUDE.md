@@ -264,8 +264,9 @@ the owner's review after each; Windows and Linux; fr and en:
    ignored with its reason.
 5. [x] Push readiness: final audit, history rewrite, outdated docs removed, docs clean-up, new
    logo, walkthrough fix (2026-11-18).
-6. [ ] **STOP.** First private push only when the owner says "push now". The owner gives the
-   address and signs in; never use or ask for the owner's GitHub token.
+6. [x] First private push (owner's word, 2026-11-19): remote `origin` = the private GitHub
+   repository, `main` pushed at `8060ee3`, pre-push privacy hook enabled
+   (`core.hooksPath .githooks`) and passed. Every further push only on the owner's word.
 7. [ ] Fix whatever fails in the first CI run, on Windows and Linux.
 8. [ ] The "Still open before going public" items below, one at a time, review after each.
 9. [ ] Public release only on the owner's word.
@@ -539,6 +540,7 @@ open source only; zero-cost rule).
 | 2026-11-18 | Walkthrough: the card keeps one height on every step (every step's text sits invisibly in the same grid cell, so the tallest step sets the height in the current language and width); the buttons no longer move. The Back button is hidden, not just greyed, on step 1. Native item A24. |
 | 2026-11-18 | **History rewrite 2** (owner's instruction): the removed machine and path hints were in older commits (from the first commit on), so every commit was rewritten with the same text replacements in four files (`CLAUDE.md`, `xtask/src/privacy.rs`, `docs/native-test-checklist.md`, `docs/threat-model.md`); identities, dates and messages kept; final tree unchanged. Backup bundle first, outside the repository (location not recorded here); then old refs removed, reflog expired, `gc --prune=now`. |
 | 2026-11-19 | Old icon still in the title bar and taskbar (owner's native report): `tauri-build` embeds the icon but never told Cargo to rerun when the icon files change, so the cached build kept the old resource. `app/src-tauri/build.rs` now reruns on any change in `icons/`. The NSIS installer also gets the logo (`bundle.windows.nsis.installerIcon`). Checked: icons extracted from the new exe and installer, and the title bar of a demo window. |
+| 2026-11-19 | **First private push** (owner: "simply push on github for the first time"): `git remote add origin` with the owner's private repository, `git push -u origin main`; the owner's own sign-in, no token handled. History privacy scan clean before and in the pre-push hook. CI starts on push to main; its results not read yet (no `gh` installed). |
 
 ## Commands
 
@@ -599,10 +601,10 @@ those results. Its history and command output never go into the repo.
 
 ## Status
 
-Short form; details are in the decisions log. Updated 2026-11-18.
+Short form; details are in the decisions log. Updated 2026-11-19.
 
-- [x] Repository: local only, branch `main`, **no remote**; author and committer `infamous404`
-      with the GitHub noreply address. Nothing pushed.
+- [x] Repository: branch `main` pushed to the private GitHub repository (2026-11-19); author
+      and committer `infamous404` with the GitHub noreply address. Private, not public.
 - [x] Toolchain pinned in `rust-toolchain.toml` (Rust 1.100, wasm32 and Linux targets); setup
       steps in `docs/development.md`.
 - [x] Built: providers, scoring (weights v3), dashboard with profile and username checks,
@@ -613,5 +615,5 @@ Short form; details are in the decisions log. Updated 2026-11-18.
 - [x] Native checklist: A16 to A22 passed in the native window (owner). A1 to A15 and Part B
       have no recorded result in `docs/native-test-checklist.md`; A23 and A24 are next.
 - [x] Docs clean-up, privacy wording, new logo and the walkthrough fix (2026-11-18).
-- [ ] **Now: STOP until the owner says "push now"** (item 6 of the current list in Order of
-      work). Then the first CI run, then "Still open before going public".
+- [ ] **Now: waiting for the owner.** Next: read the first CI run's results and fix what fails
+      on Windows and Linux (item 7). No further push without the owner's word.
