@@ -7,6 +7,10 @@
 //! linker instead, which covers the app and its tests alike. Release builds are unchanged.
 
 fn main() {
+    // `tauri-build` embeds the app icon (Windows resource, window icon) but does not ask Cargo
+    // to run again when the icon files change, so a cached build kept the old icon. Rerun on
+    // any change in the icons folder.
+    println!("cargo:rerun-if-changed=icons");
     let windows_msvc = std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows")
         && std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc");
     let debug = std::env::var("PROFILE").as_deref() == Ok("debug");
