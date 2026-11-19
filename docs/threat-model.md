@@ -311,6 +311,13 @@ after start; all 8 flags present, profile deleted at exit, real data folder unch
 display choice is a local setting: switching views sends nothing (flow test: the Network ledger
 does not grow).
 
+**Measurement of 2026-11-18, final pre-push audit** (`cargo xtask release --no-bundle`, then
+`cargo xtask netcheck --seconds 90`, throwaway data folder): Vestige 0 connections; Chromium's
+log 0 hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 1 connection, to a Microsoft
+365 address in `52.96.0.0/14` (the same kind of Office front door as above), about 8 seconds
+after start; all 8 flags present, profile deleted at exit, real data folder unchanged. Built
+files (executable, WebAssembly) and the 15 SBOM files scanned: nothing found.
+
 **Measurement of 2026-11-18, after the Dashboard merge and the My connections three states**
 (`cargo xtask release --no-bundle`, then `cargo xtask netcheck --seconds 90`, throwaway data
 folder): Vestige 0 connections; WebView2 0 connections in 90 seconds; Chromium's log 0 hosts

@@ -19,8 +19,12 @@ conservé sur votre ordinateur, chiffré. Français (Canada) et anglais (Canada)
 - **Score de risque de 0 à 100** où chaque constat indique les points qu’il ajoute, et un **plan
   d’action** avec des guides officiels, étape par étape.
 - **Mes connexions** : quels programmes de cet ordinateur parlent à quels serveurs, avec le pays
-  et l’opérateur de réseau d’après une base de données hors ligne. Un instantané, jamais
-  enregistré.
+  et l’opérateur de réseau d’après une base de données hors ligne. Les programmes sont indiqués
+  comme Connus, Pas encore sur la liste de Vestige, ou À examiner (seulement pour une vraie
+  anomalie), d’après une liste modifiable de programmes répandus avec des sources officielles.
+  Un instantané, jamais enregistré.
+- **Commencez ici**, une liste de départ pour les nouveaux utilisateurs, et un compteur dans la
+  barre du haut des demandes envoyées par Vestige pendant la session.
 - **Générateur de mots de passe**, **bonnes pratiques** (outils fiables et sources canadiennes
   officielles) et un **registre réseau** de chaque demande envoyée par Vestige.
 - **Vues Simple et Avancée** : un langage clair par défaut, les détails techniques sur demande.

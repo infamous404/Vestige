@@ -1,8 +1,6 @@
 //! Reusable UI pieces.
 //!
-//! Some are used only by the development design preview until their real pages land (action
-//! plan in step 5), hence the release-only allowance below.
-#![cfg_attr(not(debug_assertions), allow(dead_code, unused_imports))]
+//! Used by the pages and by the development design preview.
 
 mod action_card;
 mod gauge;

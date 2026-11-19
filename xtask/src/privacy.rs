@@ -131,6 +131,10 @@ impl LocalIdentity {
         let mut lower = haystack.to_ascii_lowercase();
         if let Some(handle) = &self.public_handle {
             blank_out(&mut lower, handle.as_bytes());
+            // Windows stores resource text (an executable's version info: copyright, company)
+            // as UTF-16; the public handle can be there too.
+            let utf16: Vec<u8> = handle.encode_utf16().flat_map(u16::to_le_bytes).collect();
+            blank_out(&mut lower, &utf16);
         }
         for (needle, kind) in &self.needles {
             let variants = if binary && *kind == "local user name" {
@@ -776,7 +780,21 @@ mod tests {
         handle.public_handle = Some("qqzzlocalqq".into());
         let mut none = Vec::new();
         handle.find(b"author qqzzlocalqq", &mut none);
+        // Also in UTF-16, as in a Windows executable's version info (copyright line).
+        let wide: Vec<u8> = "Copyright 2026 qqzzlocalqq"
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect();
+        handle.find_in_binary(&wide, &mut none);
         assert!(none.is_empty());
+        // The local name alone, in UTF-16, is still found.
+        let alone: Vec<u8> = "C:\\build\\zzlocal\\x"
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect();
+        let mut found_wide = Vec::new();
+        handle.find(&alone, &mut found_wide);
+        assert_eq!(found_wide, ["local name"]);
         handle.find(b"built on ZZLOCAL", &mut none);
         assert_eq!(none, ["local name"]);
         // In a binary, a user name that is also a word counts only inside a path.

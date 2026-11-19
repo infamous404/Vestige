@@ -17,7 +17,11 @@ encrypted. French (Canada) and English (Canada).
 - **Risk score 0–100** where every finding shows the points it adds, and an **action plan**
   with official, step-by-step guides.
 - **My connections**: which programs on this computer talk to which servers, with the country
-  and network operator from an offline database. A live snapshot, never saved.
+  and network operator from an offline database. Programs show as Known, Not on Vestige's list
+  yet, or Take a look (only for a real anomaly), from an editable list of widely used programs
+  with official sources. A live snapshot, never saved.
+- **Start here** checklist for new users, and a top-bar count of the requests Vestige sent this
+  session.
 - **Password generator**, **best practices** (trusted tools and official Canadian sources) and a
   **Network ledger** of every request Vestige sends.
 - **Simple and Advanced views**: plain language by default, technical detail on request.
