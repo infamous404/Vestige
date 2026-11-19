@@ -1,3 +1,5 @@
+<p align="center"><img src="app/ui/images/vestige-mark.png" width="128" height="128" alt="Vestige logo"></p>
+
 # Vestige
 
 *[Version française](README.fr.md)*

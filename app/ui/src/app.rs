@@ -157,10 +157,16 @@ fn lock_browser_shortcuts() {
     }));
 }
 
-/// Text wordmark until the refined logo lands (step 3b).
+/// The Vestige logo next to the name. The image is decorative (empty `alt`): the name is the
+/// text, so screen readers say "Vestige" once.
 #[component]
 pub(crate) fn Wordmark() -> impl IntoView {
-    view! { <span class="wordmark" translate="no">"Vestige"</span> }
+    view! {
+        <span class="brand" translate="no">
+            <img class="brand-mark" src="images/vestige-mark.png" alt="" width="34" height="34" />
+            <span class="wordmark">"Vestige"</span>
+        </span>
+    }
 }
 
 /// FR / EN switch. Saves the choice.

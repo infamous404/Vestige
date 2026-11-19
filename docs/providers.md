@@ -19,8 +19,8 @@ succeeds.
 
 `vestige-providers::profiles` checks the user's own usernames against the bundled WhatsMyName
 site list (`crates/wmn-data`, CC BY-SA 4.0, final dataset of 2026-11-09, never downloaded at
-runtime). It only runs when the user presses "Check usernames", after a one-time notice, and
-never in offline mode.
+runtime). It only runs when the user presses "Check my usernames" or "Check this username",
+after a one-time notice, and never in offline mode.
 
 **What leaves the computer:** for each username and site, one HTTPS GET to the site's public
 profile page (or public profile API), from the user's IP address. Nothing else: no cookies, no

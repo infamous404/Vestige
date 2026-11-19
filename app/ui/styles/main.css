@@ -222,6 +222,19 @@ h2:focus {
 
 /* ---------- Brand ---------- */
 
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  display: block;
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
 .wordmark {
   font-size: 1.05rem;
   font-weight: 700;
@@ -580,12 +593,24 @@ h2:focus {
   margin: 0;
 }
 
+.wt-art {
+  display: grid;
+  place-items: center;
+  height: 112px;
+  margin: 0.2rem 0 1.2rem;
+}
+
+.wt-logo {
+  display: block;
+  width: 112px;
+  height: 112px;
+}
+
 .wt-illustration {
   display: inline-grid;
   place-items: center;
   width: 76px;
   height: 76px;
-  margin: 0.4rem auto 1.4rem;
   border-radius: 18px;
   border: 1px solid var(--border-strong);
   color: var(--accent-text);
@@ -596,6 +621,20 @@ h2:focus {
   height: 36px;
 }
 
+.wt-text {
+  display: grid;
+  align-items: start;
+}
+
+.wt-text > .wt-sizer,
+.wt-text > .wt-current {
+  grid-area: 1 / 1;
+}
+
+.wt-sizer {
+  visibility: hidden;
+}
+
 .wt-body {
   max-width: 48ch;
   margin-left: auto;
@@ -604,6 +643,10 @@ h2:focus {
 
 .walkthrough .actions {
   justify-content: space-between;
+}
+
+.walkthrough .actions .is-hidden {
+  visibility: hidden;
 }
 
 .dots {

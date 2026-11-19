@@ -5,6 +5,11 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### Look
+- New logo (a shield with an eye, fingerprint rings and circuit lines) as the app icon and next
+  to the "Vestige" name in the window and on the first-run screens.
+- First-run walkthrough: the card keeps one size on every step, so the buttons stay in place.
+
 ### Self-check
 - Email breach check with XposedOrNot and password check with Pwned Passwords (only the first
   five characters of the password's SHA-1 leave the computer). Explainable risk score 0–100,

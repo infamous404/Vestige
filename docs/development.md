@@ -169,11 +169,15 @@ cargo audit
 
 ## Icons
 
-The app icon is rendered from SVG with Rust, then expanded by the Tauri CLI:
+The logo's source is `assets/vestige-logo-source.png` (transparent background). The app icon
+and the logo shown in the window are made from it with Rust (trimmed, scaled and written as
+new files, so no metadata of the source is kept), then the icon is expanded by the Tauri CLI:
 
 ```powershell
-cargo xtask render-icon assets/app-icon-placeholder.svg assets/app-icon-1024.png
+cargo xtask render-icon assets/vestige-logo-source.png assets/app-icon-1024.png 1024 3
+cargo xtask render-icon assets/vestige-logo-source.png app/ui/images/vestige-mark.png 256 0
 cargo tauri icon assets/app-icon-1024.png --output app/src-tauri/icons
 ```
 
-(Remove the generated `android/` and `ios/` folders: Vestige is desktop-only.)
+(Remove the generated `android/` and `ios/` folders: Vestige is desktop-only.) A new logo
+source must have no text, XMP or C2PA metadata chunks: check before committing.

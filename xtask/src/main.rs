@@ -3,8 +3,10 @@
 //! Commands:
 //! - `ci`                 Run the same checks as CI locally (fmt, clippy, tests).
 //! - `checksums <dir>`    Write `<dir>/SHA256SUMS.txt` for every file in `<dir>`.
-//! - `render-icon <svg> <png> [size]`: render an SVG to a square PNG (default 1024 px), the
-//!   input for `cargo tauri icon`.
+//! - `render-icon <svg|png> <png> [size] [padding%]`: render an SVG, or trim and scale a
+//!   transparent PNG, to a square PNG (default 1024 px, no padding). The output is written
+//!   fresh, so no metadata of the source file is kept. Used for the app icon (the input of
+//!   `cargo tauri icon`) and the logo shown in the window.
 //! - `netcheck [--exe <path>] [--seconds <n>]`: measure the outbound connections of a release
 //!   build and its WebView2 processes (Windows; see `netcheck.rs` and `docs/threat-model.md`).
 //! - `demo [--exe <path>]`: open a build with an empty throwaway data folder (demos, screenshots).
@@ -144,7 +146,15 @@ fn main() -> ExitCode {
                 .get(3)
                 .map_or(Ok(1024), |s| s.parse::<u32>())
                 .map_err(|_| "size must be a number".to_owned());
-            size.and_then(|size| render_icon(Path::new(&args[1]), Path::new(&args[2]), size))
+            let padding = args
+                .get(4)
+                .map_or(Ok(0), |s| s.parse::<u32>())
+                .map_err(|_| "padding must be a whole percentage".to_owned());
+            size.and_then(|size| {
+                padding.and_then(|padding| {
+                    render_icon(Path::new(&args[1]), Path::new(&args[2]), size, padding)
+                })
+            })
         }
         _ => Err(usage()),
     };
@@ -216,7 +226,7 @@ fn check_programs() -> Result<(), String> {
 }
 
 fn usage() -> String {
-    "usage: cargo xtask <ci | checksums <dir> | netcheck [--exe <path>] [--seconds <n>] | demo [--exe <path>] | privacy-scan [--history | --files <path>...] | check-practices | check-programs | installer-test [<setup.exe>] | sbom | release [--no-bundle] [--auditable] | sync-blocks <doc> <generated>... | render-icon <svg> <png> [size]>".into()
+    "usage: cargo xtask <ci | checksums <dir> | netcheck [--exe <path>] [--seconds <n>] | demo [--exe <path>] | privacy-scan [--history | --files <path>...] | check-practices | check-programs | installer-test [<setup.exe>] | sbom | release [--no-bundle] [--auditable] | sync-blocks <doc> <generated>... | render-icon <svg|png> <png> [size] [padding%]>".into()
 }
 
 fn ci() -> Result<(), String> {
@@ -333,24 +343,106 @@ fn sync_blocks(doc: &Path, generated: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-fn render_icon(svg: &Path, png: &Path, size: u32) -> Result<(), String> {
+fn render_icon(source: &Path, png: &Path, size: u32, padding: u32) -> Result<(), String> {
     use resvg::{tiny_skia, usvg};
-    let data = fs::read(svg).map_err(|e| format!("cannot read {}: {e}", svg.display()))?;
-    let tree = usvg::Tree::from_data(&data, &usvg::Options::default())
-        .map_err(|e| format!("invalid SVG {}: {e}", svg.display()))?;
+    if padding >= 50 {
+        return Err("padding must be under 50%".into());
+    }
+    let data = fs::read(source).map_err(|e| format!("cannot read {}: {e}", source.display()))?;
     let mut pixmap = tiny_skia::Pixmap::new(size, size).ok_or("invalid size")?;
-    let scale = size as f32 / tree.size().width().max(tree.size().height());
-    resvg::render(
-        &tree,
-        tiny_skia::Transform::from_scale(scale, scale),
-        &mut pixmap.as_mut(),
-    );
+    let inner = size as f32 * (100 - 2 * padding) as f32 / 100.0;
+    let is_png = source
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("png"));
+    if is_png {
+        let image = tiny_skia::Pixmap::decode_png(&data)
+            .map_err(|e| format!("invalid PNG {}: {e}", source.display()))?;
+        let (x, y, w, h) = opaque_bounds(&image).ok_or("the PNG is fully transparent")?;
+        let image = image
+            .clone_rect(tiny_skia::IntRect::from_xywh(x, y, w, h).ok_or("invalid crop")?)
+            .ok_or("invalid crop")?;
+        let scale = inner / w.max(h) as f32;
+        let dx = (size as f32 - w as f32 * scale) / 2.0;
+        let dy = (size as f32 - h as f32 * scale) / 2.0;
+        // Downscale in halving steps first, so the final bicubic pass stays sharp.
+        let target_width = w as f32 * scale;
+        let mut image = image;
+        while target_width < image.width() as f32 / 2.0 {
+            let half =
+                tiny_skia::Pixmap::new(image.width().div_ceil(2), image.height().div_ceil(2))
+                    .ok_or("invalid size")?;
+            let mut half = half;
+            half.draw_pixmap(
+                0,
+                0,
+                image.as_ref(),
+                &tiny_skia::PixmapPaint {
+                    quality: tiny_skia::FilterQuality::Bilinear,
+                    ..tiny_skia::PixmapPaint::default()
+                },
+                tiny_skia::Transform::from_scale(0.5, 0.5),
+                None,
+            );
+            image = half;
+        }
+        let scale = inner / image.width().max(image.height()) as f32;
+        pixmap.draw_pixmap(
+            0,
+            0,
+            image.as_ref(),
+            &tiny_skia::PixmapPaint {
+                quality: tiny_skia::FilterQuality::Bicubic,
+                ..tiny_skia::PixmapPaint::default()
+            },
+            tiny_skia::Transform::from_row(scale, 0.0, 0.0, scale, dx, dy),
+            None,
+        );
+    } else {
+        let tree = usvg::Tree::from_data(&data, &usvg::Options::default())
+            .map_err(|e| format!("invalid SVG {}: {e}", source.display()))?;
+        let (w, h) = (tree.size().width(), tree.size().height());
+        let scale = inner / w.max(h);
+        let dx = (size as f32 - w * scale) / 2.0;
+        let dy = (size as f32 - h * scale) / 2.0;
+        resvg::render(
+            &tree,
+            tiny_skia::Transform::from_row(scale, 0.0, 0.0, scale, dx, dy),
+            &mut pixmap.as_mut(),
+        );
+    }
     if let Some(dir) = png.parent() {
         fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
     }
     pixmap
         .save_png(png)
         .map_err(|e| format!("cannot write {}: {e}", png.display()))?;
-    println!("Wrote {} ({size}×{size})", png.display());
+    println!(
+        "Wrote {} ({size}×{size}, padding {padding}%)",
+        png.display()
+    );
     Ok(())
+}
+
+/// Smallest rectangle holding every visible pixel (alpha above 24 of 255): `(x, y, w, h)`.
+fn opaque_bounds(image: &resvg::tiny_skia::Pixmap) -> Option<(i32, i32, u32, u32)> {
+    let (width, height) = (image.width(), image.height());
+    let (mut min_x, mut min_y, mut max_x, mut max_y) = (width, height, 0, 0);
+    for (i, pixel) in image.pixels().iter().enumerate() {
+        // Ignore near-invisible edge noise from the source export.
+        if pixel.alpha() > 24 {
+            let (x, y) = (i as u32 % width, i as u32 / width);
+            min_x = min_x.min(x);
+            min_y = min_y.min(y);
+            max_x = max_x.max(x);
+            max_y = max_y.max(y);
+        }
+    }
+    (min_x <= max_x).then(|| {
+        (
+            min_x as i32,
+            min_y as i32,
+            max_x - min_x + 1,
+            max_y - min_y + 1,
+        )
+    })
 }

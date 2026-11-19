@@ -37,7 +37,7 @@ Written to be honest rather than reassuring: if something is not proven, this pa
   - Raw answers of the lookup services, the database key, the cache key and saved lookups never
     reach the window.
   - A password you type exists in the page only inside its input field, until you start the
-    scan; the field is emptied at once and the page keeps no copy in its own state. The field
+    check; the field is emptied at once and the page keeps no copy in its own state. The field
     is marked so the web engine neither fills it in nor offers to save it, and password saving
     and form autofill are turned off in WebView2.
 
@@ -80,7 +80,7 @@ Only when you start a check, and never in offline mode:
 |---|---|---|
 | Check my exposure, breaches | XposedOrNot (`api.xposedornot.com`) | Each email address you added, and your IP address. |
 | Check my exposure, password (optional) | Pwned Passwords (`api.pwnedpasswords.com`) | A 5-character hash prefix and your IP address. Never the password. |
-| Check usernames, or "Check this username" (optional) | Each website in the WhatsMyName list, directly | A request for that username's public profile page, and your IP address. |
+| "Check my usernames", or "Check this username" (optional) | Each website in the WhatsMyName list, directly | A request for that username's public profile page, and your IP address. |
 
 The username check is the one with the widest reach: **each site sees a request for your
 username coming from your IP address**, 632 sites by default (653 if you turn on the sites
@@ -111,7 +111,7 @@ check). No cookie is stored or sent back, and there is no referrer, language or 
 What we cannot remove:
 
 - **Your IP address**, in every request. Vestige has no proxy or relay of its own.
-- **Your addresses are linkable to each other.** One scan sends your email addresses to
+- **Your addresses are linkable to each other.** One check sends your email addresses to
   XposedOrNot one after the other, from the same IP address, about one second apart.
   XposedOrNot can tell they belong together. A profile holds at most 10 addresses and 10
   usernames.
@@ -148,7 +148,7 @@ the value written in the list (the same for every user), never one taken from yo
 - **Runtime allowlist.** Every request goes through one client (`PoliteClient`), which refuses
   any host not on its list *before* anything is sent. The lookup client allows exactly
   `api.xposedornot.com` and `api.pwnedpasswords.com`. The username-check client allows exactly
-  the hosts of the bundled site list, and is only used by the "Check usernames" command the user
+  the hosts of the bundled site list, and is only used by the "Check my usernames" and "Check this username" commands the user
   starts. (Have I Been Pwned's breach API is in the code for a future "own API key" option but
   is not on the allowlist; adding it needs the owner's approval.) Tests:
   `crates/providers/tests/egress.rs`.
@@ -337,7 +337,7 @@ So the accurate statement is: **Vestige's own process only contacts the lookup s
 and only when you start a check. The WebView2 runtime is Microsoft's and makes at least one
 connection to Microsoft that Vestige cannot turn off.** Other WebView2 behaviour may depend on
 Windows settings, policies, installed Microsoft software and the WebView2 version; we will
-measure again when those change. Not yet measured: the connections during a real scan (the
+measure again when those change. Not yet measured: the connections during a real check (the
 allowlist and its tests enforce them; no capture has confirmed it on the wire).
 
 Microsoft's WebView2 runtime itself is updated by Windows (Microsoft Edge Update), separately
@@ -372,8 +372,9 @@ build; anything else is set as documented but **not verified by us on the runnin
 | JavaScript prototypes frozen | Tauri `freezePrototype` | tested |
 | The page can call Vestige's own commands only | no Tauri API permission at all, no remote access; unused Tauri commands are removed from the build | tested |
 
-**External links.** Vestige never opens a link, in the window or in your browser. Addresses of
-help pages and public profiles are shown as text for you to copy.
+**External links.** The window never navigates to a link. A link opens in your default
+browser only from the best-practices page, after two clicks (see "The best-practices page");
+other addresses (help pages, public profiles) are shown as text for you to copy.
 
 **Crash reports.** By default, WebView2 sends crash dumps of its own processes to Microsoft,
 subject to the Windows diagnostic data setting. Vestige creates its WebView2 environment with

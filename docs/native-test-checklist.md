@@ -45,7 +45,7 @@ Try each on several pages, including with the cursor in a text field.
 - [ ] Dragging a file or a link onto the window does not open it.
 - [ ] **Alt+Left** (browser back): nothing happens.
 - [ ] The email field does not offer saved emails; the password field does not offer to save
-      the password after a scan (no "Save password?" bubble).
+      the password after a check (no "Save password?" bubble).
 
 ### A3. Language and theme
 
@@ -64,27 +64,28 @@ Try each on several pages, including with the cursor in a text field.
 - [ ] Add a username; the same cap of 10 applies.
 - [ ] Remove an email: it disappears and the rest are renumbered.
 
-### A5. Scan (emails + password)
+### A5. Check my exposure (emails + password)
 
-- [ ] Type a password (e.g. `password123`, a known leaked one) and click **New scan**.
-- [ ] "Scanning…" shows; the button cannot start a second scan meanwhile.
-- [ ] After the scan, the password field is **empty**.
+- [ ] Type a password (e.g. `password123`, a known leaked one) and click **Check my exposure**.
+- [ ] Progress shows; the button cannot start a second check meanwhile.
+- [ ] After the check, the password field is **empty**.
 - [ ] The gauge shows a score; **Why this score** lists every point; totals add up.
 - [ ] The password result says it is in breach lists (for `password123`).
 - [ ] "Breach data: XposedOrNot" attribution is next to the results.
-- [ ] Run **New scan** again within a minute: it still works (or explains the rate limit
+- [ ] Run **Check my exposure** again within a minute: it still works (or explains the rate limit
       clearly; never says "clean" for an email it could not check).
 
 ### A6. Offline mode
 
 - [ ] Settings → **Offline mode** on: a banner appears.
-- [ ] **New scan** uses saved results only and says so; nothing new in the Network ledger.
-- [ ] **Check usernames** is turned off with a message.
+- [ ] **Check my exposure** uses saved results only and says so; nothing new in the Network ledger.
+- [ ] **Check my usernames** and **Check this username** are turned off with a message.
 - [ ] Turn offline mode off again.
 
 ### A7. Username check and the Settings switch
 
-- [ ] Profiles → **Check usernames**: the one-time notice appears; it needs its checkbox.
+- [ ] Dashboard (with a username in your profile) → **Check my usernames**: the one-time
+      notice appears; it needs its checkbox.
 - [ ] Progress shows; the "about" text says **632** websites.
 - [ ] **Cancel** stops it; the message says unchecked sites count neither as found nor clean.
 - [ ] Run it to the end: results are found / not found / uncertain; uncertain sites never
@@ -96,7 +97,7 @@ Try each on several pages, including with the cursor in a text field.
 
 ### A8. Network ledger
 
-- [ ] **Network ledger** page lists every request of the scans and checks above: host, time,
+- [ ] **Network ledger** page lists every request of the checks above: host, time,
       purpose, kind of data, sizes.
 - [ ] No email address, username or password anywhere on the page.
 - [ ] With the switch on, opt-in requests show as `*.example-host`, never with the username.
@@ -107,14 +108,14 @@ Try each on several pages, including with the cursor in a text field.
 
 ### A9. Action plan
 
-- [ ] Steps appear after the scan; the password step is #1.
+- [ ] Steps appear after the check; the password step is #1.
 - [ ] **Mark as resolved** / **Mark as not resolved** work; the progress count changes;
       the score does **not** change.
 - [ ] Steps with unverified French paths show the English labels (in French mode).
 
 ### A10. History
 
-- [ ] Each scan and each username check added one entry.
+- [ ] Each exposure check and each username check added one entry.
 - [ ] The trend and "Since the previous check" make sense.
 - [ ] No email address or username appears in history.
 - [ ] **Delete** one entry; **Delete the whole history** asks for confirmation.
@@ -242,7 +243,7 @@ Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`). Use a made-up
 handle (for example `vstgprobe7q2xk`) unless you choose otherwise; never someone else's.
 
-- [x] Profiles → **Check a username**: no email and no profile username are needed. Type the
+- [x] Dashboard → **Check a username**: no email and no profile username are needed. Type the
       handle, press **Check this username**. The first time, the notice ("each site will see a
       request") comes first; nothing is sent before **Start the check**.
 - [x] Progress shows; **Cancel** stops it (unchecked sites show as "Skipped: the check ended
@@ -363,6 +364,23 @@ Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 - [ ] Small fixes: the username site list keeps its filter when you change language; the "Check
       this username" button stays on one line at the narrowest window in French; "Why this
       score" can be folded in Advanced too.
+
+### A24. New logo and first-run screens (added 2026-11-18: do it before A13)
+
+Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
+
+- [ ] The window's title bar and the taskbar show the new logo (shield with an eye), not the old
+      placeholder. The installer and the Start menu entry use it too (after an installer build).
+- [ ] Consent screen: the logo sits left of "VESTIGE", aligned with it; same in the top bar of
+      the main window and on the storage error screen (`#storage=wrong-key` in the browser
+      preview).
+- [ ] Walkthrough step 1 shows the logo, large, with no box around it. Steps 2 to 4 keep their
+      icons.
+- [ ] Walkthrough: click **Next** from step 1 to step 4 without moving the mouse. The card keeps
+      the same size and **Next** stays under the cursor on every step. Same in French, and at a
+      narrow window width.
+- [ ] Step 1 shows no **Back** button; steps 2 to 4 do.
+- [ ] Light theme: the logo stays clear on the light background.
 
 ## Part B: development build (restart checks)
 

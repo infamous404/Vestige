@@ -13,7 +13,6 @@ pub(crate) enum Icon {
     Settings,
     Sun,
     Moon,
-    Eye,
     Form,
     Shield,
     Gauge,
@@ -66,10 +65,6 @@ fn paths(kind: Icon) -> &'static [&'static str] {
             "M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
         ],
         Icon::Moon => &["M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"],
-        Icon::Eye => &[
-            "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z",
-            "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-        ],
         Icon::Form => &["M6 3h9l3 3v15H6z", "M9 10h6", "M9 14h6", "M9 18h3"],
         Icon::Shield => &[
             "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z",

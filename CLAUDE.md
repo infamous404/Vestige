@@ -142,19 +142,23 @@ vestige/
 │  ├─ connections/         # vestige-connections: My connections snapshot (Windows, Linux) + known-programs.yaml
 │  ├─ dbip-data/           # vestige-dbip-data: DB-IP Lite country + ASN MMDB, unmodified (CC BY 4.0, data only)
 │  ├─ i18n/                # vestige-i18n: Fluent (fluent-bundle) fr-CA / en-CA. wasm-safe.
+│  ├─ practices/           # vestige-practices: best-practices loader; best-practices.yaml (owner-editable)
 │  ├─ providers/           # vestige-providers: Provider trait, HTTP client, cache, fallback, sources
 │  ├─ remediation/         # vestige-remediation: guide loader + JSON schema; guides/*.yaml
-│  ├─ report/              # vestige-report: PDF export (krilla), bundled Inter, no I/O
+│  ├─ report/              # vestige-report: PDF export (krilla) and JSON export, bundled Inter, no I/O
 │  ├─ storage/             # vestige-storage: SQLCipher DB, migrations, instance lock, keychain secrets
 │  └─ wmn-data/            # vestige-wmn-data: WhatsMyName dataset, unmodified (CC BY-SA 4.0, data only)
 ├─ app/
 │  ├─ index.html, Trunk.toml  # Trunk entry (Tauri runs Trunk from app/)
 │  ├─ ipc/                 # vestige-ipc: command names + payload types shared by backend and UI
 │  ├─ src-tauri/           # vestige-app: Tauri 2 shell, commands (thin layer over the crates)
-│  ├─ ui/                  # vestige-ui: Leptos CSR frontend, built by Trunk
+│  ├─ ui/                  # vestige-ui: Leptos CSR frontend, built by Trunk (fonts/, images/, styles/)
 │  └─ webview2/            # vestige-webview2: WebView2 COM calls (crash reporting, shortcuts). Only crate with unsafe.
-├─ assets/                 # logos (full, eye icon, app icon) + generated PNGs
-├─ docs/                   # scoring.md, providers.md, threat-model.md, egress.md (generated), remediation.md, design/ (simple-advanced, ux-review)
+├─ assets/                 # vestige-logo-source.png (the logo) + app-icon-1024.png (generated)
+├─ docs/                   # threat-model.md, egress.md (generated), scoring.md, providers.md, remediation.md,
+│                          # data-sources.md, export-format.md + schema/, development.md, release-checklist.md,
+│                          # native-test-checklist.md, known-programs-editing.md, best-practices-editing.md,
+│                          # design/ (simple-advanced, ux-review)
 ├─ xtask/                  # cargo xtask: validate guides, render icons, SBOM, release helpers
 └─ .github/workflows/      # ci.yml, release.yml (do not run until the owner allows a push)
 ```
@@ -162,8 +166,8 @@ vestige/
 Design principles:
 - `core` is pure and deterministic (input findings → score + report). Easy to unit-test, shared with
   the WASM frontend for types.
-- App and (from v1.0 step 6) CLI are thin shells over the same crates; `crates/cli/` is added in
-  that step. No business logic in Tauri commands or UI.
+- App and (later) CLI are thin shells over the same crates; `crates/cli/` is added with the CLI
+  step (see "Still open before going public"). No business logic in Tauri commands or UI.
 - Plain-language explanations (report summary, "Is this normal?") go through one interface,
   `Explainer` in `vestige-core`. The default and only v1.0 implementation is the templates
   and rules. Keep this boundary clean so an optional local model (LATER item A) can be added
@@ -214,10 +218,14 @@ branding may be copied, and nothing may imply an affiliation).
 - **Design preview** page (sidebar, development builds only) shows every component with fake data.
 - Keyboard navigation, visible focus states, labels, WCAG AA contrast in both themes.
 
-Branding: `vestige-logo.svg` at the repo root is the owner's **baseline** logo (eye + fingerprint
-rings + wordmark). It will be refined into three files in `assets/`: full logo (README, About page),
-eye icon (app header), simplified app icon (Tauri icons: export 1024px PNG, then `cargo tauri icon`).
-Until then, use a plain text wordmark "Vestige".
+Branding (owner, 2026-11-18): the logo is a shield with an eye, fingerprint rings and circuit
+lines, in a violet gradient, on a transparent background. Source: `assets/vestige-logo-source.png`.
+Generated from it with `cargo xtask render-icon` (written fresh, no metadata kept; commands in
+`docs/development.md`): the app icon `assets/app-icon-1024.png` (then `cargo tauri icon`) and the
+window mark `app/ui/images/vestige-mark.png`. The mark sits left of the "VESTIGE" wordmark in the
+top bar, the consent screen and the storage error screen, and large on the first walkthrough step.
+The version with the wordmark drawn in is not used (image artifacts, embedded provenance metadata).
+Any new logo file is checked for text, XMP and C2PA metadata before it is committed.
 
 ## Quality
 
@@ -227,7 +235,7 @@ Until then, use a plain text wordmark "Vestige".
 - CI (Windows and Linux runners, actions pinned to commit SHAs; written 2026-11-18): fmt, clippy, tests,
   `cargo audit`, `cargo deny`, `cargo xtask privacy-scan --history`, host allowlist (egress)
   guard, guide schema validation, CycloneDX SBOM, installer silent test on Windows (install,
-  check files, uninstall), a "no internet" test.
+  check files, uninstall; manual runs and version tags only, zero-cost rule), a "no internet" test.
 - Release: GitHub Actions builds a Windows NSIS installer, a Linux `.deb` and AppImage, and
   SHA-256 checksums (draft release only; built like `cargo xtask release`). Unsigned at first
   (SignPath application once the repo is public).
@@ -238,71 +246,29 @@ Until then, use a plain text wordmark "Vestige".
 
 ## Order of work
 
-Original steps 1–6 are done (providers, scoring, dashboard, username check, remediation cards,
-history/PDF/settings); the CLI moved into the list below. Then the password generator and the
-`Explainer` boundary (done 2026-11-17).
+Done (details in the decisions log): original steps 1–6 (providers, scoring, dashboard, username
+check, remediation cards, history/PDF/settings), password generator, `Explainer` boundary, My
+connections (reviews 1 and 2), best-practices page, release readiness, Simple/Advanced, UX build,
+licence and minimal repo files, CI written, clean-up, pre-push audit and history rewrite, docs
+clean-up and the new logo.
 
-**Plan to a first private push** (owner, 2026-11-18; current, replaces steps 5–8 below until
-the push). Stop for the owner's review after each:
-1. Simple/Advanced, as designed, with all 9 tests and a native checklist item (done, review).
-2. Minimal README (en/fr) and essential repo files: LICENSE (Apache-2.0), NOTICE ("Copyright 2026
-   infamous404" plus third-party notices: DB-IP CC BY 4.0, GeoNames CC BY 3.0, WhatsMyName
-   CC BY-SA 4.0, the bundled font's licence, others from cargo-deny), SECURITY.md, PRIVACY.md,
-   short DATA_SOURCES.md. Licence and authors (handle only, no email) in every workspace
-   Cargo.toml; data crates keep their own licences. "Created by infamous404" in the README and
-   About page; app text that says "MIT or Apache-2.0" updated. cargo-deny and a test check every
-   crate has a licence field and NOTICE exists.
-3. CI on Windows and Linux: build, tests, clippy, cargo-deny, cargo-audit, privacy scan, host
-   allowlist guard, "no internet" test, silent installer test (Windows runner), .deb and
-   AppImage, checksums. Every action pinned to a full commit SHA, read-only permissions by
-   default, no secrets, release workflow only on a version tag. Report runner-minute costs on a
-   private repo.
-4. Clean-up: stale dev wasm in `app/dist`; recheck RUSTSEC-2026-0543 (`chrono`).
-5. Push-readiness report: all scans with real output; no remote configured; author and
-   committer are the noreply address; no file over 50 MB; nothing from local tools
-   history; everything the first CI run will do.
-6. STOP. The owner has an empty private repo and gives its address when ready. No remote, no
-   push until the owner says "push now". Never use or ask for the owner's GitHub token.
-After the push: fix CI on both systems, step 6 (CLI), full docs, Linux run-time work (ask before
-the clipboard and Secret Service crates), final native pass on both systems, last privacy scan.
-Public only on the owner's word.
+**Current list** (owner, 2026-11-18; replaces every earlier order). One item at a time, stop for
+the owner's review after each; Windows and Linux; fr and en:
 
-**v1.0 core to finish** (owner, 2026-11-17, latest version; replaces earlier orders). Bugs from
-the owner's native checklist come first. One at a time, stop for the owner's review after each,
-Windows and Linux:
-
-1. **My connections, review 1**: connection list, "Is this normal?" summary, Advanced toggle,
-   reviewed list of known programs with sources. Live snapshot only: never saved, logged or
-   exported; no reverse DNS; fake data in demo mode and tests.
-2. **My connections, review 2**: DB-IP Lite country and network owner (read DB-IP's terms
-   first; attribution; "approximate, never proof"; bundled with each release, no in-app
-   download), the "Where does it go?" summary (by country and network operator, never saved,
-   reusable by the later sovereignty indicator), and the minimal Wi-Fi card (protection type,
-   encryption, signal bars only; never the network name; never location).
-3. **Best-practices page**, fr/en, text only: browsers and extensions, password managers and
-   2FA, VPN / Tor / DNS, messaging and email, disk and file encryption, router and network
-   hygiene, self-hosting, trustworthy open-source resources (privacy guides, official Canadian
-   cyber-safety sources), checking tools (VirusTotal and others), "Canada and Quebec" (item C
-   below), and "Debloat and OS privacy" for Windows and Linux (warnings first: restore point,
-   read the script, never run unreviewed scripts; Vestige never runs or installs anything).
-   First research the candidates and show the owner the list (licence, open source,
-   maintenance, audit status, source URL, `last_verified`) before writing. No affiliate links
-   or sponsors; written criteria; never "best" without criteria.
-4. **Release readiness**: stable finding IDs and a confidence field; JSON export with a
-   documented schema; a "top 3 actions" box; language CI (banned fr terms such as « cryptage »,
-   « e-mail », « phishing », « cookie »; missing and orphan keys; pseudo-locale layout test);
-   `rust-toolchain.toml` (exists); `CHANGELOG.md`; CycloneDX SBOM; `cargo-auditable`;
-   attestations; checksums.
-5. **README (en/fr) and repo files, written last**: README.md, README.fr.md, SECURITY.md,
-   CONTRIBUTING.md, PRINCIPLES.md, PRIVACY.md, DATA_SOURCES.md, docs/pia.md, GLOSSARY.md,
-   NOTICE and licences.
-6. **CLI crate** (masked output by default), Windows and Linux.
-7. **CI on Windows and Linux**: build, tests, clippy, cargo-deny, cargo-audit, privacy-scan,
-   host allowlist guard, installer silent test on a Windows runner (install, check files,
-   uninstall), a "no internet" test, `.deb` and AppImage, checksums; actions pinned to commit
-   SHAs.
-8. **Final native pass on both systems**, a last privacy scan, then the private push only
-   when the owner says so, and public only when the owner says so.
+1. [x] Simple/Advanced with all 9 tests; native item A20 passed.
+2. [x] Minimal README (en/fr), LICENSE (Apache-2.0), NOTICE, SECURITY.md, PRIVACY.md,
+   DATA_SOURCES.md; licence and authors in every Cargo.toml; guard test.
+3. [x] CI on Windows and Linux written (`ci.yml`, `release.yml`, actions pinned to full commit
+   SHAs). Nothing has run yet.
+4. [x] Clean-up: `app/dist` emptied before release builds; RUSTSEC-2026-0543 (`chrono`)
+   ignored with its reason.
+5. [x] Push readiness: final audit, history rewrite, outdated docs removed, docs clean-up, new
+   logo, walkthrough fix (2026-11-18).
+6. [ ] **STOP.** First private push only when the owner says "push now". The owner gives the
+   address and signs in; never use or ask for the owner's GitHub token.
+7. [ ] Fix whatever fails in the first CI run, on Windows and Linux.
+8. [ ] The "Still open before going public" items below, one at a time, review after each.
+9. [ ] Public release only on the owner's word.
 
 Ask before big technical decisions.
 
@@ -324,27 +290,20 @@ with digital signature verification (a name in file properties can be faked). It
 - Settings split into sections with a page index; action-plan progress on the Dashboard;
   keyboard shortcut help (`?`).
 
-**Later, after v1.0, in this order — build none of it now** (owner's list, 2026-11-16; items 4
-and part of 5 moved into v1.0 on 2026-11-17: the best-practices page is v1.0 step 3, the
-password generator is done):
+**Later, after v1.0, in this order — build none of it now** (owner's list, 2026-11-16; the
+best-practices page and the password generator from this list are built):
 1. Optional proxy setting (SOCKS5/HTTP) so users can route Vestige's lookups through Tor or a
    VPN, with a DNS-leak check.
 2. Optional encrypted DNS (off by default, never silently falling back to plain DNS).
 3. Metadata stripper (local; GPS shown as text only, no map).
-4. Best-practices and recommendations page: privacy browsers and extensions, ad blockers, VPNs
-   and why to use one (hiding the IP address needs a VPN or Tor), password managers, encrypted
-   messaging, Windows debloat tools, useful sites like VirusTotal. Rules: no affiliate links or
-   sponsors, written selection criteria per category, a source URL and a `last_verified` date
-   per entry, never "best" without criteria, text only (no auto-install), fr/en. Warnings to
-   include: a VPN shifts trust, VirusTotal uploads are shared.
-5. Password generator, Canadian rights kit (Law 25 / PIPEDA letters, credit report and fraud
-   guidance), own-domain email check (SPF/DKIM/DMARC).
-6. The rest of the ideas list: offline password strength estimate, two-step verification
+4. Canadian rights kit (Law 25 / PIPEDA letters, credit report and fraud guidance), own-domain
+   email check (SPF/DKIM/DMARC).
+5. The rest of the ideas list: offline password strength estimate, two-step verification
    finder, account deletion finder (JustDeleteMe), email alias advice, phishing header
    explainer, device hygiene checklist, redacted team roll-up export, reproducible build notes
    and signed checksums.
 
-7. **"Check what you received" (v1.1+).** Scope: verify a call, message or file *you received*;
+6. **"Check what you received" (v1.1+).** Scope: verify a call, message or file *you received*;
    never investigate other people. Show database dates and honest accuracy limits in the app.
    Verify every licence and terms page before adding a source.
    - Offline: phone number origin (compare the `phonenumber` crate from
@@ -380,7 +339,7 @@ open source only; zero-cost rule).
 - Linux run-time work (ask the owner before the clipboard and Secret Service crates).
 - Verify the 14 French remediation steps marked "unverified".
 - Best practices: fill the Browser and Phone & family sections (the owner researches them).
-- Decide on the name "Vestige" (already used by AI-memory tools); logo.
+- Decide on the name "Vestige" (already used by AI-memory tools). The logo is done (2026-11-18).
 - First CI run after the push (fix what fails on both systems).
 - SignPath free plan application once the repository is public.
 
@@ -427,7 +386,7 @@ open source only; zero-cost rule).
     not ownership or control (CDNs, foreign-owned servers located at home).
   - Never a verdict, never a legal claim, no scare scoring; no country is treated as bad. It
     only measures closeness to the user's chosen home.
-- **C. "Canada and Quebec" section of the best-practices page (v1.0, step 4).** Official
+- **C. "Canada and Quebec" section of the best-practices page.** Official
   sources first (Canadian Centre for Cyber Security, Canadian Anti-Fraud Centre, CAI Québec,
   OPC). A Quebec sovereignty project or company (Données Souveraines Québec, Fleurdelix,
   Oriso, ...) is listed only after checking what it is, its licence, its maintenance, a source
@@ -452,15 +411,15 @@ open source only; zero-cost rule).
   - XposedOrNot's terms require a licence from them for commercial use of their data.
   - The breach provider can be swapped (own HIBP key, or a new provider via the `Provider`
     trait, see `docs/providers.md`).
-  - Wording note: the *code* is MIT OR Apache-2.0 (commercial use of the code is allowed); the
+  - Wording note: the *code* is Apache-2.0 (commercial use of the code is allowed); the
     commercial restriction applies to XposedOrNot's *data*. Phrase it so the two don't conflict.
 - [x] README: add the WhatsMyName attribution (CC BY-SA 4.0, unmodified, separate crate) next to
       the XposedOrNot one.
 - [ ] Later (not now): optional, user-triggered "update site list". WhatsMyName is archived, so
       it would need a maintained fork; any changed list must stay CC BY-SA 4.0 in a data-only crate.
-- [ ] Before the first release: install-test the NSIS installer. Built on 2026-11-14
-      (`target\release\bundle\nsis\Vestige_0.1.0_x64-setup.exe`, 7.57 MiB on 2026-11-15, after step 6); the release
-      executable runs under the production CSP (UI, fonts, IPC).
+- [ ] Before the first release: install-test the NSIS installer. Done by the CI job
+      `installer` (`cargo xtask installer-test`: silent install, file check, silent uninstall),
+      which runs on manual runs and version tags only; it has never run yet.
 - [ ] **Every step:** re-measure the release build's outbound connections, WebView2 child
       processes included (`cargo xtask netcheck`), and update `docs/threat-model.md`.
 - [x] `cargo audit` follow-up (closed 2026-11-18: in Cargo.lock only as serde_with's optional dependency, never compiled; ignored with that reason in `.cargo/audit.toml`): RUSTSEC-2026-0543 (`chrono` unmaintained, warning only, no fix
@@ -485,7 +444,7 @@ open source only; zero-cost rule).
 | 2026-11-14 | XposedOrNot via `GET /v1/breach-analytics?email=` (details in one call). We cap at 1 req/s and 20 req/h (their free limits: 2/s, 25/h, 100/day). Their terms require attribution wherever results are shown. |
 | 2026-11-14 | Email lookups: cached 24 h under HMAC-SHA256 keys (no raw email in cache). HIBP first when the user has a key, then XposedOrNot. |
 | 2026-11-14 | Password checks: Pwned Passwords only (5-char SHA-1 prefix + `Add-Padding`), never cached. XON's password API rejected: it sends a 10-char Keccak prefix (weaker anonymity). |
-| 2026-11-14 | CI actions pinned to major tags for now; pin to commit SHAs before the repo goes public. Release workflow only creates a **draft** release. |
+| 2026-11-14 | CI actions pinned to major tags for now; pin to commit SHAs before the repo goes public (done 2026-11-18: every action pinned to a full commit SHA). Release workflow only creates a **draft** release. |
 | 2026-11-14 | Cache HMAC key persisted in the OS keychain (`vestige-storage::secrets`, Windows Credential Manager via `keyring-core` + `windows-native-keyring-store`). macOS/Linux stores added with those ports; until then `SecretError::Unsupported`. |
 | 2026-11-14 | Scoring: integer hundredths (no floats); per-factor rank-based diminishing returns + factor caps + hard cap 100; whole-point breakdown by largest remainder. All weights in `ScoringWeights::DEFAULT` (versioned). Score depends only on scan results + scan date (never on action-plan state). |
 | 2026-11-14 | `docs/scoring.md` weights tables and worked examples are generated from code and checked by tests (`crates/core/tests/scoring_docs.rs`, `crates/i18n/tests/translations.rs`). |
@@ -498,7 +457,7 @@ open source only; zero-cost rule).
 | 2026-11-14 | Trunk runs offline with a locally built `wasm-bindgen-cli` pinned to the `wasm-bindgen` version in `app/ui/Cargo.toml` (=0.2.130); no tool downloads. No wasm-opt for now. |
 | 2026-11-14 | Strict CSP (`script-src 'self' 'wasm-unsafe-eval'`, `style-src 'self'`, IPC only); no inline styles in the UI. |
 | 2026-11-14 | UI opened in a plain browser uses an in-memory stand-in backend (banner shown, nothing saved, no lookups) for layout work and screenshots. |
-| 2026-11-14 | Placeholder app icon (`assets/app-icon-placeholder.svg`) until the branding pass in step 3b. Icon pipeline: `cargo xtask render-icon` then `cargo tauri icon`. |
+| 2026-11-14 | Placeholder app icon until the branding pass (replaced on 2026-11-18 by the owner's logo, see Design). Icon pipeline: `cargo xtask render-icon` then `cargo tauri icon`. |
 | 2026-11-14 | cargo-deny: MPL-2.0 and CC0-1.0 allowed (Tauri/Leptos deps); "blessing" + WTFPL allowed only for `sqlcipher-src`. Ignored advisories (compile-time proc macros, no runtime code): RUSTSEC-2024-0436 `paste` (Leptos), RUSTSEC-2024-0370 `proc-macro-error` (gtk-rs, Linux). `cargo audit` also warns about `glib` (unsound, Linux GTK backend only). |
 | 2026-11-14 | UI restyled to the owner-approved neutral near-black theme (see Design). Inter 4.1 bundled locally (OFL). Reference screenshots live only in gitignored `design-reference/`. |
 | 2026-11-14 | Storage: exclusive OS lock (`vestige.lock`) so only one instance uses the data folder; a new DB key is read back from the keychain before use; an empty DB file without a key starts over. Cause of the observed DB/key mismatch not proven; most likely two instances creating a key at the same time. |
@@ -530,7 +489,7 @@ open source only; zero-cost rule).
 | 2026-11-15 | Step 6 storage (schema v4): one `latest_result` row (the only place with profile addresses) plus `history` (one reduced entry per check: score, level, date, breach ids, site names, counts; never an address, username, profile address or password detail). Old per-scan full results are converted to history entries at first start, then dropped. Retention wired: history 24 months, saved lookups 30 days, applied at start and after each check. |
 | 2026-11-15 | PDF export: new crate `vestige-report` using `krilla` =0.8.2 (MIT OR Apache-2.0, no default features), `woff2-patched` =0.4.0 (Apache-2.0, decodes the bundled Inter WOFF2: one font file for window and PDF) and `skrifa` (MIT OR Apache-2.0) for glyph mapping and widths. `rustybuzz` and `ttf-parser` were rejected (RustSec "unmaintained"), so text is placed one glyph per character (no kerning). Written to the Downloads folder, never overwriting; emails masked and profile addresses left out unless the user ticks a box; warning in the UI and in the file. No save dialog (no extra Tauri plugin). |
 | 2026-11-15 | "Delete all my data": closes the DB, deletes its files and every keychain secret, writes a marker so the next start deletes `EBWebView` before the window exists (WebView2 locks it while running), then opens a new empty DB and shows the first-run screens. Refused while a check runs. |
-| 2026-11-16 | Owner's decisions: keep Tauri 2 + Leptos and harden WebView2 (alternatives only in a scratch branch, findings in `docs/webview-evaluation.md`); the shared WebView2 runtime is not blocked in the firewall (other apps rely on it); never claim "no Microsoft". |
+| 2026-11-16 | Owner's decisions: keep Tauri 2 + Leptos and harden WebView2 (alternatives only in a scratch branch; findings would go in `docs/webview-evaluation.md`, not written yet, see Open questions); the shared WebView2 runtime is not blocked in the firewall (other apps rely on it); never claim "no Microsoft". |
 | 2026-11-16 | Throwaway-data rule after a measurement migrated the real database: three data modes in `datadir.rs` (real / dev build / `VESTIGE_DATA_DIR` throwaway with in-memory keys, fail closed), `xtask/src/sandbox.rs` (`netcheck`, `demo`), before/after check of the real folder, guard tests. The window shows a banner when it is not on real data. |
 | 2026-11-16 | Window hardening: built in code (`window.rs`, config `create: false`): InPrivate, explicit data folder, navigation allowlist, new windows / downloads / all permission requests denied, autofill and password saving off, `Permissions-Policy` + `nosniff` + COOP headers, CSP without frames/workers/media, capability with **no** Tauri permission, `removeUnusedCommands`. WebView2 folder deleted at exit and at every start. |
 | 2026-11-16 | `app/webview2` (`vestige-webview2`): the only crate allowed `unsafe` (about 4 small COM blocks, each with a SAFETY comment, guarded by a test). Creates the WebView2 environment itself to turn on custom crash reporting (Tauri/wry do not expose it) and turns browser accelerator keys off in release builds. Direct deps `webview2-com` 0.39 / `windows` 0.62 / `windows-core` 0.62 = the versions Tauri already uses. Made during the hardening; **pending the owner's review**. (Note: approved by the owner the same day, see the 2026-11-16 "Owner's decisions after the hardening review" row; kept as history.) |
@@ -551,7 +510,7 @@ open source only; zero-cost rule).
 | 2026-11-17 | Approved: `maxminddb` (read from bytes, never `open_mmap`), `windows` crate WinRT/IP Helper features. Prefer the `windows` crate directly over shipping `netstat2`/`sysinfo` if that avoids a dependency (say why otherwise). DB-IP Lite may be bundled after reading its terms of service; attribution shown; country is approximate, never proof, and the app says so. |
 | 2026-11-17 | Wi-Fi card: protection type, encryption, signal bars only. **Never** read or show the network name, BSSID or channel; **never** request location. My connections: live snapshot only; never saved to disk, history, PDF or logs; no reverse DNS, no network lookups; demo mode and screenshots use fake connection data only. |
 | 2026-11-17 | Repository privacy (owner, blocking before any push): no personal or machine detail in any tracked file, any commit of any branch, or any build output (user name, PC name, absolute user paths, IP/MAC, Wi-Fi names, emails, real results, keys). Measurement entries in docs may name the remote service, never the owner's machine, hardware, Windows build or network. Guard: personal-data scan as pre-push hook and in CI; release builds remap paths. |
-| 2026-11-17 | Owner: git history rewritten into **one fresh first commit** from the clean state (older commits held machine details and exact server addresses). Full old history (all branches, spike included) saved first as a git bundle outside the repository (location not recorded here); then reflog expired and objects garbage-collected. Commit identity: author and committer `infamous404` with the GitHub noreply address (set in the repo's local git config; the privacy scan ignores exactly that handle). `spike/my-connections` deleted; its findings were kept in `docs/design/my-connections.md` with fake examples only (removed 2026-11-18 as outdated). |
+| 2026-11-17 | Owner: git history rewritten into **one fresh first commit** from the clean state (older commits held machine details and exact server addresses). Full old history (all branches, spike included) saved first as a git bundle outside the repository (location not recorded here); then reflog expired and objects garbage-collected. Commit identity: author and committer `infamous404` with the GitHub noreply address (set in the repo's local git config; the privacy scan ignores exactly that public handle). `spike/my-connections` deleted; its findings were kept in `docs/design/my-connections.md` with fake examples only (removed 2026-11-18 as outdated). |
 | 2026-11-17 | Owner: native checklist has no VM/installer part; the installer test goes into CI (Windows runner: silent install, check the files, uninstall), plus a "no internet" test. Docker and WSL2 may be used to build and test the Linux version **only after asking the owner each time**: throwaway data only, never mount the home or real data folders, no network beyond package downloads, report what was run. Local AI and the Sovereignty indicator are LATER (items A and B), not v1.0. |
 | 2026-11-17 | v1.0 order (owner), review after each: 1. password generator (now, while the owner tests); 2. My connections review 1 (list, "Is this normal?", Advanced toggle, written reviewed list of known programs, no guessing), only after the native checklist results; 3. review 2 (DB-IP Lite country and network owner after reading DB-IP's terms, attribution, "approximate, never proof", database bundled per release, no in-app download, neutral "Where does it go?" summary by country and network operator, never saved, country data reusable by the later indicator); 4. best-practices page with a "Canada and Quebec" section; 5. README en/fr and repo files; 6. CLI, masked by default; 7. CI on Windows and Linux (build, tests, clippy, deny, audit, privacy-scan, allowlist guard, installer silent test, checksums, actions pinned to SHAs); 8. final native pass and privacy scan; 9. private push, then public, only on the owner's word. |
 | 2026-11-17 | Architecture: one `Explainer` interface for plain-language explanations; templates and rules are the default; no AI in v1.0. |
@@ -572,9 +531,12 @@ open source only; zero-cost rule).
 | 2026-11-18 | Owner: **A20 not passed** (native). Cause: the switch worked, but Advanced additions sat in closed rows, cards and panels, and Simple hid almost nothing. Fixed: Advanced opens "Why this score", action cards, My connections rows and the username site list; Simple hides more secondary detail; `<SimpleOnly>` and `use_advanced()` added to `display.rs`; My connections' own Advanced button removed (the global switch controls the page). **Profiles page merged into the Dashboard** (inputs, "Check a username" with no email, username results in place, score and summary, top 3 actions; Profiles nav entry, empty "Profiles found" box and duplicate usernames card removed; texts updated in both languages). **My connections three states**: Known (green), Not on Vestige's list yet (grey, calm), Take a look (amber: listed name in another folder, name imitating a system program, program in a temporary or Downloads folder); overview counts; owner-editable list with `category`, `cargo xtask check-programs` and `docs/known-programs-editing.md`; 22 entries, each re-read on its official page (Dropbox, Proton VPN, Mullvad, lsass, sshd, chronyd, systemd-timesyncd and -networkd added). Publisher reading needs a new dependency (asked); "I know this program" proposed only. UX review in `docs/design/ux-review.md` (nothing built). Native items A20 (rerun), A21, A22. |
 | 2026-11-18 | **Licence (owner): Apache-2.0**, copyright holder "infamous404" (handle only, no real name or email): `LICENSE` (Apache-2.0 text; `LICENSE-MIT` removed), `NOTICE` (copyright, DB-IP CC BY 4.0, GeoNames CC BY 3.0, WhatsMyName CC BY-SA 4.0, Inter OFL, dependency licences from cargo-deny), `license = "Apache-2.0"` and `authors = ["infamous404"]` in the workspace (data crates keep CC-BY-4.0 / CC-BY-SA-4.0), Tauri bundle copyright and licence, app texts and "Created by infamous404" on the About page; guard test for licence fields, LICENSE and NOTICE. Minimal README (en/fr), SECURITY.md, PRIVACY.md, DATA_SOURCES.md (step 2 of the plan to the first push). |
 | 2026-11-18 | Owner: **A20, A21, A22 passed** natively. Known-programs **second sourcing rule**: an official product page plus the process name from the publisher's documentation, or else from the project's own public source code (`name_documented: false`, `name_source`), shown as "process name not documented by the publisher"; never third-party sites; programs chosen because they are widely used. List: 41 entries (see the decisions row of the final pre-push audit). Publisher reading moved to v1.1 with signature verification; "I know this program" to Later. **UX built**: small bugs (site filter kept on language change, French button on one line, "Why this score" foldable in Advanced), sidebar groups (Check, Your computer, Tools, Learn, Transparency), "Start here" checklist (setting `ui.start_here_dismissed`), top-bar trust indicator (`ledger_count`, counts only), "check" instead of "scan" ("Check my exposure"), empty states with a next step, one main action per page, profile card folding after setup, shorter "Is this normal?" in Simple (`Subject::ConnectionsBrief` / `ConnectionsNotes`). Settings sections, plan progress and shortcut help moved to Later. Native item A23. |
-| 2026-11-18 | **CI (step 3 of the plan to the first push)**: `ci.yml` on Windows and Linux (fmt; build, clippy and all tests on both, incl. the egress and workspace guards and the data-file checks; tests with the network cut off in a Linux network namespace; wasm check and lint; `privacy-scan --history`; cargo audit; cargo deny; Windows release build plus `cargo xtask installer-test` on pushes to main and manual runs; SBOM). `release.yml` only on a `v*` tag: Windows installer (with installer test) and Linux `.deb` + AppImage via `cargo xtask release --auditable` (Linux support added: path remapping for the Linux target, `-ffile-prefix-map` for C, `--bundles deb,appimage`), checksums, attestations, SBOM, draft release only. Every action pinned to a full commit SHA (checkout v7.0.1, rust-cache v2.9.3, install-action v2.90.6, cargo-deny-action v2.1.2, upload-artifact v7.0.2, download-artifact v8.0.2, attest-build-provenance v4.2.2, action-gh-release v3.0.4), read-only permissions by default (write only for attestations and the draft), `persist-credentials: false`, no secrets, artifacts kept 7 days; guard test checks pins, permissions, tag-only release and valid YAML. Nothing has run yet (no push). Cost on a private repo: GitHub Free includes $12/month of compute (Linux $0.006/min, Windows $0.010/min, per GitHub's billing page read 2026-11-18); estimate in the step 3 report. |
+| 2026-11-18 | **CI (step 3 of the plan to the first push)**: `ci.yml` on Windows and Linux (fmt; build, clippy and all tests on both, incl. the egress and workspace guards and the data-file checks; tests with the network cut off in a Linux network namespace; wasm check and lint; `privacy-scan --history`; cargo audit; cargo deny; Windows release build plus `cargo xtask installer-test` on manual runs only (zero-cost rule); SBOM). `release.yml` only on a `v*` tag: Windows installer (with installer test) and Linux `.deb` + AppImage via `cargo xtask release --auditable` (Linux support added: path remapping for the Linux target, `-ffile-prefix-map` for C, `--bundles deb,appimage`), checksums, attestations, SBOM, draft release only. Every action pinned to a full commit SHA (checkout v7.0.1, rust-cache v2.9.3, install-action v2.90.6, cargo-deny-action v2.1.2, upload-artifact v7.0.2, download-artifact v8.0.2, attest-build-provenance v4.2.2, action-gh-release v3.0.4), read-only permissions by default (write only for attestations and the draft), `persist-credentials: false`, no secrets, artifacts kept 7 days; guard test checks pins, permissions, tag-only release and valid YAML. Nothing has run yet (no push). Cost on a private repo: GitHub Free includes $12/month of compute (Linux $0.006/min, Windows $0.010/min, per GitHub's billing page read 2026-11-18); estimate in the step 3 report. |
 | 2026-11-18 | Owner: **zero-cost** and **no-personal-information** rules (see Hard rules); installer CI job by hand only. **Known-programs list rebuilt** from public sources only (official docs or the projects' own public source code; the "official installer" option removed): 41 entries. **Step 4**: `cargo xtask release` empties `app/dist` first; RUSTSEC-2026-0543 (`chrono`) ignored in `.cargo/audit.toml` with its reason (lock-file-only optional dependency of `serde_with`, never compiled). **Final pre-push audit**: privacy scan of files, full history, built files and SBOMs clean; manual search found only the public handle, fake fixtures and a DB-IP operator name; identities are the noreply address. Fixed: the built-files scan now also ignores the public handle in UTF-16 (Windows version info), which had flagged the copyright line; stale release-only dead-code allowance removed; release-only unused-dependency warning silenced with a reason; `.gitignore` covers backups and exports; README updated. Still open: the known-programs wording of 2026-11-18 is in commit history (`afdd3f3` and the two commits after it), rewrite only with the owner's OK. |
 | 2026-11-18 | Owner approved the audit. **History rewrite** (owner's OK): backup bundle first, outside the repository (location not recorded here), then the four commits that contained the known-programs "installed copy" wording folded into one (same final tree, same identity), the two newer commits replayed, reflog expired, gc; history scan, file scan and pre-push hook: nothing found. Four outdated docs removed (`docs/checkup.md`, `docs/design/my-connections.md`, `docs/design/my-connections-mockup.html`, `docs/design/best-practices-candidates.md`). "Still open before going public" and the Later additions recorded under Order of work. |
+| 2026-11-18 | Owner: docs and privacy clean-up before the push. Removed from tracked files: the hint about the public handle and the computer name (CLAUDE.md, privacy-scan comments and test fixture made generic), the backup folder path and the machine detail, the toolchain-installation row, "on this PC" wording in the checklist. Outdated points fixed: installer job wording (manual runs and tags only), action pinning row, one order-of-work list, Later list, licence wording, Status, Architecture tree, the `webview-evaluation.md` reference, old wording ("scan", "Profiles", "Check usernames") in the checklist and threat model, and the threat model's external-links paragraph. |
+| 2026-11-18 | **New logo** (owner): shield, eye, fingerprint rings and circuit lines in violet. `assets/vestige-logo-source.png` (the owner's clean PNG: transparent, only sRGB/gAMA/pHYs chunks); `cargo xtask render-icon` now also takes a PNG (trims transparent edges, scales, pads, writes a new file through `tiny-skia`, already in the tree via `resvg`: no new dependency) and makes `assets/app-icon-1024.png` (Tauri icons regenerated) and `app/ui/images/vestige-mark.png` (copied by Trunk). The mark is left of the wordmark everywhere the wordmark shows, and large on walkthrough step 1. Old logo files (`vestige-logo.svg`, `assets/app-icon-placeholder.svg`) and the eye icon removed. The owner's second file (logo with the wordmark) is not used: blotchy artifacts and an embedded C2PA provenance block. |
+| 2026-11-18 | Walkthrough: the card keeps one height on every step (every step's text sits invisibly in the same grid cell, so the tallest step sets the height in the current language and width); the buttons no longer move. The Back button is hidden, not just greyed, on step 1. Native item A24. |
 
 ## Commands
 
@@ -609,6 +571,8 @@ those results. Its history and command output never go into the repo.
   real username); output stays out of the repo.
 - `cargo xtask installer-test [<setup.exe>]`: silent install, file check and silent uninstall of
   the NSIS installer. CI runner only (it installs into `%LOCALAPPDATA%\Vestige`).
+- `cargo xtask render-icon <svg|png> <png> [size] [padding%]`: make the app icon and the window
+  logo from the logo source (commands in `docs/development.md`).
 - `cargo xtask check-programs`: check the owner-editable known-programs list of My connections
   (`docs/known-programs-editing.md`).
 - `cargo xtask check-practices`: check the owner-editable best-practices file
@@ -633,84 +597,19 @@ those results. Its history and command output never go into the repo.
 
 ## Status
 
-- [x] CLAUDE.md created
-- [x] Local git repo initialised (`main`, no remote)
-- [x] Toolchain pinned in `rust-toolchain.toml`; setup steps in `docs/development.md`.
-- [x] Workspace skeleton: `core`, `providers`, `xtask`; licenses; fmt/clippy/deny config;
-      CI + release workflows (not run yet; release needs the app crate from step 3).
-- [x] Step 1: providers. `PoliteClient` (rate limits, retries, offline switch), HMAC-keyed
-      cache, `EmailBreachService` fallback; XposedOrNot, Pwned Passwords, HIBP (optional key).
-      59 tests on fake data; verified once against live APIs with a placeholder address.
-- [x] Step 2: scoring (weights v2 approved). `vestige-core::scoring` (explainable,
-      monotonic, capped), `vestige-i18n` (Fluent fr-CA/en-CA: reasons, factors, levels, help),
-      `vestige-storage::secrets` (keychain). 86 tests incl. property tests and docs-match tests.
-- [x] Step 3a: Tauri + Leptos shell, encrypted storage (SQLCipher + Credential Manager),
-      consent screen, first-run walkthrough, empty dashboard layout, dark/light themes, FR/EN.
-- [x] Restyle (owner-approved look): tokens, Inter, components, Settings page, design preview;
-      storage hardening (instance lock, key read-back, "Start fresh" recovery).
-- [x] Step 3b: profile (emails, usernames), New scan (XposedOrNot + Pwned Passwords + scoring),
-      real gauge, report summary + key exposures, "Why this score" panel, attribution, states
-      (scanning, offline, provider down, rate limited), demo mode, offline mode.
-- [x] WebView2 hardened (measured before/after, threat model written); NSIS installer built.
-- [x] Step 4: username check with the bundled WhatsMyName list (653 of 691 sites usable),
-      polite scanner (6 at a time, 2 s per host, Cancel, progress), found / not found /
-      uncertain, one-time notice, offline block, Profiles page, scoring weights v3.
-- [x] Privacy rule (2026-11-15): runtime host allowlist + CI egress guard, `cargo xtask netcheck`,
-      WebView2 data folder confirmed inside Vestige's folder.
-- [x] Step 5: 15 remediation cards (fr + en, official sources, unverified steps marked), JSON
-      schema + CI checks, action plan (rules, resolved marks stored locally, score unchanged).
-- [x] Checkup (2026-11-15; document removed 2026-11-18) and its fixes (logs, Profiles panel, email removal,
-      hardening, docs, scope statement).
-- [x] Step 6: history (trend, changes since the last check, retention), PDF export (pure Rust,
-      bundled Inter, French tested), "Delete all my data", Settings completed. HIBP own-key
-      option postponed to v1.5. Not yet tried natively by the owner.
-- [x] WebView2 hardening and throwaway-data rule (2026-11-16): see the decisions log and
-      `docs/threat-model.md` ("How the window is locked down"). 232 tests. Measured: Vestige 0
-      connections, WebView2 1 (Outlook range). **Waiting for the owner's review**; not yet
-      tried natively by the owner (shortcuts, context menu and crash reporting are set but not
-      verified on the running app).
-- [x] Privacy audit and bug sweep (2026-11-16): see the decisions log and "What the services
-      can learn about you" in `docs/threat-model.md`. 251 tests, 14 of them end-to-end flow
-      tests. Bugs fixed: no profile cap, arbitrary "resolved" keys, stale help text for
-      usernames, stale "deleted at next start" text. Native checks (F5, Ctrl+R, Ctrl+P, F12,
-      right-click, one-time notice, `EBWebView` gone after closing) are on the owner's list.
-- [x] README: purity line (2026-11-18; a full table can come with the full docs) (Rust only; `unsafe` only in `app/webview2`).
-- [x] Part 1 (2026-11-16): username-in-host sites skipped by default, Settings switch with
-      warning, tests, docs. 253 tests. **Waiting for the owner's review.**
-- [x] Part 2 (2026-11-16): Network ledger page (fr/en), ledger recorded in the HTTP client,
-      generated `docs/egress.md` with a drift test. 260 tests. **Waiting for the owner's
-      review.** Seen in the browser preview and in flow tests, not yet in the native window.
-- [x] Part 2 approved by the owner (2026-11-17).
-- [x] (Superseded by "v1.0 core to finish" in Order of work.) New order (owner, 2026-11-17): 1. native test pass by the owner
-      (`docs/native-test-checklist.md`), fix what is reported; 2. "My connections" spike on a
-      scratch branch (no feature code on main); 3. v1.0 scope proposal, **waiting for the
-      owner's approval**; then the approved features one at a time with a review after each;
-      then README (en/fr) and repo files, CI on Windows and Linux, CLI, a final native test
-      pass, and the private push only on the owner's word.
-- [x] Repository privacy audit (2026-11-17): working tree clean; release builds clean
-      (`cargo xtask release`); guards in place (scan, pre-push hook, CI job, `.gitignore`).
-      History rewritten into one fresh commit (old history backed up outside the repo by the
-      owner's choice, then purged); author `infamous404` with the GitHub noreply address;
-      `spike/my-connections` deleted, findings were in `docs/design/my-connections.md` (removed 2026-11-18 as outdated; no real
-      measurements). Still nothing pushed.
-- [x] `Explainer` boundary and password generator (2026-11-17). **Waiting for the owner's
-      review**; native checks are in `docs/native-test-checklist.md` A15.
-- [x] My connections review 1 (2026-11-17): accepted by the owner; A16 passed natively.
-- [x] My connections review 2 and best-practices page (2026-11-17): accepted; A17 passed
-      (Wi-Fi on a real Wi-Fi connection still untested); A18 pending the owner's native run.
-- [x] v1.0 core step 4, release readiness (2026-11-18): accepted by the owner; A17, A18 passed.
-- [x] Username-check and Wi-Fi fixes, cargo-auditable (CI) and local SBOM (2026-11-18); A19 and
-      the A17 Wi-Fi items passed natively.
-- [x] A20 (reworked), A21, A22 passed natively (2026-11-18).
-- [ ] Now (2026-11-18): audit approved, history rewritten, stale docs removed; **waiting for the
-      owner's review**, then STOP until "push now". Previous line: steps 3 and 4 done, final pre-push audit done; **waiting for the
-      owner's review** (removal list, history rewrite of the known-programs wording). Then STOP
-      until "push now". Older line: UX build and list growth done (native item A23); step 3 (CI) written,
-      **waiting for the owner's review**; next: step 4 (clean-up), then the final pre-push audit.
-      Old line kept: A20 failed natively and was reworked; Dashboard merge and My
-      connections recognition built (native items A20 rerun, A21, A22). Plan to the first
-      private push: step 1 reworked, step 2 (licence, README, repo files) done,
-      **waiting for the owner's review** and native item A20. Then step 2 (minimal README and
-      repo files, Apache-2.0 licence), step 3 (CI), step 4 (clean-up), step 5 (push-readiness
-      report), step 6 stop until the owner says "push now".
-- [ ] Branding (logo refinement) still pending, in the separate logo session.
+Short form; details are in the decisions log. Updated 2026-11-18.
+
+- [x] Repository: local only, branch `main`, **no remote**; author and committer `infamous404`
+      with the GitHub noreply address. Nothing pushed.
+- [x] Toolchain pinned in `rust-toolchain.toml` (Rust 1.100, wasm32 and Linux targets); setup
+      steps in `docs/development.md`.
+- [x] Built: providers, scoring (weights v3), dashboard with profile and username checks,
+      remediation cards and action plan, history, PDF and JSON export, settings, "Delete all my
+      data", password generator, `Explainer`, My connections (list, "Is this normal?", "Where
+      does it go?", Wi-Fi card), best-practices page, Network ledger, Simple/Advanced, UX
+      build, WebView2 hardening, throwaway-data rule, privacy scan, CI workflows (never run).
+- [x] Native checklist: A16 to A22 passed in the native window (owner). A1 to A15 and Part B
+      have no recorded result in `docs/native-test-checklist.md`; A23 and A24 are next.
+- [x] Docs clean-up, privacy wording, new logo and the walkthrough fix (2026-11-18).
+- [ ] **Now: STOP until the owner says "push now"** (item 6 of the current list in Order of
+      work). Then the first CI run, then "Still open before going public".
