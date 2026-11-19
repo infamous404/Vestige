@@ -1,0 +1,9 @@
+# cargo-audit configuration. Every ignore needs a reason (CLAUDE.md).
+[advisories]
+ignore = [
+    # chrono, "unmaintained" (warning only, no fix). It is in Cargo.lock only because Cargo
+    # records every optional dependency of a dependency: here serde_with's optional chrono
+    # support (serde_with comes with Tauri). No Vestige build enables it:
+    # `cargo tree -i chrono --target all --all-features` prints nothing (checked 2026-11-18).
+    "RUSTSEC-2026-0543",
+]

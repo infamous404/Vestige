@@ -213,6 +213,13 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
         "==> release build in {} (paths remapped; the first build compiles OpenSSL again)",
         target_dir.display()
     );
+    // Start from an empty `app/dist`: the browser preview writes development builds there, and
+    // the scan below must see exactly the WebAssembly this build produced.
+    match std::fs::remove_dir_all(repo.join("app/dist")) {
+        Ok(()) => println!("    app/dist emptied (old development builds removed)"),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(format!("cannot empty app/dist: {e}")),
+    }
     let status = command
         .status()
         .map_err(|e| format!("cannot run cargo tauri build: {e}"))?;

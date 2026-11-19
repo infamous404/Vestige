@@ -440,7 +440,7 @@ Artifact Signing).
       executable runs under the production CSP (UI, fonts, IPC).
 - [ ] **Every step:** re-measure the release build's outbound connections, WebView2 child
       processes included (`cargo xtask netcheck`), and update `docs/threat-model.md`.
-- [ ] `cargo audit` follow-up: RUSTSEC-2026-0543 (`chrono` unmaintained, warning only, no fix
+- [x] `cargo audit` follow-up (closed 2026-11-18: in Cargo.lock only as serde_with's optional dependency, never compiled; ignored with that reason in `.cargo/audit.toml`): RUSTSEC-2026-0543 (`chrono` unmaintained, warning only, no fix
       available). Seen 2026-11-17; `chrono` is an old entry in `Cargo.lock` that `cargo tree`
       does not reach from any Vestige crate. Find out why it stays in the lock file and drop it
       if possible; add it to `deny.toml` ignores only with a reason.
