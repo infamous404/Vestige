@@ -154,7 +154,7 @@ vestige/
 │  ├─ ui/                  # vestige-ui: Leptos CSR frontend, built by Trunk
 │  └─ webview2/            # vestige-webview2: WebView2 COM calls (crash reporting, shortcuts). Only crate with unsafe.
 ├─ assets/                 # logos (full, eye icon, app icon) + generated PNGs
-├─ docs/                   # scoring.md, providers.md, threat-model.md, egress.md (generated), remediation.md, checkup.md, design/
+├─ docs/                   # scoring.md, providers.md, threat-model.md, egress.md (generated), remediation.md, design/ (simple-advanced, ux-review)
 ├─ xtask/                  # cargo xtask: validate guides, render icons, SBOM, release helpers
 └─ .github/workflows/      # ci.yml, release.yml (do not run until the owner allows a push)
 ```
@@ -358,8 +358,31 @@ password generator is done):
      VirusTotal with the user's own API key (hash lookup only, never submit a file; warn that
      a link lookup sends the link and that the free tier is non-commercial).
 
-Also later, unordered: password CSV import, MCP server, code signing (SignPath / Azure
-Artifact Signing).
+Also later, unordered: password CSV import, MCP server, code signing (SignPath's free plan for
+open source only; zero-cost rule).
+
+**Later, added by the owner on 2026-11-18 (build none of it now):**
+- Secrets finder (local: keys and passwords left in files), file encryption, redact-before-
+  sharing (remove personal details from a file or screenshot before sending it).
+- Username site list: refresh and prune plan (WhatsMyName is archived: a maintained fork or own
+  list, still CC BY-SA 4.0 in a data-only crate).
+- Device check; YARA-X file scanning (local); debloat research for Android and TV.
+- From the assistant's suggestions (owner, 2026-11-18): a reminder to check again, shown only
+  when Vestige is opened (never a background job); a "what changed" summary since the last
+  check; an exposure timeline (text only, no map); a one-page masked family report; an offline
+  password-strength check in the generator; a link check for the action plan's official links
+  (with the "leaves Vestige" notice); an accessibility pass (larger text, high-contrast theme).
+
+**Still open before going public** (owner, 2026-11-18):
+- Native checklist A23 (owner's run); the Linux native checklist.
+- Step 6: CLI crate (masked output by default), Windows and Linux.
+- Full docs: CONTRIBUTING, PRINCIPLES, docs/pia.md, GLOSSARY, purity table.
+- Linux run-time work (ask the owner before the clipboard and Secret Service crates).
+- Verify the 14 French remediation steps marked "unverified".
+- Best practices: fill the Browser and Phone & family sections (the owner researches them).
+- Decide on the name "Vestige" (already used by AI-memory tools); logo.
+- First CI run after the push (fix what fails on both systems).
+- SignPath free plan application once the repository is public.
 
 - **"My PC" family (later, not v1.0):** read-only "My PC" pages next to My connections: listening
   ports, startup programs and scheduled tasks, a firewall rules viewer, Wi-Fi basics. Show only;
@@ -501,7 +524,7 @@ Artifact Signing).
 | 2026-11-15 | Privacy rule: stay on WebView2 (stable Tauri 2); measure outbound connections of the release build after every step (`cargo xtask netcheck`, safe crates `sysinfo` =0.40.1 and `netstat2` =0.11.2, xtask-only, Windows-only); runtime allowlist in `PoliteClient` (`Egress`: lookup client = api.xposedornot.com + api.pwnedpasswords.com; username client = dataset hosts; HIBP API off the list until the owner approves an own-key option); CI guard `xtask/tests/egress_guard.rs`. |
 | 2026-11-15 | Step 5: remediation cards are YAML in `crates/remediation/guides/`, parsed with `serde-saphyr` =2.0.0, embedded at build time (build.rs), schema-checked in CI with `boon` =0.6.1 (xtask dev-dependency). Paths copied from official help pages, per language; no French label is translated by us (unverified French steps show the English labels). 15 platforms chosen from XposedOrNot's catalog x WhatsMyName, approved by the owner. |
 | 2026-11-15 | Action plan rules in `vestige_core::plan` (password always #1; steps only from real findings; stable keys). Resolved marks in `plan_resolved` (schema v3), never used for the score; demo-mode marks in memory only. |
-| 2026-11-15 | Checkup (`docs/checkup.md`) fixes: hosts are masked in HTTP logs (`Egress::log_label`; `crates/providers/tests/log_privacy.rs` captures a username check's logs); the Profiles panel shows a verified card or generic advice, never a guessed menu path; removing an email deletes its saved lookup and rebuilds the latest result without it; no fixed fallback cache key (lookups refused if no random key can be made); one consent-version check everywhere; failed saves and loads show a banner. |
+| 2026-11-15 | Checkup fixes (the checkup document was removed on 2026-11-18 as outdated; its fixes are listed here): hosts are masked in HTTP logs (`Egress::log_label`; `crates/providers/tests/log_privacy.rs` captures a username check's logs); the Profiles panel shows a verified card or generic advice, never a guessed menu path; removing an email deletes its saved lookup and rebuilds the latest result without it; no fixed fallback cache key (lookups refused if no random key can be made); one consent-version check everywhere; failed saves and loads show a banner. |
 | 2026-11-15 | Scope reworded (owner): still no bulk, batch or multi-target lookups of people, ever. Allowed later: one own-domain email security check with an ownership checkbox, and a team roll-up from redacted summaries each person exports themselves. Nothing built for business mode. HIBP own-key option postponed to v1.5. |
 | 2026-11-15 | Retention (proposed with the checkup fixes, wired in step 6): saved lookups are deleted 30 days after they were fetched (fresh for 24 h, fallback up to 30 days); history entries are deleted after 24 months; the latest full result stays until replaced or deleted. |
 | 2026-11-15 | Step 6 storage (schema v4): one `latest_result` row (the only place with profile addresses) plus `history` (one reduced entry per check: score, level, date, breach ids, site names, counts; never an address, username, profile address or password detail). Old per-scan full results are converted to history entries at first start, then dropped. Retention wired: history 24 months, saved lookups 30 days, applied at start and after each check. |
@@ -528,7 +551,7 @@ Artifact Signing).
 | 2026-11-17 | Approved: `maxminddb` (read from bytes, never `open_mmap`), `windows` crate WinRT/IP Helper features. Prefer the `windows` crate directly over shipping `netstat2`/`sysinfo` if that avoids a dependency (say why otherwise). DB-IP Lite may be bundled after reading its terms of service; attribution shown; country is approximate, never proof, and the app says so. |
 | 2026-11-17 | Wi-Fi card: protection type, encryption, signal bars only. **Never** read or show the network name, BSSID or channel; **never** request location. My connections: live snapshot only; never saved to disk, history, PDF or logs; no reverse DNS, no network lookups; demo mode and screenshots use fake connection data only. |
 | 2026-11-17 | Repository privacy (owner, blocking before any push): no personal or machine detail in any tracked file, any commit of any branch, or any build output (user name, PC name, absolute user paths, IP/MAC, Wi-Fi names, emails, real results, keys). Measurement entries in docs may name the remote service, never the owner's machine, hardware, Windows build or network. Guard: personal-data scan as pre-push hook and in CI; release builds remap paths. |
-| 2026-11-17 | Owner: git history rewritten into **one fresh first commit** from the clean state (older commits held machine details and exact server addresses). Full old history (all branches, spike included) saved first as a git bundle outside the repository (location not recorded here); then reflog expired and objects garbage-collected. Commit identity: author and committer `infamous404` with the GitHub noreply address (set in the repo's local git config; the privacy scan ignores exactly that handle). `spike/my-connections` deleted; its findings live in `docs/design/my-connections.md` with fake examples only. |
+| 2026-11-17 | Owner: git history rewritten into **one fresh first commit** from the clean state (older commits held machine details and exact server addresses). Full old history (all branches, spike included) saved first as a git bundle outside the repository (location not recorded here); then reflog expired and objects garbage-collected. Commit identity: author and committer `infamous404` with the GitHub noreply address (set in the repo's local git config; the privacy scan ignores exactly that handle). `spike/my-connections` deleted; its findings were kept in `docs/design/my-connections.md` with fake examples only (removed 2026-11-18 as outdated). |
 | 2026-11-17 | Owner: native checklist has no VM/installer part; the installer test goes into CI (Windows runner: silent install, check the files, uninstall), plus a "no internet" test. Docker and WSL2 may be used to build and test the Linux version **only after asking the owner each time**: throwaway data only, never mount the home or real data folders, no network beyond package downloads, report what was run. Local AI and the Sovereignty indicator are LATER (items A and B), not v1.0. |
 | 2026-11-17 | v1.0 order (owner), review after each: 1. password generator (now, while the owner tests); 2. My connections review 1 (list, "Is this normal?", Advanced toggle, written reviewed list of known programs, no guessing), only after the native checklist results; 3. review 2 (DB-IP Lite country and network owner after reading DB-IP's terms, attribution, "approximate, never proof", database bundled per release, no in-app download, neutral "Where does it go?" summary by country and network operator, never saved, country data reusable by the later indicator); 4. best-practices page with a "Canada and Quebec" section; 5. README en/fr and repo files; 6. CLI, masked by default; 7. CI on Windows and Linux (build, tests, clippy, deny, audit, privacy-scan, allowlist guard, installer silent test, checksums, actions pinned to SHAs); 8. final native pass and privacy scan; 9. private push, then public, only on the owner's word. |
 | 2026-11-17 | Architecture: one `Explainer` interface for plain-language explanations; templates and rules are the default; no AI in v1.0. |
@@ -551,6 +574,7 @@ Artifact Signing).
 | 2026-11-18 | Owner: **A20, A21, A22 passed** natively. Known-programs **second sourcing rule**: an official product page plus the process name from the publisher's documentation, or else from the project's own public source code (`name_documented: false`, `name_source`), shown as "process name not documented by the publisher"; never third-party sites; programs chosen because they are widely used. List: 41 entries (see the decisions row of the final pre-push audit). Publisher reading moved to v1.1 with signature verification; "I know this program" to Later. **UX built**: small bugs (site filter kept on language change, French button on one line, "Why this score" foldable in Advanced), sidebar groups (Check, Your computer, Tools, Learn, Transparency), "Start here" checklist (setting `ui.start_here_dismissed`), top-bar trust indicator (`ledger_count`, counts only), "check" instead of "scan" ("Check my exposure"), empty states with a next step, one main action per page, profile card folding after setup, shorter "Is this normal?" in Simple (`Subject::ConnectionsBrief` / `ConnectionsNotes`). Settings sections, plan progress and shortcut help moved to Later. Native item A23. |
 | 2026-11-18 | **CI (step 3 of the plan to the first push)**: `ci.yml` on Windows and Linux (fmt; build, clippy and all tests on both, incl. the egress and workspace guards and the data-file checks; tests with the network cut off in a Linux network namespace; wasm check and lint; `privacy-scan --history`; cargo audit; cargo deny; Windows release build plus `cargo xtask installer-test` on pushes to main and manual runs; SBOM). `release.yml` only on a `v*` tag: Windows installer (with installer test) and Linux `.deb` + AppImage via `cargo xtask release --auditable` (Linux support added: path remapping for the Linux target, `-ffile-prefix-map` for C, `--bundles deb,appimage`), checksums, attestations, SBOM, draft release only. Every action pinned to a full commit SHA (checkout v7.0.1, rust-cache v2.9.3, install-action v2.90.6, cargo-deny-action v2.1.2, upload-artifact v7.0.2, download-artifact v8.0.2, attest-build-provenance v4.2.2, action-gh-release v3.0.4), read-only permissions by default (write only for attestations and the draft), `persist-credentials: false`, no secrets, artifacts kept 7 days; guard test checks pins, permissions, tag-only release and valid YAML. Nothing has run yet (no push). Cost on a private repo: GitHub Free includes $12/month of compute (Linux $0.006/min, Windows $0.010/min, per GitHub's billing page read 2026-11-18); estimate in the step 3 report. |
 | 2026-11-18 | Owner: **zero-cost** and **no-personal-information** rules (see Hard rules); installer CI job by hand only. **Known-programs list rebuilt** from public sources only (official docs or the projects' own public source code; the "official installer" option removed): 41 entries. **Step 4**: `cargo xtask release` empties `app/dist` first; RUSTSEC-2026-0543 (`chrono`) ignored in `.cargo/audit.toml` with its reason (lock-file-only optional dependency of `serde_with`, never compiled). **Final pre-push audit**: privacy scan of files, full history, built files and SBOMs clean; manual search found only the public handle, fake fixtures and a DB-IP operator name; identities are the noreply address. Fixed: the built-files scan now also ignores the public handle in UTF-16 (Windows version info), which had flagged the copyright line; stale release-only dead-code allowance removed; release-only unused-dependency warning silenced with a reason; `.gitignore` covers backups and exports; README updated. Still open: the known-programs wording of 2026-11-18 is in commit history (`afdd3f3` and the two commits after it), rewrite only with the owner's OK. |
+| 2026-11-18 | Owner approved the audit. **History rewrite** (owner's OK): backup bundle first, outside the repository (location not recorded here), then the four commits that contained the known-programs "installed copy" wording folded into one (same final tree, same identity), the two newer commits replayed, reflog expired, gc; history scan, file scan and pre-push hook: nothing found. Four outdated docs removed (`docs/checkup.md`, `docs/design/my-connections.md`, `docs/design/my-connections-mockup.html`, `docs/design/best-practices-candidates.md`). "Still open before going public" and the Later additions recorded under Order of work. |
 
 ## Commands
 
@@ -635,7 +659,7 @@ those results. Its history and command output never go into the repo.
       WebView2 data folder confirmed inside Vestige's folder.
 - [x] Step 5: 15 remediation cards (fr + en, official sources, unverified steps marked), JSON
       schema + CI checks, action plan (rules, resolved marks stored locally, score unchanged).
-- [x] Checkup (`docs/checkup.md`, 2026-11-15) and its fixes (logs, Profiles panel, email removal,
+- [x] Checkup (2026-11-15; document removed 2026-11-18) and its fixes (logs, Profiles panel, email removal,
       hardening, docs, scope statement).
 - [x] Step 6: history (trend, changes since the last check, retention), PDF export (pure Rust,
       bundled Inter, French tested), "Delete all my data", Settings completed. HIBP own-key
@@ -667,7 +691,7 @@ those results. Its history and command output never go into the repo.
       (`cargo xtask release`); guards in place (scan, pre-push hook, CI job, `.gitignore`).
       History rewritten into one fresh commit (old history backed up outside the repo by the
       owner's choice, then purged); author `infamous404` with the GitHub noreply address;
-      `spike/my-connections` deleted, findings in `docs/design/my-connections.md` (no real
+      `spike/my-connections` deleted, findings were in `docs/design/my-connections.md` (removed 2026-11-18 as outdated; no real
       measurements). Still nothing pushed.
 - [x] `Explainer` boundary and password generator (2026-11-17). **Waiting for the owner's
       review**; native checks are in `docs/native-test-checklist.md` A15.
@@ -678,7 +702,8 @@ those results. Its history and command output never go into the repo.
 - [x] Username-check and Wi-Fi fixes, cargo-auditable (CI) and local SBOM (2026-11-18); A19 and
       the A17 Wi-Fi items passed natively.
 - [x] A20 (reworked), A21, A22 passed natively (2026-11-18).
-- [ ] Now (2026-11-18): steps 3 and 4 done, final pre-push audit done; **waiting for the
+- [ ] Now (2026-11-18): audit approved, history rewritten, stale docs removed; **waiting for the
+      owner's review**, then STOP until "push now". Previous line: steps 3 and 4 done, final pre-push audit done; **waiting for the
       owner's review** (removal list, history rewrite of the known-programs wording). Then STOP
       until "push now". Older line: UX build and list growth done (native item A23); step 3 (CI) written,
       **waiting for the owner's review**; next: step 4 (clean-up), then the final pre-push audit.

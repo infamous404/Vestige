@@ -86,7 +86,7 @@ Shortcuts in the URL hash (browser preview only; the real app ignores them), com
 | `#fr` / `#en` | Language |
 | `#page=design` | Design preview (all components with fake data; development builds only) |
 | `#page=ledger`, `#ledger-empty`, `#host-sites` | Network ledger page (fake entries) / with no entry / with the opt-in username sites on |
-| `#page=settings`, `plan`, `profiles`, `history` | Open that page (`profiles`: the username check) |
+| `#page=settings`, `plan`, `history`, `connections`, `generator`, `practices`, `ledger` | Open that page (the username check is on the Dashboard) |
 | `#storage=wrong-key`, `key-missing`, `in-use`, `keychain`, `too-new`, `other` | Show a storage error screen |
 | `#scan=typical` | Start with the fake "Typical" scan (demo banner) |
 | `#scan=limited`, `down`, `offline`, `none-limited` | Fake scan in that state (rate limit with cache, provider down, offline, rate limit without cache) |
@@ -94,7 +94,7 @@ Shortcuts in the URL hash (browser preview only; the real app ignores them), com
 | `#why` | Open the "Why this score" panel |
 | `#notice` | The username-check notice is already confirmed |
 | `#webview-notice`, `#test-data` | Show the WebView2 diagnostic-data notice / the test-data banner |
-| `#check=running` | Start with a fake username check in progress (Profiles page) |
+| `#check=running` | Start with a fake username check in progress (on the Dashboard) |
 | `#open-all` | Open every step on the Action plan page (for screenshots) |
 
 Example: `http://127.0.0.1:1420/#skip-intro&light&page=design`.
