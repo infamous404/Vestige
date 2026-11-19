@@ -11,9 +11,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Purpose {
-    /// "New scan": is this email address in known breaches?
+    /// "Check my exposure": is this email address in known breaches?
     BreachLookup,
-    /// "New scan", optional: is this password in breach lists?
+    /// "Check my exposure", optional: is this password in breach lists?
     PasswordCheck,
     /// "Check my usernames" or "Check this username": is there a public profile under this username?
     UsernameCheck,

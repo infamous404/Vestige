@@ -25,6 +25,9 @@ use std::process::Command;
 
 const WINDOWS_TRIPLE_ENV: &str = "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS";
 const WASM_TRIPLE_ENV: &str = "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS";
+const LINUX_TRIPLE_ENV: &str = "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS";
+/// Read by the `cc` crate for every C file built for the Linux target.
+const LINUX_C_FLAGS_ENV: &str = "CFLAGS_x86_64_unknown_linux_gnu";
 /// Read by the `cc` crate for every C file built for the Windows target.
 const C_FLAGS_ENV: &str = "CFLAGS_x86_64_pc_windows_msvc";
 /// Set when Tauri's build should run through `cargo auditable` (see [`auditable_runner`]).
@@ -156,6 +159,9 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
     command.args(["tauri", "build"]);
     if no_bundle {
         command.arg("--no-bundle");
+    } else if cfg!(target_os = "linux") {
+        // tauri.conf.json lists the Windows installer; Linux builds the two packages.
+        command.args(["--bundles", "deb,appimage"]);
     }
     if auditable {
         let me = std::env::current_exe().map_err(|e| format!("cannot find xtask itself: {e}"))?;
@@ -188,10 +194,18 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
             trims.len()
         );
         command.env(C_FLAGS_ENV, trims.join(" "));
+    } else {
+        // GCC and Clang: map every local prefix in recorded source paths.
+        let maps: Vec<String> = prefixes
+            .iter()
+            .map(|(path, neutral)| format!("-ffile-prefix-map={}={neutral}", path.display()))
+            .collect();
+        command.env(LINUX_C_FLAGS_ENV, maps.join(" "));
     }
     command
         .env("CARGO_TARGET_DIR", &target_dir)
         .env(WINDOWS_TRIPLE_ENV, remap_flags(&prefixes, true)?)
+        .env(LINUX_TRIPLE_ENV, remap_flags(&prefixes, false)?)
         .env(WASM_TRIPLE_ENV, remap_flags(&prefixes, false)?)
         .env_remove("RUSTFLAGS")
         .env_remove("CARGO_ENCODED_RUSTFLAGS");
@@ -208,7 +222,7 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
 
     // Copy the results where the other commands look for them.
     let out = repo.join("target/release");
-    std::fs::create_dir_all(out.join("bundle/nsis")).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     let exe_name = if cfg!(windows) {
         "vestige-app.exe"
     } else {
@@ -218,14 +232,24 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
     std::fs::copy(target_dir.join("release").join(exe_name), &to_scan[0])
         .map_err(|e| format!("cannot copy the executable: {e}"))?;
     if !no_bundle {
-        let nsis = target_dir.join("release/bundle/nsis");
-        for entry in std::fs::read_dir(&nsis)
-            .map_err(|e| e.to_string())?
-            .flatten()
-        {
-            let dest = out.join("bundle/nsis").join(entry.file_name());
-            std::fs::copy(entry.path(), &dest).map_err(|e| e.to_string())?;
-            to_scan.push(dest);
+        // Windows: the NSIS installer. Linux: the .deb and the AppImage.
+        let kinds: &[&str] = if cfg!(windows) {
+            &["nsis"]
+        } else {
+            &["deb", "appimage"]
+        };
+        for kind in kinds {
+            let from = target_dir.join("release/bundle").join(kind);
+            std::fs::create_dir_all(out.join("bundle").join(kind)).map_err(|e| e.to_string())?;
+            for entry in std::fs::read_dir(&from)
+                .map_err(|e| format!("{}: {e}", from.display()))?
+                .flatten()
+                .filter(|e| e.path().is_file())
+            {
+                let dest = out.join("bundle").join(kind).join(entry.file_name());
+                std::fs::copy(entry.path(), &dest).map_err(|e| e.to_string())?;
+                to_scan.push(dest);
+            }
         }
     }
     if let Ok(entries) = std::fs::read_dir(repo.join("app/dist")) {

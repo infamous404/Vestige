@@ -151,7 +151,7 @@ walkthrough-1-body = See where your personal information has leaked, and get a c
 walkthrough-2-title = What you enter
 walkthrough-2-body = Your email addresses, your usernames and, if you want, a password to check. The password is never saved.
 walkthrough-3-title = What leaves your computer
-walkthrough-3-body = A scan sends each email address to XposedOrNot to look up breaches. For a password, only the first 5 characters of its fingerprint are sent, never the password itself. The username check is separate and optional: it asks a few hundred websites whether a public profile exists under your username, and each of those sites sees the request. Your results stay on this computer, encrypted.
+walkthrough-3-body = A check sends each email address to XposedOrNot to look up breaches. For a password, only the first 5 characters of its fingerprint are sent, never the password itself. The username check is separate and optional: it asks a few hundred websites whether a public profile exists under your username, and each of those sites sees the request. Your results stay on this computer, encrypted.
 walkthrough-4-title = Your score and your plan
 walkthrough-4-body = You get a score from 0 to 100 that explains every point, and numbered steps to reduce your exposure.
 walkthrough-back = Back
@@ -166,11 +166,17 @@ nav-dashboard = Dashboard
 nav-action-plan = Action plan
 nav-history = History
 nav-settings = Settings
+empty-go-dashboard = Go to the Dashboard to start a check
+nav-group-check = Check
+nav-group-computer = Your computer
+nav-group-tools = Tools
+nav-group-learn = Learn
+nav-group-transparency = Transparency
 
 ## Dashboard
 
 dashboard-title = Dashboard
-dashboard-new-scan = New scan
+dashboard-new-scan = Check my exposure
 card-score-title = Privacy risk score
 card-score-empty = No score yet
 card-summary-title = Report summary
@@ -197,12 +203,12 @@ gauge-label = Privacy risk score: { $score } out of 100, { $level }.
 ## Dashboard, empty states
 
 dashboard-view-plan = View action plan
-summary-empty = After your first scan, a plain-language summary of your exposure will appear here.
+summary-empty = After your first check, a plain-language summary of your exposure will appear here.
 exposures-empty = Nothing to show yet.
 plan-eyebrow = Action plan
 plan-title = Reduce your exposure, step by step
-plan-empty = Your action plan will appear here after your first scan.
-history-empty = No past results yet. Each scan and each username check adds an entry here.
+plan-empty = Your action plan will appear here after your first check.
+history-empty = No past results yet. Each exposure check and each username check adds an entry here.
 action-resolved = Resolved
 
 ## Settings
@@ -296,7 +302,7 @@ key-exposure-recent = Recent breach: { $breach } ({ $date }).
 key-exposures-none = No key exposures.
 key-exposure-profile = A public profile on { $site } matches your username.
 key-exposure-profile-sensitive = A profile on { $site }, a sensitive site, matches your username.
-summary-emails-not-checked = Your email addresses have not been checked yet: run a new scan.
+summary-emails-not-checked = Your email addresses have not been checked yet: use “Check my exposure”.
 summary-profiles-found = { $count ->
         [one] Your usernames match one public profile.
        *[other] Your usernames match { $countText } public profiles.
@@ -316,7 +322,7 @@ summary-profiles-uncertain = { $count ->
     }
 summary-profiles-incomplete = The username check was stopped before the end, so some sites were not checked.
 
-## Profile and scan
+## Profile and exposure check
 
 profile-title = Your profile
 profile-emails = Email addresses
@@ -328,16 +334,16 @@ profile-username-placeholder = sample_user
 profile-usernames-help = Checked with “Check my usernames” below. Each website on the list sees a request for the username.
 profile-password = Password to check (optional)
 profile-password-help = Never saved. Only a tiny part of a scrambled fingerprint of it leaves your computer, never the password.
-profile-no-emails = “New scan” needs at least one email address. To check a username without an email, use “Check a username” below.
+profile-no-emails = “Check my exposure” needs at least one email address. To check a username without an email, use “Check a username” below.
 error-invalid-email = This email address is not valid.
 error-invalid-username = A username is 1 to 64 characters, without spaces.
 error-already-added = It is already in your profile.
 error-profile-full = Your profile is full (10 at most). Vestige checks one person: remove an entry to add another.
 error-no-emails = Add an email address first.
-error-scan-in-progress = A scan is already running.
+error-scan-in-progress = A check is already running.
 error-storage = Local storage is unavailable.
 error-internal = Something went wrong. Please try again.
-scan-running = Scanning…
+scan-running = Checking…
 scan-running-body = Checking { $count ->
         [one] one email address
        *[other] { $count } email addresses
@@ -348,12 +354,12 @@ demo-banner = Demo mode: these are fake example results for screenshots. Nothing
 degraded-title = Some results could not be refreshed
 outcome-offline = { $email }: offline mode, so the result saved on { $when } is shown.
 outcome-offline-none = { $email }: offline mode, and no result has been saved yet.
-outcome-limited = { $email }: XposedOrNot’s hourly limit is reached, so the result saved on { $when } is shown. After { $retry }, run a new scan to refresh it.
-outcome-limited-none = { $email }: XposedOrNot’s hourly limit is reached and no result has been saved yet. After { $retry }, run a new scan to try again.
+outcome-limited = { $email }: XposedOrNot’s hourly limit is reached, so the result saved on { $when } is shown. After { $retry }, check again to refresh it.
+outcome-limited-none = { $email }: XposedOrNot’s hourly limit is reached and no result has been saved yet. After { $retry }, check again to try again.
 outcome-down = { $email }: XposedOrNot is not responding, so the result saved on { $when } is shown instead.
 outcome-down-none = { $email }: XposedOrNot is not responding and no result has been saved yet. Try again later.
 password-outcome-offline = The password was not checked: offline mode is on.
-password-outcome-limited = The password could not be checked because of a rate limit. After { $retry }, run a new scan to check it.
+password-outcome-limited = The password could not be checked because of a rate limit. After { $retry }, check again to check it.
 password-outcome-down = The password could not be checked: Pwned Passwords did not respond.
 why-show = Why this score
 why-hide = Hide the details
@@ -371,7 +377,7 @@ attribution-notice = Vestige is free for personal use, and its code is open sour
 
 settings-modes = Modes
 settings-offline = Offline mode
-settings-offline-help = No lookups at all. Scans use only results saved on this computer.
+settings-offline-help = No lookups at all. Checks use only results saved on this computer.
 settings-username-check = Username check
 settings-host-sites = Also check sites that show the username in their address
 settings-host-sites-help = Off by default. Some websites give each member an address like username.example.com.
@@ -575,7 +581,7 @@ settings-data-lookups = Saved breach lookups, used when the service cannot be re
 settings-data-password = A password you check is never saved.
 settings-delete-all-note = The window’s own cache (WebView2) is deleted every time Vestige closes, and again before it starts. Vestige then starts again as on first use, with a new, empty database. PDF files you exported are yours to delete.
 settings-delete-all-confirm = I understand that this deletes everything Vestige stored and cannot be undone.
-error-no-results = There are no results yet. Run a scan first.
+error-no-results = There are no results yet. Run a check first.
 error-export = The PDF file could not be saved to your Downloads folder.
 
 ## Network ledger
@@ -615,7 +621,7 @@ ledger-size-bytes = { $n } B
 ledger-size-kb = { $n } kB
 ledger-allowed-title = Hosts Vestige is able to contact
 ledger-allowed-intro = Vestige refuses to send a request to any host that is not on this list, before anything leaves the computer.
-ledger-allowed-lookups = New scan
+ledger-allowed-lookups = Check my exposure
 ledger-allowed-line = { $purpose }: receives { $data }, and your IP address.
 ledger-allowed-usernames = Username checks
 ledger-allowed-usernames-intro = { $count } hosts from the WhatsMyName list. Each one receives a request for your username’s public page, and your IP address.
@@ -680,6 +686,7 @@ conn-intro = Which programs on this computer are connected to other computers ri
 conn-refresh = Refresh
 conn-taken-at = Snapshot taken { $time }
 conn-normal-title = Is this normal?
+conn-normal-why = Why?
 conn-normal-counts = Known: { $known } · Not on Vestige’s list yet: { $notOnList } · To look at: { $toCheck }.
 conn-normal-not-on-list-help = Not being on Vestige’s list is normal: the list is short and growing, and most programs are fine. It says nothing bad about a program.
 conn-normal-to-check = { $count ->
@@ -688,6 +695,7 @@ conn-normal-to-check = { $count ->
     } (a known name in an odd folder, a name that imitates a system program, or a program running from a temporary or Downloads folder): take a look below. That alone does not mean anything is wrong.
 conn-normal-open-help = Many programs accept connections from other devices for normal reasons: file and printer sharing, casting to a TV, games, sync between your own devices.
 conn-tag-not-on-list = Not on Vestige’s list yet
+conn-name-undocumented = Process name not documented by the publisher: it comes from the project’s own public source code.
 conn-note-not-on-list = This program is not on Vestige’s list yet. That is normal for most programs: the list is short. If you do not recognise it, look up its name and publisher.
 conn-note-name-match-only = Known by its name only: the list does not document where this program is installed, so its folder is not checked.
 conn-note-imitates-system = Its name looks like a part of the operating system but is slightly different. That can be harmless, but programs sometimes borrow familiar names: check where it is installed and who made it.
@@ -868,3 +876,25 @@ settings-export-json-note = The JSON file follows a documented format (vestige-e
 top-actions-title = Your top 3 actions
 top-actions-all-done = Every step of your action plan is marked resolved.
 top-actions-open-plan = Open the action plan
+trust-requests = { $count ->
+        [0] No requests sent this session
+        [one] 1 request sent this session
+       *[other] { $count } requests sent this session
+    }
+trust-help = Every request Vestige itself sends is listed in the Network ledger. Click to open it.
+profile-edit = Edit
+profile-done = Done
+profile-folded = { $emails ->
+        [one] 1 email address
+       *[other] { $emails } email addresses
+    } · { $usernames ->
+        [one] 1 username
+       *[other] { $usernames } usernames
+    }
+start-title = Start here
+start-dismiss = Hide
+start-done = done
+start-step-profile = Add an email address or a username to your profile.
+start-step-exposure = Press “Check my exposure” to look for your email addresses in known breaches.
+start-step-username = Check a username: “Check my usernames”, or “Check this username” without saving.
+start-step-action = Open the Action plan and mark your first step as resolved.

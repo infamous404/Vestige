@@ -24,6 +24,12 @@ pub enum Subject<'a> {
     KeyExposure(&'a KeyExposure),
     /// My connections: the "Is this normal?" paragraph (counts only, no address or name).
     Connections(&'a Overview),
+    /// The first part of [`Subject::Connections`]: how many programs and addresses, and the
+    /// three counts. The Simple view shows this alone.
+    ConnectionsBrief(&'a Overview),
+    /// The rest of [`Subject::Connections`]: the calm explanations (Simple shows them under
+    /// "Why?").
+    ConnectionsNotes(&'a Overview),
     /// My connections: "Where does it go?" (country and network counts, neutral).
     Destinations(&'a Destinations),
 }

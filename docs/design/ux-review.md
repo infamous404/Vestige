@@ -1,6 +1,8 @@
 # App-wide UX review (2026-11-18)
 
-Status: **proposals for the owner's review. Nothing here is built** until approved.
+Status (2026-11-18): **owner approved items 1–8 and the bug fixes; built** (native item A23).
+Items 9–11 moved to Later in CLAUDE.md. "I know this program" moved to Later; publisher
+reading moved to v1.1 with signature verification.
 
 How it was done: every page walked in the browser preview (fake data, demo mode and empty
 state), in Simple and Advanced, English, French and the pseudo-locale, at 1100 px and 900 px;

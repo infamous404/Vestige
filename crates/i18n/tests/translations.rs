@@ -675,6 +675,8 @@ mod connections {
                 "conn-row-internet",
                 "conn-row-local",
                 "conn-recently-closed",
+                "trust-requests",
+                "sites-every",
             ] {
                 for n in [1, 4] {
                     let text = i18n.text_with_counts(id, &[("count", n)]);

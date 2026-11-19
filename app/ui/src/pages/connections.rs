@@ -14,7 +14,7 @@ use vestige_core::explain::{Explainer as _, Subject};
 use vestige_i18n::Locale;
 
 use super::dashboard::format::date_time;
-use crate::display::AdvancedOnly;
+use crate::display::{AdvancedOnly, SimpleOnly};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -160,6 +160,13 @@ fn row_view(tr: Tr, row: ProgramRow, os: Os, advanced: Signal<bool>) -> impl Int
                                    <p class="subtle conn-source">
                                        {tr.t_strings("conn-source", &[("source", k.source)])}
                                    </p>
+                                   {k
+                                       .name_undocumented
+                                       .then(|| {
+                                           view! {
+                                               <p class="subtle small">{tr.t("conn-name-undocumented")}</p>
+                                           }
+                                       })}
                                }
                            })}
                        <Show when=move || advanced.get()>
@@ -399,7 +406,7 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
             <div class="btn-row">
                 <button
                     type="button"
-                    class="btn btn-outline"
+                    class="btn btn-primary"
                     disabled=move || loading.get()
                     on:click=move |_| refresh()
                 >
@@ -423,7 +430,13 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
                 Some(Ok(r)) => {
                     let os = r.os;
                     let overview = r.overview;
-                    let summary = tr.with(|i18n| i18n.explain(Subject::Connections(&overview)));
+                    let (brief, notes, full) = tr.with(|i18n| {
+                        (
+                            i18n.explain(Subject::ConnectionsBrief(&overview)),
+                            i18n.explain(Subject::ConnectionsNotes(&overview)),
+                            i18n.explain(Subject::Connections(&overview)),
+                        )
+                    });
                     let taken = tr
                         .t_strings(
                             "conn-taken-at",
@@ -444,7 +457,22 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
                             })}
                         <section class="card" aria-labelledby="conn-normal-title">
                             <h2 id="conn-normal-title">{tr.t("conn-normal-title")}</h2>
-                            <p aria-live="polite">{summary}</p>
+                            // Simple: the counts, explanations behind "Why?". Advanced: all.
+                            <SimpleOnly>
+                                <p aria-live="polite">{brief.clone()}</p>
+                                {(!notes.is_empty())
+                                    .then(|| {
+                                        view! {
+                                            <details class="conn-why">
+                                                <summary>{tr.t("conn-normal-why")}</summary>
+                                                <p>{notes.clone()}</p>
+                                            </details>
+                                        }
+                                    })}
+                            </SimpleOnly>
+                            <AdvancedOnly>
+                                <p aria-live="polite">{full.clone()}</p>
+                            </AdvancedOnly>
                             <p class="subtle">{taken}</p>
                             <p class="subtle">{tr.t("conn-limits")}</p>
                         </section>

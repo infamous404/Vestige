@@ -181,6 +181,7 @@ pub(crate) fn HistoryPage() -> impl IntoView {
                     return view! {
                         <section class="card">
                             <p class="empty-note">{tr.t("history-empty")}</p>
+                            {super::shell::go_to_dashboard()}
                         </section>
                     }
                         .into_any();

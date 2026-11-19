@@ -1,4 +1,9 @@
-# Continuous integration. Runs only after the owner allows pushing to GitHub.
+# Continuous integration on Windows and Linux. Runs only once the owner allows a push.
+#
+# Rules (owner, 2026-11-18; checked by xtask/tests/workspace_guard.rs):
+# - every action is pinned to a full commit SHA (the tag is in a comment);
+# - read-only permissions; no secrets are used anywhere;
+# - nothing here publishes anything: releases are built only by release.yml, on a version tag.
 name: CI
 
 on:
@@ -22,50 +27,85 @@ jobs:
     name: rustfmt
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # rust-toolchain.toml pins the toolchain; rustup installs it on first use.
       - run: cargo fmt --all --check
 
   test:
-    name: clippy + tests (${{ matrix.os }})
+    name: build, clippy, tests (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Linux system libraries for Tauri
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # Includes the host allowlist (egress) guard, the workspace guards, the guide schema
+      # check and the language rules.
       - run: cargo test --workspace --locked
+      - name: Host allowlist guard (also part of the tests above)
+        run: cargo test -p xtask --test egress_guard --locked
+      - name: Owner-editable data files
+        run: |
+          cargo xtask check-practices
+          cargo xtask check-programs
 
-  privacy:
-    name: personal-data scan (files and full history)
+  no-internet:
+    name: tests without internet (Linux network namespace)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # every commit, so the history scan sees everything that was pushed
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo xtask privacy-scan --history
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      # Everything is downloaded and built first; then the tests run with no network at all
+      # (only a loopback interface), so none of them can reach a real service.
+      - run: cargo test --workspace --locked --no-run
+      - name: Run the tests with the network cut off
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          unshare --net --map-root-user sh -c 'ip link set lo up 2>/dev/null; cargo test --workspace --locked --offline'
 
   wasm:
     name: WebAssembly crates (UI, core, i18n)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo check --locked --target wasm32-unknown-unknown -p vestige-ui -p vestige-core -p vestige-i18n
+      - run: cargo clippy --locked --target wasm32-unknown-unknown -p vestige-ui -- -D warnings
+
+  privacy:
+    name: personal-data scan (files and full history)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # every commit, so the history scan sees everything that was pushed
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo xtask privacy-scan --history
 
   audit:
     name: cargo audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: taiki-e/install-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-audit
       - run: cargo audit
@@ -74,19 +114,45 @@ jobs:
     name: cargo deny
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@70f81531115945ba6eb6b941ec9d39d063438eb9 # v2.1.2
+
+  installer:
+    name: Windows installer, silent install and uninstall
+    # The most expensive job (a full release build): manual runs only ("Run workflow"). Version
+    # tags run the same test in release.yml. Zero-cost rule: see CLAUDE.md.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        with:
+          tool: cargo-binstall
+      - run: cargo binstall --no-confirm --locked trunk tauri-cli wasm-bindgen-cli@0.2.130
+      # Release build without machine paths, built files scanned (same as a release).
+      - run: cargo xtask release
+      # Installs into %LOCALAPPDATA%\Vestige on the throwaway runner, checks the files,
+      # uninstalls, checks they are gone. The app is never started.
+      - run: cargo xtask installer-test
 
   sbom:
-    name: SBOM (CycloneDX)
+    name: SBOM (CycloneDX, paths neutral, scanned)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: taiki-e/install-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-cyclonedx
-      - run: cargo cyclonedx --format json
-      - uses: actions/upload-artifact@v4
+      - run: cargo xtask sbom
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom
-          path: "**/*.cdx.json"
+          path: target/sbom/*.cdx.json
+          retention-days: 7

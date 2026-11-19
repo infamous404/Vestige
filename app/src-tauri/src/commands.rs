@@ -89,6 +89,7 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
             generator: vestige_core::generator::GeneratorOptions::default(),
             display: DisplayMode::default(),
             display_chosen: false,
+            start_here_dismissed: false,
         };
     };
     let display = read(db, SettingKey::DisplayMode);
@@ -123,6 +124,7 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
             .and_then(DisplayMode::parse)
             .unwrap_or_default(),
         display_chosen: display.as_deref().and_then(DisplayMode::parse).is_some(),
+        start_here_dismissed: flag(db, SettingKey::StartHereDismissed),
     }
 }
 
@@ -423,7 +425,7 @@ impl Drop for ScanGuard {
     }
 }
 
-/// "New scan": every email through XposedOrNot (with cache fallback), the optional password
+/// "Check my exposure": every email through XposedOrNot (with cache fallback), the optional password
 /// through Pwned Passwords (k-anonymity), then scoring and the summary, combined with the latest
 /// username check. In demo mode, returns the fake "Typical" example and touches nothing.
 #[tauri::command]
@@ -971,4 +973,13 @@ mod tests {
         assert_eq!(removed.breaches, demo.breaches, "the breach part stays");
         assert_eq!(removed.as_of, demo.as_of);
     }
+}
+
+/// The user dismissed the Dashboard's "Start here" checklist. Display only.
+#[tauri::command]
+pub(crate) fn dismiss_start_here(state: State<'_, AppState>) -> CmdResult<AppStatus> {
+    with_db(&state, |db| {
+        save(db, SettingKey::StartHereDismissed, "true")
+    })?;
+    Ok(status(&state))
 }

@@ -278,3 +278,10 @@ pub(crate) fn clear_ledger(state: State<'_, AppState>) -> LedgerView {
     state.ledger.clear();
     get_ledger(state)
 }
+
+/// The top-bar trust indicator: how many requests Vestige itself sent this session (from the
+/// Network ledger; a number only, nothing sent or saved).
+#[tauri::command]
+pub(crate) fn ledger_count(state: State<'_, AppState>) -> u64 {
+    state.ledger.count()
+}

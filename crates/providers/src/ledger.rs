@@ -67,6 +67,13 @@ impl Ledger {
         (inner.entries.iter().cloned().collect(), inner.dropped)
     }
 
+    /// How many requests were recorded this session (kept and dropped), counts only.
+    #[must_use]
+    pub fn count(&self) -> u64 {
+        let inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        inner.entries.len() as u64 + inner.dropped
+    }
+
     pub fn clear(&self) {
         let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         inner.entries.clear();

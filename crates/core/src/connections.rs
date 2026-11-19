@@ -133,6 +133,12 @@ pub enum KnownKind {
     App,
 }
 
+/// Serde default: entries written before `name_documented` existed cite a page that names
+/// the process.
+fn documented_by_default() -> bool {
+    true
+}
+
 /// Group of a known program, for the list's own order and the editing guide.
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
@@ -194,8 +200,18 @@ pub struct KnownProgram {
     /// `%programfiles%` or `/usr/` style prefixes (empty: no folder check).
     #[serde(default)]
     pub folders: Vec<String>,
-    /// Official page that names the program and its process.
+    /// Official page of the program (the publisher's product page, documentation or the
+    /// project's own repository).
     pub source: String,
+    /// The publisher documents the process name (on `source` or another official page).
+    /// `false`: the name comes from the project's own public source code
+    /// (see `name_source`), and the page says "process name not documented by the publisher".
+    #[serde(default = "documented_by_default")]
+    pub name_documented: bool,
+    /// Where the process name comes from when the publisher does not document it: a link to
+    /// the project's own public source code (an https link).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name_source: Option<String>,
     /// `YYYY-MM-DD`.
     pub last_verified: String,
 }
@@ -309,6 +325,10 @@ pub struct KnownSummary {
     pub publisher: String,
     pub description: Localized,
     pub source: String,
+    /// The process name is not documented by the publisher (it comes from the program's own
+    /// public source code).
+    #[serde(default)]
+    pub name_undocumented: bool,
 }
 
 /// The "Is this normal?" numbers.
@@ -601,6 +621,7 @@ pub fn analyze_with(
                 publisher: k.publisher.clone(),
                 description: k.description.clone(),
                 source: k.source.clone(),
+                name_undocumented: !k.name_documented,
             });
             row.endpoints.sort();
             row.listening.sort();
@@ -897,6 +918,8 @@ mod tests {
                 },
                 folders: vec![r"c:\program files\mozilla firefox\".into()],
                 source: "https://example.com/firefox".into(),
+                name_documented: true,
+                name_source: None,
                 last_verified: "2026-11-17".into(),
             },
             KnownProgram {
@@ -909,6 +932,8 @@ mod tests {
                 description: Localized::default(),
                 folders: vec![r"c:\windows\system32\".into()],
                 source: "https://example.com/svchost".into(),
+                name_documented: true,
+                name_source: None,
                 last_verified: "2026-11-17".into(),
             },
         ]

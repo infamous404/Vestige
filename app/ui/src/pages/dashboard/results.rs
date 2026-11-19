@@ -10,7 +10,7 @@ use vestige_core::scoring::Finding;
 
 use super::format::date_time;
 use crate::components::ScoreGauge;
-use crate::display::{AdvancedOnly, SimpleOnly};
+use crate::display::AdvancedOnly;
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::pages::shell::{Nav, Page};
@@ -95,8 +95,10 @@ fn attribution_key(provider: &ProviderId) -> Option<&'static str> {
 pub(crate) fn Results(scan: ScanResult, show_why: RwSignal<bool>) -> impl IntoView {
     let tr = use_tr();
     let Nav(page) = expect_context::<Nav>();
-    // Advanced opens "Why this score" (with IDs); Simple keeps it behind its button.
+    // Advanced opens "Why this score" (with IDs), Simple closes it; the button folds or opens
+    // it in both views.
     let advanced = crate::display::use_advanced();
+    Effect::new(move |_| show_why.set(advanced.get()));
     let scan = StoredValue::new(scan);
 
     let notices = move || {
@@ -158,7 +160,6 @@ pub(crate) fn Results(scan: ScanResult, show_why: RwSignal<bool>) -> impl IntoVi
                     }}
                 </div>
                 <div class="btn-row">
-                    <SimpleOnly>
                         <button
                             type="button"
                             class="btn btn-outline"
@@ -168,7 +169,6 @@ pub(crate) fn Results(scan: ScanResult, show_why: RwSignal<bool>) -> impl IntoVi
                         >
                             {move || if show_why.get() { tr.t("why-hide") } else { tr.t("why-show") }}
                         </button>
-                    </SimpleOnly>
                     <button
                         type="button"
                         class="btn btn-outline"
@@ -188,7 +188,7 @@ pub(crate) fn Results(scan: ScanResult, show_why: RwSignal<bool>) -> impl IntoVi
 
         <TopActions />
 
-        <Show when=move || show_why.get() || advanced.get()>
+        <Show when=move || show_why.get()>
             <WhyPanel scan=scan />
         </Show>
 
@@ -371,7 +371,7 @@ fn TopActions() -> impl IntoView {
                 <div class="btn-row">
                     <button
                         type="button"
-                        class="btn btn-primary"
+                        class="btn btn-outline"
                         on:click=move |_| page.set(Page::ActionPlan)
                     >
                         {tr.t("top-actions-open-plan")}

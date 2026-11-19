@@ -16,6 +16,7 @@ pub mod cmd {
     pub const FINISH_WALKTHROUGH: &str = "finish_walkthrough";
     pub const SET_THEME: &str = "set_theme";
     pub const SET_DISPLAY_MODE: &str = "set_display_mode";
+    pub const DISMISS_START_HERE: &str = "dismiss_start_here";
     pub const SET_LOCALE: &str = "set_locale";
     pub const RESET_STORAGE: &str = "reset_storage";
     pub const GET_PROFILE: &str = "get_profile";
@@ -47,6 +48,8 @@ pub mod cmd {
     pub const DISMISS_WEBVIEW_NOTICE: &str = "dismiss_webview_notice";
     pub const SET_USERNAME_HOST_SITES: &str = "set_username_host_sites";
     pub const GET_LEDGER: &str = "get_ledger";
+    /// How many requests Vestige sent this session (a number only), for the top-bar indicator.
+    pub const LEDGER_COUNT: &str = "ledger_count";
     pub const CLEAR_LEDGER: &str = "clear_ledger";
     pub const GENERATE_PASSWORD: &str = "generate_password";
     pub const COPY_PASSWORD: &str = "copy_password";
@@ -207,6 +210,9 @@ pub struct AppStatus {
     /// The first-run question "Simple or Advanced?" was answered (asked once).
     #[serde(default)]
     pub display_chosen: bool,
+    /// The Dashboard's "Start here" checklist was dismissed.
+    #[serde(default)]
+    pub start_here_dismissed: bool,
 }
 
 /// Answer of [`cmd::USERNAME_CHECK_STATUS`], polled by the UI while a check runs. Counts only.
@@ -329,6 +335,7 @@ mod tests {
             generator: vestige_core::generator::GeneratorOptions::default(),
             display: DisplayMode::Advanced,
             display_chosen: true,
+            start_here_dismissed: false,
         };
         let json = serde_json::to_string(&status).unwrap();
         assert!(

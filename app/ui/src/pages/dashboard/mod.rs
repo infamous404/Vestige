@@ -1,10 +1,11 @@
-//! Dashboard, the home page: the inputs (emails, usernames, optional password) and "New scan",
+//! Dashboard, the home page: the inputs (emails, usernames, optional password) and "Check my exposure",
 //! "Check a username" and the username-check results in place, the score and summary of the
 //! latest result, and Your top 3 actions (or the fake example in demo mode).
 
 pub(crate) mod format;
 mod profile;
 mod results;
+mod start_here;
 mod usernames;
 
 use leptos::prelude::*;
@@ -19,6 +20,7 @@ use crate::icons::{Icon, icon};
 use crate::ipc;
 use profile::ProfileCard;
 use results::Results;
+use start_here::StartHere;
 use usernames::UsernameChecks;
 
 #[component]
@@ -104,6 +106,8 @@ pub(crate) fn Dashboard() -> impl IntoView {
                     {icon(Icon::Info)} <span>{move || tr.t("offline-banner")}</span>
                 </p>
             </Show>
+
+            <StartHere profile=profile scan=scan />
 
             <Show when=move || !demo()>
                 <ProfileCard profile=profile password=password scan=scan />

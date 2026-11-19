@@ -39,15 +39,35 @@ pub(crate) enum Page {
 #[derive(Clone, Copy)]
 pub(crate) struct Nav(pub(crate) RwSignal<Page>);
 
-const NAV: [(Page, &str, Icon); 8] = [
-    (Page::Dashboard, "nav-dashboard", Icon::Dashboard),
-    (Page::ActionPlan, "nav-action-plan", Icon::ActionPlan),
-    (Page::History, "nav-history", Icon::History),
-    (Page::Connections, "nav-connections", Icon::Link),
-    (Page::Generator, "nav-generator", Icon::Key),
-    (Page::Practices, "nav-practices", Icon::Shield),
-    (Page::Ledger, "nav-ledger", Icon::Globe),
-    (Page::Settings, "nav-settings", Icon::Settings),
+/// The sidebar in groups: what each part of Vestige is for. Settings sits apart at the end.
+/// One sidebar entry: page, message id, icon.
+type NavItem = (Page, &'static str, Icon);
+
+const NAV_GROUPS: [(&str, &[NavItem]); 5] = [
+    (
+        "nav-group-check",
+        &[
+            (Page::Dashboard, "nav-dashboard", Icon::Dashboard),
+            (Page::ActionPlan, "nav-action-plan", Icon::ActionPlan),
+            (Page::History, "nav-history", Icon::History),
+        ],
+    ),
+    (
+        "nav-group-computer",
+        &[(Page::Connections, "nav-connections", Icon::Link)],
+    ),
+    (
+        "nav-group-tools",
+        &[(Page::Generator, "nav-generator", Icon::Key)],
+    ),
+    (
+        "nav-group-learn",
+        &[(Page::Practices, "nav-practices", Icon::Shield)],
+    ),
+    (
+        "nav-group-transparency",
+        &[(Page::Ledger, "nav-ledger", Icon::Globe)],
+    ),
 ];
 
 fn nav_button(page: RwSignal<Page>, target: Page, key: &'static str, glyph: Icon) -> impl IntoView {
@@ -65,6 +85,57 @@ fn nav_button(page: RwSignal<Page>, target: Page, key: &'static str, glyph: Icon
                 <span>{move || tr.t(key)}</span>
             </button>
         </li>
+    }
+}
+
+/// The next step from an empty page: a button to the Dashboard, where checks start.
+pub(crate) fn go_to_dashboard() -> impl IntoView {
+    let tr = use_tr();
+    let Nav(page) = expect_context::<Nav>();
+    view! {
+        <div class="btn-row">
+            <button type="button" class="btn btn-primary" on:click=move |_| page.set(Page::Dashboard)>
+                {move || tr.t("empty-go-dashboard")}
+            </button>
+        </div>
+    }
+}
+
+/// How often the top-bar indicator asks the backend for the count (local IPC only).
+const TRUST_REFRESH: std::time::Duration = std::time::Duration::from_secs(4);
+
+/// Top-bar trust indicator: "N requests sent this session", from the Network ledger (a number
+/// only). It refreshes on its own and opens the ledger when clicked.
+#[component]
+fn TrustIndicator(page: RwSignal<Page>) -> impl IntoView {
+    let tr = use_tr();
+    let count = RwSignal::new(0_u64);
+    let refresh = move || {
+        spawn_local(async move {
+            if let Ok(n) = ipc::ledger_count().await {
+                count.try_set(n);
+            }
+        });
+    };
+    refresh();
+    // Also right after a page change (a check may just have ended).
+    Effect::new(move |_| {
+        page.track();
+        refresh();
+    });
+    if let Ok(handle) = set_interval_with_handle(refresh, TRUST_REFRESH) {
+        on_cleanup(move || handle.clear());
+    }
+    view! {
+        <button
+            type="button"
+            class="trust-chip"
+            title=move || tr.t("trust-help")
+            on:click=move |_| page.set(Page::Ledger)
+        >
+            {icon(Icon::Globe)}
+            <span>{move || tr.t_counts("trust-requests", &[("count", count.get())])}</span>
+        </button>
     }
 }
 
@@ -103,6 +174,7 @@ pub(crate) fn MainShell() -> impl IntoView {
             <header class="topbar">
                 <Wordmark />
                 <div class="topbar-actions">
+                    <TrustIndicator page=page />
                     <DisplaySwitch />
                     <LanguageSwitch />
                     <ThemeToggle />
@@ -110,10 +182,20 @@ pub(crate) fn MainShell() -> impl IntoView {
             </header>
             <nav class="sidebar" aria-label=move || tr.t("nav-label")>
                 <ul>
-                    {NAV
+                    {NAV_GROUPS
                         .into_iter()
-                        .map(|(target, key, glyph)| nav_button(page, target, key, glyph))
+                        .map(|(group, items)| {
+                            view! {
+                                <li class="nav-group">{move || tr.t(group)}</li>
+                                {items
+                                    .iter()
+                                    .map(|&(target, key, glyph)| nav_button(page, target, key, glyph))
+                                    .collect_view()}
+                            }
+                        })
                         .collect_view()}
+                    <li class="nav-sep" aria-hidden="true"></li>
+                    {nav_button(page, Page::Settings, "nav-settings", Icon::Settings)}
                     {cfg!(debug_assertions)
                         .then(|| {
                             view! {

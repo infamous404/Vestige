@@ -259,7 +259,7 @@ handle (for example `vstgprobe7q2xk`) unless you choose otherwise; never someone
 
 ### A20. Simple and Advanced views (added 2026-11-18: do it before A13)
 
-**Result (owner, 2026-11-18, native run): not passed.** The switch did not do enough: Simple was
+**Result (owner, 2026-11-18): passed on the native rerun after the rework below.** First run: not passed. The switch did not do enough: Simple was
 not visibly calmer and Advanced did not visibly add detail on every page; My connections still
 had its own Advanced button. Cause found: the switch itself worked (the native window runs the
 same code as the browser preview), but most Advanced additions sat inside closed rows, cards and
@@ -271,15 +271,15 @@ details, sizes and allowlists; My connections has no button of its own. **Rerun 
 Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`). The demo uses an
 empty throwaway folder, so it starts with the first-run screens.
 
-- [ ] After the consent and the walkthrough, Vestige asks once: **Simple (recommended)** or
+- [x] After the consent and the walkthrough, Vestige asks once: **Simple (recommended)** or
       **Advanced**. Pick Simple; Settings → Detail level shows Simple.
-- [ ] Kept after closing (development build, as in Part B: `cargo tauri dev`): choose Advanced,
+- [x] Kept after closing (development build, as in Part B: `cargo tauri dev`): choose Advanced,
       close, run again: still Advanced and not asked again. Settings → Delete all my data: asked
       again at the next start.
-- [ ] Top bar: **Simple | Advanced**. Keyboard: Tab reaches it, Space switches, focus is
+- [x] Top bar: **Simple | Advanced**. Keyboard: Tab reaches it, Space switches, focus is
       visible. Narrator (Ctrl+Win+Enter) reads "Detail level", then "Simple, pressed" /
       « Niveau de détail », « Simple, activé ».
-- [ ] Settings → Demo mode on, then switch back and forth on each page. The difference must be
+- [x] Settings → Demo mode on, then switch back and forth on each page. The difference must be
       visible without opening anything:
       - Dashboard: Advanced opens "Why this score" with codes like `breach/…` under each line;
         Simple shows the "Why this score" button instead.
@@ -294,44 +294,75 @@ empty throwaway folder, so it starts with the first-run screens.
       - Network ledger: Advanced adds size columns and the allowed hosts.
       - Settings: Advanced adds JSON export, demo mode, the username-in-address switch and where
         keys are kept.
-- [ ] The page you are on stays open and does not jump when switching.
-- [ ] In both views: warnings, "Approximate, never proof", "unverified" labels, the score points,
+- [x] The page you are on stays open and does not jump when switching.
+- [x] In both views: warnings, "Approximate, never proof", "unverified" labels, the score points,
       attributions and the "this leaves Vestige" notice are shown.
-- [ ] Simple wording: no "process", "port", "hash", "bits" or "IP" without explanation on the
+- [x] Simple wording: no "process", "port", "hash", "bits" or "IP" without explanation on the
       pages above (French too).
-- [ ] Network ledger: nothing new after switching views. PDF export: same content in both views.
+- [x] Network ledger: nothing new after switching views. PDF export: same content in both views.
 
 ### A21. Dashboard with the username check (added 2026-11-18: do it before A13)
 
+**Result (owner, 2026-11-18): passed in the native window.**
+
 Needs a new build. The Profiles page and its sidebar entry are gone.
 
-- [ ] Sidebar: no "Profiles". The Dashboard shows, in order: your profile (emails, usernames,
+- [x] Sidebar: no "Profiles". The Dashboard shows, in order: your profile (emails, usernames,
       optional password, "New scan"), **Check a username**, the username results (after a
       check), the score and summary, **Your top 3 actions**. No empty "Profiles found" box.
-- [ ] With no email at all: **Check a username** works with a made-up handle. Nothing is sent
+- [x] With no email at all: **Check a username** works with a made-up handle. Nothing is sent
       before the notice ("each site will see a request") is confirmed.
-- [ ] The one-off result appears under the check: found profiles first, every site with its
+- [x] The one-off result appears under the check: found profiles first, every site with its
       outcome and a plain reason, "Approximate, never proof". History and score unchanged.
-- [ ] With a username in your profile: **Check my usernames** shows the saved results in place
+- [x] With a username in your profile: **Check my usernames** shows the saved results in place
       (found profiles first, with the details panel) and updates the score.
-- [ ] Network ledger: one entry per site asked. Texts: nothing mentions a Profiles page or the
+- [x] Network ledger: one entry per site asked. Texts: nothing mentions a Profiles page or the
       old "Check usernames" button; "New scan" without an email explains it needs one and points
       to "Check a username". French and English, Simple and Advanced (Advanced opens the
       site-by-site list).
 
 ### A22. My connections recognises normal programs (added 2026-11-18: do it before A13)
 
+**Result (owner, 2026-11-18): passed in the native window.**
+
 Needs a new build.
 
-- [ ] Programs show one of three states: **Known** (green, with a check mark), **Not on
+- [x] Programs show one of three states: **Known** (green, with a check mark), **Not on
       Vestige's list yet** (grey, calm note), **Take a look** (amber). A program you know that is
       not on the list (a VPN, a chat app) shows grey, not amber.
-- [ ] "Is this normal?" shows the three counts ("Known: … · Not on Vestige's list yet: … · To look
+- [x] "Is this normal?" shows the three counts ("Known: … · Not on Vestige's list yet: … · To look
       at: …") and says that accepting connections from other devices is often normal.
-- [ ] "Take a look" appears only for: a listed name in another folder, a name imitating a system
+- [x] "Take a look" appears only for: a listed name in another folder, a name imitating a system
       program, or a program running from a temporary or Downloads folder (if you can, copy a small
       harmless program into Downloads and run it: it shows "Take a look").
-- [ ] Nothing is called dangerous. French and English.
+- [x] Nothing is called dangerous. French and English.
+
+### A23. Cleaner layout from the UX review (added 2026-11-18: do it before A13)
+
+Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
+
+- [ ] Sidebar in groups: **Check** (Dashboard, Action plan, History), **Your computer** (My
+      connections), **Tools** (Password generator), **Learn** (Best practices), **Transparency**
+      (Network ledger), then Settings at the bottom. French: Vérifier, Votre ordinateur, Outils,
+      Apprendre, Transparence.
+- [ ] Top bar: "No requests sent this session". After **Check my exposure** or a username
+      check, the number goes up within a few seconds; clicking it opens the Network ledger.
+- [ ] Dashboard, fresh start: **Start here** lists four steps; each ticks itself as you add an
+      email, check your exposure, check a username, and mark a plan step resolved. **Hide**
+      removes it and it stays hidden after closing and reopening (development build).
+- [ ] Words: the main button says **Check my exposure** / « Vérifier mon exposition »; no
+      "scan" / « analyse » anywhere in the window.
+- [ ] One filled (main) button per page: Dashboard → Check my exposure; Action plan → the first
+      step's "Mark as resolved"; My connections → Refresh; Password generator → Copy; Settings →
+      PDF export.
+- [ ] After setup, the profile card folds to one line ("2 email addresses · 1 username") with
+      **Edit**; Edit opens it, **Done** folds it.
+- [ ] Empty History and empty Action plan show a button to the Dashboard.
+- [ ] My connections in Simple: "Is this normal?" shows the counts; the explanations are under
+      **Why?**. In Advanced, the full text.
+- [ ] Small fixes: the username site list keeps its filter when you change language; the "Check
+      this username" button stays on one line at the narrowest window in French; "Why this
+      score" can be folded in Advanced too.
 
 ## Part B: development build (restart checks)
 

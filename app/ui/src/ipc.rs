@@ -109,6 +109,7 @@ thread_local! {
                 vestige_ipc::DisplayMode::Simple
             },
             display_chosen: preview_flag("skip-intro") && !preview_flag("choose"),
+            start_here_dismissed: preview_flag("no-start-here"),
         },
         profile: Profile {
             emails: vec![ProfileEmail {
@@ -376,7 +377,7 @@ pub(crate) async fn remove_username(username: String) -> IpcResult<Profile> {
     }
 }
 
-/// "New scan". The password, if any, goes straight to the backend (in-process IPC, never over
+/// "Check my exposure". The password, if any, goes straight to the backend (in-process IPC, never over
 /// the network) and is never stored.
 pub(crate) async fn run_scan(password: Option<String>) -> IpcResult<ScanResult> {
     if in_tauri() {
@@ -1050,6 +1051,8 @@ pub(crate) async fn connections_snapshot() -> IpcResult<vestige_core::connection
             },
             folders: Vec::new(),
             source: "https://example.com/".to_owned(),
+            name_documented: true,
+            name_source: None,
             last_verified: "2026-11-17".to_owned(),
         };
         let list = vec![
@@ -1125,5 +1128,26 @@ pub(crate) async fn open_practice_link(id: String, french: bool) -> IpcResult<()
     } else {
         // Browser preview: nothing is opened.
         Ok(())
+    }
+}
+
+/// How many requests Vestige sent this session (top-bar indicator; a number only).
+pub(crate) async fn ledger_count() -> IpcResult<u64> {
+    if in_tauri() {
+        call(cmd::LEDGER_COUNT, None::<()>).await
+    } else {
+        let cleared = preview(|p| p.ledger_cleared);
+        Ok(preview_ledger(cleared).entries.len() as u64)
+    }
+}
+
+pub(crate) async fn dismiss_start_here() -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(cmd::DISMISS_START_HERE, None::<()>).await
+    } else {
+        Ok(preview(|p| {
+            p.status.start_here_dismissed = true;
+            p.status.clone()
+        }))
     }
 }

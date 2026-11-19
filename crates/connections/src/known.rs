@@ -84,6 +84,27 @@ pub fn validate(list: &[KnownProgram]) -> Vec<String> {
         if !date_ok {
             problems.push(format!("{}: last_verified must be YYYY-MM-DD", k.id));
         }
+        // Sourcing rule (owner, 2026-11-18): an official page for the program, and the process
+        // name from the publisher's documentation, or else from the project's own public source
+        // code (a public https link), said so in the app. Never a third-party site, and never
+        // anything observed on a particular computer.
+        match (&k.name_documented, &k.name_source) {
+            (false, None) => problems.push(format!(
+                "{}: name_documented is false, so name_source (a public source-code link) is required",
+                k.id
+            )),
+            (false, Some(s)) if !s.starts_with("https://") => {
+                problems.push(format!(
+                    "{}: name_source must be an https link to the project's own public source code",
+                    k.id
+                ));
+            }
+            (true, Some(_)) => problems.push(format!(
+                "{}: name_source is only for names the publisher does not document",
+                k.id
+            )),
+            _ => {}
+        }
         if k.description.en.trim().is_empty() || k.description.fr.trim().is_empty() {
             problems.push(format!("{}: description needs en and fr", k.id));
         }

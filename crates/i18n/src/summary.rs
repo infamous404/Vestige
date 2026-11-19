@@ -16,6 +16,8 @@ impl Explainer for I18n {
             Subject::Summary(summary) => self.summary(summary),
             Subject::KeyExposure(exposure) => self.key_exposure(exposure),
             Subject::Connections(overview) => self.connections_overview(overview),
+            Subject::ConnectionsBrief(overview) => self.connections_brief(overview),
+            Subject::ConnectionsNotes(overview) => self.connections_notes(overview),
             Subject::Destinations(d) => self.destinations(d),
         }
     }
@@ -188,6 +190,17 @@ impl I18n {
     /// extra text arguments.
     /// My connections: "Is this normal?" in plain words, from counts only.
     pub(crate) fn connections_overview(&self, o: &Overview) -> String {
+        let brief = self.connections_brief(o);
+        let notes = self.connections_notes(o);
+        if notes.is_empty() {
+            brief
+        } else {
+            format!("{brief} {notes}")
+        }
+    }
+
+    /// "Is this normal?", first part: programs, addresses and the three counts.
+    pub(crate) fn connections_brief(&self, o: &Overview) -> String {
         let mut sentences = Vec::new();
         let online = u64::from(o.programs_online);
         if online == 0 {
@@ -208,6 +221,13 @@ impl I18n {
             args.set("toCheck", FluentValue::from(u64::from(o.to_check)));
             sentences.push(self.text("conn-normal-counts", Some(&args)));
         }
+        sentences.join(" ")
+    }
+
+    /// "Is this normal?", second part: the calm explanations (empty when there is nothing to
+    /// explain).
+    pub(crate) fn connections_notes(&self, o: &Overview) -> String {
+        let mut sentences = Vec::new();
         if o.not_on_list > 0 {
             sentences.push(self.text("conn-normal-not-on-list-help", None));
         }

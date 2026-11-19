@@ -39,6 +39,23 @@ Linux for v1.0** (see "Cross-platform"); macOS later. Bilingual **fr-CA and en-C
   root. CI builds and tests on both.
 - Docker and WSL2 only after asking the owner each time (see decisions log).
 
+### Zero cost, always (owner, 2026-11-18)
+- The owner does not and will not pay for anything, ever: no paid services, paid APIs, paid or
+  larger runners, paid code signing or paid tools. Only free, standard options.
+- CI must fit GitHub's free allowance on the private repository (runs simply stop when it runs
+  out; no payment method is on file) and runs free on standard runners once public. CI runs
+  automatically on push to main; the costly Windows installer job runs only by hand
+  (`workflow_dispatch`) and on version tags.
+- Code signing only through a free programme (SignPath's free plan for open source), never paid.
+
+### No personal information, no matter what (owner, 2026-11-18)
+- Nothing in the repository, its history, builds or docs may say or hint at anything about the
+  owner or their PC: names, paths, PC name, addresses, network details, and no "taken from
+  programs installed on this PC" or any list of software the owner uses.
+- Data files (known programs, best practices) are chosen because programs are widely used, and
+  sourced only from official publisher pages, official documentation or the project's own
+  public source code.
+
 ### Git
 - Committing locally is allowed.
 - **NEVER** run `git push`, create a public repo, add/alter a GitHub remote's visibility, or publish
@@ -207,7 +224,7 @@ Until then, use a plain text wordmark "Vestige".
 - `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` must pass.
 - Unit tests for scoring and every parser; HTTP providers tested against fixtures / mock servers
   (never live APIs in CI).
-- CI (Windows and Linux runners, actions pinned to commit SHAs; v1.0 step 7): fmt, clippy, tests,
+- CI (Windows and Linux runners, actions pinned to commit SHAs; written 2026-11-18): fmt, clippy, tests,
   `cargo audit`, `cargo deny`, `cargo xtask privacy-scan --history`, host allowlist (egress)
   guard, guide schema validation, CycloneDX SBOM, installer silent test on Windows (install,
   check files, uninstall), a "no internet" test.
@@ -293,6 +310,19 @@ Ask before big technical decisions.
 2026-11-17): opt-in update check (never automatic, signed, listed in the Network ledger; v1.0
 ships manual downloads with checksums); JSON import of the user's own data; passphrases (once
 word-list licences are checked); SignPath signing application once the repo is public.
+**v1.1, also (owner, 2026-11-18):** reading a program's publisher on My connections, together
+with digital signature verification (a name in file properties can be faked). It needs either
+`unsafe` Win32 calls or a new dependency (pure-Rust PE reader); decide then, ask the owner.
+
+**Later, from the UX review (owner, 2026-11-18; build none of it now):**
+- "I know this program" on My connections: remembers a program name only (no path, address,
+  port or time), encrypted, per computer, off by default, removable in Settings, included in
+  "Delete all my data", never in exports or logs. Trade-off: the saved names reveal which
+  software you use (readable by anyone who can open your Vestige data), and a fake program
+  with the same name would show as known, so the temporary-folder and imitation checks must
+  still win over it.
+- Settings split into sections with a page index; action-plan progress on the Dashboard;
+  keyboard shortcut help (`?`).
 
 **Later, after v1.0, in this order — build none of it now** (owner's list, 2026-11-16; items 4
 and part of 5 moved into v1.0 on 2026-11-17: the best-practices page is v1.0 step 3, the
@@ -518,6 +548,8 @@ Artifact Signing).
 | 2026-11-18 | Owner: A19 and the Wi-Fi items of A17 passed natively. Simple/Advanced approved and **built** with two additions: plain, non-technical Simple wording in both languages ("program", not "process"; no hash, bits or AS numbers in Simple), and a first-run question asked once (Simple recommended). Display-only setting `ui.display` (`simple`/`advanced`, unknown reads as Simple), command `set_display_mode`, top-bar switch and Settings row; UI module `display.rs` with `<AdvancedOnly>` and `<AdvancedOrWhileOn>` (settings that change what leaves the computer stay visible in Simple while on); My connections button starts from the global choice. Tests: unit, flow, two guard tests (protected texts never inside `<AdvancedOnly>`; the mode read only in `display.rs`), browser-preview checks (both views, fr/en, light/dark, pseudo-locale at 1100 and 900 px, keyboard); native item A20. Licence decision (Apache-2.0, holder "infamous404") recorded for step 2. |
 | 2026-11-18 | Owner: **A20 not passed** (native). Cause: the switch worked, but Advanced additions sat in closed rows, cards and panels, and Simple hid almost nothing. Fixed: Advanced opens "Why this score", action cards, My connections rows and the username site list; Simple hides more secondary detail; `<SimpleOnly>` and `use_advanced()` added to `display.rs`; My connections' own Advanced button removed (the global switch controls the page). **Profiles page merged into the Dashboard** (inputs, "Check a username" with no email, username results in place, score and summary, top 3 actions; Profiles nav entry, empty "Profiles found" box and duplicate usernames card removed; texts updated in both languages). **My connections three states**: Known (green), Not on Vestige's list yet (grey, calm), Take a look (amber: listed name in another folder, name imitating a system program, program in a temporary or Downloads folder); overview counts; owner-editable list with `category`, `cargo xtask check-programs` and `docs/known-programs-editing.md`; 22 entries, each re-read on its official page (Dropbox, Proton VPN, Mullvad, lsass, sshd, chronyd, systemd-timesyncd and -networkd added). Publisher reading needs a new dependency (asked); "I know this program" proposed only. UX review in `docs/design/ux-review.md` (nothing built). Native items A20 (rerun), A21, A22. |
 | 2026-11-18 | **Licence (owner): Apache-2.0**, copyright holder "infamous404" (handle only, no real name or email): `LICENSE` (Apache-2.0 text; `LICENSE-MIT` removed), `NOTICE` (copyright, DB-IP CC BY 4.0, GeoNames CC BY 3.0, WhatsMyName CC BY-SA 4.0, Inter OFL, dependency licences from cargo-deny), `license = "Apache-2.0"` and `authors = ["infamous404"]` in the workspace (data crates keep CC-BY-4.0 / CC-BY-SA-4.0), Tauri bundle copyright and licence, app texts and "Created by infamous404" on the About page; guard test for licence fields, LICENSE and NOTICE. Minimal README (en/fr), SECURITY.md, PRIVACY.md, DATA_SOURCES.md (step 2 of the plan to the first push). |
+| 2026-11-18 | Owner: **A20, A21, A22 passed** natively. Known-programs **second sourcing rule**: an official product page plus the process name from the publisher's documentation, or else from the project's own public source code (`name_documented: false`, `name_source`), shown as "process name not documented by the publisher"; never third-party sites; programs chosen because they are widely used. List: 41 entries (see the decisions row of the final pre-push audit). Publisher reading moved to v1.1 with signature verification; "I know this program" to Later. **UX built**: small bugs (site filter kept on language change, French button on one line, "Why this score" foldable in Advanced), sidebar groups (Check, Your computer, Tools, Learn, Transparency), "Start here" checklist (setting `ui.start_here_dismissed`), top-bar trust indicator (`ledger_count`, counts only), "check" instead of "scan" ("Check my exposure"), empty states with a next step, one main action per page, profile card folding after setup, shorter "Is this normal?" in Simple (`Subject::ConnectionsBrief` / `ConnectionsNotes`). Settings sections, plan progress and shortcut help moved to Later. Native item A23. |
+| 2026-11-18 | **CI (step 3 of the plan to the first push)**: `ci.yml` on Windows and Linux (fmt; build, clippy and all tests on both, incl. the egress and workspace guards and the data-file checks; tests with the network cut off in a Linux network namespace; wasm check and lint; `privacy-scan --history`; cargo audit; cargo deny; Windows release build plus `cargo xtask installer-test` on pushes to main and manual runs; SBOM). `release.yml` only on a `v*` tag: Windows installer (with installer test) and Linux `.deb` + AppImage via `cargo xtask release --auditable` (Linux support added: path remapping for the Linux target, `-ffile-prefix-map` for C, `--bundles deb,appimage`), checksums, attestations, SBOM, draft release only. Every action pinned to a full commit SHA (checkout v7.0.1, rust-cache v2.9.3, install-action v2.90.6, cargo-deny-action v2.1.2, upload-artifact v7.0.2, download-artifact v8.0.2, attest-build-provenance v4.2.2, action-gh-release v3.0.4), read-only permissions by default (write only for attestations and the draft), `persist-credentials: false`, no secrets, artifacts kept 7 days; guard test checks pins, permissions, tag-only release and valid YAML. Nothing has run yet (no push). Cost on a private repo: GitHub Free includes $12/month of compute (Linux $0.006/min, Windows $0.010/min, per GitHub's billing page read 2026-11-18); estimate in the step 3 report. |
 
 ## Commands
 
@@ -550,6 +582,8 @@ those results. Its history and command output never go into the repo.
 - `cargo run -p vestige-providers --example username_probe -- <made-up-handle>`: live
   per-site diagnosis of the username check. Made-up handles only (ask the owner before any
   real username); output stays out of the repo.
+- `cargo xtask installer-test [<setup.exe>]`: silent install, file check and silent uninstall of
+  the NSIS installer. CI runner only (it installs into `%LOCALAPPDATA%\Vestige`).
 - `cargo xtask check-programs`: check the owner-editable known-programs list of My connections
   (`docs/known-programs-editing.md`).
 - `cargo xtask check-practices`: check the owner-editable best-practices file
@@ -642,7 +676,10 @@ those results. Its history and command output never go into the repo.
 - [x] v1.0 core step 4, release readiness (2026-11-18): accepted by the owner; A17, A18 passed.
 - [x] Username-check and Wi-Fi fixes, cargo-auditable (CI) and local SBOM (2026-11-18); A19 and
       the A17 Wi-Fi items passed natively.
-- [ ] Now (2026-11-18): A20 failed natively and was reworked; Dashboard merge and My
+- [x] A20 (reworked), A21, A22 passed natively (2026-11-18).
+- [ ] Now (2026-11-18): UX build and list growth done (native item A23); step 3 (CI) written,
+      **waiting for the owner's review**; next: step 4 (clean-up), then the final pre-push audit.
+      Old line kept: A20 failed natively and was reworked; Dashboard merge and My
       connections recognition built (native items A20 rerun, A21, A22). Plan to the first
       private push: step 1 reworked, step 2 (licence, README, repo files) done,
       **waiting for the owner's review** and native item A20. Then step 2 (minimal README and

@@ -51,6 +51,10 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
   (`cargo xtask sbom`: local paths replaced, scanned before it is attached).
 
 ### Display
+- Clearer layout: sidebar groups (Check, Your computer, Tools, Learn, Transparency), a "Start
+  here" checklist, a top-bar count of the requests Vestige sent this session (opens the
+  Network ledger), "Check my exposure" instead of "New scan", empty states with a next step,
+  and a profile card that folds after setup.
 - Simple and Advanced views: Simple (the default, chosen once at first run) uses plain language
   and shows the most useful actions; Advanced adds technical details (finding IDs and
   confidence, HTTP codes, step keys, sizes, allowlists, JSON export). Warnings, "approximate"

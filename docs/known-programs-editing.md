@@ -40,9 +40,18 @@ normal. Nothing is ever called dangerous.
 
 Rules:
 
-- **Source:** an official page of the publisher, or the project's own repository or manual, that
-  names the program and, as far as possible, its process name. No entry without a source; no
-  guessing from third-party sites.
+- **Source:** an official page of the program: the publisher's product page or documentation,
+  or the project's own repository or manual. No entry without one; never a third-party site.
+- **Choice:** programs are listed because they are widely used, never because they are on a
+  particular computer. Nothing in this file may describe a specific PC or its owner.
+- **Process name:** from the publisher's documentation when it names it (then nothing more to
+  add). Otherwise from the project's own public source code, with:
+  ```yaml
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/<project>/<file>   # the line that names it
+  ```
+  The app then says "process name not documented by the publisher". No entry without a public
+  source for its name.
 - **Names:** exactly as the operating system reports them, lower case. On Linux a process name is
   at most 15 characters (`systemd-timesyncd` is reported as `systemd-timesyn`). A name can be on
   one entry only.

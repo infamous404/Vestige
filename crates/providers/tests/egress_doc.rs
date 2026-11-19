@@ -21,8 +21,8 @@ fn doc_path() -> PathBuf {
 
 fn purpose_text(purpose: Purpose) -> &'static str {
     match purpose {
-        Purpose::BreachLookup => "Breach lookup (\"New scan\")",
-        Purpose::PasswordCheck => "Password check (\"New scan\", optional)",
+        Purpose::BreachLookup => "Breach lookup (\"Check my exposure\")",
+        Purpose::PasswordCheck => "Password check (\"Check my exposure\", optional)",
         Purpose::UsernameCheck => {
             "Username check (\"Check my usernames\" or \"Check this username\")"
         }

@@ -47,6 +47,16 @@ fn xtask_starts_the_app_only_with_a_throwaway_data_folder() {
         if path.file_name().is_some_and(|n| n == "sandbox.rs") {
             continue;
         }
+        // The installer test starts the NSIS installer and its uninstaller (never the app),
+        // on a CI runner; it must not mention the app's executable as something to run.
+        if path.file_name().is_some_and(|n| n == "installer_test.rs") {
+            let text = fs::read_to_string(&path).unwrap();
+            assert!(
+                !text.contains("run(&exe"),
+                "installer test must not start the app"
+            );
+            continue;
+        }
         let text = fs::read_to_string(&path).unwrap();
         for (i, _) in text.match_indices("Command::new(") {
             let arg = &text[i + "Command::new(".len()..];
@@ -437,4 +447,58 @@ fn every_crate_has_a_licence_and_the_notice_is_present() {
             manifest.display()
         );
     }
+}
+
+/// CI rules (owner, 2026-11-18): every action pinned to a full commit SHA, read-only
+/// permissions by default, no secrets, the release workflow only on a version tag, and the CI
+/// workflow never publishes anything.
+#[test]
+fn workflows_are_pinned_read_only_and_release_only_on_tags() {
+    for name in ["ci.yml", "release.yml"] {
+        let text = read(&format!(".github/workflows/{name}"));
+        let mut uses = 0;
+        for line in text.lines() {
+            let line = line.trim_start().trim_start_matches("- ");
+            if let Some(action) = line.strip_prefix("uses: ") {
+                uses += 1;
+                let reference = action.split_whitespace().next().unwrap_or_default();
+                let sha = reference
+                    .rsplit_once('@')
+                    .map(|(_, r)| r)
+                    .unwrap_or_default();
+                assert!(
+                    sha.len() == 40 && sha.bytes().all(|b| b.is_ascii_hexdigit()),
+                    "{name}: `{reference}` is not pinned to a full commit SHA"
+                );
+                assert!(
+                    action.contains("# v"),
+                    "{name}: `{reference}` needs its tag in a comment"
+                );
+            }
+        }
+        assert!(uses >= 5, "{name}: only {uses} actions found");
+        // The workflows cannot run before the first push: at least they must be valid YAML.
+        let parsed: Result<serde_json::Value, _> = serde_saphyr::from_str(&text);
+        assert!(parsed.is_ok(), "{name}: not valid YAML: {:?}", parsed.err());
+        assert!(
+            text.contains("\npermissions:\n  contents: read\n"),
+            "{name}: top-level permissions must be read-only"
+        );
+        assert!(!text.contains("secrets."), "{name}: no secrets are used");
+        assert!(!text.contains("pull_request_target"), "{name}");
+    }
+    let ci = read(".github/workflows/ci.yml");
+    assert!(!ci.contains("action-gh-release") && !ci.contains("contents: write"));
+    let release = read(".github/workflows/release.yml");
+    let on = release
+        .split("\non:\n")
+        .nth(1)
+        .and_then(|rest| rest.split("\n\n").next())
+        .unwrap_or_default();
+    assert_eq!(
+        on.trim(),
+        "push:\n    tags: [\"v*\"]",
+        "release.yml must run only on a version tag"
+    );
+    assert!(release.contains("draft: true"));
 }

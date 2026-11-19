@@ -195,9 +195,44 @@ pub(crate) fn ProfileCard(
     scan: RwSignal<Option<ScanResult>>,
 ) -> impl IntoView {
     let tr = use_tr();
+    // After setup (something in the profile and a first result), the card folds to one line;
+    // "Edit" opens it again. Display only.
+    let editing = RwSignal::new(false);
+    let set_up = move || {
+        let p = profile.get();
+        (!p.emails.is_empty() || !p.usernames.is_empty()) && scan.with(Option::is_some)
+    };
+    let folded = move || set_up() && !editing.get();
     view! {
         <section class="card profile-card" aria-labelledby="profile-title">
-            <h2 id="profile-title">{move || tr.t("profile-title")}</h2>
+            <div class="card-top">
+                <h2 id="profile-title">{move || tr.t("profile-title")}</h2>
+                <Show when=set_up>
+                    <button
+                        type="button"
+                        class="btn btn-outline btn-sm"
+                        aria-expanded=move || (!folded()).to_string()
+                        on:click=move |_| editing.update(|e| *e = !*e)
+                    >
+                        {move || tr.t(if folded() { "profile-edit" } else { "profile-done" })}
+                    </button>
+                </Show>
+            </div>
+            <Show when=folded>
+                <p class="subtle">
+                    {move || {
+                        let p = profile.get();
+                        tr.t_counts(
+                            "profile-folded",
+                            &[
+                                ("emails", p.emails.len() as u64),
+                                ("usernames", p.usernames.len() as u64),
+                            ],
+                        )
+                    }}
+                </p>
+            </Show>
+            <Show when=move || !folded()>
             <div class="profile-grid">
                 {entries(Kind::Email, profile, scan)}
                 <div>
@@ -230,6 +265,7 @@ pub(crate) fn ProfileCard(
                     {icon(Icon::Info)}
                     <span>{move || tr.t("profile-no-emails")}</span>
                 </p>
+            </Show>
             </Show>
         </section>
     }

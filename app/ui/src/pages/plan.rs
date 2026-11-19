@@ -109,6 +109,7 @@ pub(crate) fn ActionPlanPage() -> impl IntoView {
                     return view! {
                         <section class="card">
                             <p class="empty-note">{tr.t(key)}</p>
+                            {(!p.has_scan).then(super::shell::go_to_dashboard)}
                         </section>
                     }
                         .into_any();
@@ -174,7 +175,10 @@ fn step_view(
             <div class="btn-row">
                 <button
                     type="button"
-                    class=move || if resolved.get() { "btn btn-outline" } else { "btn btn-primary" }
+                    // One main action per page: only the first step's button is filled.
+                    class=move || {
+                        if resolved.get() || index > 0 { "btn btn-outline" } else { "btn btn-primary" }
+                    }
                     aria-pressed=move || resolved.get().to_string()
                     on:click=move |_| {
                         let key = step.with_value(|s| s.key.clone());

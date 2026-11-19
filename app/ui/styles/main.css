@@ -2325,3 +2325,99 @@ details > summary {
   background: var(--surface-raised);
   color: var(--text-2);
 }
+
+.add-row .btn {
+  white-space: nowrap;
+}
+
+/* Sidebar group headings: what each part is for (Check, Your computer, Tools, Learn, Transparency). */
+.nav-group {
+  margin: 14px 12px 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.nav-group:first-child {
+  margin-top: 4px;
+}
+
+/* Top-bar trust indicator: requests Vestige sent this session (opens the Network ledger). */
+.trust-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.trust-chip:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.trust-chip .icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* Dashboard "Start here" checklist. */
+.start-steps {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.start-steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.start-steps li.done > span:nth-child(2) {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.start-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  color: var(--low-text);
+}
+
+.start-steps li.done .start-mark {
+  background: var(--low-bg);
+  border-color: var(--low-bg);
+}
+
+.start-mark .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Text for screen readers only ("done"). */
+.sr-done {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

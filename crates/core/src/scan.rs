@@ -2,7 +2,7 @@
 //! username check, the score and the report summary. Pure data, shared by the app, the UI and
 //! (later) the CLI.
 //!
-//! Two independent checks feed one result: the breach check ("New scan": emails and optional
+//! Two independent checks feed one result: the breach check ("Check my exposure": emails and optional
 //! password) and the username check ("Check my usernames"). Running one keeps the latest result of
 //! the other, so the score always combines the latest of both, each with its own date.
 //!

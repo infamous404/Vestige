@@ -31,7 +31,7 @@ pub struct ScanRequest<'a> {
     pub now: SystemTime,
 }
 
-/// Runs the breach check ("New scan"). Provider trouble never fails it: each outcome says what
+/// Runs the breach check ("Check my exposure"). Provider trouble never fails it: each outcome says what
 /// happened. Combine the result with the latest username check using
 /// [`vestige_core::scan::ScanResult::build`].
 pub async fn run_breach_check(

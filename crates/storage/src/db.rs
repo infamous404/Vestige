@@ -85,6 +85,8 @@ pub enum SettingKey {
     /// "simple" or "advanced": how much detail the window shows (display only). Absent until
     /// the user answers the first-run question.
     DisplayMode,
+    /// "true" once the user dismissed the Dashboard's "Start here" checklist (display only).
+    StartHereDismissed,
 }
 
 impl SettingKey {
@@ -103,6 +105,7 @@ impl SettingKey {
             Self::UsernameHostSites => "check.username_host_sites",
             Self::GeneratorOptions => "generator.options",
             Self::DisplayMode => "ui.display",
+            Self::StartHereDismissed => "ui.start_here_dismissed",
         }
     }
 }

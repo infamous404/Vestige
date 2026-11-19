@@ -78,8 +78,8 @@ Only when you start a check, and never in offline mode:
 
 | Check | Sent to | What they receive |
 |---|---|---|
-| New scan, breaches | XposedOrNot (`api.xposedornot.com`) | Each email address you added, and your IP address. |
-| New scan, password (optional) | Pwned Passwords (`api.pwnedpasswords.com`) | A 5-character hash prefix and your IP address. Never the password. |
+| Check my exposure, breaches | XposedOrNot (`api.xposedornot.com`) | Each email address you added, and your IP address. |
+| Check my exposure, password (optional) | Pwned Passwords (`api.pwnedpasswords.com`) | A 5-character hash prefix and your IP address. Never the password. |
 | Check usernames, or "Check this username" (optional) | Each website in the WhatsMyName list, directly | A request for that username's public profile page, and your IP address. |
 
 The username check is the one with the widest reach: **each site sees a request for your

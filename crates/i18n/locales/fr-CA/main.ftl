@@ -155,7 +155,7 @@ walkthrough-1-body = Voyez où vos renseignements personnels ont fuité et obten
 walkthrough-2-title = Ce que vous inscrivez
 walkthrough-2-body = Vos adresses courriel, vos noms d’utilisateur et, si vous le voulez, un mot de passe à vérifier. Le mot de passe n’est jamais enregistré.
 walkthrough-3-title = Ce qui quitte votre ordinateur
-walkthrough-3-body = Une analyse envoie chaque adresse courriel à XposedOrNot pour chercher les fuites. Pour un mot de passe, seuls les 5 premiers caractères de son empreinte sont envoyés, jamais le mot de passe lui-même. La vérification des noms d’utilisateur est distincte et facultative : elle demande à quelques centaines de sites si un profil public existe sous votre nom d’utilisateur, et chacun de ces sites voit la requête. Vos résultats restent sur cet ordinateur, chiffrés.
+walkthrough-3-body = Une vérification envoie chaque adresse courriel à XposedOrNot pour chercher les fuites. Pour un mot de passe, seuls les 5 premiers caractères de son empreinte sont envoyés, jamais le mot de passe lui-même. La vérification des noms d’utilisateur est distincte et facultative : elle demande à quelques centaines de sites si un profil public existe sous votre nom d’utilisateur, et chacun de ces sites voit la requête. Vos résultats restent sur cet ordinateur, chiffrés.
 walkthrough-4-title = Votre score et votre plan
 walkthrough-4-body = Vous obtenez un score de 0 à 100 qui explique chaque point, et des étapes numérotées pour réduire votre exposition.
 walkthrough-back = Précédent
@@ -170,11 +170,17 @@ nav-dashboard = Tableau de bord
 nav-action-plan = Plan d’action
 nav-history = Historique
 nav-settings = Paramètres
+empty-go-dashboard = Aller au tableau de bord pour lancer une vérification
+nav-group-check = Vérifier
+nav-group-computer = Votre ordinateur
+nav-group-tools = Outils
+nav-group-learn = Apprendre
+nav-group-transparency = Transparence
 
 ## Tableau de bord
 
 dashboard-title = Tableau de bord
-dashboard-new-scan = Nouvelle analyse
+dashboard-new-scan = Vérifier mon exposition
 card-score-title = Score de risque
 card-score-empty = Aucun score pour l’instant
 card-summary-title = Résumé du rapport
@@ -201,12 +207,12 @@ gauge-label = Score de risque : { $score } sur 100, { $level }.
 ## Tableau de bord, états vides
 
 dashboard-view-plan = Voir le plan d’action
-summary-empty = Après votre première analyse, un résumé clair de votre exposition apparaîtra ici.
+summary-empty = Après votre première vérification, un résumé clair de votre exposition apparaîtra ici.
 exposures-empty = Rien à afficher pour l’instant.
 plan-eyebrow = Plan d’action
 plan-title = Réduisez votre exposition, étape par étape
-plan-empty = Votre plan d’action apparaîtra ici après votre première analyse.
-history-empty = Aucun résultat précédent pour l’instant. Chaque analyse et chaque vérification des noms d’utilisateur ajoute une entrée ici.
+plan-empty = Votre plan d’action apparaîtra ici après votre première vérification.
+history-empty = Aucun résultat précédent pour l’instant. Chaque vérification de l’exposition et chaque vérification des noms d’utilisateur ajoute une entrée ici.
 action-resolved = Résolu
 
 ## Paramètres
@@ -303,7 +309,7 @@ key-exposure-recent = Fuite récente : { $breach } ({ $date }).
 key-exposures-none = Aucune exposition importante.
 key-exposure-profile = Un profil public sur { $site } correspond à votre nom d’utilisateur.
 key-exposure-profile-sensitive = Un profil sur { $site }, un site sensible, correspond à votre nom d’utilisateur.
-summary-emails-not-checked = Vos adresses courriel n’ont pas encore été vérifiées. Lancez une nouvelle analyse.
+summary-emails-not-checked = Vos adresses courriel n’ont pas encore été vérifiées. Utilisez « Vérifier mon exposition ».
 summary-profiles-found = { $count ->
         [one] Vos noms d’utilisateur correspondent à un profil public.
        *[other] Vos noms d’utilisateur correspondent à { $countText } profils publics.
@@ -323,7 +329,7 @@ summary-profiles-uncertain = { $count ->
     }
 summary-profiles-incomplete = La vérification des noms d’utilisateur a été arrêtée avant la fin, certains sites n’ont donc pas été vérifiés.
 
-## Profil et analyse
+## Profil et vérification de l’exposition
 
 profile-title = Votre profil
 profile-emails = Adresses courriel
@@ -335,16 +341,16 @@ profile-username-placeholder = utilisateur_exemple
 profile-usernames-help = Vérifiés avec « Vérifier mes noms d’utilisateur » ci-dessous. Chaque site de la liste voit une demande pour ce nom d’utilisateur.
 profile-password = Mot de passe à vérifier (facultatif)
 profile-password-help = Jamais enregistré. Seule une infime partie d’une empreinte brouillée de ce mot de passe quitte votre ordinateur, jamais le mot de passe.
-profile-no-emails = « Nouvelle analyse » demande au moins une adresse courriel. Pour vérifier un nom d’utilisateur sans courriel, utilisez « Vérifier un nom d’utilisateur » ci-dessous.
+profile-no-emails = « Vérifier mon exposition » demande au moins une adresse courriel. Pour vérifier un nom d’utilisateur sans courriel, utilisez « Vérifier un nom d’utilisateur » ci-dessous.
 error-invalid-email = Cette adresse courriel n’est pas valide.
 error-invalid-username = Un nom d’utilisateur compte de 1 à 64 caractères, sans espaces.
 error-already-added = Cet élément est déjà dans votre profil.
 error-profile-full = Votre profil est plein (10 au maximum). Vestige vérifie une seule personne : retirez une entrée pour en ajouter une autre.
 error-no-emails = Ajoutez d’abord une adresse courriel.
-error-scan-in-progress = Une analyse est déjà en cours.
+error-scan-in-progress = Une vérification est déjà en cours.
 error-storage = Le stockage local n’est pas disponible.
 error-internal = Un problème est survenu. Veuillez réessayer.
-scan-running = Analyse en cours…
+scan-running = Vérification en cours…
 scan-running-body = Vérification { $count ->
         [one] d’une adresse courriel
        *[other] de { $count } adresses courriel
@@ -355,12 +361,12 @@ demo-banner = Mode démo : ces résultats sont des exemples fictifs pour les ca
 degraded-title = Certains résultats n’ont pas pu être actualisés
 outcome-offline = { $email } : mode hors ligne, le résultat enregistré le { $when } est donc affiché.
 outcome-offline-none = { $email } : mode hors ligne, et aucun résultat n’a encore été enregistré.
-outcome-limited = { $email } : la limite horaire de XposedOrNot est atteinte, le résultat enregistré le { $when } est donc affiché. Après { $retry }, lancez une nouvelle analyse pour l’actualiser.
-outcome-limited-none = { $email } : la limite horaire de XposedOrNot est atteinte et aucun résultat n’a encore été enregistré. Après { $retry }, lancez une nouvelle analyse pour réessayer.
+outcome-limited = { $email } : la limite horaire de XposedOrNot est atteinte, le résultat enregistré le { $when } est donc affiché. Après { $retry }, vérifiez de nouveau pour l’actualiser.
+outcome-limited-none = { $email } : la limite horaire de XposedOrNot est atteinte et aucun résultat n’a encore été enregistré. Après { $retry }, vérifiez de nouveau pour réessayer.
 outcome-down = { $email } : XposedOrNot ne répond pas, le résultat enregistré le { $when } est donc affiché.
 outcome-down-none = { $email } : XposedOrNot ne répond pas et aucun résultat n’a encore été enregistré. Réessayez plus tard.
 password-outcome-offline = Le mot de passe n’a pas été vérifié : le mode hors ligne est activé.
-password-outcome-limited = Le mot de passe n’a pas pu être vérifié en raison d’une limite de requêtes. Après { $retry }, lancez une nouvelle analyse pour le vérifier.
+password-outcome-limited = Le mot de passe n’a pas pu être vérifié en raison d’une limite de requêtes. Après { $retry }, vérifiez de nouveau pour le vérifier.
 password-outcome-down = Le mot de passe n’a pas pu être vérifié : Pwned Passwords n’a pas répondu.
 why-show = Pourquoi ce score
 why-hide = Masquer les détails
@@ -378,7 +384,7 @@ attribution-notice = Vestige est gratuit pour un usage personnel, et son code es
 
 settings-modes = Modes
 settings-offline = Mode hors ligne
-settings-offline-help = Aucune recherche. Les analyses utilisent uniquement les résultats enregistrés sur cet ordinateur.
+settings-offline-help = Aucune recherche. Les vérifications utilisent uniquement les résultats enregistrés sur cet ordinateur.
 settings-username-check = Vérification des noms d’utilisateur
 settings-host-sites = Vérifier aussi les sites qui affichent le nom d’utilisateur dans leur adresse
 settings-host-sites-help = Désactivé par défaut. Certains sites donnent à chaque membre une adresse du type nomdutilisateur.example.com.
@@ -582,7 +588,7 @@ settings-data-lookups = Les recherches de fuites enregistrées, utilisées quand
 settings-data-password = Un mot de passe que vous vérifiez n’est jamais enregistré.
 settings-delete-all-note = Le cache de la fenêtre (WebView2) est supprimé chaque fois que Vestige se ferme, puis de nouveau avant son démarrage. Vestige redémarre ensuite comme à la première utilisation, avec une nouvelle base de données vide. Les fichiers PDF que vous avez exportés restent à supprimer par vous.
 settings-delete-all-confirm = Je comprends que cela supprime tout ce que Vestige a enregistré et que c’est irréversible.
-error-no-results = Il n’y a pas encore de résultats. Lancez d’abord une analyse.
+error-no-results = Il n’y a pas encore de résultats. Lancez d’abord une vérification.
 error-export = Le fichier PDF n’a pas pu être enregistré dans votre dossier Téléchargements.
 
 ## Registre réseau
@@ -622,7 +628,7 @@ ledger-size-bytes = { $n } o
 ledger-size-kb = { $n } ko
 ledger-allowed-title = Hôtes que Vestige peut contacter
 ledger-allowed-intro = Vestige refuse d’envoyer une requête à tout hôte absent de cette liste, avant que quoi que ce soit ne quitte l’ordinateur.
-ledger-allowed-lookups = Nouvelle analyse
+ledger-allowed-lookups = Vérifier mon exposition
 ledger-allowed-line = { $purpose } : reçoit { $data }, et votre adresse IP.
 ledger-allowed-usernames = Vérifications de noms d’utilisateur
 ledger-allowed-usernames-intro = { $count } hôtes de la liste WhatsMyName. Chacun reçoit une demande pour la page publique de votre nom d’utilisateur, et votre adresse IP.
@@ -687,6 +693,7 @@ conn-intro = Quels programmes de cet ordinateur sont connectés à d’autres or
 conn-refresh = Actualiser
 conn-taken-at = Instantané pris { $time }
 conn-normal-title = Est-ce normal?
+conn-normal-why = Pourquoi?
 conn-normal-counts = Connus : { $known } · Pas encore sur la liste de Vestige : { $notOnList } · À examiner : { $toCheck }.
 conn-normal-not-on-list-help = Ne pas figurer sur la liste de Vestige est normal : la liste est courte et s’allonge, et la plupart des programmes sont sans problème. Cela ne dit rien de mal sur un programme.
 conn-normal-to-check = { $count ->
@@ -695,6 +702,7 @@ conn-normal-to-check = { $count ->
     } (un nom connu dans un dossier inhabituel, un nom qui imite un programme du système, ou un programme qui s’exécute depuis un dossier temporaire ou Téléchargements) : jetez-y un œil plus bas. Cela ne veut pas dire à lui seul qu’il y a un problème.
 conn-normal-open-help = Beaucoup de programmes acceptent des connexions d’autres appareils pour des raisons normales : partage de fichiers et d’imprimantes, diffusion vers un téléviseur, jeux, synchronisation entre vos propres appareils.
 conn-tag-not-on-list = Pas encore sur la liste de Vestige
+conn-name-undocumented = Nom du processus non documenté par l’éditeur : il provient du code source public du projet.
 conn-note-not-on-list = Ce programme n’est pas encore sur la liste de Vestige. C’est normal pour la plupart des programmes : la liste est courte. Si vous ne le reconnaissez pas, cherchez son nom et son éditeur.
 conn-note-name-match-only = Connu par son nom seulement : la liste ne documente pas où ce programme est installé, alors son dossier n’est pas vérifié.
 conn-note-imitates-system = Son nom ressemble à une partie du système d’exploitation, mais il est légèrement différent. Cela peut être sans danger, mais des programmes empruntent parfois des noms familiers : vérifiez où il est installé et qui l’a fait.
@@ -875,3 +883,25 @@ settings-export-json-note = Le fichier JSON suit un format documenté (vestige-e
 top-actions-title = Vos 3 actions prioritaires
 top-actions-all-done = Toutes les étapes de votre plan d’action sont marquées comme réglées.
 top-actions-open-plan = Ouvrir le plan d’action
+trust-requests = { $count ->
+        [0] Aucune demande envoyée pendant cette session
+        [one] 1 demande envoyée pendant cette session
+       *[other] { $count } demandes envoyées pendant cette session
+    }
+trust-help = Chaque demande envoyée par Vestige elle-même figure dans le registre réseau. Cliquez pour l’ouvrir.
+profile-edit = Modifier
+profile-done = Terminé
+profile-folded = { $emails ->
+        [one] { $emails } adresse courriel
+       *[other] { $emails } adresses courriel
+    } · { $usernames ->
+        [one] { $usernames } nom d’utilisateur
+       *[other] { $usernames } noms d’utilisateur
+    }
+start-title = Commencez ici
+start-dismiss = Masquer
+start-done = fait
+start-step-profile = Ajoutez une adresse courriel ou un nom d’utilisateur à votre profil.
+start-step-exposure = Appuyez sur « Vérifier mon exposition » pour chercher vos adresses courriel dans les fuites connues.
+start-step-username = Vérifiez un nom d’utilisateur : « Vérifier mes noms d’utilisateur », ou « Vérifier ce nom d’utilisateur » sans l’enregistrer.
+start-step-action = Ouvrez le plan d’action et marquez votre première étape comme réglée.

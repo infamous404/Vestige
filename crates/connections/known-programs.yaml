@@ -280,3 +280,260 @@
     fr: Gestionnaire de réseau de systemd, qui configure les connexions réseau.
   source: https://www.freedesktop.org/software/systemd/man/latest/systemd-networkd.service.html
   last_verified: 2026-11-18
+
+
+- id: keepassxc
+  os: windows
+  category: password-manager
+  names: [keepassxc.exe]
+  kind: app
+  publisher: KeePassXC Team
+  description:
+    en: KeePassXC password manager (works offline; connects only for optional features).
+    fr: Gestionnaire de mots de passe KeePassXC (fonctionne hors ligne; ne se connecte que pour des fonctions facultatives).
+  source: https://keepassxc.org/download/
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/keepassxreboot/keepassxc/develop/CMakeLists.txt
+  last_verified: 2026-11-18
+
+- id: keepassxc-linux
+  os: linux
+  category: password-manager
+  names: [keepassxc]
+  kind: app
+  publisher: KeePassXC Team
+  description:
+    en: KeePassXC password manager (works offline; connects only for optional features).
+    fr: Gestionnaire de mots de passe KeePassXC (fonctionne hors ligne; ne se connecte que pour des fonctions facultatives).
+  source: https://keepassxc.org/download/
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/keepassxreboot/keepassxc/develop/CMakeLists.txt
+  last_verified: 2026-11-18
+
+- id: signal-desktop
+  os: windows
+  category: messaging
+  names: [signal.exe]
+  kind: app
+  publisher: Signal Technology Foundation
+  description:
+    en: Signal Desktop, end-to-end encrypted messaging.
+    fr: Signal Desktop, messagerie chiffrée de bout en bout.
+  source: https://signal.org/download/
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/signalapp/Signal-Desktop/main/package.json
+  last_verified: 2026-11-18
+
+- id: signal-desktop-linux
+  os: linux
+  category: messaging
+  names: [signal-desktop]
+  kind: app
+  publisher: Signal Technology Foundation
+  description:
+    en: Signal Desktop, end-to-end encrypted messaging.
+    fr: Signal Desktop, messagerie chiffrée de bout en bout.
+  source: https://signal.org/download/
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/signalapp/Signal-Desktop/main/package.json
+  last_verified: 2026-11-18
+
+- id: bitwarden
+  os: windows
+  category: password-manager
+  names: [bitwarden.exe]
+  kind: app
+  publisher: Bitwarden, Inc.
+  description:
+    en: Bitwarden password manager, which syncs your vault with Bitwarden’s servers.
+    fr: Gestionnaire de mots de passe Bitwarden, qui synchronise votre coffre avec les serveurs de Bitwarden.
+  source: https://bitwarden.com/download/
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/bitwarden/clients/main/apps/desktop/electron-builder.json
+  last_verified: 2026-11-18
+
+- id: telegram-desktop
+  os: windows
+  category: messaging
+  names: [telegram.exe]
+  kind: app
+  publisher: Telegram
+  description:
+    en: Telegram Desktop messaging app.
+    fr: Application de messagerie Telegram Desktop.
+  source: https://desktop.telegram.org/
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/telegramdesktop/tdesktop/dev/Telegram/CMakeLists.txt
+  last_verified: 2026-11-18
+
+- id: obs-studio
+  os: windows
+  category: other
+  names: [obs64.exe]
+  kind: app
+  publisher: OBS Project
+  description:
+    en: OBS Studio, for recording and live streaming.
+    fr: OBS Studio, pour l’enregistrement et la diffusion en direct.
+  source: https://obsproject.com/download
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/obsproject/obs-studio/master/frontend/CMakeLists.txt
+  last_verified: 2026-11-18
+
+- id: obs-studio-linux
+  os: linux
+  category: other
+  names: [obs]
+  kind: app
+  publisher: OBS Project
+  description:
+    en: OBS Studio, for recording and live streaming.
+    fr: OBS Studio, pour l’enregistrement et la diffusion en direct.
+  source: https://obsproject.com/download
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/obsproject/obs-studio/master/frontend/CMakeLists.txt
+  last_verified: 2026-11-18
+
+- id: wireguard
+  os: windows
+  category: vpn
+  names: [wireguard.exe]
+  kind: app
+  publisher: WireGuard project
+  description:
+    en: WireGuard VPN app; it also runs one background service per tunnel.
+    fr: Application RPV WireGuard; elle exécute aussi un service en arrière-plan par tunnel.
+  source: https://git.zx2c4.com/wireguard-windows/about/docs/enterprise.md
+  last_verified: 2026-11-18
+
+- id: mullvad-vpn
+  os: windows
+  category: vpn
+  names: [mullvad-daemon.exe]
+  kind: app
+  publisher: Mullvad VPN AB
+  description:
+    en: Mullvad VPN background service, which keeps the VPN connection and its firewall rules.
+    fr: Service en arrière-plan de Mullvad VPN, qui maintient la connexion RPV et ses règles de pare-feu.
+  source: https://github.com/mullvad/mullvadvpn-app
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/mullvad/mullvadvpn-app/main/mullvad-daemon/Cargo.toml
+  last_verified: 2026-11-18
+
+- id: nextcloud-desktop
+  os: windows
+  category: cloud-sync
+  names: [nextcloud.exe]
+  kind: app
+  publisher: Nextcloud GmbH
+  description:
+    en: Nextcloud desktop client, which syncs files with a Nextcloud server.
+    fr: Client de bureau Nextcloud, qui synchronise des fichiers avec un serveur Nextcloud.
+  source: https://nextcloud.com/install/
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/nextcloud/desktop/master/NEXTCLOUD.cmake
+  last_verified: 2026-11-18
+
+- id: nextcloud-desktop-linux
+  os: linux
+  category: cloud-sync
+  names: [nextcloud]
+  kind: app
+  publisher: Nextcloud GmbH
+  description:
+    en: Nextcloud desktop client, which syncs files with a Nextcloud server.
+    fr: Client de bureau Nextcloud, qui synchronise des fichiers avec un serveur Nextcloud.
+  source: https://nextcloud.com/install/
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/nextcloud/desktop/master/NEXTCLOUD.cmake
+  last_verified: 2026-11-18
+
+- id: syncthing
+  os: windows
+  category: cloud-sync
+  names: [syncthing.exe]
+  kind: app
+  publisher: Syncthing Foundation
+  description:
+    en: Syncthing, which syncs folders directly between your own devices.
+    fr: Syncthing, qui synchronise des dossiers directement entre vos propres appareils.
+  source: https://docs.syncthing.net/users/autostart.html
+  last_verified: 2026-11-18
+
+- id: syncthing-linux
+  os: linux
+  category: cloud-sync
+  names: [syncthing]
+  kind: app
+  publisher: Syncthing Foundation
+  description:
+    en: Syncthing, which syncs folders directly between your own devices.
+    fr: Syncthing, qui synchronise des dossiers directement entre vos propres appareils.
+  source: https://docs.syncthing.net/users/autostart.html
+  last_verified: 2026-11-18
+
+- id: libreoffice
+  os: windows
+  category: other
+  names: [soffice.exe, soffice.bin]
+  kind: app
+  publisher: The Document Foundation
+  description:
+    en: LibreOffice office suite (it connects only to check for updates or open online files).
+    fr: Suite bureautique LibreOffice (elle ne se connecte que pour chercher des mises à jour ou ouvrir des fichiers en ligne).
+  source: https://help.libreoffice.org/latest/en-US/text/shared/guide/start_parameters.html
+  last_verified: 2026-11-18
+
+- id: libreoffice-linux
+  os: linux
+  category: other
+  names: [soffice.bin]
+  kind: app
+  publisher: The Document Foundation
+  description:
+    en: LibreOffice office suite (it connects only to check for updates or open online files).
+    fr: Suite bureautique LibreOffice (elle ne se connecte que pour chercher des mises à jour ou ouvrir des fichiers en ligne).
+  source: https://help.libreoffice.org/latest/en-US/text/shared/guide/start_parameters.html
+  last_verified: 2026-11-18
+
+- id: git-for-windows
+  os: windows
+  category: developer-tool
+  names: [git.exe]
+  kind: app
+  publisher: Git for Windows project
+  description:
+    en: Git, the version control tool; it connects when you fetch or push code.
+    fr: Git, l’outil de gestion de versions; il se connecte quand vous récupérez ou envoyez du code.
+  source: https://gitforwindows.org/
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/git-for-windows/build-extra/main/installer/install.iss
+  last_verified: 2026-11-18
+
+- id: qbittorrent
+  os: windows
+  category: other
+  names: [qbittorrent.exe]
+  kind: app
+  publisher: qBittorrent project
+  description:
+    en: qBittorrent file-sharing (BitTorrent) client; it connects to many other computers by design.
+    fr: Client de partage de fichiers qBittorrent (BitTorrent); il se connecte à beaucoup d’autres ordinateurs par conception.
+  source: https://www.qbittorrent.org/download
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/qbittorrent/qBittorrent/master/src/app/CMakeLists.txt
+  last_verified: 2026-11-18
+
+- id: qbittorrent-linux
+  os: linux
+  category: other
+  names: [qbittorrent]
+  kind: app
+  publisher: qBittorrent project
+  description:
+    en: qBittorrent file-sharing (BitTorrent) client; it connects to many other computers by design.
+    fr: Client de partage de fichiers qBittorrent (BitTorrent); il se connecte à beaucoup d’autres ordinateurs par conception.
+  source: https://www.qbittorrent.org/download
+  name_documented: false
+  name_source: https://raw.githubusercontent.com/qbittorrent/qBittorrent/master/src/app/CMakeLists.txt
+  last_verified: 2026-11-18

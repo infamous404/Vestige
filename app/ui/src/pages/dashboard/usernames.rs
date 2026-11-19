@@ -123,6 +123,9 @@ pub(crate) fn UsernameChecks(
     let once = RwSignal::new(None::<ProfileScan>);
     let draft = RwSignal::new(String::new());
     let pending = RwSignal::new(None::<Pending>);
+    // Site-list filters, kept when the lists re-render.
+    let once_filter = RwSignal::new(OutcomeFilter::All);
+    let sites_filter = RwSignal::new(OutcomeFilter::All);
     let errors = Errors::get();
     provide_context(ProfileCards(cards));
     let targets = Targets {
@@ -241,7 +244,7 @@ pub(crate) fn UsernameChecks(
                 />
                 <button
                     type="submit"
-                    class="btn btn-primary btn-sm"
+                    class="btn btn-outline btn-sm"
                     disabled=move || !can_check_once() || draft.with(|d| d.trim().is_empty())
                 >
                     {move || tr.t("once-button")}
@@ -394,7 +397,7 @@ pub(crate) fn UsernameChecks(
                             <section class="card" aria-labelledby="once-result-title">
                                 <h2 id="once-result-title">{tr.t("once-result-title")}</h2>
                                 {stopped_banner(tr, scan.stopped)}
-                                {site_list(tr, scan)}
+                                {site_list(tr, scan, once_filter)}
                                 <p class="attribution">{tr.t("attribution-wmn")}</p>
                             </section>
                         }
@@ -407,7 +410,7 @@ pub(crate) fn UsernameChecks(
                         // Demo results are fake: never compare them with the real profile.
                         let current_users =
                             if demo() { 0 } else { profile.with(|pr| pr.usernames.len()) };
-                        results(tr, p, current_users, filter, selected)
+                        results(tr, p, current_users, filter, selected, sites_filter)
                     })
             }}
     }
@@ -420,6 +423,7 @@ fn results(
     current_users: usize,
     filter: RwSignal<Filter>,
     selected: RwSignal<Option<(String, String)>>,
+    sites_filter: RwSignal<OutcomeFilter>,
 ) -> impl IntoView {
     let found: Vec<ProfileHit> = p.found().cloned().collect();
     // Advanced opens the site-by-site list; Simple keeps it folded.
@@ -580,7 +584,7 @@ fn results(
                                     )
                                 }}
                             </summary>
-                            {site_list(tr, all_sites)}
+                            {site_list(tr, all_sites, sites_filter)}
                         </details>
                     }
                 })}
@@ -657,7 +661,8 @@ fn outcome_rank(outcome: &SiteOutcome) -> u8 {
 /// Every site of a check with its outcome and, for errors and skipped sites, a plain reason
 /// (HTTP status codes only with "Technical details"). Found sites show their public profile
 /// address as text. Approximate, never proof.
-fn site_list(tr: Tr, scan: ProfileScan) -> impl IntoView {
+/// `filter` lives outside the list, so a re-render (language change, new result) keeps it.
+fn site_list(tr: Tr, scan: ProfileScan, filter: RwSignal<OutcomeFilter>) -> impl IntoView {
     let mut rows: Vec<(SiteCheck, Option<String>)> = scan
         .results
         .iter()
@@ -683,7 +688,6 @@ fn site_list(tr: Tr, scan: ProfileScan) -> impl IntoView {
             )
         })
         .collect();
-    let filter = RwSignal::new(OutcomeFilter::All);
     let rows = StoredValue::new(rows);
     view! {
         <div class="filters" role="group" aria-label=move || tr.t("sites-filter")>

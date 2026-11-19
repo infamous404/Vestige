@@ -14,6 +14,8 @@
 //! - `release [--no-bundle] [--auditable]`: release build with no trace of the build machine (neutral build
 //!   folder, remapped paths), then a privacy scan of the results (see `release.rs`).
 //! - `check-programs`: check the owner-editable known-programs list of My connections.
+//! - `installer-test [<setup.exe>]`: silent install, file check and silent uninstall of the NSIS
+//!   installer (Windows CI runner).
 //! - `sbom`: CycloneDX SBOM of every workspace crate (`cargo cyclonedx`, a dev tool installed
 //!   separately), collected in `target/sbom/`, checked, and scanned for personal details.
 //! - `sync-blocks <doc> <generated>...`: replace each `<!-- BEGIN name -->…<!-- END name -->`
@@ -28,6 +30,7 @@ use std::process::{Command, ExitCode};
 
 use sha2::{Digest, Sha256};
 
+mod installer_test;
 #[cfg(windows)]
 mod netcheck;
 mod privacy;
@@ -132,6 +135,7 @@ fn main() -> ExitCode {
         Some("privacy-scan") => privacy::run(&args[1..]),
         Some("check-practices") => check_practices(),
         Some("check-programs") => check_programs(),
+        Some("installer-test") => installer_test::run_test(&args[1..]),
         Some("sbom") => sbom(),
         Some("release") => release::run(&args[1..]),
         Some("sync-blocks") if args.len() >= 3 => sync_blocks(Path::new(&args[1]), &args[2..]),
@@ -212,7 +216,7 @@ fn check_programs() -> Result<(), String> {
 }
 
 fn usage() -> String {
-    "usage: cargo xtask <ci | checksums <dir> | netcheck [--exe <path>] [--seconds <n>] | demo [--exe <path>] | privacy-scan [--history | --files <path>...] | check-practices | check-programs | sbom | release [--no-bundle] [--auditable] | sync-blocks <doc> <generated>... | render-icon <svg> <png> [size]>".into()
+    "usage: cargo xtask <ci | checksums <dir> | netcheck [--exe <path>] [--seconds <n>] | demo [--exe <path>] | privacy-scan [--history | --files <path>...] | check-practices | check-programs | installer-test [<setup.exe>] | sbom | release [--no-bundle] [--auditable] | sync-blocks <doc> <generated>... | render-icon <svg> <png> [size]>".into()
 }
 
 fn ci() -> Result<(), String> {
