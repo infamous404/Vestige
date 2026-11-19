@@ -327,6 +327,13 @@ right after the app closed (WebView2 had not released it yet); it is deleted at 
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
 
+**Measurement of 2026-11-19, after the CI test fix** (tests-only resolver; the app's runtime is
+unchanged) (`cargo xtask release --no-bundle`, then `cargo xtask netcheck`, 120 s, throwaway data
+folder): Vestige 0 connections; Chromium's log 0 hosts besides `tauri.localhost` /
+`ipc.localhost`; WebView2 1 connection, to a Microsoft address in `52.96.0.0/14` (the same Office
+front door), about 10 seconds after start; all 8 flags present, profile deleted at exit, real
+data folder unchanged.
+
 **Measurement of 2026-11-18, after the Dashboard merge and the My connections three states**
 (`cargo xtask release --no-bundle`, then `cargo xtask netcheck --seconds 90`, throwaway data
 folder): Vestige 0 connections; WebView2 0 connections in 90 seconds; Chromium's log 0 hosts

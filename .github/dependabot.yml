@@ -1,11 +1,22 @@
+# Dependency update proposals (owner, 2026-11-19): weekly, grouped, at most 2 open pull
+# requests per ecosystem. Nothing is merged automatically: every update is reviewed, and any new
+# or changed dependency needs the owner's approval (CLAUDE.md). Dependabot pull requests run the
+# Linux CI jobs only (see the matrix in ci.yml).
 version: 2
 updates:
   - package-ecosystem: cargo
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    groups:
+      cargo:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      github-actions:
+        patterns: ["*"]

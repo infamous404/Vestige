@@ -241,7 +241,7 @@ fn ci() -> Result<(), String> {
             "-D",
             "warnings",
         ],
-        &["test", "--workspace", "--locked"],
+        &["test", "--workspace", "--locked", "--no-fail-fast"],
     ];
     for args in steps {
         println!("==> cargo {}", args.join(" "));

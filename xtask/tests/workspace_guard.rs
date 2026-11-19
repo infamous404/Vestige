@@ -225,6 +225,55 @@ fn only_the_link_opener_starts_programs() {
     );
 }
 
+/// The HTTP client's test resolver (`HttpConfig::loopback_names`) is set only by test code: in
+/// the app every name goes through the normal resolver and the egress allowlist.
+#[test]
+fn only_tests_set_the_loopback_resolver() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut offenders = Vec::new();
+    let mut stack = vec![root.join("app"), root.join("crates")];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or_default();
+            if path.is_dir() {
+                if !matches!(name, "target" | "dist" | "node_modules" | "gen" | "data") {
+                    stack.push(path);
+                }
+                continue;
+            }
+            if path.extension().and_then(|e| e.to_str()) != Some("rs") {
+                continue;
+            }
+            let rel = path
+                .strip_prefix(&root)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            let text = std::fs::read_to_string(&path).unwrap_or_default();
+            let is_test = rel.contains("/tests/") || rel == "app/src-tauri/src/flow_tests.rs";
+            if text.contains("loopback_names") && !is_test && rel != "crates/providers/src/http.rs"
+            {
+                offenders.push(rel);
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "only tests may set the loopback resolver: {offenders:?}"
+    );
+    // In the client itself, the default is empty and the resolver is installed only when set.
+    let http = read("crates/providers/src/http.rs");
+    assert!(http.contains("loopback_names: Vec::new(),"));
+    assert!(http.contains("if !config.loopback_names.is_empty() {"));
+}
+
 /// Shared builds go through `cargo xtask release` (no traces of the build machine, built files
 /// scanned); the release workflow also writes checksums, an SBOM and a provenance attestation.
 #[test]

@@ -148,6 +148,13 @@ pub struct HttpConfig {
     pub default_rate_rule: RateRule,
     /// Hosts this client may contact. Every other request is refused before it is sent.
     pub egress: Egress,
+    /// **Tests only; always empty in the app.** Host names that resolve to `127.0.0.1` without
+    /// asking the operating system: an exact name, or `*.parent` for any name under `parent`.
+    /// When it is not empty, every other name fails to resolve, so a test never depends on (or
+    /// reaches) the system resolver, which differs between Windows, Linux and an offline
+    /// network namespace. The egress allowlist is checked as usual before any request.
+    /// Guarded: only test code may set it (`xtask/tests/workspace_guard.rs`).
+    pub loopback_names: Vec<String>,
 }
 
 impl Default for HttpConfig {
@@ -167,7 +174,44 @@ impl Default for HttpConfig {
             lossy_text: false,
             default_rate_rule: RateRule::DEFAULT,
             egress: Egress::lookups(),
+            loopback_names: Vec::new(),
         }
+    }
+}
+
+/// The test resolver behind [`HttpConfig::loopback_names`]: listed names go to `127.0.0.1`
+/// (the port comes from the URL), every other name is refused. Never asks the OS.
+#[derive(Debug)]
+struct LoopbackResolver(Vec<String>);
+
+impl LoopbackResolver {
+    fn matches(&self, name: &str) -> bool {
+        let name = name.trim_end_matches('.').to_ascii_lowercase();
+        self.0
+            .iter()
+            .any(|pattern| match pattern.strip_prefix("*.") {
+                Some(parent) => name
+                    .strip_suffix(parent)
+                    .and_then(|rest| rest.strip_suffix('.'))
+                    .is_some_and(|label| !label.is_empty()),
+                None => name == *pattern,
+            })
+    }
+}
+
+impl reqwest::dns::Resolve for LoopbackResolver {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        let found = self.matches(name.as_str());
+        Box::pin(async move {
+            if found {
+                let addrs: reqwest::dns::Addrs = Box::new(std::iter::once(
+                    std::net::SocketAddr::from(([127, 0, 0, 1], 0)),
+                ));
+                Ok(addrs)
+            } else {
+                Err("not a test host name".into())
+            }
+        })
     }
 }
 
@@ -191,13 +235,17 @@ pub struct PoliteClient {
 
 impl PoliteClient {
     pub fn new(config: HttpConfig, offline: OfflineSwitch) -> Result<Self, ProviderError> {
-        let http = reqwest::Client::builder()
+        let mut builder = reqwest::Client::builder()
             .user_agent(config.user_agent.clone())
             .timeout(config.timeout)
             .connect_timeout(config.connect_timeout)
             .https_only(config.https_only)
             // API providers never need redirects; following them could send data elsewhere.
-            .redirect(reqwest::redirect::Policy::none())
+            .redirect(reqwest::redirect::Policy::none());
+        if !config.loopback_names.is_empty() {
+            builder = builder.dns_resolver(LoopbackResolver(config.loopback_names.clone()));
+        }
+        let http = builder
             .build()
             .map_err(|e| ProviderError::Network(describe(&e)))?;
         let limiter = RateLimiter::new(config.default_rate_rule);
@@ -423,6 +471,23 @@ fn describe(err: &reqwest::Error) -> String {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn loopback_resolver_matches_only_listed_names() {
+        let r = super::LoopbackResolver(vec!["*.localhost".into(), "exact.test".into()]);
+        assert!(r.matches("zzsampleuser.localhost"));
+        assert!(r.matches("ZZ.LOCALHOST."));
+        assert!(r.matches("exact.test"));
+        assert!(
+            !r.matches("localhost"),
+            "the parent itself is not a subdomain"
+        );
+        assert!(!r.matches(".localhost"));
+        assert!(!r.matches("evil-localhost"));
+        assert!(!r.matches("sub.exact.test"));
+        assert!(!r.matches("example.com"));
+    }
+
     use super::redact_host;
 
     /// Fake data: a username-in-subdomain host, as the TLS and DNS layers would name it.

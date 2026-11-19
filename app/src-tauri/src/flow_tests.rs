@@ -102,6 +102,9 @@ impl Flow {
             timeout: Duration::from_secs(3),
             // Like the real list: its own hosts, and `<username>.<parent>` for the opt-in site.
             egress: Egress::hosts(["127.0.0.1"]).with_subdomains_of("localhost"),
+            // `<username>.localhost` reaches the mock server through the client's test
+            // resolver, never the OS (Windows runners and offline namespaces do not resolve it).
+            loopback_names: vec!["*.localhost".into()],
             ..local(profiles::http_config(&sites))
         };
         let clipboard = Arc::new(FakeClipboard::default());

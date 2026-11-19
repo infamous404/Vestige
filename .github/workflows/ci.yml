@@ -38,7 +38,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        # Dependabot pull requests run on Linux only: the Windows job is the costly one
+        # (zero-cost rule); a dependency update still gets the full Linux build and tests.
+        os: ${{ github.actor == 'dependabot[bot]' && fromJSON('["ubuntu-latest"]') || fromJSON('["windows-latest", "ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,8 +52,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # Includes the host allowlist (egress) guard, the workspace guards, the guide schema
-      # check and the language rules.
-      - run: cargo test --workspace --locked
+      # check and the language rules. --no-fail-fast: one failing test program never hides
+      # the results of the others.
+      - run: cargo test --workspace --locked --no-fail-fast
       - name: Host allowlist guard (also part of the tests above)
         run: cargo test -p xtask --test egress_guard --locked
       - name: Owner-editable data files
@@ -74,7 +77,7 @@ jobs:
       - name: Run the tests with the network cut off
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          unshare --net --map-root-user sh -c 'ip link set lo up 2>/dev/null; cargo test --workspace --locked --offline'
+          unshare --net --map-root-user sh -c 'ip link set lo up 2>/dev/null; cargo test --workspace --locked --offline --no-fail-fast'
 
   wasm:
     name: WebAssembly crates (UI, core, i18n)

@@ -1,5 +1,10 @@
 //! Logs of a username check never contain the username, even for sites that put it in the host
 //! name. Every log line (all levels) is captured and searched. Local mock server, fake data.
+//!
+//! The `<user>.localhost` names resolve to the mock server through the client's test resolver
+//! (`HttpConfig::loopback_names`), never through the operating system: Windows runners and an
+//! offline network namespace do not resolve `*.localhost`, which once made this test fail
+//! before it reached its privacy checks.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -77,6 +82,7 @@ async fn username_never_appears_in_logs() {
             default_rate_rule: RateRule::UNLIMITED,
             timeout: Duration::from_secs(3),
             egress: Egress::hosts(["127.0.0.1"]).with_subdomains_of("localhost"),
+            loopback_names: vec!["*.localhost".into()],
             ..http_config(&sites)
         },
         false,
@@ -108,16 +114,28 @@ async fn username_never_appears_in_logs() {
     drop(guard);
 
     let logs = String::from_utf8(capture.0.lock().unwrap().clone()).unwrap();
-    assert_eq!(scan.planned, 3, "all three sites were checked");
-    assert!(logs.contains("site checked"), "logs were captured:\n{logs}");
-    assert!(
-        logs.contains("*.localhost"),
-        "the host-name site was logged with a masked host:\n{logs}"
-    );
+    // The privacy checks come first, so a leak is always reported, whatever else fails.
     assert!(
         !logs.contains(USER),
         "the username must never appear in a log line:\n{logs}"
     );
     // The stored result and its Debug output mask it too.
     assert!(!format!("{:?}", scan.usernames).contains(USER));
+    // Then proof that every path was really taken, so the checks above were not vacuous.
+    assert_eq!(scan.planned, 3, "all three sites were checked");
+    let tally = &scan.usernames[0];
+    assert_eq!(
+        (tally.found, tally.uncertain),
+        (2, 1),
+        "PathSite and HostSite answered, DeadSite failed: {tally:?}"
+    );
+    assert!(logs.contains("site checked"), "logs were captured:\n{logs}");
+    assert!(
+        logs.contains("host=*.localhost"),
+        "the host-name site was logged with a masked host:\n{logs}"
+    );
+    assert!(
+        logs.contains("site=DeadSite user=z•••"),
+        "the error path was logged, with the username masked:\n{logs}"
+    );
 }
