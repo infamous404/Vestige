@@ -31,9 +31,17 @@ It prints `N entries, all rules met`, or one line per problem. The same rules ru
 | `url_fr` | no | The French page, when there is one. |
 | `source` | yes, at least one | The official pages you read to check the facts (licence file, release page, audits page). |
 | `last_verified` | yes | `YYYY-MM-DD`, the day you read those sources. |
+| `draft` | no | `draft: true` keeps the entry **out of the app** while you review it. Delete the line to publish it. `cargo xtask check-practices` lists the drafts. |
 
 French text uses typographic apostrophes (’) and a non-breaking space before a colon. If a
 value contains `: ` (colon and space), put it in double quotes.
+
+## Drafts
+
+An entry with `draft: true` follows every rule like the others but is never shown in the app.
+Use it to prepare entries and review them later: when you are happy with one, delete its
+`draft: true` line (or delete the whole entry). The check prints, for example,
+`5 draft(s), hidden in the app until draft: true is removed: firefox, …`.
 
 ## Rules
 

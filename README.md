@@ -69,6 +69,12 @@ vestige check --fail-on high
 vestige report --json --output report.json
 ```
 
+## More
+
+[PRINCIPLES.md](PRINCIPLES.md) (what Vestige promises), [CONTRIBUTING.md](CONTRIBUTING.md) (how to
+help), [GLOSSARY.md](GLOSSARY.md) (the words, in plain language), [docs/development.md](docs/development.md)
+(quick start for developers).
+
 ## Licence and credits
 
 Created by infamous404. Code licensed under the [Apache License 2.0](LICENSE); see

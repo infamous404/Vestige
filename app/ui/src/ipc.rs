@@ -1115,7 +1115,7 @@ pub(crate) async fn best_practices() -> IpcResult<Vec<vestige_core::practices::P
 /// preview data (the window always runs inside Vestige).
 #[cfg(debug_assertions)]
 fn preview_practices() -> IpcResult<Vec<vestige_core::practices::Practice>> {
-    vestige_practices::load().map_err(|_| IpcError::Internal)
+    vestige_practices::published().map_err(|_| IpcError::Internal)
 }
 
 #[cfg(not(debug_assertions))]

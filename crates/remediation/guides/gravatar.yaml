@@ -2,6 +2,7 @@
 # which exist only in English: every step is marked unverified in French and shows the English
 # labels. Gravatar passwords and two-step authentication are managed by the linked WordPress.com
 # account. Menus change often: re-check the sources before changing a path.
+# Re-checked 2026-11-21: support.gravatar.com still has no French version (no language links).
 id: gravatar
 name: Gravatar
 domains: [gravatar.com]

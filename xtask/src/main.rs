@@ -174,10 +174,24 @@ fn check_practices() -> Result<(), String> {
         .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     let problems = vestige_practices::problems(&text);
     if problems.is_empty() {
-        let count = vestige_practices::parse(&text)
-            .map(|e| e.len())
-            .unwrap_or(0);
-        println!("==> {}: {count} entries, all rules met", path.display());
+        let entries = vestige_practices::parse(&text).unwrap_or_default();
+        let drafts: Vec<&str> = entries
+            .iter()
+            .filter(|e| e.draft)
+            .map(|e| e.id.as_str())
+            .collect();
+        println!(
+            "==> {}: {} entries, all rules met",
+            path.display(),
+            entries.len()
+        );
+        if !drafts.is_empty() {
+            println!(
+                "    {} draft(s), hidden in the app until `draft: true` is removed: {}",
+                drafts.len(),
+                drafts.join(", ")
+            );
+        }
         Ok(())
     } else {
         for p in &problems {

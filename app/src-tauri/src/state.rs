@@ -234,7 +234,7 @@ impl AppState {
             connections: wiring.connections,
             wifi: wiring.wifi,
             open_link: wiring.open_link,
-            practices: Arc::new(vestige_practices::load().unwrap_or_else(|_| {
+            practices: Arc::new(vestige_practices::published().unwrap_or_else(|_| {
                 tracing::warn!("best-practices file could not be read");
                 Vec::new()
             })),

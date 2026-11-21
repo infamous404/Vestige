@@ -2,6 +2,7 @@
 # version. Its French URLs redirect to the English articles, so every step is marked unverified
 # in French and shows the English labels. No official page about two-step verification was found.
 # Menus change often: re-check the sources before changing a path.
+# Re-checked 2026-11-21: the French article addresses still redirect to the English ones.
 id: chess-com
 name: Chess.com
 domains: [chess.com]

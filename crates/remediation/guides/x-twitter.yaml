@@ -5,6 +5,7 @@
 # The two-factor page showed a bot check and was not read: that step is unverified in both
 # languages and its path comes from a web search of the official page, not from reading it.
 # Menus change often: re-check the sources before changing a path.
+# Re-checked 2026-11-21: the French two-factor page still shows a bot check; not read.
 id: x-twitter
 name: X (Twitter)
 domains: [twitter.com, x.com]

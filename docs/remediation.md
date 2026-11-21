@@ -68,7 +68,7 @@ in WhatsMyName.
 | Adobe | 152M, 2013 | Adobe Community | yes |
 | MyFitnessPal | 144M, 2018 | yes (health: sensitive) | no (unverified in French) |
 | Dailymotion | 85M, 2016 | yes | yes |
-| Tumblr | 74M, 2013 | yes | partly (2FA, privacy: no) |
+| Tumblr | 74M, 2013 | yes | yes (2FA and privacy pages found 2026-11-21) |
 | SoundCloud | 30M, 2025 | yes | yes |
 | Gravatar | 25M, 2020 | yes | no |
 | Trello | 15M, 2024 | yes | no |

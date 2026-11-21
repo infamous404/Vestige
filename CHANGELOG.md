@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### Docs and data
+- CONTRIBUTING, PRINCIPLES and GLOSSARY in French and English; a developer quick-start for
+  Windows and Linux.
+- Tumblr's two-factor and privacy steps verified in French. Best-practices entries can be kept as
+  drafts (`draft: true`), hidden in the app until reviewed.
+
 ### Linux
 - The encryption key is kept in the desktop's keyring (Secret Service: GNOME Keyring, KWallet),
   through an encrypted session. Without a keyring service, Vestige says so and opens nothing.

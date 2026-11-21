@@ -30,6 +30,15 @@ pub fn load() -> Result<Vec<Practice>, LoadError> {
     parse(DATA)
 }
 
+/// The bundled entries the app shows: every entry except drafts (`draft: true`), which wait
+/// for the owner's review.
+///
+/// # Errors
+/// See [`parse`].
+pub fn published() -> Result<Vec<Practice>, LoadError> {
+    Ok(load()?.into_iter().filter(|p| !p.draft).collect())
+}
+
 /// Everything wrong with `text`: a parse error, or one line per rule broken.
 #[must_use]
 pub fn problems(text: &str) -> Vec<String> {
@@ -43,6 +52,35 @@ pub fn problems(text: &str) -> Vec<String> {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
+
+    #[test]
+    fn drafts_never_reach_the_app() {
+        let all = load().unwrap();
+        let shown = published().unwrap();
+        assert!(shown.iter().all(|p| !p.draft));
+        assert_eq!(
+            shown.len(),
+            all.iter().filter(|p| !p.draft).count(),
+            "every reviewed entry is shown"
+        );
+        let draft = parse(
+            "- id: x
+  draft: true
+  category: learning
+  name: X
+  purpose: {en: a, fr: b}
+  licence: MIT
+  open_source: yes
+  maintenance: {en: a, fr: b}
+  audit: {en: a, fr: b}
+  url: https://example.com/
+  source: [https://example.com/]
+  last_verified: 2026-11-21
+",
+        )
+        .unwrap();
+        assert!(draft[0].draft);
+    }
 
     #[test]
     fn the_bundled_file_follows_every_rule() {

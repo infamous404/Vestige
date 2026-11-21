@@ -74,6 +74,13 @@ vestige check --fail-on high
 vestige report --json --output rapport.json
 ```
 
+## Pour en savoir plus
+
+[PRINCIPLES.fr.md](PRINCIPLES.fr.md) (les promesses de Vestige), [CONTRIBUTING.fr.md](CONTRIBUTING.fr.md)
+(comment aider), [GLOSSARY.fr.md](GLOSSARY.fr.md) (les mots, en langage simple),
+[docs/development.md](docs/development.md#démarrage-rapide) (démarrage rapide pour les
+développeurs).
+
 ## Licence et mentions
 
 Créé par infamous404. Code sous [licence Apache 2.0](LICENSE); voir [NOTICE](NOTICE) et

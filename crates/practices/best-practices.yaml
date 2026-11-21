@@ -280,3 +280,122 @@
     - https://github.com/ChrisTitusTech/winutil/blob/main/LICENSE
     - https://github.com/ChrisTitusTech/winutil/releases
   last_verified: 2026-11-17
+
+# ---------------------------------------------------------------------------------------------
+# DRAFTS for the owner's review (2026-11-21). `draft: true` keeps an entry out of the app until
+# you delete that line. Edit, keep, or delete each one; `cargo xtask check-practices` lists them.
+# Sources: official pages only (browser vendors, Apple and Google help, the Cyber Centre).
+# ---------------------------------------------------------------------------------------------
+
+- id: firefox
+  draft: true
+  category: browser
+  name: Firefox
+  purpose:
+    en: Mozilla’s open-source web browser, for Windows, Linux, macOS and phones.
+    fr: Le navigateur Web libre de Mozilla, pour Windows, Linux, macOS et les téléphones.
+  licence: MPL-2.0 (Mozilla’s source code licence)
+  open_source: yes
+  maintenance:
+    en: Maintained by Mozilla. Version 160.0.1 was released on 2026-11-17.
+    fr: Maintenu par Mozilla. La version 160.0.1 est sortie le 2026-11-17.
+  audit:
+    en: No public independent audit report found on the official pages read.
+    fr: Aucun rapport d’audit indépendant public trouvé sur les pages officielles lues.
+  url: https://www.firefox.com/en-US/
+  source:
+    - https://www.mozilla.org/en-US/foundation/licensing/
+    - https://www.mozilla.org/en-US/MPL/
+    - https://www.firefox.com/en-US/firefox/160.0.1/releasenotes/
+  last_verified: 2026-11-21
+
+- id: chrome-safety-check
+  draft: true
+  category: browser
+  name: Chrome Safety Check
+  purpose:
+    en: Google’s guide to Chrome’s Safety Check, which looks for leaked or weak saved passwords, risky extensions, unused site permissions and missing updates.
+    fr: Le guide de Google sur la vérification de sécurité de Chrome, qui cherche les mots de passe enregistrés divulgués ou faibles, les extensions risquées, les autorisations inutilisées et les mises à jour manquantes.
+  licence: Google Chrome Additional Terms of Service; most of Chrome’s source code is under open-source licences (chrome://credits)
+  open_source: partly
+  maintenance:
+    en: Google’s official Chrome help centre (page read on 2026-11-21).
+    fr: Le centre d’aide officiel de Chrome, de Google (page lue le 2026-11-21).
+  audit:
+    en: Not applicable (official guide).
+    fr: Sans objet (guide officiel).
+  warning:
+    en: With Safe Browsing’s Enhanced protection, Chrome sends the address of each site you visit and a small sample of page content to Google; Standard protection sends full addresses only when a site does something suspicious.
+    fr: Avec la protection renforcée de la navigation sécurisée, Chrome envoie à Google l’adresse de chaque site visité et un petit extrait du contenu de la page; la protection standard n’envoie l’adresse complète que si un site fait quelque chose de suspect.
+  url: https://support.google.com/chrome/answer/10468685?hl=en
+  source:
+    - https://support.google.com/chrome/answer/10468685?hl=en
+    - https://support.google.com/chrome/answer/9890866?hl=en
+    - https://www.google.com/chrome/terms/
+  last_verified: 2026-11-21
+
+- id: cyber-centre-mobile
+  draft: true
+  category: phone-family
+  name: Using your mobile device securely (Cyber Centre)
+  purpose:
+    en: The Canadian Centre for Cyber Security’s plain guide to the threats phones and tablets face and how to protect them.
+    fr: Le guide clair du Centre canadien pour la cybersécurité sur les menaces qui visent les téléphones et les tablettes, et sur la façon de les protéger.
+  licence: Government of Canada website (terms of use on canada.ca)
+  open_source: not-applicable
+  maintenance:
+    en: Official guidance (ITSAP.00.001), last modified on 2024-10-21.
+    fr: Orientation officielle (ITSAP.00.001), modifiée le 2024-10-21.
+  audit:
+    en: Not applicable (official source).
+    fr: Sans objet (source officielle).
+  url: https://www.cyber.gc.ca/en/guidance/using-your-mobile-device-securely-itsap00001
+  url_fr: https://www.cyber.gc.ca/fr/orientation/utiliser-son-dispositif-mobile-en-toute-securite-itsap00001
+  source:
+    - https://www.cyber.gc.ca/en/guidance/using-your-mobile-device-securely-itsap00001
+  last_verified: 2026-11-21
+
+- id: apple-parental-controls
+  draft: true
+  category: phone-family
+  name: Apple parental controls (Screen Time)
+  purpose:
+    en: Apple’s guide to Screen Time parental controls on a child’s iPhone or iPad, set up through Family Sharing with the child’s own Apple Account.
+    fr: Le guide d’Apple sur le contrôle parental de Temps d’écran sur l’iPhone ou l’iPad d’un enfant, configuré avec le partage familial et le propre compte Apple de l’enfant.
+  licence: Apple support page (Apple’s terms of use)
+  open_source: not-applicable
+  maintenance:
+    en: Apple’s official support site; the page was published on 2026-10-26.
+    fr: Le site d’assistance officiel d’Apple; la page a été publiée le 2026-10-26.
+  audit:
+    en: Not applicable (official guide).
+    fr: Sans objet (guide officiel).
+  url: https://support.apple.com/en-ca/105121
+  url_fr: https://support.apple.com/fr-ca/105121
+  source:
+    - https://support.apple.com/en-ca/105121
+    - https://support.apple.com/fr-ca/105121
+  last_verified: 2026-11-21
+
+- id: google-family-link
+  draft: true
+  category: phone-family
+  name: Google Family Link
+  purpose:
+    en: Google’s guide to Family Link, to create or supervise a child’s Google Account and set screen time limits and app approvals on Android devices and Chromebooks.
+    fr: Le guide de Google sur Family Link, pour créer ou superviser le compte Google d’un enfant et fixer des limites de temps d’écran et l’approbation des applications sur les appareils Android et les Chromebooks.
+  licence: Google help page (Google Terms of Service)
+  open_source: not-applicable
+  maintenance:
+    en: Google’s official For Families help centre (page read on 2026-11-21).
+    fr: Le centre d’aide officiel Google pour les familles (page lue le 2026-11-21).
+  audit:
+    en: Not applicable (official guide).
+    fr: Sans objet (guide officiel).
+  warning:
+    en: Family Link can show your child’s location. iPhones, iPads and computers other than Chromebooks can’t be supervised with it, and it may not be available in every country.
+    fr: Family Link peut afficher la position de votre enfant. Il ne permet pas de superviser les iPhone, les iPad ni les ordinateurs autres que les Chromebooks, et il n’est peut-être pas offert dans tous les pays.
+  url: https://support.google.com/families/answer/7101025?hl=en
+  source:
+    - https://support.google.com/families/answer/7101025?hl=en
+  last_verified: 2026-11-21

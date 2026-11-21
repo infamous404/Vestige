@@ -3,6 +3,7 @@
 # every step is marked unverified in French and shows the English labels. No current official
 # page explains changing the password while signed in, so the card uses the documented reset.
 # Menus change often: re-check the sources before changing a path.
+# Re-checked 2026-11-21: the French article address (hc/fr) asks to sign in; not a public page.
 id: myfitnesspal
 name: MyFitnessPal
 domains: [myfitnesspal.com]

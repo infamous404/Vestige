@@ -102,6 +102,10 @@ pub struct Practice {
     pub source: Vec<String>,
     /// `YYYY-MM-DD`: the day the source was read.
     pub last_verified: String,
+    /// `draft: true`: written for the owner's review and **not shown in the app** until the line
+    /// is removed. Drafts follow every rule like other entries.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub draft: bool,
 }
 
 /// Query parameters that track people; links must not carry them.
@@ -244,6 +248,7 @@ mod tests {
             url_fr: Some("https://example.com/fr/outil".into()),
             source: vec!["https://example.com/license".into()],
             last_verified: "2026-11-17".into(),
+            draft: false,
         }
     }
 

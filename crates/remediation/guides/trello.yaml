@@ -2,6 +2,7 @@
 # support pages (support.atlassian.com), which exist only in English for these topics: every step
 # is marked unverified in French and shows the English labels. Menus change often: re-check the
 # sources before changing a path.
+# Re-checked 2026-11-21: these Atlassian pages exist in English and Japanese only (hreflang).
 id: trello
 name: Trello
 domains: [trello.com]

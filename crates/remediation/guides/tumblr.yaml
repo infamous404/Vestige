@@ -1,11 +1,12 @@
-# Tumblr. Paths checked against Tumblr's official help pages (help.tumblr.com).
-# The two-factor and privacy pages exist only in English: those steps are marked unverified in
-# French and show the English page's labels. Menus change often: re-check before editing.
+# Tumblr. Paths checked against Tumblr's official help pages (help.tumblr.com), in English and
+# French. The French two-factor and privacy pages were found and read on 2026-11-21 (category
+# "Sécurité du compte"); every step is now verified in both languages. Menus change often:
+# re-check before editing.
 id: tumblr
 name: Tumblr
 domains: [tumblr.com]
 wmn_sites: [tumblr]
-last_verified: 2026-11-15
+last_verified: 2026-11-21
 sources:
   - id: password-en
     url: https://help.tumblr.com/knowledge-base/resetting-your-password/
@@ -22,11 +23,21 @@ sources:
     lang: en
     title: Two-factor authentication
     checked: 2026-11-15
+  - id: twofactor-fr
+    url: https://help.tumblr.com/fr/double-authentification/
+    lang: fr
+    title: Double authentification
+    checked: 2026-11-21
   - id: privacy-en
     url: https://help.tumblr.com/knowledge-base/privacy-options/
     lang: en
     title: Privacy options
     checked: 2026-11-15
+  - id: privacy-fr
+    url: https://help.tumblr.com/fr/options-de-confidentialite/
+    lang: fr
+    title: Options de confidentialité
+    checked: 2026-11-21
   - id: delete-en
     url: https://help.tumblr.com/knowledge-base/delete-your-account-or-blog/
     lang: en
@@ -58,12 +69,12 @@ actions:
       fr: Activer l’authentification à deux facteurs
     body:
       en: Tumblr asks for your password, then you set up an authenticator app. Keep the backup codes somewhere safe.
-      fr: Tumblr demande votre mot de passe, puis vous configurez une application d’authentification. Gardez les codes de secours en lieu sûr.
+      fr: Tumblr demande votre mot de passe, puis vous choisissez une application d’authentification (recommandée) ou les SMS. Gardez les codes de secours en lieu sûr.
     path:
       en: [Settings, Security, Enable Two-factor Authentication]
-      fr: [Settings, Security, Enable Two-factor Authentication]
-    verified: { en: true, fr: false }
-    sources: [twofactor-en]
+      fr: [Paramètres, Sécurité, Double authentification]
+    verified: { en: true, fr: true }
+    sources: [twofactor-en, twofactor-fr]
   - id: privacy
     kind: privacy
     title:
@@ -74,9 +85,9 @@ actions:
       fr: Dans les paramètres du blog, la section de visibilité permet de cacher le blog aux personnes sans compte, de décourager les moteurs de recherche externes et de l’exclure de la recherche et des recommandations de Tumblr.
     path:
       en: [Blog settings, Visibility]
-      fr: [Blog settings, Visibility]
-    verified: { en: true, fr: false }
-    sources: [privacy-en]
+      fr: [Paramètres du blog, Visibilité]
+    verified: { en: true, fr: true }
+    sources: [privacy-en, privacy-fr]
   - id: delete
     kind: delete
     title:

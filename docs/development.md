@@ -1,5 +1,81 @@
 # Development guide
 
+## Quick start
+
+*Démarrage rapide en français : [plus bas](#démarrage-rapide).*
+
+Exact versions the project is built and tested with (Rust is enforced by `rust-toolchain.toml`;
+use the same versions of the other tools):
+
+| Tool | Version | Why |
+|---|---|---|
+| Rust | 1.100.0, pinned in `rust-toolchain.toml` (rustup installs it on first use) | the whole project |
+| Trunk | 0.22.1 | builds the window's WebAssembly |
+| Tauri CLI (`cargo tauri`) | 2.12.4 | runs and bundles the app |
+| wasm-bindgen-cli | 0.2.130, must match `app/ui/Cargo.toml` | Trunk runs offline with this local copy |
+
+**Windows 10/11** (PowerShell):
+
+```powershell
+winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+winget install --id Rustlang.Rustup -e
+winget install --id StrawberryPerl.StrawberryPerl -e
+cargo install --locked trunk --version 0.22.1
+cargo install --locked tauri-cli --version 2.12.4
+cargo install --locked wasm-bindgen-cli --version 0.2.130
+```
+
+Open a new terminal, then from the repository root: `cargo xtask ci` (checks and tests) and
+`cargo tauri dev` (the app, with its development data folder).
+
+**Linux, Ubuntu 24.04** (bash):
+
+```bash
+sudo apt update
+sudo apt install -y build-essential curl pkg-config perl libssl-dev libdbus-1-dev \
+  libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+. "$HOME/.cargo/env"
+cargo install --locked trunk --version 0.22.1
+cargo install --locked tauri-cli --version 2.12.4
+cargo install --locked wasm-bindgen-cli --version 0.2.130
+```
+
+Then `cargo xtask ci` and `cargo tauri dev`. The app keeps its key in your desktop keyring
+(GNOME Keyring or KWallet); without one it shows why and opens nothing. The CLI:
+`cargo run -p vestige-cli -- help`.
+
+**How long the first build takes, honestly:** the first build compiles OpenSSL and SQLCipher
+from source, Tauri, and several hundred crates. On the PC this project is developed on, the
+first `cargo tauri dev` took 5 to 15 minutes and the first release build 20 to 30 minutes; a
+slower machine or a virtual machine can take longer. The `cargo install` lines above add a few
+minutes each. Later builds take seconds (window code) to a few minutes (backend). These are
+rough observations, not measurements under controlled conditions.
+
+### Démarrage rapide
+
+Versions exactes : Rust 1.100.0 (fixée dans `rust-toolchain.toml`, installée par rustup au
+premier usage), Trunk 0.22.1, Tauri CLI 2.12.4, wasm-bindgen-cli 0.2.130 (doit correspondre à
+`app/ui/Cargo.toml`).
+
+- **Windows 10/11** : les mêmes commandes PowerShell que ci-dessus (outils de compilation de
+  Visual Studio 2022, rustup, Strawberry Perl, puis les trois `cargo install`).
+- **Linux, Ubuntu 24.04** : les mêmes commandes bash que ci-dessus (paquets `apt`, rustup, puis
+  les trois `cargo install`). L’application garde sa clé dans le trousseau de votre bureau
+  (GNOME Keyring ou KWallet); sans trousseau, elle explique pourquoi et n’ouvre rien.
+
+Ensuite, à la racine du dépôt : `cargo xtask ci` (vérifications et tests), `cargo tauri dev`
+(l’application, avec son dossier de données de développement) et
+`cargo run -p vestige-cli -- help` (l’outil en ligne de commande).
+
+**Durée de la première compilation, honnêtement :** elle compile OpenSSL et SQLCipher à partir
+du code source, Tauri et plusieurs centaines de crates. Sur le PC où le projet est développé, le
+premier `cargo tauri dev` a pris de 5 à 15 minutes et la première version de production de 20 à
+30 minutes; une machine plus lente ou une machine virtuelle peut prendre plus de temps. Chaque
+`cargo install` ajoute quelques minutes. Les compilations suivantes prennent quelques secondes
+(code de la fenêtre) à quelques minutes (code du moteur). Ce sont des observations
+approximatives, pas des mesures faites dans des conditions contrôlées.
+
 ## One-time setup (Windows)
 
 On a new PC, in PowerShell:
