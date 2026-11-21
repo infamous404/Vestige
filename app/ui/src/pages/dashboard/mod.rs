@@ -5,6 +5,7 @@
 pub(crate) mod format;
 mod profile;
 mod results;
+mod simple;
 mod start_here;
 mod usernames;
 
@@ -20,6 +21,7 @@ use crate::icons::{Icon, icon};
 use crate::ipc;
 use profile::ProfileCard;
 use results::Results;
+use simple::SimpleHome;
 use start_here::StartHere;
 use usernames::UsernameChecks;
 
@@ -52,8 +54,9 @@ pub(crate) fn Dashboard() -> impl IntoView {
     };
     let offline = move || status.get().is_some_and(|s| s.offline);
     let can_scan = move || !scanning.get() && (demo() || !profile.get().emails.is_empty());
+    let advanced = crate::display::use_advanced();
 
-    let start_scan = move |_| {
+    let start_scan = Callback::new(move |()| {
         if scanning.get_untracked() {
             return;
         }
@@ -80,22 +83,12 @@ pub(crate) fn Dashboard() -> impl IntoView {
             }
             scanning.set(false);
         });
-    };
+    });
 
-    view! {
-        <div class="page-head">
-            <h1>{move || tr.t("dashboard-title")}</h1>
-            <button
-                type="button"
-                class="btn btn-primary"
-                disabled=move || !can_scan()
-                on:click=start_scan
-            >
-                {move || tr.t("dashboard-new-scan")}
-            </button>
-        </div>
-
-        <div class="stack">
+    // Simple: Home (`simple.rs`). Advanced: the full dashboard below. Both show the banners,
+    // the running check and errors above.
+    let banners = move || {
+        view! {
             <Show when=demo>
                 <p class="banner banner-warning" role="note">
                     {icon(Icon::Sparkles)} <span>{move || tr.t("demo-banner")}</span>
@@ -106,16 +99,6 @@ pub(crate) fn Dashboard() -> impl IntoView {
                     {icon(Icon::Info)} <span>{move || tr.t("offline-banner")}</span>
                 </p>
             </Show>
-
-            <StartHere profile=profile scan=scan />
-
-            <Show when=move || !demo()>
-                <ProfileCard profile=profile password=password scan=scan />
-            </Show>
-
-            // Check a username (no email needed) and the username-check results, in place.
-            <UsernameChecks profile=profile scan=scan />
-
             <Show when=move || scanning.get()>
                 <section class="card scanning" role="status" aria-live="polite">
                     <span class="spinner" aria-hidden="true"></span>
@@ -132,12 +115,56 @@ pub(crate) fn Dashboard() -> impl IntoView {
                     </div>
                 </section>
             </Show>
-
             <Show when=move || error.get().is_some()>
                 <p class="banner banner-danger" role="alert">
                     {move || error.get().map(|e| tr.t(e.message_id())).unwrap_or_default()}
                 </p>
             </Show>
+        }
+    };
+
+    move || {
+        if !advanced.get() {
+            return view! {
+                <div class="stack simple-home">
+                    {banners()}
+                    <SimpleHome
+                        profile=profile
+                        scan=scan
+                        scanning=scanning
+                        password=password
+                        start_scan=start_scan
+                        can_scan=Signal::derive(can_scan)
+                        demo=Signal::derive(demo)
+                    />
+                </div>
+            }
+            .into_any();
+        }
+        view! {
+        <div class="page-head">
+            <h1>{move || tr.t("dashboard-title")}</h1>
+            <button
+                type="button"
+                class="btn btn-primary"
+                disabled=move || !can_scan()
+                on:click=move |_| start_scan.run(())
+            >
+                {move || tr.t("dashboard-new-scan")}
+            </button>
+        </div>
+
+        <div class="stack">
+            {banners()}
+
+            <StartHere profile=profile scan=scan />
+
+            <Show when=move || !demo()>
+                <ProfileCard profile=profile password=password scan=scan />
+            </Show>
+
+            // Check a username (no email needed) and the username-check results, in place.
+            <UsernameChecks profile=profile scan=scan />
 
             {move || match scan.get() {
                 Some(result) => view! { <Results scan=result show_why=show_why /> }.into_any(),
@@ -164,5 +191,7 @@ pub(crate) fn Dashboard() -> impl IntoView {
                 }
             }}
         </div>
+        }
+        .into_any()
     }
 }

@@ -91,6 +91,47 @@ fn attribution_key(provider: &ProviderId) -> Option<&'static str> {
     }
 }
 
+/// The lines for checks that did not run fresh (offline, rate limited, service down), in both
+/// views: an incomplete result is never shown as clean.
+pub(crate) fn degraded_lines(tr: Tr, s: &ScanResult) -> Vec<String> {
+    let mut lines: Vec<String> = s
+        .emails
+        .iter()
+        .enumerate()
+        .filter_map(|(i, o)| outcome_message(tr, i, o, s.scanned_at))
+        .collect();
+    lines.extend(password_message(tr, s.password, s.scanned_at));
+    lines
+}
+
+/// "Some lookups could not run" and why, one line per address (shown in Simple and Advanced).
+#[component]
+pub(crate) fn DegradedNotices(scan: StoredValue<ScanResult>) -> impl IntoView {
+    let tr = use_tr();
+    let notices = move || scan.with_value(|s| degraded_lines(tr, s));
+    view! {
+        <Show when=move || !notices().is_empty()>
+            <section class="banner banner-warning" role="status">
+                <p class="banner-title">{icon(Icon::Warning)} {move || tr.t("degraded-title")}</p>
+                <ul>{move || notices().into_iter().map(|line| view! { <li>{line}</li> }).collect_view()}</ul>
+            </section>
+        </Show>
+    }
+}
+
+/// The data sources of a result (their terms require it wherever results are shown).
+#[component]
+pub(crate) fn Attributions(scan: StoredValue<ScanResult>) -> impl IntoView {
+    let tr = use_tr();
+    let keys: Vec<&'static str> =
+        scan.with_value(|s| s.providers().iter().filter_map(attribution_key).collect());
+    view! {
+        <p class="attribution">
+            {keys.into_iter().map(|key| view! { <span>{move || tr.t(key)}</span> }).collect_view()}
+        </p>
+    }
+}
+
 #[component]
 pub(crate) fn Results(scan: ScanResult, show_why: RwSignal<bool>) -> impl IntoView {
     let tr = use_tr();
@@ -101,33 +142,14 @@ pub(crate) fn Results(scan: ScanResult, show_why: RwSignal<bool>) -> impl IntoVi
     Effect::new(move |_| show_why.set(advanced.get()));
     let scan = StoredValue::new(scan);
 
-    let notices = move || {
-        scan.with_value(|s| {
-            let mut lines: Vec<String> = s
-                .emails
-                .iter()
-                .enumerate()
-                .filter_map(|(i, o)| outcome_message(tr, i, o, s.scanned_at))
-                .collect();
-            lines.extend(password_message(tr, s.password, s.scanned_at));
-            lines
-        })
-    };
     let report = scan.with_value(|s| s.report.clone());
-    let attributions: Vec<&'static str> =
-        scan.with_value(|s| s.providers().iter().filter_map(attribution_key).collect());
     let checked = move || {
         let when = scan.with_value(|s| date_time(s.scanned_at, tr.locale.get()));
         tr.t_strings("scan-checked-at", &[("when", when)])
     };
 
     view! {
-        <Show when=move || !notices().is_empty()>
-            <section class="banner banner-warning" role="status">
-                <p class="banner-title">{icon(Icon::Warning)} {move || tr.t("degraded-title")}</p>
-                <ul>{move || notices().into_iter().map(|line| view! { <li>{line}</li> }).collect_view()}</ul>
-            </section>
-        </Show>
+        <DegradedNotices scan=scan />
 
         <div class="dash-top">
             <section class="card score-card" aria-labelledby="score-title">
@@ -177,12 +199,7 @@ pub(crate) fn Results(scan: ScanResult, show_why: RwSignal<bool>) -> impl IntoVi
                         {move || tr.t("dashboard-view-plan")}
                     </button>
                 </div>
-                <p class="attribution">
-                    {attributions
-                        .into_iter()
-                        .map(|key| view! { <span>{move || tr.t(key)}</span> })
-                        .collect_view()}
-                </p>
+                <Attributions scan=scan />
             </section>
         </div>
 
@@ -200,13 +217,20 @@ fn get_summary(i18n: &vestige_i18n::I18n, scan: &StoredValue<ScanResult>) -> Str
     scan.with_value(|s| i18n.explain(Subject::Summary(&s.summary)))
 }
 
-/// Every factor and finding, with its points and plain-language reason.
+/// Every factor and finding, with its points and plain-language reason, and the score number
+/// (Simple shows the number only here, `docs/design/simple-mode-v2.md`).
 #[component]
-fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
+pub(crate) fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
     let tr = use_tr();
     view! {
         <section id="why-panel" class="card why-panel" aria-labelledby="why-title">
             <h2 id="why-title">{move || tr.t("why-title")}</h2>
+            <p class="why-score">
+                {move || {
+                    let score = scan.with_value(|s| s.report.score);
+                    tr.t_strings("simple-why-score", &[("score", score.to_string())])
+                }}
+            </p>
             <p class="muted">{move || tr.t("why-intro")}</p>
             <AdvancedOnly>
                 <p class="subtle small">

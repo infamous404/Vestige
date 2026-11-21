@@ -154,10 +154,7 @@ walkthrough-3-title = What leaves your computer
 walkthrough-3-body = A check sends each email address to XposedOrNot to look up breaches. For a password, only the first 5 characters of its fingerprint are sent, never the password itself. The username check is separate and optional: it asks a few hundred websites whether a public profile exists under your username, and each of those sites sees the request. Your results stay on this computer, encrypted.
 walkthrough-4-title = Your score and your plan
 walkthrough-4-body = You get a score from 0 to 100 that explains every point, and numbered steps to reduce your exposure.
-walkthrough-back = Back
-walkthrough-next = Next
 walkthrough-skip = Skip
-walkthrough-done = Get started
 
 ## Navigation
 
@@ -459,13 +456,6 @@ profiles-list-technical = List: { $dataset }. Entries Vestige never uses: { $bro
 display-label = Detail level
 display-simple = Simple
 display-advanced = Advanced
-display-choice-title = How much detail do you want to see?
-display-choice-intro = This only changes what you see. It never changes what Vestige checks, sends or saves.
-display-choice-simple = Simple (recommended)
-display-choice-simple-body = Plain language, your results and the most useful things to do.
-display-choice-advanced = Advanced
-display-choice-advanced-body = Everything in Simple, plus technical details: identifiers, network addresses, codes and sources.
-display-choice-later = You can change this at any time, at the top of the window or in Settings. Not sure? Choose Simple.
 settings-display-help = Simple uses plain language and shows the most useful things to do. Advanced adds technical details. This only changes what you see.
 why-weights-version = Scoring weights version { $version }. The method is described in docs/scoring.md.
 confidence-confirmed = confirmed
@@ -991,3 +981,47 @@ cli-help-exit-3 = Score at or above --fail-on
 cli-help-exit-4 = Incomplete: some lookups could not run, or nothing checked yet
 cli-help-exit-5 = Data unavailable (app open, key missing) or agreement needed
 cli-help-privacy = Only your own profile is used (at most 10 addresses and 10 usernames). Output is masked unless you add --full. Lookups go only to the services listed in Vestige’s Network ledger.
+
+## Simple mode v2 (docs/design/simple-mode-v2.md): first run, Home, Why?, My plan
+how-it-works-title = How Vestige works
+firstrun-welcome-title = Check your own information
+firstrun-welcome-body = Vestige looks for your email address in known data leaks and tells you what to do. Your results stay on this computer.
+firstrun-agree = This is my own information. I will not check other people.
+firstrun-email-title = What is your email address?
+firstrun-email-label = Email address
+firstrun-what-sent = Vestige asks one leak service (XposedOrNot) about this address. Nothing else is sent.
+firstrun-password-link = Also check a password (optional)
+firstrun-password-label = Password to check
+firstrun-password-note = Only a small part of a scrambled copy is sent. Never the password.
+simple-check = Check
+simple-checking = Checking… This takes a few seconds.
+simple-ready-title = Ready to check your email addresses
+simple-result-low = Good news: little of your information is out there.
+simple-result-medium = Some of your information has leaked. A few steps will help.
+simple-result-high = Your information has leaked in several places. Let us fix the most important first.
+simple-result-none = Your address was not found in known leaks.
+simple-result-incomplete = We could not check everything. Try again later. This is not a clean result.
+simple-status-unknown = Not checked
+simple-why = Why?
+simple-why-score = Your score: { $score } out of 100
+simple-password-leaked = This password was in a leak. Change it everywhere you use it.
+simple-password-fine = This password was not found in known leaks.
+simple-next-step = Your next step
+simple-show-me = Show me how
+simple-all-done = You did every step. Check again in a few months.
+simple-check-again = Check again
+simple-profile-line = Checking: { $emails ->
+    [one] 1 email address
+   *[other] { $emails } email addresses
+}
+simple-change = Change
+simple-username-card = Also check a username
+simple-past-checks = See past checks
+simple-nav-home = Home
+simple-nav-plan = My plan
+simple-plan-title = My plan
+simple-plan-progress = { $done } of { $total } done
+simple-done = It’s done
+simple-not-done = Not done yet
+simple-help-link = Official help page
+simple-go-home = Go to Home to check

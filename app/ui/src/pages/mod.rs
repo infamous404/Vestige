@@ -5,7 +5,7 @@ mod consent;
 mod dashboard;
 #[cfg(debug_assertions)]
 mod design_preview;
-mod display_choice;
+mod first_check;
 mod generator;
 mod history;
 mod ledger;
@@ -17,7 +17,6 @@ mod storage_error;
 mod walkthrough;
 
 pub(crate) use consent::ConsentScreen;
-pub(crate) use display_choice::DisplayChoice;
+pub(crate) use first_check::FirstCheck;
 pub(crate) use shell::MainShell;
 pub(crate) use storage_error::StorageErrorScreen;
-pub(crate) use walkthrough::Walkthrough;

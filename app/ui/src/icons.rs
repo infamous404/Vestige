@@ -30,6 +30,11 @@ pub(crate) enum Icon {
     Copy,
     Link,
     Check,
+    /// Status shapes (`docs/design/simple-mode-v2.md`): always shown with a word.
+    StatusGood,
+    StatusLook,
+    StatusAct,
+    StatusUnknown,
 }
 
 fn paths(kind: Icon) -> &'static [&'static str] {
@@ -116,6 +121,24 @@ fn paths(kind: Icon) -> &'static [&'static str] {
             "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
         ],
         Icon::Copy => &["M9 9h11v11H9z", "M5 15H4V4h11v1"],
+        // Circle with a check mark.
+        Icon::StatusGood => &[
+            "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+            "M8 12.3l2.7 2.7L16 9.7",
+        ],
+        // Triangle with an exclamation mark.
+        Icon::StatusLook => &["M12 3.5l9.5 16.5h-19z", "M12 10v4.5", "M12 17.5h.01"],
+        // Octagon with a cross.
+        Icon::StatusAct => &[
+            "M8.3 3h7.4L21 8.3v7.4L15.7 21H8.3L3 15.7V8.3z",
+            "M9 9l6 6M15 9l-6 6",
+        ],
+        // Circle with a question mark.
+        Icon::StatusUnknown => &[
+            "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+            "M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6",
+            "M12 17h.01",
+        ],
     }
 }
 

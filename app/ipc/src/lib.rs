@@ -207,7 +207,8 @@ pub struct AppStatus {
     /// Simple or Advanced view (display only).
     #[serde(default)]
     pub display: DisplayMode,
-    /// The first-run question "Simple or Advanced?" was answered (asked once).
+    /// A view was chosen once. The first run no longer asks (Simple mode v2: Simple by
+    /// default); kept so older saved settings still read.
     #[serde(default)]
     pub display_chosen: bool,
     /// The Dashboard's "Start here" checklist was dismissed.

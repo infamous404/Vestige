@@ -1,4 +1,5 @@
-//! Root component: loads the app status, then shows consent → walkthrough → main shell.
+//! Root component: loads the app status, then shows the first run (agreement, first check)
+//! and the main shell (`docs/design/simple-mode-v2.md`, section 4).
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -9,7 +10,7 @@ use crate::display::DisplayCtx;
 use crate::i18n::{Tr, system_locale, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
-use crate::pages::{ConsentScreen, DisplayChoice, MainShell, StorageErrorScreen, Walkthrough};
+use crate::pages::{ConsentScreen, FirstCheck, MainShell, StorageErrorScreen};
 
 /// The active theme, provided as context.
 #[derive(Clone, Copy)]
@@ -24,10 +25,10 @@ enum Phase {
     Loading,
     LoadFailed,
     Storage(StorageProblem),
+    /// First-run step 1: what Vestige does and the "this is my own information" agreement.
     Consent,
-    Walkthrough,
-    /// "Simple (recommended) or Advanced?", asked once.
-    DisplayChoice,
+    /// First-run step 2: the email address and the first check (step 3 is the result on Home).
+    FirstCheck,
     Main,
 }
 
@@ -59,12 +60,14 @@ pub(crate) fn App() -> impl IntoView {
         }
     });
 
-    // Keep <html data-theme> and <html lang> in sync for CSS and screen readers.
+    // Keep <html data-theme>, <html data-display> and <html lang> in sync for CSS and screen
+    // readers. `data-display="simple"` makes text and buttons larger (CSS only).
     Effect::new(move |_| {
-        let (t, l) = (theme.get(), tr.locale.get());
+        let (t, l, d) = (theme.get(), tr.locale.get(), display.get());
         if let Some(root) = document().document_element() {
             let _ = root.set_attribute("data-theme", t.as_str());
             let _ = root.set_attribute("lang", l.tag());
+            let _ = root.set_attribute("data-display", d.as_str());
         }
     });
 
@@ -77,8 +80,9 @@ pub(crate) fn App() -> impl IntoView {
             Some(s) => match s.storage_problem {
                 Some(problem) => Phase::Storage(problem),
                 None if !s.consent_accepted => Phase::Consent,
-                None if !s.walkthrough_done => Phase::Walkthrough,
-                None if !s.display_chosen => Phase::DisplayChoice,
+                // `walkthrough_done` now means "the first run is finished" (first check done or
+                // skipped). Simple is the default view; there is no first-run question.
+                None if !s.walkthrough_done => Phase::FirstCheck,
                 None => Phase::Main,
             },
         }
@@ -118,8 +122,7 @@ pub(crate) fn App() -> impl IntoView {
             Phase::LoadFailed => view! { <StorageErrorScreen problem=StorageProblem::Other /> }.into_any(),
             Phase::Storage(problem) => view! { <StorageErrorScreen problem=problem /> }.into_any(),
             Phase::Consent => view! { <ConsentScreen on_accepted=on_consent /> }.into_any(),
-            Phase::Walkthrough => view! { <Walkthrough on_done=on_walkthrough_done /> }.into_any(),
-            Phase::DisplayChoice => view! { <DisplayChoice /> }.into_any(),
+            Phase::FirstCheck => view! { <FirstCheck on_done=on_walkthrough_done /> }.into_any(),
             Phase::Main => view! { <MainShell /> }.into_any(),
         }}
     }

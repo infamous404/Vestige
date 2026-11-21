@@ -72,6 +72,13 @@ const NAV_GROUPS: [(&str, &[NavItem]); 5] = [
 
 fn nav_button(page: RwSignal<Page>, target: Page, key: &'static str, glyph: Icon) -> impl IntoView {
     let tr = use_tr();
+    // Simple names its two first pages "Home" and "My plan" (docs/design/simple-mode-v2.md).
+    let advanced = crate::display::use_advanced();
+    let key = move || match (advanced.get(), target) {
+        (false, Page::Dashboard) => "simple-nav-home",
+        (false, Page::ActionPlan) => "simple-nav-plan",
+        _ => key,
+    };
     view! {
         <li>
             <button
@@ -82,7 +89,7 @@ fn nav_button(page: RwSignal<Page>, target: Page, key: &'static str, glyph: Icon
                 on:click=move |_| page.set(target)
             >
                 {icon(glyph)}
-                <span>{move || tr.t(key)}</span>
+                <span>{move || tr.t(key())}</span>
             </button>
         </li>
     }
@@ -92,10 +99,12 @@ fn nav_button(page: RwSignal<Page>, target: Page, key: &'static str, glyph: Icon
 pub(crate) fn go_to_dashboard() -> impl IntoView {
     let tr = use_tr();
     let Nav(page) = expect_context::<Nav>();
+    // Simple calls the Dashboard "Home".
+    let advanced = crate::display::use_advanced();
     view! {
         <div class="btn-row">
             <button type="button" class="btn btn-primary" on:click=move |_| page.set(Page::Dashboard)>
-                {move || tr.t("empty-go-dashboard")}
+                {move || tr.t(if advanced.get() { "empty-go-dashboard" } else { "simple-go-home" })}
             </button>
         </div>
     }
@@ -156,6 +165,16 @@ pub(crate) fn MainShell() -> impl IntoView {
     };
     let page = RwSignal::new(start);
     provide_context(Nav(page));
+    // A new page starts at its top (the window keeps the old scroll position otherwise).
+    Effect::new(move |previous: Option<Page>| {
+        let now = page.get();
+        if previous.is_some_and(|p| p != now)
+            && let Some(window) = web_sys::window()
+        {
+            window.scroll_to_with_x_and_y(0.0, 0.0);
+        }
+        now
+    });
     let errors = Errors(RwSignal::new(None));
     provide_context(errors);
     let StatusCtx(status) = expect_context::<StatusCtx>();

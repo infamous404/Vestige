@@ -5,6 +5,16 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### Simple view (first part)
+- A shorter first run: three steps (agree, type your email, see your result). Simple is the
+  default; the question about the view is gone. "How Vestige works" moved to the Best
+  practices page.
+- Home in Simple: one sentence for the result, the level as a word and a shape (no number), a
+  **Why?** link with the score and every point, and one next step. An incomplete check always
+  says so and is never shown as clean.
+- My plan in Simple: only the current step is open, "It’s done" opens the next one, and each
+  step shows one official help page.
+
 ### Docs and data
 - CONTRIBUTING, PRINCIPLES and GLOSSARY in French and English; a developer quick-start for
   Windows and Linux.

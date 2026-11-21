@@ -1,7 +1,18 @@
 # Simple mode v2 — design
 
-Status: **proposal for the owner's review (2026-11-21). Nothing is built.** Résumé en français
-à la fin.
+Status: **approved by the owner on 2026-11-21 with the changes below; built in two batches**
+(A: first run, Home, Why?, My plan; B: the other pages, Advanced filters, Bigger text,
+readability test, native checklist items). Batch A built on 2026-11-21. Résumé en français à la fin.
+
+Owner's changes (2026-11-21), applied in this document:
+- Step 1 says "Your results stay on this computer" (« Vos résultats restent sur cet
+  ordinateur »), not "Everything stays".
+- Simple shows only the level word and shape, **no number**; the score number stays in Advanced
+  and in Why?.
+- French profile line: « Adresses vérifiées : { $emails } »; Simple French uses « demandes »,
+  not « requêtes ».
+- Open questions answered: 1 points behind Why?; 2 yes; 3 yes (no first-run question, Simple by
+  default); 4 yes; 5 yes; 6 yes (Bigger text now).
 
 Goal: Simple mode is easy enough for an older person who is not technical, or a teenager.
 Advanced keeps everything, better organised.
@@ -62,8 +73,8 @@ the **next step** card (the main action), a folded profile line, a folded "Also 
 username" card, "See past checks".
 
 Moves to Advanced: the full summary paragraph and the key-exposures list (Simple shows the
-headline and at most two short sentences), the gauge's 0/100 labels and exact number in large
-type (Simple shows "46 out of 100" in small text under the level), the "Start here" checklist
+headline and at most two short sentences), the gauge and the score number (Simple shows only
+the level word and shape; the number is in Advanced and in Why?), the "Start here" checklist
 (replaced in Simple by the next-step card), the top-3 actions box (Simple shows only the first),
 attribution line stays (protected) but in small text at the bottom.
 
@@ -77,7 +88,7 @@ every step done → **Check again**.
 | Home      |  Some of your information has leaked.          |
 | My plan   |  A few steps will help.                        |
 | My comp.  |                                                |
-| Password  |  ! Medium risk   (46 out of 100)   Why?        |
+| Password  |  ! Medium risk                     Why?        |
 | Learn     |                                                |
 | Settings  |  +------------------------------------------+  |
 |           |  | Your next step                           |  |
@@ -217,7 +228,7 @@ Settings); the WebView2 notice becomes a dismissible line on Home on Windows, no
  Vestige looks for your email   [ you@example.com        ]    has leaked. A few steps
  address in known data leaks    Vestige asks one leak         will help.
  and tells you what to do.      service about this address.   ! Medium risk   Why?
- Everything stays on this       Nothing else is sent.         Your next step
+ Your results stay on this      Nothing else is sent.         Your next step
  computer.                      Also check a password         Change your password
  [x] This is my own             (optional)                    [ Show me how ]
      information. I will not          [  Check  ]
@@ -235,10 +246,10 @@ English and French, fr-CA rules (non-breaking space before a colon, ’ apostrop
 | Switch | Simple · Advanced | Simple · Avancé |
 | Switch hint | Fewer words, bigger text · All the details | Moins de mots, texte plus gros · Tous les détails |
 | Nav | Home · My plan · My computer · Password maker · Learn · Settings | Accueil · Mon plan · Mon ordinateur · Créer un mot de passe · Apprendre · Paramètres |
-| Request line | Vestige has sent { $count } requests since you opened it. | Vestige a envoyé { $count } requêtes depuis son ouverture. |
+| Request line | Vestige has sent { $count } requests since you opened it. | Vestige a envoyé { $count } demandes depuis son ouverture. |
 | Request line, none | Vestige has sent nothing yet. | Vestige n’a encore rien envoyé. |
 | Step 1 title | Check your own information | Vérifiez vos propres renseignements |
-| Step 1 text | Vestige looks for your email address in known data leaks and tells you what to do. Everything stays on this computer. | Vestige cherche votre adresse courriel dans les fuites de données connues et vous dit quoi faire. Tout reste sur cet ordinateur. |
+| Step 1 text | Vestige looks for your email address in known data leaks and tells you what to do. Your results stay on this computer. | Vestige cherche votre adresse courriel dans les fuites de données connues et vous dit quoi faire. Vos résultats restent sur cet ordinateur. |
 | Agreement | This is my own information. I will not check other people. | Ce sont mes propres renseignements. Je ne vérifierai pas d’autres personnes. |
 | Step 2 title | What is your email address? | Quelle est votre adresse courriel? |
 | What is sent | Vestige asks one leak service (XposedOrNot) about this address. Nothing else is sent. | Vestige pose la question à un service de fuites (XposedOrNot) pour cette adresse. Rien d’autre n’est envoyé. |
@@ -252,14 +263,14 @@ English and French, fr-CA rules (non-breaking space before a colon, ’ apostrop
 | Result, none found | Your address was not found in known leaks. | Votre adresse n’a pas été trouvée dans les fuites connues. |
 | Incomplete | We could not check everything. Try again later. This is not a clean result. | Nous n’avons pas pu tout vérifier. Réessayez plus tard. Ce n’est pas un résultat propre. |
 | Level | ✓ Low risk · ! Medium risk · ✕ High risk | ✓ Risque faible · ! Risque moyen · ✕ Risque élevé |
-| Score, small | { $score } out of 100 | { $score } sur 100 |
+| Score (Advanced and Why? only) | { $score } out of 100 | { $score } sur 100 |
 | Why | Why? | Pourquoi? |
 | Why line | +{ $points } points: { $reason } | +{ $points } points : { $reason } |
 | Next step | Your next step | Votre prochaine étape |
 | Show me | Show me how | Me montrer comment |
 | All done | You did every step. Check again in a few months. | Vous avez fait toutes les étapes. Vérifiez de nouveau dans quelques mois. |
 | Check again | Check again | Vérifier de nouveau |
-| Profile line | Checking: { $emails } email addresses · Change | Vérifié : { $emails } adresses courriel · Modifier |
+| Profile line | Checking: { $emails } email addresses · Change | Adresses vérifiées : { $emails } · Modifier |
 | Password leaked | This password was in a leak. Change it everywhere you use it. | Ce mot de passe était dans une fuite. Changez-le partout où vous l’utilisez. |
 | Password fine | This password was not found in known leaks. | Ce mot de passe n’a pas été trouvé dans les fuites connues. |
 | Username card | Also check a username | Vérifier aussi un nom d’utilisateur |

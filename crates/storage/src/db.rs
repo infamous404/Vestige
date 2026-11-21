@@ -83,7 +83,7 @@ pub enum SettingKey {
     /// The password generator's options as JSON (length and character kinds; never a password).
     GeneratorOptions,
     /// "simple" or "advanced": how much detail the window shows (display only). Absent until
-    /// the user answers the first-run question.
+    /// the user picks a view (Simple is the default).
     DisplayMode,
     /// "true" once the user dismissed the Dashboard's "Start here" checklist (display only).
     StartHereDismissed,

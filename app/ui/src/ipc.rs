@@ -101,14 +101,13 @@ thread_local! {
             username_host_site_count: PREVIEW_HOST_SITES,
             test_data: preview_flag("test-data"),
             generator: vestige_core::generator::GeneratorOptions::default(),
-            // `#advanced` opens in the Advanced view; `#choose` shows the first-run question
-            // even with `#skip-intro`.
+            // `#advanced` opens in the Advanced view (Simple is the default).
             display: if preview_flag("advanced") {
                 vestige_ipc::DisplayMode::Advanced
             } else {
                 vestige_ipc::DisplayMode::Simple
             },
-            display_chosen: preview_flag("skip-intro") && !preview_flag("choose"),
+            display_chosen: preview_flag("skip-intro"),
             start_here_dismissed: preview_flag("no-start-here"),
             // `#linux` shows the Linux wording (Secret Service) for the keychain texts.
             keychain: if preview_flag("linux") {

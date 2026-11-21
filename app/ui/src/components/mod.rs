@@ -4,6 +4,8 @@
 
 mod action_card;
 mod gauge;
+mod status;
 
 pub(crate) use action_card::ActionCard;
 pub(crate) use gauge::ScoreGauge;
+pub(crate) use status::{LevelBadge, NotCheckedBadge};

@@ -1,4 +1,5 @@
-//! First launch: ethical-use disclaimer with the required "this is my own data" checkbox.
+//! First run, step 1 of 3: what Vestige does, in two sentences, and the required "this is my
+//! own information" agreement (the ethical-use disclaimer). Language switch on the same screen.
 
 use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
@@ -35,33 +36,37 @@ pub(crate) fn ConsentScreen(on_accepted: Callback<()>) -> impl IntoView {
 
     view! {
         <main id="main" class="center-screen">
-            <form class="card consent" on:submit=submit aria-labelledby="consent-title">
+            <form
+                class="card consent first-run"
+                on:submit=submit
+                aria-labelledby="consent-title"
+            >
                 <div class="card-top">
                     <Wordmark />
                     <LanguageSwitch />
                 </div>
-                <h1 id="consent-title">{move || tr.t("consent-title")}</h1>
-                <p>{move || tr.t("consent-intro")}</p>
-                <div class="callout callout-warning">
-                    <p>{move || tr.t("consent-own-only")}</p>
-                </div>
-                <p class="muted">{move || tr.t("consent-local")}</p>
-                <label class="checkbox">
+                <p class="first-run-step">
+                    {move || tr.t_counts("walkthrough-step", &[("current", 1), ("total", 3)])}
+                </p>
+                <h1 id="consent-title">{move || tr.t("firstrun-welcome-title")}</h1>
+                <p class="first-run-lead">{move || tr.t("firstrun-welcome-body")}</p>
+                <label class="checkbox checkbox-large">
                     <input
                         type="checkbox"
                         required=true
                         prop:checked=move || checked.get()
                         on:change=move |ev| checked.set(event_target_checked(&ev))
                     />
-                    <span>{move || tr.t("consent-checkbox")}</span>
+                    <span>{move || tr.t("firstrun-agree")}</span>
                 </label>
+                <p class="subtle small">{move || tr.t("consent-own-only")}</p>
                 <Show when=move || failed.get()>
                     <p class="error" role="alert">{move || tr.t("error-save")}</p>
                 </Show>
                 <div class="actions">
                     <button
                         type="submit"
-                        class="btn btn-primary"
+                        class="btn btn-primary btn-main"
                         disabled=move || !checked.get() || busy.get()
                     >
                         {move || tr.t("consent-continue")}

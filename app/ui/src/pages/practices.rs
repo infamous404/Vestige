@@ -174,6 +174,7 @@ pub(crate) fn PracticesPage() -> impl IntoView {
         </div>
         <div class="stack">
             <p class="subtle">{move || tr.t("bp-intro")}</p>
+            <super::walkthrough::HowItWorks />
             <section class="card" aria-labelledby="bp-how-title">
                 <h2 id="bp-how-title">{move || tr.t("bp-how-title")}</h2>
                 <ul class="plain-list">

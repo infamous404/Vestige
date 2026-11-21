@@ -155,7 +155,7 @@ pub(crate) fn set_theme(state: State<'_, AppState>, payload: SetTheme) -> CmdRes
     })
 }
 
-/// Simple or Advanced view, from the first-run question, the top-bar switch or Settings.
+/// Simple or Advanced view, from the top-bar switch or Settings.
 /// Display only: saved like the theme (one of two fixed values), no network request.
 #[tauri::command]
 pub(crate) fn set_display_mode(

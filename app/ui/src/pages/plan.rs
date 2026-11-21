@@ -11,7 +11,7 @@ use vestige_i18n::Locale;
 use vestige_ipc::{ActionPlanView, IpcError};
 
 use crate::components::ActionCard;
-use crate::display::AdvancedOnly;
+use crate::display::{AdvancedOnly, use_advanced};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -62,21 +62,29 @@ pub(crate) fn ActionPlanPage() -> impl IntoView {
         });
     };
 
+    // Simple: "My plan", "2 of 5 done", only the current step open (the next one opens when a
+    // step is marked done). Advanced: as before, every step open.
+    let advanced = use_advanced();
     view! {
         <div class="stack">
             <section class="card plan-header">
-                <p class="eyebrow">{icon(Icon::ActionPlan)} {move || tr.t("plan-eyebrow")}</p>
-                <h1>{move || tr.t("plan-title")}</h1>
-                <p class="subtle">{move || tr.t("plan-intro")}</p>
+                <AdvancedOnly>
+                    <p class="eyebrow">{icon(Icon::ActionPlan)} {move || tr.t("plan-eyebrow")}</p>
+                </AdvancedOnly>
+                <h1>{move || tr.t(if advanced.get() { "plan-title" } else { "simple-plan-title" })}</h1>
+                <AdvancedOnly>
+                    <p class="subtle">{move || tr.t("plan-intro")}</p>
+                </AdvancedOnly>
                 {move || {
                     plan.get()
                         .filter(|p| !p.steps.is_empty())
                         .map(|p| {
                             let done = p.steps.iter().filter(|s| is_resolved(&s.key)).count();
+                            let key = if advanced.get() { "plan-progress" } else { "simple-plan-progress" };
                             view! {
                                 <p class="plan-progress">
                                     {tr.t_strings(
-                                        "plan-progress",
+                                        key,
                                         &[("done", done.to_string()), ("total", p.steps.len().to_string())],
                                     )}
                                 </p>
@@ -117,6 +125,14 @@ pub(crate) fn ActionPlanPage() -> impl IntoView {
                 let cards = StoredValue::new(p.cards.clone());
                 // Rebuilt when the language changes, so titles follow it.
                 let _ = tr.locale.get();
+                // The current step: the first not marked done. Simple rebuilds the list when a
+                // mark changes, so the next step opens by itself.
+                let current = if advanced.get() {
+                    Some(0)
+                } else {
+                    resolved.track();
+                    p.steps.iter().position(|s| !is_resolved(&s.key))
+                };
                 p.steps
                     .into_iter()
                     .enumerate()
@@ -126,7 +142,7 @@ pub(crate) fn ActionPlanPage() -> impl IntoView {
                             let key = key.clone();
                             move || is_resolved(&key)
                         });
-                        step_view(tr, i, step, cards, resolved, set_resolved)
+                        step_view(tr, i, current == Some(i), step, cards, resolved, set_resolved)
                     })
                     .collect_view()
                     .into_any()
@@ -143,6 +159,7 @@ pub(crate) fn heading(tr: Tr, step: &PlanStep) -> (String, String) {
 fn step_view(
     tr: Tr,
     index: usize,
+    current: bool,
     step: PlanStep,
     cards: StoredValue<Vec<Card>>,
     resolved: Signal<bool>,
@@ -150,6 +167,7 @@ fn step_view(
 ) -> impl IntoView {
     let (title, subtitle) = heading(tr, &step);
     let number = u32::try_from(index + 1).unwrap_or(u32::MAX);
+    let advanced = use_advanced();
     let step = StoredValue::new(step);
     view! {
         <ActionCard
@@ -157,8 +175,8 @@ fn step_view(
             title=title
             subtitle=subtitle
             resolved=resolved
-            open=index == 0 || ipc::preview_flag("open-all")
-            open_all=crate::display::use_advanced()
+            open=current || ipc::preview_flag("open-all")
+            open_all=use_advanced()
         >
             {move || step.with_value(|s| details(tr, s, cards))}
             // The step's stable key names the finding it comes from (e.g. `breach:<id>`).
@@ -175,9 +193,9 @@ fn step_view(
             <div class="btn-row">
                 <button
                     type="button"
-                    // One main action per page: only the first step's button is filled.
+                    // One main action per page: only the current step's button is filled.
                     class=move || {
-                        if resolved.get() || index > 0 { "btn btn-outline" } else { "btn btn-primary" }
+                        if resolved.get() || !current { "btn btn-outline" } else { "btn btn-primary btn-main" }
                     }
                     aria-pressed=move || resolved.get().to_string()
                     on:click=move |_| {
@@ -186,7 +204,12 @@ fn step_view(
                     }
                 >
                     {move || {
-                        tr.t(if resolved.get() { "plan-mark-unresolved" } else { "plan-mark-resolved" })
+                        tr.t(match (resolved.get(), advanced.get()) {
+                            (true, false) => "simple-not-done",
+                            (false, false) => "simple-done",
+                            (true, true) => "plan-mark-unresolved",
+                            (false, true) => "plan-mark-resolved",
+                        })
                     }}
                 </button>
             </div>
@@ -266,6 +289,7 @@ fn generic_breach_steps(tr: Tr, service: String) -> impl IntoView {
 /// language), the menus-change note, the last check date and the official sources as text.
 pub(crate) fn card_view(tr: Tr, card: Card, kinds: &'static [ActionKind]) -> impl IntoView {
     let lang = lang(tr);
+    let advanced = use_advanced();
     let actions: Vec<_> = card.actions_of(kinds).cloned().collect();
     let sources: Vec<_> = card
         .sources
@@ -273,6 +297,8 @@ pub(crate) fn card_view(tr: Tr, card: Card, kinds: &'static [ActionKind]) -> imp
         .filter(|s| actions.iter().any(|a| a.sources.contains(&s.id)))
         .cloned()
         .collect();
+    let first_source = sources.first().map(|s| s.url.clone());
+    let sources = StoredValue::new(sources);
     view! {
         <div class="guide">
             <p class="label">{tr.t_strings("card-guide-title", &[("service", card.name.clone())])}</p>
@@ -316,20 +342,33 @@ pub(crate) fn card_view(tr: Tr, card: Card, kinds: &'static [ActionKind]) -> imp
                     <code>{card.id.clone()}</code>
                 </p>
             </AdvancedOnly>
-            <p class="section-label">{tr.t("card-sources")}</p>
-            <ul class="source-list">
-                {sources
-                    .into_iter()
-                    .map(|s| {
+            // Simple: one official help page. Advanced: every source.
+            {(!advanced.get_untracked())
+                .then(|| {
+                    first_source.map(|url| {
                         view! {
-                            <li>
-                                <span class="source-title">{s.title.clone()}</span>
-                                <code class="profile-url">{s.url.clone()}</code>
-                            </li>
+                            <p class="simple-help-label">{tr.t("simple-help-link")}</p>
+                            <code class="profile-url">{url}</code>
                         }
                     })
-                    .collect_view()}
-            </ul>
+                })}
+            <AdvancedOnly>
+                <p class="section-label">{tr.t("card-sources")}</p>
+                <ul class="source-list">
+                    {sources
+                        .get_value()
+                        .into_iter()
+                        .map(|s| {
+                            view! {
+                                <li>
+                                    <span class="source-title">{s.title.clone()}</span>
+                                    <code class="profile-url">{s.url.clone()}</code>
+                                </li>
+                            }
+                        })
+                        .collect_view()}
+                </ul>
+            </AdvancedOnly>
         </div>
     }
 }

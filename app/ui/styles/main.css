@@ -2464,3 +2464,247 @@ details > summary {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* ---------- Simple mode v2 (docs/design/simple-mode-v2.md) ---------- */
+
+/* Simple: larger text (18 px base), no dim grey text (AAA contrast), big buttons. */
+:root[data-display="simple"] body {
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+:root[data-display="simple"] {
+  --text-3: var(--text-2);
+}
+
+:root[data-display="simple"] .btn {
+  min-height: 52px;
+  padding: 0 24px;
+}
+
+.btn-main {
+  font-size: 20px;
+  font-weight: 700;
+  min-height: 52px;
+  padding: 0 28px;
+}
+
+/* A link that is a button (secondary actions in Simple): underlined, not colour alone. */
+.link-button {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.link-button:disabled {
+  color: var(--text-2);
+  cursor: default;
+}
+
+/* First run */
+.first-run {
+  width: min(620px, 100%);
+}
+
+.first-run h1 {
+  font-size: 1.75rem;
+  margin: 0.2rem 0 0.6rem;
+}
+
+.first-run-step {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+.first-run-lead {
+  font-size: 1.15rem;
+  color: var(--text);
+}
+
+.first-run .actions {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.first-run-busy {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.checkbox-large span {
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.input-large {
+  min-height: 52px;
+  font-size: 1.1rem;
+  width: 100%;
+}
+
+/* Status and level: a shape and a word, never colour alone. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  border: 1px solid transparent;
+}
+
+.status-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.status-good {
+  background: var(--low-bg);
+  color: var(--low-text);
+}
+
+.status-look {
+  background: var(--warning-bg);
+  color: var(--warning-tag-text);
+}
+
+.status-act {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.status-unknown {
+  border-color: var(--border-strong);
+  color: var(--text-2);
+}
+
+/* Home (Simple) */
+.simple-home {
+  max-width: 760px;
+}
+
+.simple-headline {
+  font-size: 1.6rem;
+  line-height: 1.35;
+  margin: 0 0 0.6rem;
+}
+
+.simple-line {
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+.simple-level-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 0.8rem;
+}
+
+.next-step {
+  border-left: 4px solid var(--accent);
+}
+
+.next-step-label {
+  font-size: 1rem;
+  color: var(--text-2);
+  margin: 0;
+}
+
+.next-step-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin: 0.3rem 0 0.8rem;
+}
+
+.simple-profile-line,
+.simple-links {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.simple-fold > summary,
+.how-it-works > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 1.1rem;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+}
+
+.simple-fold > summary::-webkit-details-marker,
+.how-it-works > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Open/closed marker (flex removes the browser's own triangle). */
+.simple-fold > summary::before,
+.how-it-works > summary::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.simple-fold[open] > summary::before,
+.how-it-works[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.how-it-works > summary h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.how-steps {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.how-steps li {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.how-steps h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1rem;
+}
+
+.how-icon {
+  color: var(--accent-text);
+}
+
+.why-score {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.simple-help-label {
+  margin: 1rem 0 0.4rem;
+  font-weight: 600;
+  color: var(--text);
+}

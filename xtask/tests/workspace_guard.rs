@@ -415,6 +415,52 @@ fn simple_never_hides_warnings_attributions_errors_or_points() {
     assert!(blocks >= 15, "only {blocks} view-only blocks found");
 }
 
+/// Simple mode v2 (`docs/design/simple-mode-v2.md`): Home in Simple is its own layout
+/// (`dashboard/simple.rs`), not a hidden block, so the rule above cannot see it. It must still
+/// show what both views show: the incomplete-check notices, the attributions, Why? with the
+/// points, and the shared banners (demo, offline, running check, errors) of `dashboard/mod.rs`.
+#[test]
+fn simple_home_shows_what_both_views_must_show() {
+    let simple = read("app/ui/src/pages/dashboard/simple.rs");
+    for needed in [
+        "<DegradedNotices",
+        "<Attributions",
+        "<WhyPanel",
+        "simple-result-incomplete",
+        "<NotCheckedBadge",
+    ] {
+        assert!(
+            simple.contains(needed),
+            "dashboard/simple.rs no longer shows {needed}"
+        );
+    }
+    let dashboard = read("app/ui/src/pages/dashboard/mod.rs");
+    let banners = dashboard
+        .split("let banners")
+        .nth(1)
+        .and_then(|rest| rest.split("move || {\n        if !advanced").next())
+        .expect("the shared banners exist");
+    for needed in [
+        "demo-banner",
+        "offline-banner",
+        "scan-running",
+        "message_id()",
+    ] {
+        assert!(banners.contains(needed), "shared banners lost {needed}");
+    }
+    assert!(
+        dashboard.matches("{banners()}").count() == 2,
+        "both views show the shared banners"
+    );
+    // Why? shows every finding's points and the score number.
+    let results = read("app/ui/src/pages/dashboard/results.rs");
+    let why = results
+        .split("pub(crate) fn WhyPanel")
+        .nth(1)
+        .expect("WhyPanel exists");
+    assert!(why.contains("why-points") && why.contains("simple-why-score"));
+}
+
 /// Test 4: the Simple/Advanced mode is read in `display.rs` only (the root component provides
 /// it); pages go through its API: `<AdvancedOnly>`, `<SimpleOnly>`, `<AdvancedOrWhileOn>` and
 /// `use_advanced()` (Advanced opens rows, cards and panels). There is no page-level switch.
