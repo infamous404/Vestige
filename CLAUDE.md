@@ -3,6 +3,17 @@
 Rules and context for anyone (human or AI) working in this repo. **Keep this file updated** whenever a
 rule, decision, or the project status changes.
 
+## North star
+
+- Vestige helps anyone understand and reduce their digital exposure: a child, an older person
+  who is not technical, or a security professional.
+- Simple mode: few words, one clear next step, nothing scary unless it is real. Advanced mode:
+  full detail and control.
+- Privacy first: everything stays on the computer, every connection is shown in the Network
+  ledger, and we claim only what we measured.
+- Free forever, open source, Windows and Linux, French and English.
+- Quality over quantity: a feature ships only when it is tested, translated and explained.
+
 ## What Vestige is
 
 An open-source, privacy-first desktop app that lets a person check **their own** online exposure and
@@ -334,13 +345,12 @@ open source only; zero-cost rule).
   (with the "leaves Vestige" notice); an accessibility pass (larger text, high-contrast theme).
 
 **Still open before going public** (owner, 2026-11-18):
-- Native checklist A23 (owner's run); the Linux native checklist.
+- Native checklist A23 (owner's run). (Linux: verified on 2026-11-20, see the decisions log.)
 - Step 6: CLI crate (masked output by default), Windows and Linux.
 - Full docs: CONTRIBUTING, PRINCIPLES, docs/pia.md, GLOSSARY, purity table.
 - Linux run-time work (ask the owner before the clipboard and Secret Service crates).
 - Verify the 14 French remediation steps marked "unverified".
 - Best practices: fill the Browser and Phone & family sections (the owner researches them).
-- Decide on the name "Vestige" (already used by AI-memory tools). The logo is done (2026-11-18).
 - First CI run after the push (fix what fails on both systems).
 - SignPath free plan application once the repository is public.
 
@@ -543,6 +553,8 @@ open source only; zero-cost rule).
 | 2026-11-19 | **First private push** (owner: "simply push on github for the first time"): `git remote add origin` with the owner's private repository, `git push -u origin main`; the owner's own sign-in, no token handled. History privacy scan clean before and in the pre-push hook. CI starts on push to main; its results not read yet (no `gh` installed). |
 | 2026-11-19 | **First CI run** (owner's report): Windows tests and the Linux offline-namespace tests failed on `log_privacy::username_never_appears_in_logs`, not a leak: the usernames were masked; the `<user>.localhost` test sites needed the OS resolver, which GitHub's Windows runner and an offline namespace do not provide for `*.localhost`, so the host-name site came back unreachable and a positive check failed (Linux with network passed). Fix (tests only): `HttpConfig::loopback_names`, a test resolver (listed names to 127.0.0.1, every other name refused, never the OS), empty in the app and installed only when set; used by that test and the flow tests; guard test `only_tests_set_the_loopback_resolver`; the test now checks the privacy assertions first, then that every path ran (2 found, 1 failed). No new dependency, no `unsafe`. CI and `cargo xtask ci` run tests with `--no-fail-fast`. Dependabot: weekly, grouped, at most 2 open pull requests per ecosystem; its pull requests run the Linux CI jobs only (no Windows job; the installer job was already manual only). |
 | 2026-11-19 | **Second CI run**: all green except the history privacy scan, which flagged Dependabot's own commits on its leftover `dependabot/cargo/*` branches (author `dependabot[bot]` with its noreply address, GitHub's web committer address, and Dependabot's sign-off line with GitHub's support address; exact values in `xtask/src/privacy.rs`); confirmed by fetching them, none on `main`. Fix (owner): `xtask/src/privacy.rs` allows exactly that identity, never a pattern: the author name and email must both match; GitHub's web committer is accepted only on such a commit; only that exact sign-off line is removed before the message is scanned. Tests: a human commit with a real email is still flagged (author and committer), GitHub's committer on a human commit is flagged, look-alike Dependabot identities get no exception, another address in a Dependabot message is still flagged. |
+| 2026-11-20 | **Linux verified** (owner): Ubuntu 24.04 virtual machine; all workspace tests pass (340 passed, 0 failed, 3 ignored, same as Windows); the app starts with `cargo tauri dev`, and the owner walked through it with no problems. |
+| 2026-11-20 | **Name: "Vestige" is final** (owner's decision, after the owner's own check). |
 
 ## Commands
 
@@ -616,6 +628,10 @@ Short form; details are in the decisions log. Updated 2026-11-19.
       build, WebView2 hardening, throwaway-data rule, privacy scan, CI workflows (never run).
 - [x] Native checklist: A16 to A22 passed in the native window (owner). A1 to A15 and Part B
       have no recorded result in `docs/native-test-checklist.md`; A23 and A24 are next.
+- [x] Linux (owner, 2026-11-20): Ubuntu 24.04 virtual machine, all workspace tests pass (340
+      passed, 0 failed, 3 ignored), app starts with `cargo tauri dev`, walk-through with no
+      problems.
+- [x] Name "Vestige" final (owner, 2026-11-20).
 - [x] Docs clean-up, privacy wording, new logo and the walkthrough fix (2026-11-18).
 - [ ] **Now: waiting for the owner.** Next: read the first CI run's results and fix what fails
       on Windows and Linux (item 7). No further push without the owner's word.

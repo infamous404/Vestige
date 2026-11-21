@@ -398,6 +398,14 @@ Shortcuts are **not** locked in development builds; that is expected here.
 - [ ] B4. Settings → **Delete all my data**, then close. Run it once more: consent and
       walkthrough show again (nothing kept), then close it.
 
+## Part C: Linux
+
+**Result (owner, 2026-11-20): verified on an Ubuntu 24.04 virtual machine.**
+
+- [x] All workspace tests pass: 340 passed, 0 failed, 3 ignored (same as Windows).
+- [x] The app starts with `cargo tauri dev`.
+- [x] Walk-through of the app: no problems.
+
 ## Report
 
 For each failed box: section number (e.g. A7), steps, what you expected, what you saw.
