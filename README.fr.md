@@ -59,6 +59,21 @@ cargo tauri dev         # lancer l’application (dossier de données de dévelo
 cargo xtask release     # version sans traces de la machine de construction
 ```
 
+## Outil en ligne de commande
+
+`vestige` (crate `crates/cli`) fait la même vérification de votre propre profil dans un
+terminal ou un script : sortie masquée par défaut, rapports JSON au format d’exportation de
+l’application, codes de sortie pour les scripts (`--fail-on high` quitte avec 3), en français
+et en anglais. Les adresses, noms d’utilisateur et mots de passe sont lus sur l’entrée
+standard, jamais sur la ligne de commande. Voir [docs/cli.fr.md](docs/cli.fr.md).
+
+```text
+vestige consent
+echo "vous@example.com" | vestige profile add-email
+vestige check --fail-on high
+vestige report --json --output rapport.json
+```
+
 ## Licence et mentions
 
 Créé par infamous404. Code sous [licence Apache 2.0](LICENSE); voir [NOTICE](NOTICE) et

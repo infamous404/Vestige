@@ -10,15 +10,15 @@ use vestige_core::ProviderId;
 use vestige_providers::cache::{Cache, CacheKey, CachedValue};
 use vestige_storage::CacheRecord;
 
-use crate::state::{SharedStorage, lock};
+use crate::store::{SharedStorage, lock};
 
 #[derive(Clone)]
-pub(crate) struct DbCache {
+pub struct DbCache {
     storage: SharedStorage,
 }
 
 impl DbCache {
-    pub(crate) fn new(storage: SharedStorage) -> Self {
+    pub fn new(storage: SharedStorage) -> Self {
         Self { storage }
     }
 

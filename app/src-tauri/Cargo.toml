@@ -28,6 +28,7 @@ vestige-ipc.workspace = true
 vestige-providers.workspace = true
 vestige-remediation.workspace = true
 vestige-report.workspace = true
+vestige-session.workspace = true
 vestige-i18n.workspace = true
 vestige-storage.workspace = true
 zeroize.workspace = true

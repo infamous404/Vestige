@@ -47,8 +47,10 @@ fn rust_files(dirs: &[&str]) -> Vec<(String, String)> {
 }
 
 /// Production sources of every crate (tests and examples have their own rules below).
-const SOURCE_DIRS: [&str; 11] = [
+const SOURCE_DIRS: [&str; 13] = [
     "crates/core/src",
+    "crates/session/src",
+    "crates/cli/src",
     "crates/i18n/src",
     "crates/providers/src",
     "crates/storage/src",
@@ -66,6 +68,8 @@ fn manifests_without_network() -> Vec<(String, String)> {
     [
         "crates/core",
         "crates/i18n",
+        "crates/session",
+        "crates/cli",
         "crates/storage",
         "crates/wmn-data",
         "crates/remediation",

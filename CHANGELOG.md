@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### Command-line tool
+- `vestige`: the same self-check on your own profile from a terminal or a script (status,
+  profile, consent, check, report, plan, connections, generate). Masked output by default,
+  `--full` with a warning, JSON reports in the app's export format, exit codes for scripts,
+  French and English. Values are read from standard input, never from the command line.
+
 ### Look
 - New logo (a shield with an eye, fingerprint rings and circuit lines) as the app icon and next
   to the "Vestige" name in the window and on the first-run screens.

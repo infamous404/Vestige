@@ -570,6 +570,18 @@ Chromium's network stack show an address but no host name.
 - This is the only place in Vestige's code that starts another program; a test fails if any
   other file does (`xtask/tests/workspace_guard.rs`).
 
+## The command-line tool
+
+`vestige` (see `docs/cli.md`) uses the same shared code as the app (`vestige-session`), the same
+data folder and keys, the same lock and the same network clients and allowlists, so it can
+contact exactly the hosts in `docs/egress.md`, and only during `vestige check`. Other commands
+send nothing. It works on the user's own profile only (same caps), and values (addresses,
+usernames, a password) are read from standard input, never from the command line, so they stay
+out of shell history and process lists. Output is masked by default; `--full` prints a warning
+in the output and on standard error. Error messages never repeat what was typed. After a check,
+standard error lists the requests sent (host and purpose). Not measured with `netcheck` (it
+measures the app's window); the tests run every command against a local mock server only.
+
 ## Outside Vestige's control
 
 - Your network, operating system, other software on your computer, and anyone with access to

@@ -17,20 +17,11 @@ use vestige_providers::http::{HttpConfig, OfflineSwitch, PoliteClient};
 use vestige_providers::ledger::Ledger;
 use vestige_providers::profiles::{self, CheckControl, SiteList};
 use vestige_providers::sources::{PwnedPasswords, XposedOrNot};
-use vestige_storage::secrets::{SecretName, SecretStore, load_or_create_key32};
-use vestige_storage::{Database, SettingKey, StorageError, delete_all_data, reset_database};
+use vestige_storage::secrets::SecretStore;
+use vestige_storage::{SettingKey, StorageError, delete_all_data, reset_database};
 
-pub(crate) struct Storage {
-    pub(crate) db: Option<Database>,
-    pub(crate) problem: Option<StorageProblem>,
-    pub(crate) cipher_version: Option<String>,
-}
-
-pub(crate) type SharedStorage = Arc<Mutex<Storage>>;
-
-pub(crate) fn lock(storage: &SharedStorage) -> MutexGuard<'_, Storage> {
-    storage.lock().unwrap_or_else(PoisonError::into_inner)
-}
+pub(crate) use vestige_session::store::{SharedStorage, lock};
+use vestige_session::store::{cache_keyer, open_storage};
 
 /// What the app is connected to. Production values everywhere except in the flow tests, which
 /// point the lookups at a local mock server (`flow_tests.rs`).
@@ -166,70 +157,6 @@ impl UsernameJob {
     }
 }
 
-fn problem_of(err: &StorageError) -> StorageProblem {
-    match err {
-        StorageError::KeyMissing => StorageProblem::KeyMissing,
-        StorageError::WrongKey => StorageProblem::WrongKey,
-        StorageError::Secret(_) => StorageProblem::Keychain,
-        StorageError::TooNew => StorageProblem::TooNew,
-        StorageError::InUse => StorageProblem::InUse,
-        StorageError::Sql(_) | StorageError::Io(_) => StorageProblem::Other,
-    }
-}
-
-/// Opens the encrypted database in `dir`. Never panics: problems are reported to the UI.
-fn open_storage(dir: &Path, secrets: Option<&dyn SecretStore>) -> Storage {
-    let opened = secrets
-        .ok_or_else(|| {
-            StorageError::Secret(vestige_storage::secrets::SecretError::Keychain(
-                "unavailable".into(),
-            ))
-        })
-        .and_then(|keychain| Database::open_in_dir(dir, keychain))
-        .and_then(|db| db.cipher_version().map(|version| (db, version)));
-    match opened {
-        Ok((db, version)) => {
-            tracing::info!(cipher = %version, "encrypted database ready");
-            // Results saved by earlier versions become history entries; then retention.
-            crate::results::convert_legacy(&db);
-            crate::results::apply_retention(
-                &db,
-                u64::try_from(crate::clock::now_unix()).unwrap_or(0),
-            );
-            Storage {
-                db: Some(db),
-                problem: None,
-                cipher_version: Some(version),
-            }
-        }
-        Err(err) => {
-            tracing::error!(error = %err, "local storage unavailable");
-            Storage {
-                db: None,
-                problem: Some(problem_of(&err)),
-                cipher_version: None,
-            }
-        }
-    }
-}
-
-/// The cache key secret from the keychain, so cached results survive restarts.
-fn cache_keyer(secrets: Option<&dyn SecretStore>) -> Option<CacheKeyer> {
-    let persisted = secrets
-        .ok_or_else(|| vestige_storage::secrets::SecretError::Keychain("unavailable".into()))
-        .and_then(|keychain| load_or_create_key32(keychain, SecretName::CacheHmacKey));
-    match persisted {
-        Ok(secret) => Some(CacheKeyer::new(secret)),
-        Err(err) => {
-            tracing::warn!(error = %err, "cache key not persisted; cache lasts this session only");
-            // Never a fixed key: without a random one, lookups are refused.
-            CacheKeyer::random()
-                .inspect_err(|err| tracing::error!(error = %err, "no cache key: lookups disabled"))
-                .ok()
-        }
-    }
-}
-
 impl AppState {
     pub(crate) fn open(location: DataLocation) -> Self {
         Self::open_wired(location, Wiring::production())
@@ -350,7 +277,7 @@ impl AppState {
             .ok_or(IpcError::Internal)
     }
 
-    pub(crate) fn storage(&self) -> MutexGuard<'_, Storage> {
+    pub(crate) fn storage(&self) -> MutexGuard<'_, vestige_session::store::Storage> {
         lock(&self.storage)
     }
 

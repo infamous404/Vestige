@@ -1,7 +1,6 @@
 //! Vestige desktop app: the Tauri 2 shell. A thin layer over the Vestige crates; no business
 //! logic lives here.
 
-mod cache;
 mod clipboard;
 mod clock;
 mod commands;

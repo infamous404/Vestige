@@ -1,0 +1,47 @@
+[package]
+name = "vestige-cli"
+description = "Vestige command-line tool: the same self-check as the app on your own profile, scriptable, masked output by default."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+name = "vestige_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "vestige"
+path = "src/main.rs"
+
+# Workspace crates and crates already in the tree only: no new third-party dependency.
+[dependencies]
+getrandom.workspace = true
+secrecy.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3.20", default-features = false, features = ["fmt", "registry", "std"] }
+tokio = { workspace = true, features = ["rt", "time"] }
+url.workspace = true
+vestige-connections.workspace = true
+vestige-core.workspace = true
+vestige-i18n.workspace = true
+vestige-ipc.workspace = true
+vestige-providers.workspace = true
+vestige-remediation.workspace = true
+vestige-report.workspace = true
+vestige-session.workspace = true
+vestige-storage.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+# JSON-schema check of `report --json` (same pinned version as xtask's guide checks).
+boon = "=0.6.1"
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+wiremock.workspace = true
+
+[lints]
+workspace = true

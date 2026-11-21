@@ -382,6 +382,21 @@ Needs a new build (`cargo xtask release --no-bundle`, then `cargo xtask demo`).
 - [ ] Step 1 shows no **Back** button; steps 2 to 4 do.
 - [ ] Light theme: the logo stays clear on the light background.
 
+### A25. Command-line tool (added 2026-11-20)
+
+Build: `cargo build -p vestige-cli --release`. Use a throwaway folder: in PowerShell,
+`$env:VESTIGE_DATA_DIR = "C:\vestige-cli-test"` (an empty folder; it is emptied at every run, so
+do the steps that need saved data in the app instead, or check only what one command shows).
+
+- [ ] `vestige --version` and `vestige help` (also `--lang fr`): commands, options and exit codes.
+- [ ] `vestige generate --length 32`: one password, nothing else on screen.
+- [ ] `vestige connections`: programs and counts, no address or folder; `--full` adds folders and
+      a warning.
+- [ ] `vestige status`, then `vestige check`: "not given yet" and a request to run
+      `vestige consent` (exit 5), nothing sent. (The "app is open" case, exit 5, is covered by an
+      automated test so your real data is never used.)
+- [ ] `vestige jane.doe@example.com`: an error that does not repeat the address.
+
 ## Part B: development build (restart checks)
 
 ```powershell

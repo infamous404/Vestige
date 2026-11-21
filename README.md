@@ -55,6 +55,20 @@ cargo tauri dev         # run the app (development data folder)
 cargo xtask release     # release build without traces of the build machine
 ```
 
+## Command-line tool
+
+`vestige` (crate `crates/cli`) runs the same self-check on your own profile from a terminal or
+a script: masked output by default, JSON reports in the app's export format, exit codes for
+scripts (`--fail-on high` exits 3), French and English. Addresses, usernames and passwords are
+read from standard input, never from the command line. See [docs/cli.md](docs/cli.md).
+
+```text
+vestige consent
+echo "you@example.com" | vestige profile add-email
+vestige check --fail-on high
+vestige report --json --output report.json
+```
+
 ## Licence and credits
 
 Created by infamous404. Code licensed under the [Apache License 2.0](LICENSE); see

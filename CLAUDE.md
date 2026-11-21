@@ -149,6 +149,7 @@ documented in `docs/providers.md`.
 vestige/
 ├─ Cargo.toml              # workspace
 ├─ crates/
+│  ├─ cli/                 # vestige-cli: the `vestige` command (own profile only, masked by default), docs/cli.md
 │  ├─ core/                # vestige-core: models, scoring, report rules. NO I/O. Must compile to wasm32.
 │  ├─ connections/         # vestige-connections: My connections snapshot (Windows, Linux) + known-programs.yaml
 │  ├─ dbip-data/           # vestige-dbip-data: DB-IP Lite country + ASN MMDB, unmodified (CC BY 4.0, data only)
@@ -156,6 +157,7 @@ vestige/
 │  ├─ practices/           # vestige-practices: best-practices loader; best-practices.yaml (owner-editable)
 │  ├─ providers/           # vestige-providers: Provider trait, HTTP client, cache, fallback, sources
 │  ├─ remediation/         # vestige-remediation: guide loader + JSON schema; guides/*.yaml
+│  ├─ session/             # vestige-session: data folder guard, storage, profile, checks, saved results (app + CLI, no Tauri)
 │  ├─ report/              # vestige-report: PDF export (krilla) and JSON export, bundled Inter, no I/O
 │  ├─ storage/             # vestige-storage: SQLCipher DB, migrations, instance lock, keychain secrets
 │  └─ wmn-data/            # vestige-wmn-data: WhatsMyName dataset, unmodified (CC BY-SA 4.0, data only)
@@ -177,8 +179,9 @@ vestige/
 Design principles:
 - `core` is pure and deterministic (input findings → score + report). Easy to unit-test, shared with
   the WASM frontend for types.
-- App and (later) CLI are thin shells over the same crates; `crates/cli/` is added with the CLI
-  step (see "Still open before going public"). No business logic in Tauri commands or UI.
+- App and CLI are thin shells over the same crates; their shared glue (data folder rules,
+  storage, profile, checks, saved results) lives in `vestige-session`. No business logic in Tauri
+  commands, the CLI's commands or the UI.
 - Plain-language explanations (report summary, "Is this normal?") go through one interface,
   `Explainer` in `vestige-core`. The default and only v1.0 implementation is the templates
   and rules. Keep this boundary clean so an optional local model (LATER item A) can be added
@@ -346,7 +349,6 @@ open source only; zero-cost rule).
 
 **Still open before going public** (owner, 2026-11-18):
 - Native checklist A23 (owner's run). (Linux: verified on 2026-11-20, see the decisions log.)
-- Step 6: CLI crate (masked output by default), Windows and Linux.
 - Full docs: CONTRIBUTING, PRINCIPLES, docs/pia.md, GLOSSARY, purity table.
 - Linux run-time work (ask the owner before the clipboard and Secret Service crates).
 - Verify the 14 French remediation steps marked "unverified".
@@ -555,6 +557,7 @@ open source only; zero-cost rule).
 | 2026-11-19 | **Second CI run**: all green except the history privacy scan, which flagged Dependabot's own commits on its leftover `dependabot/cargo/*` branches (author `dependabot[bot]` with its noreply address, GitHub's web committer address, and Dependabot's sign-off line with GitHub's support address; exact values in `xtask/src/privacy.rs`); confirmed by fetching them, none on `main`. Fix (owner): `xtask/src/privacy.rs` allows exactly that identity, never a pattern: the author name and email must both match; GitHub's web committer is accepted only on such a commit; only that exact sign-off line is removed before the message is scanned. Tests: a human commit with a real email is still flagged (author and committer), GitHub's committer on a human commit is flagged, look-alike Dependabot identities get no exception, another address in a Dependabot message is still flagged. |
 | 2026-11-20 | **Linux verified** (owner): Ubuntu 24.04 virtual machine; all workspace tests pass (340 passed, 0 failed, 3 ignored, same as Windows); the app starts with `cargo tauri dev`, and the owner walked through it with no problems. |
 | 2026-11-20 | **Name: "Vestige" is final** (owner's decision, after the owner's own check). |
+| 2026-11-20 | **CLI** (plan approved by the owner): new crate `vestige-session` (no Tauri, no new dependency) holds what the app and the CLI share: `datadir` (moved, plus `local_data_dir()` found like Tauri's `app_local_data_dir`, and `APP_IDENTIFIER`, guarded against `tauri.conf.json`), `store` (opening storage, cache key), `results`, `cache`, `clock` (moved), `profile` (consent, notice, profile with caps) and `checks` (exposure check, username-check saving, email removal, results of removed usernames); the app calls it, its flow tests unchanged and passing. New crate `vestige-cli` (binary `vestige`): `status`, `profile` (add/remove, values from standard input only), `consent`, `check` (`--password-stdin`, `--usernames --accept-notice`, `--offline`), `report` (text = the PDF's blocks; `--json` = the app's export v1), `plan`, `connections` (addresses, ports, process numbers and folders only with `--full`), `generate`, `help`, `--version`; `--lang fr|en`, `--full` (warning in the output and on standard error), `--output` (never replaces a file without `--force`), `--fail-on`, `--quiet`. Exit codes 0 done, 1 internal, 2 usage, 3 fail-on, 4 incomplete, 5 storage/agreement. Own profile only, same caps, same data and lock as the app (exit 5 while the app is open); errors never repeat user text. Std-only parser (no clap), password from standard input only (no rpassword, no `unsafe`); tokio features `rt` and `time` only. Tests: parser units, 13 end-to-end tests (throwaway folder, mock server, JSON schema), guard updates (CLI resolves its folder through the guard, never opens the keychain directly, egress lists). Docs: `docs/cli.md` / `docs/cli.fr.md`, README (en/fr). |
 
 ## Commands
 
@@ -591,6 +594,9 @@ those results. Its history and command output never go into the repo.
   the NSIS installer. CI runner only (it installs into `%LOCALAPPDATA%\Vestige`).
 - `cargo xtask render-icon <svg|png> <png> [size] [padding%]`: make the app icon and the window
   logo from the logo source (commands in `docs/development.md`).
+- `cargo run -p vestige-cli -- help` (or the built `vestige` binary): the command-line tool; see
+  `docs/cli.md`. It uses the same data folder rules as the app (development folder in
+  development builds, `VESTIGE_DATA_DIR` throwaway); tests use a throwaway folder only.
 - `cargo xtask check-programs`: check the owner-editable known-programs list of My connections
   (`docs/known-programs-editing.md`).
 - `cargo xtask check-practices`: check the owner-editable best-practices file
@@ -632,6 +638,7 @@ Short form; details are in the decisions log. Updated 2026-11-19.
       passed, 0 failed, 3 ignored), app starts with `cargo tauri dev`, walk-through with no
       problems.
 - [x] Name "Vestige" final (owner, 2026-11-20).
+- [x] CLI `vestige` and the shared `vestige-session` crate (2026-11-20); native item A25.
 - [x] Docs clean-up, privacy wording, new logo and the walkthrough fix (2026-11-18).
 - [ ] **Now: waiting for the owner.** Next: read the first CI run's results and fix what fails
       on Windows and Linux (item 7). No further push without the owner's word.

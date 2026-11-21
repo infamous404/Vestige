@@ -32,7 +32,7 @@ fn const_value(source: &str, name: &str) -> String {
 #[test]
 fn xtask_starts_the_app_only_with_a_throwaway_data_folder() {
     let sandbox = read("xtask/src/sandbox.rs");
-    let app = read("app/src-tauri/src/datadir.rs");
+    let app = read("crates/session/src/datadir.rs");
     assert_eq!(
         const_value(&sandbox, "DATA_DIR_ENV"),
         const_value(&app, "DATA_DIR_ENV"),
@@ -87,6 +87,23 @@ fn the_app_resolves_its_data_folder_through_the_guard() {
     let lib = read("app/src-tauri/src/lib.rs");
     assert!(lib.contains("datadir::resolve("));
     assert!(lib.contains("datadir::prepare("));
+    // The CLI opens the same data through the same guard (real, development or throwaway).
+    let cli = read("crates/cli/src/commands.rs");
+    assert!(cli.contains("datadir::resolve("));
+    assert!(cli.contains("datadir::prepare("));
+    assert!(cli.contains("datadir::secret_store("));
+    assert!(
+        !cli.contains("OsKeychain"),
+        "the CLI opens the OS keychain directly"
+    );
+    // The data folder's name is the app identifier, in Tauri's config and in the shared code.
+    let conf: serde_json::Value =
+        serde_json::from_str(&read("app/src-tauri/tauri.conf.json")).unwrap();
+    assert_eq!(
+        const_value(&read("crates/session/src/datadir.rs"), "APP_IDENTIFIER"),
+        conf["identifier"].as_str().unwrap(),
+        "APP_IDENTIFIER must match tauri.conf.json"
+    );
     // The real keychain is only reachable through `datadir::secret_store`.
     for file in ["lib.rs", "state.rs", "commands.rs", "commands_data.rs"] {
         let text = read(&format!("app/src-tauri/src/{file}"));
@@ -214,7 +231,12 @@ fn only_the_link_opener_starts_programs() {
                 .unwrap_or(&path)
                 .to_string_lossy()
                 .replace('\\', "/");
-            if starts && rel != "app/src-tauri/src/open_link.rs" {
+            // The CLI's end-to-end test starts the `vestige` binary itself, with commands that
+            // never open storage (help, version, a usage error).
+            let cli_test = rel == "crates/cli/tests/cli.rs"
+                && text.matches("Command::new(").count()
+                    == text.matches("Command::new(bin)").count();
+            if starts && rel != "app/src-tauri/src/open_link.rs" && !cli_test {
                 offenders.push(rel);
             }
         }

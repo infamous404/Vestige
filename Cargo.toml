@@ -7,7 +7,9 @@ members = [
     "crates/practices",
     "crates/i18n",
     "crates/providers",
+    "crates/session",
     "crates/storage",
+    "crates/cli",
     "crates/remediation",
     "crates/report",
     "crates/wmn-data",
@@ -37,6 +39,7 @@ vestige-ipc = { path = "app/ipc" }
 vestige-providers = { path = "crates/providers" }
 vestige-remediation = { path = "crates/remediation" }
 vestige-report = { path = "crates/report" }
+vestige-session = { path = "crates/session" }
 vestige-storage = { path = "crates/storage" }
 vestige-webview2 = { path = "app/webview2" }
 vestige-wmn-data = { path = "crates/wmn-data" }

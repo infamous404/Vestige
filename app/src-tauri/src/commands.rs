@@ -8,29 +8,22 @@ use std::time::SystemTime;
 
 use secrecy::SecretString;
 use tauri::State;
-use vestige_core::EmailAddress;
 use vestige_core::plan::{StepKind, build_plan};
-use vestige_core::scan::{BreachCheck, EmailKey, ScanResult, demo_result};
-use vestige_core::scoring::ScoringWeights;
+use vestige_core::scan::{ScanResult, demo_result};
 use vestige_ipc::{
     AcceptConsent, ActionPlanView, AppStatus, CONSENT_VERSION, DisplayMode, EmailPayload, EmailRef,
-    IpcError, MAX_PROFILE_EMAILS, MAX_PROFILE_USERNAMES, Profile, ProfileEmail, ResetStorage,
-    ScanRequest, SetDisplayMode, SetFlag, SetLocale, SetTheme, StepResolved, Theme,
-    USERNAME_NOTICE_VERSION, UsernameCheckStatus, UsernamePayload, WEBVIEW_NOTICE_VERSION,
+    IpcError, Profile, ResetStorage, ScanRequest, SetDisplayMode, SetFlag, SetLocale, SetTheme,
+    StepResolved, Theme, UsernameCheckStatus, UsernamePayload, WEBVIEW_NOTICE_VERSION,
     normalize_username,
 };
-use vestige_providers::cache::{CacheKeyer, RefKind};
+use vestige_providers::cache::RefKind;
 use vestige_providers::profiles::{CheckControl, UsernameInput, check_usernames as run_check};
-use vestige_providers::scan::{
-    ScanRequest as RunRequest, breach_check_without_removed, run_breach_check, unix_seconds,
-};
-use vestige_providers::service::EmailBreachService;
+use vestige_providers::scan::unix_seconds;
 use vestige_storage::{Database, SettingKey};
 
-use crate::cache::DbCache;
-use crate::clock::{now_unix, today, today_utc};
+use crate::clock::now_unix;
 use crate::results;
-use crate::state::{AppState, SharedStorage, lock};
+use crate::state::AppState;
 
 type CmdResult<T> = Result<T, IpcError>;
 
@@ -44,26 +37,10 @@ pub(crate) fn with_db<R>(
     f(db)
 }
 
-/// Logs a storage error (no personal data in it) and maps it to a code.
-pub(crate) fn storage_err(err: vestige_storage::StorageError) -> IpcError {
-    tracing::error!(error = %err, "storage operation failed");
-    IpcError::Storage
-}
-
-pub(crate) fn save(db: &Database, key: SettingKey, value: &str) -> CmdResult<()> {
-    db.set_setting(key, value).map_err(storage_err)
-}
-
-fn read(db: &Database, key: SettingKey) -> Option<String> {
-    db.setting(key).unwrap_or_else(|err| {
-        tracing::error!(error = %err, setting = key.as_str(), "could not read setting");
-        None
-    })
-}
-
-pub(crate) fn flag(db: &Database, key: SettingKey) -> bool {
-    read(db, key).as_deref() == Some("true")
-}
+use vestige_session::profile::{
+    consent_current, email_keys, notice_accepted, parse_emails, profile, read, user_refs,
+};
+pub(crate) use vestige_session::profile::{flag, save, storage_err};
 
 pub(crate) fn status(state: &AppState) -> AppStatus {
     let storage = state.storage();
@@ -128,19 +105,6 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
     }
 }
 
-/// The current version of the ethical-use disclaimer was accepted (same check everywhere).
-fn consent_current(db: &Database) -> bool {
-    read(db, SettingKey::ConsentVersion)
-        .and_then(|v| v.parse::<u32>().ok())
-        .is_some_and(|v| v >= CONSENT_VERSION)
-}
-
-fn notice_accepted(db: &Database) -> bool {
-    read(db, SettingKey::UsernameNotice)
-        .and_then(|v| v.parse::<u32>().ok())
-        .is_some_and(|v| v >= USERNAME_NOTICE_VERSION)
-}
-
 /// How many sites of the list put the username in the host name (skipped by default).
 fn host_site_count(state: &AppState) -> u32 {
     state
@@ -160,62 +124,6 @@ fn latest(db: &Database) -> CmdResult<Option<ScanResult>> {
     results::load_latest(db)
 }
 
-/// Saves a result as the latest one, and adds its history entry.
-fn save_result(storage: &SharedStorage, result: &ScanResult) -> CmdResult<()> {
-    let guard = lock(storage);
-    let db = guard.db.as_ref().ok_or(IpcError::Storage)?;
-    results::save_new(db, result, now_unix_u64())
-}
-
-/// Rewrites the latest saved result in place (after an email address was removed).
-fn replace_latest(storage: &SharedStorage, result: &ScanResult) -> CmdResult<()> {
-    let guard = lock(storage);
-    let db = guard.db.as_ref().ok_or(IpcError::Storage)?;
-    results::replace(db, result)
-}
-
-/// Opaque references of the profile's current emails and usernames, to match saved results.
-fn email_keys(keyer: &CacheKeyer, emails: &[EmailAddress]) -> Vec<EmailKey> {
-    emails
-        .iter()
-        .map(|e| EmailKey {
-            masked: e.masked(),
-            email_ref: keyer.subject_ref(RefKind::Email, e.expose()),
-        })
-        .collect()
-}
-
-fn user_refs(keyer: &CacheKeyer, usernames: &[String]) -> Vec<String> {
-    usernames
-        .iter()
-        .map(|u| keyer.subject_ref(RefKind::Username, u))
-        .collect()
-}
-
-fn parse_emails(stored: &[String]) -> Vec<EmailAddress> {
-    stored
-        .iter()
-        .filter_map(|e| EmailAddress::parse(e).ok())
-        .collect()
-}
-
-/// The profile as the window may see it: email addresses masked, named by row id.
-fn profile(db: &Database) -> CmdResult<Profile> {
-    let emails = db
-        .email_entries()
-        .map_err(storage_err)?
-        .into_iter()
-        .filter_map(|(id, email)| {
-            let masked = EmailAddress::parse(&email).ok()?.masked();
-            Some(ProfileEmail { id, masked })
-        })
-        .collect();
-    Ok(Profile {
-        emails,
-        usernames: db.usernames().map_err(storage_err)?,
-    })
-}
-
 #[tauri::command]
 pub(crate) fn app_status(state: State<'_, AppState>) -> AppStatus {
     tracing::debug!("app_status");
@@ -228,10 +136,7 @@ pub(crate) fn accept_consent(state: State<'_, AppState>, payload: AcceptConsent)
     if !payload.own_data || payload.version != CONSENT_VERSION {
         return Err(IpcError::ConsentRequired);
     }
-    with_db(&state, |db| {
-        save(db, SettingKey::ConsentVersion, &CONSENT_VERSION.to_string())?;
-        save(db, SettingKey::ConsentDate, &today_utc())
-    })
+    with_db(&state, vestige_session::profile::accept_consent)
 }
 
 #[tauri::command]
@@ -294,23 +199,8 @@ pub(crate) fn get_profile(state: State<'_, AppState>) -> CmdResult<Profile> {
 
 #[tauri::command]
 pub(crate) fn add_email(state: State<'_, AppState>, payload: EmailPayload) -> CmdResult<Profile> {
-    let email = EmailAddress::parse(&payload.email).map_err(|_| IpcError::InvalidEmail)?;
-    tracing::debug!(email = %email, "add_email");
     with_db(&state, |db| {
-        let stored = db.emails().map_err(storage_err)?;
-        if stored.iter().any(|e| e == email.expose()) {
-            return Err(IpcError::AlreadyAdded);
-        }
-        if stored.len() >= MAX_PROFILE_EMAILS {
-            return Err(IpcError::ProfileFull);
-        }
-        if !db
-            .add_email(email.expose(), now_unix())
-            .map_err(storage_err)?
-        {
-            return Err(IpcError::AlreadyAdded);
-        }
-        profile(db)
+        vestige_session::profile::add_email(db, &payload.email)
     })
 }
 
@@ -323,49 +213,13 @@ pub(crate) async fn remove_email(
     payload: EmailRef,
 ) -> CmdResult<Profile> {
     // The window names the address by its id: it never holds the address itself.
-    let found = with_db(&state, |db| db.email_by_id(payload.id).map_err(storage_err))?;
-    let Some(email) = found.and_then(|e| EmailAddress::parse(&e).ok()) else {
-        // Already gone: nothing to do.
-        return with_db(&state, profile);
-    };
-    tracing::debug!(email = %email, "remove_email");
-    let (updated, stored, previous) = with_db(&state, |db| {
-        db.remove_email(email.expose()).map_err(storage_err)?;
-        Ok((profile(db)?, db.emails().map_err(storage_err)?, latest(db)?))
-    })?;
-    let Ok(keyer) = state.keyer() else {
-        // No key means nothing was ever cached or scanned in this state.
-        return Ok(updated);
-    };
-    let service = EmailBreachService::new(
-        Vec::new(),
-        Arc::new(DbCache::new(state.storage.clone())),
-        keyer,
-        state.offline.clone(),
-    );
-    service.forget(&email).await;
-
-    let Some(previous) = previous else {
-        return Ok(updated);
-    };
-    if let Some(checked_at) = previous.breach_checked_at() {
-        let before = BreachCheck {
-            checked_at,
-            emails: previous.emails.clone(),
-            password: previous.password,
-            breaches: previous.breaches.clone(),
-        };
-        let check = breach_check_without_removed(&service, before, &parse_emails(&stored)).await;
-        let result = ScanResult::build(
-            previous.scanned_at,
-            previous.as_of,
-            Some(check),
-            previous.profiles.clone(),
-            &ScoringWeights::DEFAULT,
-        );
-        replace_latest(&state.storage, &result)?;
-    }
-    Ok(updated)
+    vestige_session::checks::remove_email(
+        &state.storage,
+        state.keyer().ok(),
+        &state.offline,
+        payload.id,
+    )
+    .await
 }
 
 #[tauri::command]
@@ -373,23 +227,8 @@ pub(crate) fn add_username(
     state: State<'_, AppState>,
     payload: UsernamePayload,
 ) -> CmdResult<Profile> {
-    let username = normalize_username(&payload.username).ok_or(IpcError::InvalidUsername)?;
-    tracing::debug!("add_username");
     with_db(&state, |db| {
-        let stored = db.usernames().map_err(storage_err)?;
-        if stored.contains(&username) {
-            return Err(IpcError::AlreadyAdded);
-        }
-        if stored.len() >= MAX_PROFILE_USERNAMES {
-            return Err(IpcError::ProfileFull);
-        }
-        if !db
-            .add_username(&username, now_unix())
-            .map_err(storage_err)?
-        {
-            return Err(IpcError::AlreadyAdded);
-        }
-        profile(db)
+        vestige_session::profile::add_username(db, &payload.username)
     })
 }
 
@@ -398,11 +237,8 @@ pub(crate) fn remove_username(
     state: State<'_, AppState>,
     payload: UsernamePayload,
 ) -> CmdResult<Profile> {
-    let username = normalize_username(&payload.username).ok_or(IpcError::InvalidUsername)?;
-    tracing::debug!("remove_username");
     with_db(&state, |db| {
-        db.remove_username(&username).map_err(storage_err)?;
-        profile(db)
+        vestige_session::profile::remove_username(db, &payload.username)
     })
 }
 
@@ -433,13 +269,11 @@ pub(crate) async fn run_scan(
     state: State<'_, AppState>,
     mut payload: ScanRequest,
 ) -> CmdResult<ScanResult> {
-    let (demo, consent, stored, usernames, previous) = with_db(&state, |db| {
+    let (demo, consent, stored) = with_db(&state, |db| {
         Ok((
             flag(db, SettingKey::DemoMode),
             consent_current(db),
             db.emails().map_err(storage_err)?,
-            db.usernames().map_err(storage_err)?,
-            latest(db)?,
         ))
     })?;
     if demo {
@@ -449,8 +283,7 @@ pub(crate) async fn run_scan(
     if !consent {
         return Err(IpcError::ConsentRequired);
     }
-    let emails = parse_emails(&stored);
-    if emails.is_empty() {
+    if parse_emails(&stored).is_empty() {
         return Err(IpcError::NoEmails);
     }
     let keyer = state.keyer()?;
@@ -461,43 +294,22 @@ pub(crate) async fn run_scan(
     let password = payload.password.take().map(SecretString::from);
     drop(payload);
 
-    tracing::info!(
-        emails = emails.len(),
-        offline = state.offline.is_offline(),
-        "scan started"
-    );
-    let xposedornot = Arc::new(state.xposedornot(client.clone()));
+    let xposedornot: Arc<dyn vestige_providers::traits::EmailBreachProvider> =
+        Arc::new(state.xposedornot(client.clone()));
     let pwned = state.pwned_passwords(client);
-    let service = EmailBreachService::new(
-        vec![xposedornot],
-        Arc::new(DbCache::new(state.storage.clone())),
-        keyer.clone(),
-        state.offline.clone(),
-    );
-    let check = run_breach_check(
-        &service,
-        &pwned,
-        &state.offline,
-        RunRequest {
-            emails: &emails,
+    let result = vestige_session::checks::exposure_check(
+        &state.storage,
+        vestige_session::checks::BreachCheckInput {
+            providers: vec![xposedornot],
+            passwords: &pwned,
+            keyer,
+            offline: state.offline.clone(),
             password: password.as_ref(),
-            now: SystemTime::now(),
         },
     )
     .await;
     drop(password);
-
-    // Keep the latest username check, minus usernames removed since.
-    let profiles = previous.and_then(|p| p.profiles_for(&user_refs(&keyer, &usernames)));
-    let result = ScanResult::build(
-        check.checked_at,
-        today(),
-        Some(check),
-        profiles,
-        &ScoringWeights::DEFAULT,
-    );
-    save_result(&state.storage, &result)?;
-    Ok(result)
+    result
 }
 
 /// The latest scan (or the demo example in demo mode). Results of usernames removed since the
@@ -512,33 +324,14 @@ pub(crate) fn latest_scan(state: State<'_, AppState>) -> CmdResult<Option<ScanRe
     })?;
     match (result, usernames) {
         (Some(result), Some(usernames)) => Ok(Some(match state.keyer() {
-            Ok(keyer) => without_removed_usernames(result, &user_refs(&keyer, &usernames)),
+            Ok(keyer) => vestige_session::checks::without_removed_usernames(
+                result,
+                &user_refs(&keyer, &usernames),
+            ),
             Err(_) => result,
         })),
         (result, _) => Ok(result),
     }
-}
-
-/// Drops the username results of usernames that are no longer in the profile, rescoring only
-/// when something was dropped.
-fn without_removed_usernames(result: ScanResult, current_refs: &[String]) -> ScanResult {
-    let profiles = result.profiles_for(current_refs);
-    if profiles == result.profiles {
-        return result;
-    }
-    let breach = result.breach_checked_at().map(|checked_at| BreachCheck {
-        checked_at,
-        emails: result.emails.clone(),
-        password: result.password,
-        breaches: result.breaches.clone(),
-    });
-    ScanResult::build(
-        result.scanned_at,
-        result.as_of,
-        breach,
-        profiles,
-        &ScoringWeights::DEFAULT,
-    )
 }
 
 /// The action plan for the latest scan (or the demo example), with the cards its steps use and
@@ -654,13 +447,7 @@ pub(crate) fn set_step_resolved(
 #[tauri::command]
 pub(crate) fn accept_username_notice(state: State<'_, AppState>) -> CmdResult<AppStatus> {
     tracing::info!("username notice accepted");
-    with_db(&state, |db| {
-        save(
-            db,
-            SettingKey::UsernameNotice,
-            &USERNAME_NOTICE_VERSION.to_string(),
-        )
-    })?;
+    with_db(&state, vestige_session::profile::accept_notice)?;
     Ok(status(&state))
 }
 
@@ -730,25 +517,7 @@ pub(crate) fn check_usernames(state: State<'_, AppState>) -> CmdResult<()> {
     tauri::async_runtime::spawn(async move {
         let scan = run_check(&client, &sites, &users, &control, now_unix_u64()).await;
         // Keep the latest breach check if the profile's emails are unchanged.
-        let previous = {
-            let db_guard = lock(&storage);
-            db_guard.db.as_ref().map(latest)
-        };
-        let outcome = match previous {
-            Some(Ok(previous)) => {
-                let breach = previous.and_then(|p| p.breach_check_for(&keys));
-                let result = ScanResult::build(
-                    scan.checked_at,
-                    today(),
-                    breach,
-                    Some(scan),
-                    &ScoringWeights::DEFAULT,
-                );
-                save_result(&storage, &result)
-            }
-            Some(Err(err)) => Err(err),
-            None => Err(IpcError::Storage),
-        };
+        let outcome = vestige_session::checks::save_username_check(&storage, &keys, scan);
         if let Err(err) = outcome {
             *job.error() = Some(err);
         }
@@ -956,22 +725,6 @@ mod tests {
             ScanGuard::acquire(&flag).is_ok(),
             "released when the scan ends"
         );
-    }
-
-    #[test]
-    fn removed_usernames_stop_showing_and_scoring() {
-        let demo = demo_result();
-        let same = without_removed_usernames(demo.clone(), &["demo-user".to_owned()]);
-        assert_eq!(same, demo, "nothing removed: unchanged");
-
-        let removed = without_removed_usernames(demo.clone(), &["someone-else".to_owned()]);
-        assert_eq!(removed.profiles, None);
-        assert!(
-            removed.report.total < demo.report.total,
-            "their points are gone"
-        );
-        assert_eq!(removed.breaches, demo.breaches, "the breach part stays");
-        assert_eq!(removed.as_of, demo.as_of);
     }
 }
 

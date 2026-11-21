@@ -6424,9 +6424,36 @@ dependencies = [
  "vestige-providers",
  "vestige-remediation",
  "vestige-report",
+ "vestige-session",
  "vestige-storage",
  "vestige-webview2",
  "windows",
+ "wiremock",
+ "zeroize",
+]
+
+[[package]]
+name = "vestige-cli"
+version = "0.1.0"
+dependencies = [
+ "boon",
+ "getrandom 0.4.3",
+ "secrecy",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "vestige-connections",
+ "vestige-core",
+ "vestige-i18n",
+ "vestige-ipc",
+ "vestige-providers",
+ "vestige-remediation",
+ "vestige-report",
+ "vestige-session",
+ "vestige-storage",
  "wiremock",
  "zeroize",
 ]
@@ -6545,6 +6572,22 @@ dependencies = [
  "vestige-core",
  "vestige-i18n",
  "woff2-patched",
+]
+
+[[package]]
+name = "vestige-session"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "secrecy",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "vestige-core",
+ "vestige-ipc",
+ "vestige-providers",
+ "vestige-storage",
 ]
 
 [[package]]
