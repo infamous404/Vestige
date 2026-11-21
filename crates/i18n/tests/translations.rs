@@ -151,8 +151,8 @@ fn plurals_follow_each_language() {
     };
     assert!(en.reason(&seen(1)).contains("appears once"));
     assert!(en.reason(&seen(42)).contains("appears 42 times"));
-    assert!(fr.reason(&seen(1)).contains("apparaît une fois"));
-    assert!(fr.reason(&seen(42)).contains("apparaît 42 fois"));
+    assert!(fr.reason(&seen(1)).contains("figure une fois"));
+    assert!(fr.reason(&seen(42)).contains("figure 42 fois"));
 }
 
 /// The plain-language explanation of the "typical" worked example, as the dashboard will

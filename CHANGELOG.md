@@ -18,7 +18,8 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
   Network ledger, best practices, username results).
 - A readability test keeps every text the Simple view shows easy to read in both languages;
   about 80 older texts (My computer notes, privacy notes, errors, warnings) were rewritten in
-  shorter sentences and plainer words, with the same meaning.
+  shorter sentences and plainer words, with the same meaning. A second pass made about 140
+  French texts plainer still (for example, breach reasons now say « figure dans »).
 
 ### Simple view (first part)
 - A shorter first run: three steps (agree, type your email, see your result). Simple is the

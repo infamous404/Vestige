@@ -374,7 +374,7 @@ are above LIX 30 (English) or 35 (French), or average above 12 words per sentenc
 from the jargon list appears (English: hash, process, port, entropy, protocol, IP, ASN, HTTP,
 API, allowlist, breach database; French: hachage, processus, entropie, protocole, IP, ASN,
 HTTP, API, liste d’autorisation). Measured after the rewrite: 559 messages; English LIX 29.5,
-French LIX 35.0 (6.7 and 7.2 words per sentence). The pseudo-locale layout check stays in
+French LIX 32.3 after a second French pass for headroom (6.7 and 7.1 words per sentence). The pseudo-locale layout check stays in
 `language_rules.rs`.
 
 ### 8.2 Automated checks
