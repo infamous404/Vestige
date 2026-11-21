@@ -213,6 +213,50 @@ pub struct AppStatus {
     /// The Dashboard's "Start here" checklist was dismissed.
     #[serde(default)]
     pub start_here_dismissed: bool,
+    /// Where this system keeps Vestige's keys, so the window names it correctly.
+    #[serde(default)]
+    pub keychain: Keychain,
+}
+
+/// The OS keychain that holds Vestige's encryption keys.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Keychain {
+    /// Windows Credential Manager.
+    #[default]
+    WindowsCredentialManager,
+    /// The desktop's Secret Service on Linux (GNOME Keyring, KWallet).
+    SecretService,
+}
+
+impl Keychain {
+    /// The keychain of the system this was built for.
+    #[must_use]
+    pub fn current() -> Self {
+        if cfg!(target_os = "linux") {
+            Self::SecretService
+        } else {
+            Self::WindowsCredentialManager
+        }
+    }
+
+    /// The message id to use for `id` on this system: the Linux wording has its own messages
+    /// (`<id>-linux`) for the few texts that name a Windows service (the keychain, the
+    /// clipboard history).
+    #[must_use]
+    pub fn message_id(self, id: &'static str) -> &'static str {
+        match (self, id) {
+            (Self::SecretService, "storage-error-key-missing") => "storage-error-key-missing-linux",
+            (Self::SecretService, "storage-error-wrong-key") => "storage-error-wrong-key-linux",
+            (Self::SecretService, "storage-error-keychain") => "storage-error-keychain-linux",
+            (Self::SecretService, "settings-key-location") => "settings-key-location-linux",
+            (Self::SecretService, "settings-delete-all-body") => "settings-delete-all-body-linux",
+            (Self::SecretService, "generator-privacy-clipboard") => {
+                "generator-privacy-clipboard-linux"
+            }
+            _ => id,
+        }
+    }
 }
 
 /// Answer of [`cmd::USERNAME_CHECK_STATUS`], polled by the UI while a check runs. Counts only.
@@ -336,6 +380,7 @@ mod tests {
             display: DisplayMode::Advanced,
             display_chosen: true,
             start_here_dismissed: false,
+            keychain: Keychain::default(),
         };
         let json = serde_json::to_string(&status).unwrap();
         assert!(
@@ -656,4 +701,30 @@ pub struct LedgerView {
     pub username_host_patterns: Vec<String>,
     /// The user turned those sites on in Settings.
     pub host_sites_on: bool,
+}
+
+#[cfg(test)]
+mod keychain_tests {
+    use super::Keychain;
+
+    #[test]
+    fn linux_wording_only_for_texts_that_name_a_windows_service() {
+        let windows = Keychain::WindowsCredentialManager;
+        let linux = Keychain::SecretService;
+        for id in [
+            "storage-error-key-missing",
+            "storage-error-wrong-key",
+            "storage-error-keychain",
+            "settings-key-location",
+            "settings-delete-all-body",
+            "generator-privacy-clipboard",
+        ] {
+            assert_eq!(windows.message_id(id), id);
+            assert_eq!(linux.message_id(id), format!("{id}-linux"));
+        }
+        assert_eq!(
+            linux.message_id("storage-error-too-new"),
+            "storage-error-too-new"
+        );
+    }
 }

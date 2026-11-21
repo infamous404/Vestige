@@ -85,6 +85,8 @@ impl Text {
             StorageProblem::InUse => "cli-storage-in-use",
             _ => "storage-error-other",
         };
+        // Windows Credential Manager or the Secret Service on Linux, like the app.
+        let id = vestige_ipc::Keychain::current().message_id(id);
         format!("{} {}", self.t(id), self.t("storage-error-help"))
     }
 

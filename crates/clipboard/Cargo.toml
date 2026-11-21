@@ -1,0 +1,25 @@
+[package]
+name = "vestige-clipboard"
+description = "Vestige clipboard for generated passwords: copy marked as sensitive, cleared only while it is still Vestige's copy (Windows and Linux)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+# Windows: WinRT clipboard through the `windows` crate (safe calls, same 0.62 as Tauri and
+# app/webview2).
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["ApplicationModel_DataTransfer", "Foundation"] }
+
+# Linux (approved by the owner on 2026-11-20): arboard, X11 and Wayland, no image support.
+# Pure Rust: X11 through x11rb's own protocol code, Wayland through wayland-backend's Rust
+# backend (no libX11, no libwayland). wl-clipboard-rs is the crate arboard already uses for
+# Wayland; Vestige calls it directly only to list the offered types (no content) before clearing.
+[target.'cfg(target_os = "linux")'.dependencies]
+arboard = { version = "=3.7.0", default-features = false, features = ["wayland-data-control"] }
+wl-clipboard-rs = { version = "=0.9.5", default-features = false }
+
+[lints]
+workspace = true

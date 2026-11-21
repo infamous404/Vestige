@@ -15,9 +15,17 @@ rusqlite.workspace = true
 thiserror.workspace = true
 zeroize.workspace = true
 
-# One credential store per platform. Windows first; macOS/Linux stores are added with those ports.
+# One credential store per platform. macOS comes with that port.
 [target.'cfg(windows)'.dependencies]
 windows-native-keyring-store.workspace = true
+
+# Linux: the desktop's Secret Service (GNOME Keyring, KWallet) over D-Bus, through an encrypted
+# session (`crypto-rust`: pure-Rust Diffie-Hellman and AES; the store always asks for an
+# encrypted session, never a plain one). Approved by the owner on 2026-11-20.
+# `dbus-secret-service` is pinned to 4.1.0: 4.2.0 was one day old when this was added.
+[target.'cfg(target_os = "linux")'.dependencies]
+dbus-secret-service-keyring-store = { version = "=1.0.1", features = ["crypto-rust"] }
+dbus-secret-service = { version = "=4.1.0", features = ["crypto-rust"] }
 
 [dev-dependencies]
 tempfile.workspace = true

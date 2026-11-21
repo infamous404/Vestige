@@ -67,6 +67,7 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
             display: DisplayMode::default(),
             display_chosen: false,
             start_here_dismissed: false,
+            keychain: vestige_ipc::Keychain::current(),
         };
     };
     let display = read(db, SettingKey::DisplayMode);
@@ -102,6 +103,7 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
             .unwrap_or_default(),
         display_chosen: display.as_deref().and_then(DisplayMode::parse).is_some(),
         start_here_dismissed: flag(db, SettingKey::StartHereDismissed),
+        keychain: vestige_ipc::Keychain::current(),
     }
 }
 

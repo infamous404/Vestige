@@ -22,6 +22,12 @@ pub(crate) fn StorageErrorScreen(problem: StorageProblem) -> impl IntoView {
         StorageProblem::InUse => "storage-error-in-use",
         StorageProblem::Other => "storage-error-other",
     };
+    // Windows Credential Manager or the Secret Service on Linux: the wording names the right one.
+    let keychain = use_context::<StatusCtx>()
+        .and_then(|StatusCtx(status)| status.get_untracked())
+        .map(|s| s.keychain)
+        .unwrap_or_default();
+    let message_key = keychain.message_id(message_key);
     let can_reset = matches!(
         problem,
         StorageProblem::KeyMissing | StorageProblem::WrongKey

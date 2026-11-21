@@ -397,6 +397,31 @@ do the steps that need saved data in the app instead, or check only what one com
       automated test so your real data is never used.)
 - [ ] `vestige jane.doe@example.com`: an error that does not repeat the address.
 
+### A26. Linux keyring and clipboard (added 2026-11-20; Ubuntu 24.04 VM)
+
+Development build only (its own folder `~/.local/share/ca.vestige.desktop.dev` and keyring
+service `Vestige-dev`; never the installed app's data). The exact commands are in the
+2026-11-20 report; in short:
+
+- [ ] `cargo test -p vestige-storage -- --ignored`: the keyring round trip passes (it writes,
+      reads and deletes a `Vestige-test` entry).
+- [ ] `cargo tauri dev`: first-run screens, add a fake address; close and reopen: the profile is
+      still there (the key came back from the keyring). Settings (Advanced) says the key is kept
+      in your keyring (Secret Service).
+- [ ] The keyring holds two `Vestige-dev` entries (`database-key`, `cache-hmac-key`), seen in
+      "Passwords and Keys" (Seahorse) or with `secret-tool search` filtered so no secret prints.
+- [ ] With the app closed, the CLI uses the same data: `cargo run -p vestige-cli -- profile`
+      lists the fake address, masked. With the app open: exit 5, "in use by the app".
+- [ ] No keyring: started with a session bus that does not exist, the app shows the storage
+      error screen with the Linux text (no keyring service, start GNOME Keyring or KWallet), and
+      the CLI exits 5 with the same text. No file appears with a key in it.
+- [ ] Password generator → Copy → paste in Text Editor: same password. The clipboard offers the
+      `x-kde-passwordManagerHint` type (`xclip -selection clipboard -t TARGETS -o`). After 30
+      seconds, paste again: nothing. Copy again, then copy other text before 30 seconds: the
+      other text stays.
+- [ ] Copy, then close Vestige at once: the password can no longer be pasted.
+- [ ] Settings → Delete all my data: both `Vestige-dev` keyring entries are gone.
+
 ## Part B: development build (restart checks)
 
 ```powershell

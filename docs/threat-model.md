@@ -327,6 +327,14 @@ right after the app closed (WebView2 had not released it yet); it is deleted at 
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
 
+**Measurement of 2026-11-20, after the Linux keyring and clipboard** (Windows build; the
+clipboard code moved to its own crate, unchanged on Windows) (`cargo xtask release --no-bundle`,
+then `cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0 connections; Chromium's log
+0 hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 1 connection, to a Microsoft
+address in `52.96.0.0/14` (the same Office front door), about 73 seconds after start; all 8
+flags present, profile deleted at exit, real data folder unchanged. Built files (executable,
+WebAssembly) scanned: nothing found. The Linux build is not measured by this tool.
+
 **Measurement of 2026-11-19, after the CI test fix** (tests-only resolver; the app's runtime is
 unchanged) (`cargo xtask release --no-bundle`, then `cargo xtask netcheck`, 120 s, throwaway data
 folder): Vestige 0 connections; Chromium's log 0 hosts besides `tauri.localhost` /
@@ -488,6 +496,30 @@ Chromium's network stack show an address but no host name.
   the request, that the 30-second clear works natively, and that the format check transfers
   no data (the flow tests use a stand-in clipboard). Other clipboard managers may ignore the request and keep a copy; the page says
   so.
+- **Linux** (`crates/clipboard`, through `arboard`, X11 and Wayland, pure Rust, no libX11 or
+  libwayland): the copy carries the `x-kde-passwordManagerHint` type that KDE's Klipper and
+  other clipboard managers use to skip passwords (others may ignore it). Linux clipboards are
+  served by the program that copied: on X11 (and GNOME on Wayland, through XWayland, the default
+  on Ubuntu 24.04) clearing lets go of the clipboard, and arboard does that only while Vestige
+  still owns it, so a later copy by another program stays and nothing is read. On Wayland
+  compositors with the data-control protocol (KDE, wlroots), clearing lists the offered types
+  only (no content) and clears when they are text with the password hint: a password copied
+  afterwards by another password manager has the same types and would be cleared too. The copy
+  disappears when Vestige closes. Not verified on a running Linux system yet (native checklist
+  A26).
+
+## The OS keychain on Linux
+
+The database key and the cache key are kept in the desktop's Secret Service (GNOME Keyring,
+KWallet) through `dbus-secret-service-keyring-store`, under the service names `Vestige`
+(installed app) and `Vestige-dev` (development builds); throwaway folders keep keys in memory
+only. The connection to the keyring always uses an encrypted session (Diffie-Hellman and AES,
+pure Rust), never a plain one, so the key does not cross the session bus in clear text. The
+keyring is unlocked with the user's login, like any other secret it holds: anyone who can use
+the unlocked session can read it, as on Windows. If no keyring service is running (a minimal
+desktop, an SSH session), Vestige refuses to open its data and says why, in the app and the CLI
+(exit 5): there is no key file and no fallback. Not verified on a running Linux system yet
+(native checklist A26).
 
 ## My connections
 

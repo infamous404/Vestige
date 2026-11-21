@@ -26,12 +26,15 @@ XposedOrNot) and password-range answers from Pwned Passwords (https://haveibeenp
 
 Rust dependencies are compiled into the program under their own licences, all permissive or
 offering a permissive choice, checked by cargo-deny (deny.toml) and listed with their licences
-in the CycloneDX SBOM of each release. As of 2026-11-18 they include crates under MIT,
+in the CycloneDX SBOM of each release. As of 2026-11-20 they include crates under MIT,
 Apache-2.0 (some with the LLVM exception), BSD-2-Clause, BSD-3-Clause, ISC, Zlib, BSL-1.0,
 Unicode-3.0, MPL-2.0 (source available from crates.io), CC0-1.0, MIT-0, Unlicense and
 CDLA-Permissive-2.0 (Mozilla's root certificate data). SQLCipher and SQLite are built in
 (BSD-style licence; SQLite is in the public domain, "blessing"), and OpenSSL 3 is built in for
 SQLCipher's encryption (Apache-2.0). Crates offered under a choice that includes GPL or LGPL
-(self_cell, r-efi) are used under their MIT or Apache-2.0 option.
+(self_cell, r-efi) are used under their MIT or Apache-2.0 option. On Linux, the keyring
+(dbus-secret-service-keyring-store, dbus-secret-service) and clipboard (arboard, wl-clipboard-rs,
+x11rb, wayland-rs) crates are MIT and/or Apache-2.0; Vestige uses the system's libdbus-1 (which
+Tauri already uses there), dynamically linked, under its Academic Free License 2.1 option.
 
 See THIRD-PARTY-NOTICES.md for details, versions and checksums.

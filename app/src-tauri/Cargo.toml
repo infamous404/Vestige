@@ -29,6 +29,7 @@ vestige-providers.workspace = true
 vestige-remediation.workspace = true
 vestige-report.workspace = true
 vestige-session.workspace = true
+vestige-clipboard.workspace = true
 vestige-i18n.workspace = true
 vestige-storage.workspace = true
 zeroize.workspace = true
@@ -36,8 +37,6 @@ zeroize.workspace = true
 # Windows: the WebView2 calls Tauri does not expose (see app/webview2).
 [target.'cfg(windows)'.dependencies]
 vestige-webview2.workspace = true
-# Clipboard for the password generator (WinRT, safe calls). Same version as app/webview2 and Tauri.
-windows = { version = "0.62", features = ["ApplicationModel_DataTransfer", "Foundation"] }
 
 [dev-dependencies]
 tempfile.workspace = true

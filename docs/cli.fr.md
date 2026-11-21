@@ -104,7 +104,9 @@ dossier jetable (vidé à chaque lancement, clés en mémoire seulement) quand `
 en nomme un. `VESTIGE_LOG=debug|info|warn` active les journaux sur la sortie d’erreur; ils ne
 contiennent jamais de données personnelles.
 
-Sous Linux, les données chiffrées ont besoin du trousseau Secret Service, pas encore intégré :
-d’ici là, toutes les commandes qui ouvrent les données (`status`, `profile`, `consent`,
-`check`, `report`, `plan`) s’arrêtent avec le code 5, tandis que `generate`, `connections`,
-`help` et `--version` fonctionnent.
+Sous Linux, la clé de la base de données est gardée dans le Secret Service du bureau (GNOME
+Keyring, KWallet), comme le Gestionnaire d’identification sous Windows. Si aucun service de
+trousseau ne tourne dans votre session, toutes les commandes qui ouvrent les données
+(`status`, `profile`, `consent`, `check`, `report`, `plan`) s’arrêtent avec le code 5 et disent
+pourquoi; Vestige ne se rabat jamais sur un fichier de clé. `generate`, `connections`, `help` et
+`--version` fonctionnent sans lui.

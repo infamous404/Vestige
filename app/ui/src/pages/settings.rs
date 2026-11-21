@@ -159,7 +159,7 @@ pub(crate) fn Settings() -> impl IntoView {
                         </span>
                     </li>
                     <AdvancedOnly>
-                        <li>{icon(Icon::Key)} <span>{move || tr.t("settings-key-location")}</span></li>
+                        <li>{icon(Icon::Key)} <span>{move || tr.t(keychain_message(status, "settings-key-location"))}</span></li>
                     </AdvancedOnly>
                     <li>{icon(Icon::Shield)} <span>{move || tr.t("settings-no-telemetry")}</span></li>
                 </ul>
@@ -385,7 +385,7 @@ fn DataCard() -> impl IntoView {
                 <li>{icon(Icon::Lock)} <span>{move || tr.t("settings-data-password")}</span></li>
             </ul>
             <h3>{move || tr.t("settings-delete-all")}</h3>
-            <p>{move || tr.t("settings-delete-all-body")}</p>
+            <p>{move || tr.t(keychain_message(status, "settings-delete-all-body"))}</p>
             <p class="note">{move || tr.t("settings-delete-all-note")}</p>
             <label class="checkbox">
                 <input
@@ -412,4 +412,17 @@ fn DataCard() -> impl IntoView {
             }}
         </section>
     }
+}
+
+/// The message id for a text that names the keychain (Windows Credential Manager, or the
+/// Secret Service on Linux).
+fn keychain_message(
+    status: RwSignal<Option<vestige_ipc::AppStatus>>,
+    id: &'static str,
+) -> &'static str {
+    status
+        .get()
+        .map(|s| s.keychain)
+        .unwrap_or_default()
+        .message_id(id)
 }

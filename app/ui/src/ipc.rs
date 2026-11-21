@@ -110,6 +110,12 @@ thread_local! {
             },
             display_chosen: preview_flag("skip-intro") && !preview_flag("choose"),
             start_here_dismissed: preview_flag("no-start-here"),
+            // `#linux` shows the Linux wording (Secret Service) for the keychain texts.
+            keychain: if preview_flag("linux") {
+                vestige_ipc::Keychain::SecretService
+            } else {
+                vestige_ipc::Keychain::WindowsCredentialManager
+            },
         },
         profile: Profile {
             emails: vec![ProfileEmail {

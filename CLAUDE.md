@@ -88,9 +88,9 @@ Linux for v1.0** (see "Cross-platform"); macOS later. Bilingual **fr-CA and en-C
   - Windows: data in `%LOCALAPPDATA%\ca.vestige.desktop` (not roaming); keys in Windows
     Credential Manager (`windows-native-keyring-store`).
   - Linux: data in `$XDG_DATA_HOME/ca.vestige.desktop` (default `~/.local/share/...`); keys in
-    the Secret Service (GNOME Keyring, KWallet) through a Secret Service store (crate to be
-    approved by the owner when that step comes). **If no keyring daemon is running, Vestige
-    refuses to open storage** and says why: never a plain-text key file, never a fallback.
+    the Secret Service (GNOME Keyring, KWallet) through `dbus-secret-service-keyring-store`
+    (encrypted session only). **If no keyring daemon is running, Vestige refuses to open
+    storage** and says why: never a plain-text key file, never a fallback.
   - Development builds and throwaway folders follow the same rule on both (`.dev` folder and
     `Vestige-dev` service; `VESTIGE_DATA_DIR` with keys in memory only).
 - API keys (e.g. optional HIBP key) are stored in the OS keychain only.
@@ -150,6 +150,7 @@ vestige/
 ├─ Cargo.toml              # workspace
 ├─ crates/
 │  ├─ cli/                 # vestige-cli: the `vestige` command (own profile only, masked by default), docs/cli.md
+│  ├─ clipboard/           # vestige-clipboard: generated-password copy and clear (Windows WinRT, Linux arboard)
 │  ├─ core/                # vestige-core: models, scoring, report rules. NO I/O. Must compile to wasm32.
 │  ├─ connections/         # vestige-connections: My connections snapshot (Windows, Linux) + known-programs.yaml
 │  ├─ dbip-data/           # vestige-dbip-data: DB-IP Lite country + ASN MMDB, unmodified (CC BY 4.0, data only)
@@ -350,7 +351,9 @@ open source only; zero-cost rule).
 **Still open before going public** (owner, 2026-11-18):
 - Native checklist A23 (owner's run). (Linux: verified on 2026-11-20, see the decisions log.)
 - Full docs: CONTRIBUTING, PRINCIPLES, docs/pia.md, GLOSSARY, purity table.
-- Linux run-time work (ask the owner before the clipboard and Secret Service crates).
+- Linux installers: `.deb` and AppImage (release workflow written, never run); test them in
+  the Ubuntu VM before going public.
+- Native checklist A26 (Linux keyring and clipboard) in the Ubuntu VM.
 - Verify the 14 French remediation steps marked "unverified".
 - Best practices: fill the Browser and Phone & family sections (the owner researches them).
 - First CI run after the push (fix what fails on both systems).
@@ -558,6 +561,7 @@ open source only; zero-cost rule).
 | 2026-11-20 | **Linux verified** (owner): Ubuntu 24.04 virtual machine; all workspace tests pass (340 passed, 0 failed, 3 ignored, same as Windows); the app starts with `cargo tauri dev`, and the owner walked through it with no problems. |
 | 2026-11-20 | **Name: "Vestige" is final** (owner's decision, after the owner's own check). |
 | 2026-11-20 | **CLI** (plan approved by the owner): new crate `vestige-session` (no Tauri, no new dependency) holds what the app and the CLI share: `datadir` (moved, plus `local_data_dir()` found like Tauri's `app_local_data_dir`, and `APP_IDENTIFIER`, guarded against `tauri.conf.json`), `store` (opening storage, cache key), `results`, `cache`, `clock` (moved), `profile` (consent, notice, profile with caps) and `checks` (exposure check, username-check saving, email removal, results of removed usernames); the app calls it, its flow tests unchanged and passing. New crate `vestige-cli` (binary `vestige`): `status`, `profile` (add/remove, values from standard input only), `consent`, `check` (`--password-stdin`, `--usernames --accept-notice`, `--offline`), `report` (text = the PDF's blocks; `--json` = the app's export v1), `plan`, `connections` (addresses, ports, process numbers and folders only with `--full`), `generate`, `help`, `--version`; `--lang fr|en`, `--full` (warning in the output and on standard error), `--output` (never replaces a file without `--force`), `--fail-on`, `--quiet`. Exit codes 0 done, 1 internal, 2 usage, 3 fail-on, 4 incomplete, 5 storage/agreement. Own profile only, same caps, same data and lock as the app (exit 5 while the app is open); errors never repeat user text. Std-only parser (no clap), password from standard input only (no rpassword, no `unsafe`); tokio features `rt` and `time` only. Tests: parser units, 13 end-to-end tests (throwaway folder, mock server, JSON schema), guard updates (CLI resolves its folder through the guard, never opens the keychain directly, egress lists). Docs: `docs/cli.md` / `docs/cli.fr.md`, README (en/fr). |
+| 2026-11-20 | **Linux keyring and clipboard** (owner approved both). Keyring: `dbus-secret-service-keyring-store` =1.0.1 with `dbus-secret-service` pinned to =4.1.0 (4.2.0 was one day old) and `crypto-rust` (the store always opens an encrypted Diffie-Hellman session, never plain); 15 new crates on Linux (MIT/Apache-2.0); uses the system libdbus-1 that Tauri already links; no keyring daemon = the existing storage error screen with Linux wording, CLI exit 5. Clipboard: new crate `vestige-clipboard` (one interface; Windows code moved unchanged from the app) with `arboard` =3.7.0 on Linux (no default features, `wayland-data-control`) and `wl-clipboard-rs` =0.9.5 (already arboard's) to list offered types; 20 new crates on Linux, pure Rust, no new system library. Same safety as Windows: copy marked `x-kde-passwordManagerHint`, cleared after `CLIPBOARD_CLEAR_SECS` and at exit only while still Vestige's copy (X11: arboard lets go only if still the owner; Wayland data-control: types checked, no content read; another password manager's later copy would also be cleared there, documented). `AppStatus.keychain` (`Keychain`) picks Linux wording for the texts that name a Windows service (storage errors, Settings key location and delete-all, generator clipboard note); `#linux` preview shortcut. cargo deny and audit pass; NOTICE updated. Linux build not checked from Windows (SQLCipher's OpenSSL needs a Linux C compiler); `vestige-clipboard` type-checked for Linux. |
 
 ## Commands
 
@@ -639,6 +643,7 @@ Short form; details are in the decisions log. Updated 2026-11-19.
       problems.
 - [x] Name "Vestige" final (owner, 2026-11-20).
 - [x] CLI `vestige` and the shared `vestige-session` crate (2026-11-20); native item A25.
+- [x] Linux keyring (Secret Service) and Linux clipboard (2026-11-20); native item A26.
 - [x] Docs clean-up, privacy wording, new logo and the walkthrough fix (2026-11-18).
 - [ ] **Now: waiting for the owner.** Next: read the first CI run's results and fix what fails
       on Windows and Linux (item 7). No further push without the owner's word.

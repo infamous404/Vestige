@@ -98,6 +98,8 @@ for a development build, and a throwaway folder (emptied at every run, keys in m
 when `VESTIGE_DATA_DIR` names one. `VESTIGE_LOG=debug|info|warn` turns on logs on standard
 error; they never contain personal data.
 
-On Linux, the encrypted data needs the Secret Service keystore, which is not built yet: until
-then, every command that opens the data (`status`, `profile`, `consent`, `check`, `report`,
-`plan`) stops with exit 5, while `generate`, `connections`, `help` and `--version` work.
+On Linux the database key is kept in the desktop's Secret Service (GNOME Keyring, KWallet),
+like Windows Credential Manager on Windows. If no keyring service is running in your session,
+every command that opens the data (`status`, `profile`, `consent`, `check`, `report`, `plan`)
+stops with exit 5 and says why; Vestige never falls back to a key file. `generate`,
+`connections`, `help` and `--version` work without it.

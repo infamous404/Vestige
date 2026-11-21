@@ -464,7 +464,7 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
                     <li>
                         {move || {
                             tr.t_counts(
-                                "generator-privacy-clipboard",
+                                platform_message("generator-privacy-clipboard"),
                                 &[("secs", u64::from(vestige_ipc::CLIPBOARD_CLEAR_SECS))],
                             )
                         }}
@@ -474,4 +474,14 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
             </section>
         </div>
     }
+}
+
+/// The Windows or Linux wording of a text that names a system service (see
+/// `vestige_ipc::Keychain::message_id`).
+fn platform_message(id: &'static str) -> &'static str {
+    use_context::<StatusCtx>()
+        .and_then(|StatusCtx(status)| status.get_untracked())
+        .map(|s| s.keychain)
+        .unwrap_or_default()
+        .message_id(id)
 }

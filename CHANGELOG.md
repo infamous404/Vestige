@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### Linux
+- The encryption key is kept in the desktop's keyring (Secret Service: GNOME Keyring, KWallet),
+  through an encrypted session. Without a keyring service, Vestige says so and opens nothing.
+- Copying a generated password works on Linux (X11 and Wayland): marked as a password for
+  clipboard managers, cleared after 30 seconds if it is still Vestige's copy.
+
 ### Command-line tool
 - `vestige`: the same self-check on your own profile from a terminal or a script (status,
   profile, consent, check, report, plan, connections, generate). Masked output by default,

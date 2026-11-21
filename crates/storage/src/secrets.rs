@@ -1,8 +1,10 @@
 //! Secrets kept in the OS keychain, never on disk in plain text.
 //!
 //! On Windows this is the Credential Manager (entries named `<secret>.Vestige`, visible under
-//! "Windows Credentials"). Other platforms return [`SecretError::Unsupported`] until their
-//! store is added.
+//! "Windows Credentials"). On Linux it is the desktop's Secret Service (GNOME Keyring, KWallet),
+//! reached over D-Bus through an encrypted session; if no keyring service is running, opening
+//! the keychain fails and Vestige refuses to open its data (never a plain-text key file, never a
+//! fallback). Other platforms return [`SecretError::Unsupported`] until their store is added.
 
 use std::collections::HashMap;
 use std::fmt;
@@ -132,7 +134,16 @@ fn platform_store() -> Result<Arc<keyring_core::CredentialStore>, SecretError> {
     Ok(store)
 }
 
-#[cfg(not(windows))]
+/// Connects to the Secret Service (encrypted session). Fails, with no fallback, when no keyring
+/// service is running in the user's session.
+#[cfg(target_os = "linux")]
+fn platform_store() -> Result<Arc<keyring_core::CredentialStore>, SecretError> {
+    let store: Arc<keyring_core::CredentialStore> =
+        dbus_secret_service_keyring_store::Store::new().map_err(keychain_error)?;
+    Ok(store)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 fn platform_store() -> Result<Arc<keyring_core::CredentialStore>, SecretError> {
     Err(SecretError::Unsupported)
 }
@@ -268,9 +279,9 @@ mod tests {
         assert!(!format!("{store:?}").contains("super"));
     }
 
-    /// Writes, reads and deletes a test entry in the real OS keychain under the
-    /// `Vestige-test` service. Ignored by default so CI never touches a keychain:
-    /// `cargo test -p vestige-storage -- --ignored`.
+    /// Writes, reads and deletes a test entry in the real OS keychain (Windows Credential
+    /// Manager, or the Secret Service on Linux) under the `Vestige-test` service. Ignored by
+    /// default so CI never touches a keychain: `cargo test -p vestige-storage -- --ignored`.
     #[test]
     #[ignore = "touches the real OS keychain"]
     fn os_keychain_round_trip() {
