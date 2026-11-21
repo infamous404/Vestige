@@ -67,6 +67,7 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
             display: DisplayMode::default(),
             display_chosen: false,
             start_here_dismissed: false,
+            bigger_text: false,
             keychain: vestige_ipc::Keychain::current(),
         };
     };
@@ -103,6 +104,7 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
             .unwrap_or_default(),
         display_chosen: display.as_deref().and_then(DisplayMode::parse).is_some(),
         start_here_dismissed: flag(db, SettingKey::StartHereDismissed),
+        bigger_text: flag(db, SettingKey::BiggerText),
         keychain: vestige_ipc::Keychain::current(),
     }
 }
@@ -728,6 +730,19 @@ mod tests {
             "released when the scan ends"
         );
     }
+}
+
+/// Settings: bigger text. Display only: saved like the theme, no network request.
+#[tauri::command]
+pub(crate) fn set_bigger_text(
+    state: State<'_, AppState>,
+    payload: SetFlag,
+) -> CmdResult<AppStatus> {
+    tracing::debug!(enabled = payload.enabled, "set_bigger_text");
+    with_db(&state, |db| {
+        save(db, SettingKey::BiggerText, &payload.enabled.to_string())
+    })?;
+    Ok(status(&state))
 }
 
 /// The user dismissed the Dashboard's "Start here" checklist. Display only.

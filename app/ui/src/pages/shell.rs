@@ -12,7 +12,7 @@ use super::plan::ActionPlanPage;
 use super::practices::PracticesPage;
 use super::settings::Settings;
 use crate::app::{Errors, LanguageSwitch, StatusCtx, ThemeToggle, Wordmark};
-use crate::display::DisplaySwitch;
+use crate::display::{AdvancedOnly, DisplaySwitch, SimpleOnly};
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -70,13 +70,29 @@ const NAV_GROUPS: [(&str, &[NavItem]); 5] = [
     ),
 ];
 
+/// The Simple sidebar: six entries, no groups (`docs/design/simple-mode-v2.md`, section 2).
+/// History is reached from Home ("See past checks") and the Network ledger from the top-bar
+/// request line; both stay in the Advanced sidebar.
+const SIMPLE_NAV: [NavItem; 5] = [
+    (Page::Dashboard, "nav-dashboard", Icon::Dashboard),
+    (Page::ActionPlan, "nav-action-plan", Icon::ActionPlan),
+    (Page::Connections, "nav-connections", Icon::Link),
+    (Page::Generator, "nav-generator", Icon::Key),
+    (Page::Practices, "nav-practices", Icon::Shield),
+];
+
 fn nav_button(page: RwSignal<Page>, target: Page, key: &'static str, glyph: Icon) -> impl IntoView {
     let tr = use_tr();
-    // Simple names its two first pages "Home" and "My plan" (docs/design/simple-mode-v2.md).
+    // Simple uses everyday page names (docs/design/simple-mode-v2.md, section 5).
     let advanced = crate::display::use_advanced();
     let key = move || match (advanced.get(), target) {
         (false, Page::Dashboard) => "simple-nav-home",
         (false, Page::ActionPlan) => "simple-nav-plan",
+        (false, Page::History) => "simple-nav-history",
+        (false, Page::Connections) => "simple-nav-computer",
+        (false, Page::Generator) => "simple-nav-generator",
+        (false, Page::Practices) => "simple-nav-learn",
+        (false, Page::Ledger) => "simple-nav-ledger",
         _ => key,
     };
     view! {
@@ -114,10 +130,12 @@ pub(crate) fn go_to_dashboard() -> impl IntoView {
 const TRUST_REFRESH: std::time::Duration = std::time::Duration::from_secs(4);
 
 /// Top-bar trust indicator: "N requests sent this session", from the Network ledger (a number
-/// only). It refreshes on its own and opens the ledger when clicked.
+/// only). It refreshes on its own and opens the ledger when clicked. Simple says it as a
+/// sentence ("Vestige has sent 2 requests since you opened it").
 #[component]
 fn TrustIndicator(page: RwSignal<Page>) -> impl IntoView {
     let tr = use_tr();
+    let advanced = crate::display::use_advanced();
     let count = RwSignal::new(0_u64);
     let refresh = move || {
         spawn_local(async move {
@@ -143,7 +161,12 @@ fn TrustIndicator(page: RwSignal<Page>) -> impl IntoView {
             on:click=move |_| page.set(Page::Ledger)
         >
             {icon(Icon::Globe)}
-            <span>{move || tr.t_counts("trust-requests", &[("count", count.get())])}</span>
+            <span>
+                {move || {
+                    let key = if advanced.get() { "trust-requests" } else { "simple-trust-requests" };
+                    tr.t_counts(key, &[("count", count.get())])
+                }}
+            </span>
         </button>
     }
 }
@@ -196,24 +219,35 @@ pub(crate) fn MainShell() -> impl IntoView {
                     <TrustIndicator page=page />
                     <DisplaySwitch />
                     <LanguageSwitch />
-                    <ThemeToggle />
+                    // Simple: light or dark is in Settings (fewer buttons up here).
+                    <AdvancedOnly>
+                        <ThemeToggle />
+                    </AdvancedOnly>
                 </div>
             </header>
             <nav class="sidebar" aria-label=move || tr.t("nav-label")>
                 <ul>
-                    {NAV_GROUPS
-                        .into_iter()
-                        .map(|(group, items)| {
-                            view! {
-                                <li class="nav-group">{move || tr.t(group)}</li>
-                                {items
-                                    .iter()
-                                    .map(|&(target, key, glyph)| nav_button(page, target, key, glyph))
-                                    .collect_view()}
-                            }
-                        })
-                        .collect_view()}
-                    <li class="nav-sep" aria-hidden="true"></li>
+                    <AdvancedOnly>
+                        {NAV_GROUPS
+                            .into_iter()
+                            .map(|(group, items)| {
+                                view! {
+                                    <li class="nav-group">{move || tr.t(group)}</li>
+                                    {items
+                                        .iter()
+                                        .map(|&(target, key, glyph)| nav_button(page, target, key, glyph))
+                                        .collect_view()}
+                                }
+                            })
+                            .collect_view()}
+                        <li class="nav-sep" aria-hidden="true"></li>
+                    </AdvancedOnly>
+                    <SimpleOnly>
+                        {SIMPLE_NAV
+                            .into_iter()
+                            .map(|(target, key, glyph)| nav_button(page, target, key, glyph))
+                            .collect_view()}
+                    </SimpleOnly>
                     {nav_button(page, Page::Settings, "nav-settings", Icon::Settings)}
                     {cfg!(debug_assertions)
                         .then(|| {

@@ -17,7 +17,7 @@ use vestige_ipc::{IpcError, Profile, UsernameCheckStatus};
 
 use super::format::date_time;
 use crate::app::{Errors, StatusCtx};
-use crate::display::AdvancedOnly;
+use crate::display::{AdvancedOnly, SimpleOnly};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon, icon_with_class};
 use crate::ipc;
@@ -126,6 +126,8 @@ pub(crate) fn UsernameChecks(
     // Site-list filters, kept when the lists re-render.
     let once_filter = RwSignal::new(OutcomeFilter::All);
     let sites_filter = RwSignal::new(OutcomeFilter::All);
+    let once_search = RwSignal::new(String::new());
+    let sites_search = RwSignal::new(String::new());
     let errors = Errors::get();
     provide_context(ProfileCards(cards));
     let targets = Targets {
@@ -397,7 +399,7 @@ pub(crate) fn UsernameChecks(
                             <section class="card" aria-labelledby="once-result-title">
                                 <h2 id="once-result-title">{tr.t("once-result-title")}</h2>
                                 {stopped_banner(tr, scan.stopped)}
-                                {site_list(tr, scan, once_filter)}
+                                {site_list(tr, scan, once_filter, once_search)}
                                 <p class="attribution">{tr.t("attribution-wmn")}</p>
                             </section>
                         }
@@ -410,7 +412,7 @@ pub(crate) fn UsernameChecks(
                         // Demo results are fake: never compare them with the real profile.
                         let current_users =
                             if demo() { 0 } else { profile.with(|pr| pr.usernames.len()) };
-                        results(tr, p, current_users, filter, selected, sites_filter)
+                        results(tr, p, current_users, filter, selected, sites_filter, sites_search)
                     })
             }}
     }
@@ -424,6 +426,7 @@ fn results(
     filter: RwSignal<Filter>,
     selected: RwSignal<Option<(String, String)>>,
     sites_filter: RwSignal<OutcomeFilter>,
+    sites_search: RwSignal<String>,
 ) -> impl IntoView {
     let found: Vec<ProfileHit> = p.found().cloned().collect();
     // Advanced opens the site-by-site list; Simple keeps it folded.
@@ -492,8 +495,18 @@ fn results(
                     }
                 })}
             {stopped_banner(tr, stopped)}
+            <SimpleOnly>
+                <p class="simple-line">
+                    {move || {
+                        let n = found.with_value(Vec::len) as u64;
+                        tr.t_counts("simple-username-found", &[("count", n)])
+                    }}
+                </p>
+            </SimpleOnly>
+            <AdvancedOnly>
             <div class="filters" role="group" aria-labelledby="profiles-title">
                 {pills
+                    .clone()
                     .into_iter()
                     .map(|(f, key, n)| {
                         view! {
@@ -511,6 +524,7 @@ fn results(
                     })
                     .collect_view()}
             </div>
+            </AdvancedOnly>
             {move || {
                 let list = shown();
                 if list.is_empty() {
@@ -574,7 +588,9 @@ fn results(
             {(!uncertain.is_empty()).then(|| uncertain_list(tr, uncertain))}
             {(!all_sites.results.is_empty())
                 .then(|| {
+                    let all_sites = all_sites.clone();
                     view! {
+                        <AdvancedOnly>
                         <details class="uncertain" prop:open=move || advanced.get()>
                             <summary>
                                 {move || {
@@ -584,8 +600,9 @@ fn results(
                                     )
                                 }}
                             </summary>
-                            {site_list(tr, all_sites, sites_filter)}
+                            {site_list(tr, all_sites.clone(), sites_filter, sites_search)}
                         </details>
+                        </AdvancedOnly>
                     }
                 })}
             <p class="attribution">{move || tr.t("attribution-wmn")}</p>
@@ -662,7 +679,24 @@ fn outcome_rank(outcome: &SiteOutcome) -> u8 {
 /// (HTTP status codes only with "Technical details"). Found sites show their public profile
 /// address as text. Approximate, never proof.
 /// `filter` lives outside the list, so a re-render (language change, new result) keeps it.
-fn site_list(tr: Tr, scan: ProfileScan, filter: RwSignal<OutcomeFilter>) -> impl IntoView {
+fn site_list(
+    tr: Tr,
+    scan: ProfileScan,
+    filter: RwSignal<OutcomeFilter>,
+    search: RwSignal<String>,
+) -> impl IntoView {
+    // Simple: the found sites by name and how many could not be checked (never "clean").
+    let found_names: Vec<String> = scan
+        .results
+        .iter()
+        .filter(|r| r.outcome == SiteOutcome::Found)
+        .map(|r| r.site.clone())
+        .collect();
+    let not_checked = scan
+        .results
+        .iter()
+        .filter(|r| matches!(r.outcome, SiteOutcome::Error { .. }))
+        .count() as u64;
     let mut rows: Vec<(SiteCheck, Option<String>)> = scan
         .results
         .iter()
@@ -689,9 +723,39 @@ fn site_list(tr: Tr, scan: ProfileScan, filter: RwSignal<OutcomeFilter>) -> impl
         })
         .collect();
     let rows = StoredValue::new(rows);
+    let found_count = found_names.len() as u64;
+    let found_list = tr.with(|i| i.list(&found_names));
     view! {
+        <SimpleOnly>
+            <p class="simple-line">{tr.t_counts("simple-username-found", &[("count", found_count)])}</p>
+            {(found_count > 0).then(|| view! { <p>{found_list.clone()}</p> })}
+            {(not_checked > 0)
+                .then(|| {
+                    view! {
+                        <p class="note">
+                            {tr.t_counts("simple-username-not-checked", &[("count", not_checked)])}
+                        </p>
+                    }
+                })}
+        </SimpleOnly>
+        <AdvancedOnly>
+        <div class="list-tools">
+            <label class="visually-hidden">
+                {move || tr.t("sites-search")}
+                <input
+                    class="input"
+                    type="search"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder=move || tr.t("sites-search")
+                    prop:value=move || search.get()
+                    on:input=move |ev| search.set(event_target_value(&ev))
+                />
+            </label>
+        </div>
         <div class="filters" role="group" aria-label=move || tr.t("sites-filter")>
             {counts
+                .clone()
                 .into_iter()
                 .map(|(f, n)| {
                     view! {
@@ -712,14 +776,17 @@ fn site_list(tr: Tr, scan: ProfileScan, filter: RwSignal<OutcomeFilter>) -> impl
         <ul class="site-list">
             {move || {
                 let f = filter.get();
+                let needle = search.get().trim().to_lowercase();
                 rows.with_value(|all| {
                     all.iter()
                         .filter(|(r, _)| f.matches(&r.outcome))
+                        .filter(|(r, _)| needle.is_empty() || r.site.to_lowercase().contains(&needle))
                         .map(|(r, url)| site_row(tr, r.clone(), url.clone()))
                         .collect_view()
                 })
             }}
         </ul>
+        </AdvancedOnly>
         <p class="note">{move || tr.t("sites-approximate")}</p>
     }
 }

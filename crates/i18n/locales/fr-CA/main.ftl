@@ -592,9 +592,9 @@ nav-ledger = Registre réseau
 ledger-intro-title = Ce que Vestige a envoyé sur le réseau
 ledger-intro = Chaque requête que Vestige a lui-même envoyée depuis son ouverture : à quel hôte, quand, pourquoi, quel type de donnée elle contenait et sa taille. Vestige ne contacte un service que lorsque vous lancez une vérification.
 ledger-session-only = Conservé en mémoire pour cette session seulement : fermer Vestige l’efface. Aucune adresse courriel, aucun nom d’utilisateur, aucun mot de passe et aucune adresse Web n’est noté ici, seulement des noms d’hôtes, des heures, des motifs et des tailles.
-ledger-webview-note = Cette liste couvre uniquement les requêtes de Vestige. La fenêtre est affichée par Microsoft Edge WebView2, un composant de Windows : les connexions que WebView2 établit de lui-même échappent à Vestige et ne figurent pas ici. Vestige ne donne rien à envoyer à WebView2.
-ledger-requests-title = Requêtes de cette session
-ledger-empty = Aucune requête n’a quitté cet ordinateur depuis l’ouverture de Vestige.
+ledger-webview-note = Cette liste couvre uniquement les demandes de Vestige. La fenêtre est affichée par Microsoft Edge WebView2, un composant de Windows : les connexions que WebView2 établit de lui-même échappent à Vestige et ne figurent pas ici. Vestige ne donne rien à envoyer à WebView2.
+ledger-requests-title = Demandes de cette session
+ledger-empty = Aucune demande n’a quitté cet ordinateur depuis l’ouverture de Vestige.
 ledger-refresh = Actualiser
 ledger-clear = Vider la liste
 ledger-col-host = Hôte
@@ -617,7 +617,7 @@ ledger-requests-count = { $count ->
 ledger-total-line = { $requests }, chacune contenant { $data }. Envoyé : { $sent }. Reçu : { $received }.
 ledger-unanswered = { $count } sans réponse
 ledger-show-all = Afficher les { $count } hôtes
-ledger-dropped = La liste est pleine : les { $count } requêtes les plus anciennes ne sont plus affichées.
+ledger-dropped = La liste est pleine : les { $count } demandes les plus anciennes ne sont plus affichées.
 ledger-sizes-note = « Envoyé » est la taille approximative de chaque requête (adresse et en-têtes) avant chiffrement; « Reçu » est la taille des réponses. Une nouvelle tentative compte comme une requête.
 ledger-size-bytes = { $n } o
 ledger-size-kb = { $n } ko
@@ -1029,3 +1029,73 @@ simple-done = C’est fait
 simple-not-done = Pas encore fait
 simple-help-link = Page d’aide officielle
 simple-go-home = Aller à l’accueil pour vérifier
+
+## Mode simple v2, lot B : les autres pages, filtres avancés, texte plus gros
+simple-nav-history = Vérifications passées
+simple-nav-computer = Mon ordinateur
+simple-nav-generator = Créer un mot de passe
+simple-nav-learn = Apprendre
+simple-nav-ledger = Demandes envoyées
+simple-trust-requests = { $count ->
+    [0] Vestige n’a encore rien envoyé.
+    [one] Vestige a envoyé 1 demande depuis son ouverture.
+   *[other] Vestige a envoyé { $count } demandes depuis son ouverture.
+}
+simple-requests-count = { $count ->
+    [one] 1 demande
+   *[other] { $count } demandes
+}
+simple-history-title = Vérifications passées
+simple-trend-better = Mieux que la dernière fois.
+simple-trend-worse = Moins bien que la dernière fois. Votre plan montre quoi faire.
+simple-trend-same = Comme la dernière fois.
+simple-back-home = Retour à l’accueil
+simple-where-top = La plupart des connexions vont vers : { $countries }.
+simple-where-none = Aucune connexion à Internet en ce moment.
+simple-wifi-fine = Votre Wi-Fi est protégé par un mot de passe.
+simple-wifi-open = Votre Wi-Fi n’a pas de mot de passe. Les gens à proximité pourraient voir ce que vous envoyez.
+simple-other-programs = Autres programmes ({ $count })
+simple-length-short = Court
+simple-length-normal = Normal
+simple-length-long = Long
+simple-another = En faire un autre
+simple-topic-count = { $count ->
+    [one] { $count } conseil
+   *[other] { $count } conseils
+}
+simple-all-topics = Tous les sujets
+simple-username-found = { $count ->
+    [0] Trouvé sur aucun site.
+    [one] Trouvé sur 1 site. Est-ce vous?
+   *[other] Trouvé sur { $count } sites. Est-ce vous?
+}
+simple-username-not-checked = { $count ->
+    [one] Non vérifié sur { $count } site. Ce n’est pas un résultat propre.
+   *[other] Non vérifié sur { $count } sites. Ce n’est pas un résultat propre.
+}
+simple-save-report = Enregistrer mon rapport (PDF)
+settings-bigger-text = Texte plus gros
+settings-bigger-text-help = Agrandit tout le texte, dans les deux affichages.
+filter-all = Tous
+filter-no-match = Rien ne correspond à ces filtres.
+history-filter = Filtrer par niveau
+plan-filter = Afficher les étapes
+plan-filter-to-do = À faire
+plan-filter-done = Faites
+conn-search = Chercher un programme
+conn-filter-tag = Filtrer par type
+conn-filter-reach = Filtrer par destination
+conn-filter-system = Système
+conn-filter-internet = Internet
+conn-filter-local = Réseau local
+ledger-search = Chercher un hôte
+ledger-filter-purpose = Filtrer par raison
+bp-search = Chercher
+bp-filter-category = Filtrer par section
+bp-filter-open-source = Code source ouvert seulement
+sites-search = Chercher un site
+simple-computer-fine = Tout semble normal.
+simple-computer-look = { $count ->
+    [one] { $count } programme mérite un coup d’œil. Cela ne veut pas dire qu’il est dangereux.
+   *[other] { $count } programmes méritent un coup d’œil. Cela ne veut pas dire qu’ils sont dangereux.
+}

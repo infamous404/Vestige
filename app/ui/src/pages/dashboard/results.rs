@@ -10,7 +10,7 @@ use vestige_core::scoring::Finding;
 
 use super::format::date_time;
 use crate::components::ScoreGauge;
-use crate::display::AdvancedOnly;
+use crate::display::{AdvancedOnly, use_advanced};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::pages::shell::{Nav, Page};
@@ -222,6 +222,7 @@ fn get_summary(i18n: &vestige_i18n::I18n, scan: &StoredValue<ScanResult>) -> Str
 #[component]
 pub(crate) fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
     let tr = use_tr();
+    let advanced = use_advanced();
     view! {
         <section id="why-panel" class="card why-panel" aria-labelledby="why-title">
             <h2 id="why-title">{move || tr.t("why-title")}</h2>
@@ -241,6 +242,8 @@ pub(crate) fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
                 </p>
             </AdvancedOnly>
             {move || {
+                // Simple: whole points (they add up exactly to the score). Advanced: hundredths.
+                let whole = !advanced.get();
                 scan.with_value(|s| {
                     let report = &s.report;
                     let factors = report
@@ -255,8 +258,26 @@ pub(crate) fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
                                     i18n.text_with_strings(
                                         "why-factor-points",
                                         &[
-                                            ("points", i18n.points(f.points)),
-                                            ("cap", i18n.points(f.cap)),
+                                            (
+                                                "points",
+                                                if whole {
+                                                    f.contributions
+                                                        .iter()
+                                                        .map(|c| u32::from(c.whole_points))
+                                                        .sum::<u32>()
+                                                        .to_string()
+                                                } else {
+                                                    i18n.points(f.points)
+                                                },
+                                            ),
+                                            (
+                                                "cap",
+                                                if whole {
+                                                    f.cap.rounded().to_string()
+                                                } else {
+                                                    i18n.points(f.cap)
+                                                },
+                                            ),
                                         ],
                                     ),
                                 )
@@ -266,9 +287,17 @@ pub(crate) fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
                                     .iter()
                                     .map(|c| {
                                         (
-                                            format!("+{}", i18n.points(c.points)),
+                                            if whole {
+                                                format!("+{}", c.whole_points)
+                                            } else {
+                                                format!("+{}", i18n.points(c.points))
+                                            },
                                             i18n.reason(&c.finding.reason()),
-                                            c.points.hundredths() == 0,
+                                            if whole {
+                                                c.whole_points == 0
+                                            } else {
+                                                c.points.hundredths() == 0
+                                            },
                                             technical_line(i18n, s, &c.finding),
                                         )
                                     })

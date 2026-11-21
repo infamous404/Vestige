@@ -30,6 +30,9 @@ pub enum Subject<'a> {
     /// The rest of [`Subject::Connections`]: the calm explanations (Simple shows them under
     /// "Why?").
     ConnectionsNotes(&'a Overview),
+    /// My connections in the Simple view: one status sentence ("Everything looks normal." or
+    /// "1 program is worth a look. This does not mean it is bad.").
+    ConnectionsStatus(&'a Overview),
     /// My connections: "Where does it go?" (country and network counts, neutral).
     Destinations(&'a Destinations),
 }

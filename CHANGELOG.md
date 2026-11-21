@@ -5,6 +5,19 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### Simple view (second part)
+- Simple sidebar with six entries (Home, My plan, My computer, Password maker, Learn,
+  Settings); past checks are one link away on Home and the requests Vestige sent are one click
+  away in the top bar ("Vestige has sent 2 requests since you opened it").
+- Every page in Simple: Past checks (a trend sentence and the level of each check), My computer
+  (one status sentence, the Wi-Fi in one sentence, where most connections go), Password maker
+  (Short, Normal or Long), Learn (topic tiles), Requests sent (one line per service), Settings.
+- Why? shows whole points in Simple (they add up to the score); Advanced keeps the decimals.
+- Settings → Bigger text, for both views.
+- Advanced: search and filters on the long lists (action plan, history, My connections,
+  Network ledger, best practices, username results).
+- A readability test keeps the Simple texts easy to read in both languages.
+
 ### Simple view (first part)
 - A shorter first run: three steps (agree, type your email, see your result). Simple is the
   default; the question about the view is gone. "How Vestige works" moved to the Best

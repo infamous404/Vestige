@@ -2,7 +2,7 @@
 
 Status: **approved by the owner on 2026-11-21 with the changes below; built in two batches**
 (A: first run, Home, Why?, My plan; B: the other pages, Advanced filters, Bigger text,
-readability test, native checklist items). Batch A built on 2026-11-21. Résumé en français à la fin.
+readability test, native checklist items). Batch A built on 2026-11-21; batch B built on 2026-11-21 (native item A27). Résumé en français à la fin.
 
 Owner's changes (2026-11-21), applied in this document:
 - Step 1 says "Your results stay on this computer" (« Vos résultats restent sur cet

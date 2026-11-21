@@ -2477,6 +2477,24 @@ details > summary {
   --text-3: var(--text-2);
 }
 
+/* Settings → Bigger text: about 13 % larger everywhere (headings and spacing follow through
+   rem), body text 20 px in Simple and 17 px in Advanced. */
+:root[data-text="bigger"] {
+  font-size: 17px;
+}
+
+:root[data-text="bigger"] body {
+  font-size: 17px;
+}
+
+:root[data-display="simple"][data-text="bigger"] body {
+  font-size: 20px;
+}
+
+:root[data-display="simple"][data-text="bigger"] .btn-main {
+  font-size: 22px;
+}
+
 :root[data-display="simple"] .btn {
   min-height: 52px;
   padding: 0 24px;
@@ -2707,4 +2725,89 @@ details > summary {
   margin: 1rem 0 0.4rem;
   font-weight: 600;
   color: var(--text);
+}
+
+/* ---------- Simple mode v2, batch B ---------- */
+
+/* A row hidden by an Advanced filter. */
+.hidden-row {
+  display: none;
+}
+
+/* Search box and filter pills above a long list (Advanced). */
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+
+.list-tools .input {
+  flex: 1 1 220px;
+  max-width: 360px;
+}
+
+.list-tools .filters {
+  margin: 0;
+}
+
+/* Learn in Simple: one large tile per topic. */
+.topic-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.topic-tile {
+  width: 100%;
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px 20px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.topic-tile:hover {
+  border-color: var(--accent-text);
+}
+
+/* Simple: a focus ring of at least 3 px (docs/design/simple-mode-v2.md, section 7). */
+:root[data-display="simple"] :focus-visible {
+  outline-width: 3px;
+}
+
+.topic-name {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.topic-count {
+  color: var(--text-2);
+}
+
+/* Simple: choice buttons in the page (lengths, light or dark) are at least 48 px high. */
+:root[data-display="simple"] .content .seg-btn {
+  min-height: 48px;
+  padding: 0 18px;
+  font-size: 1rem;
+}
+
+/* Simple: no tiny text; help lines under settings and "small" notes stay readable. */
+:root[data-display="simple"] .small,
+:root[data-display="simple"] .settings-row .label span {
+  /* 16 px at the 18 px base, 18 px with Bigger text. */
+  font-size: 0.9em;
 }

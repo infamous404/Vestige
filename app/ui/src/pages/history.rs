@@ -10,10 +10,12 @@ use vestige_ipc::{HistoryItem, HistoryView};
 
 use super::dashboard::format::date_time;
 use crate::app::Errors;
-use crate::display::AdvancedOnly;
+use crate::components::LevelBadge;
+use crate::display::{AdvancedOnly, SimpleOnly, use_advanced};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
+use crate::pages::shell::{Nav, Page};
 
 fn badge(level: Level) -> (&'static str, &'static str) {
     match level {
@@ -21,6 +23,45 @@ fn badge(level: Level) -> (&'static str, &'static str) {
         Level::Medium => ("badge badge-medium", "level-badge-medium"),
         Level::High => ("badge badge-high", "level-badge-high"),
     }
+}
+
+/// Advanced only: show every result, or one level (local, reset when leaving the page).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LevelFilter {
+    All,
+    Only(Level),
+}
+
+impl LevelFilter {
+    const ALL: [Self; 4] = [
+        Self::All,
+        Self::Only(Level::Low),
+        Self::Only(Level::Medium),
+        Self::Only(Level::High),
+    ];
+
+    fn message_id(self) -> &'static str {
+        match self {
+            Self::All => "filter-all",
+            Self::Only(level) => badge(level).1,
+        }
+    }
+
+    fn matches(self, level: Level) -> bool {
+        self == Self::All || self == Self::Only(level)
+    }
+}
+
+/// Simple: one sentence comparing the two latest results (a lower score is better).
+fn trend_key(entries: &[HistoryEntry]) -> Option<&'static str> {
+    let [.., before, now] = entries else {
+        return None;
+    };
+    Some(match now.score.cmp(&before.score) {
+        std::cmp::Ordering::Less => "simple-trend-better",
+        std::cmp::Ordering::Greater => "simple-trend-worse",
+        std::cmp::Ordering::Equal => "simple-trend-same",
+    })
 }
 
 /// Chart size (SVG user units).
@@ -129,6 +170,9 @@ pub(crate) fn HistoryPage() -> impl IntoView {
     let errors = Errors::get();
     let view_data = RwSignal::new(None::<HistoryView>);
     let confirm_clear = RwSignal::new(false);
+    let level_filter = RwSignal::new(LevelFilter::All);
+    let advanced = use_advanced();
+    let Nav(page) = expect_context::<Nav>();
 
     spawn_local(async move {
         if let Some(h) = errors.loaded(ipc::get_history().await) {
@@ -157,14 +201,18 @@ pub(crate) fn HistoryPage() -> impl IntoView {
     view! {
         <div class="stack">
             <section class="card plan-header">
-                <p class="eyebrow">{icon(Icon::History)} {move || tr.t("nav-history")}</p>
-                <h1>{move || tr.t("history-title")}</h1>
-                <p class="subtle">
-                    {move || {
-                        let months = view_data.get().map_or(24, |h| h.retention_months);
-                        tr.t_counts("history-intro", &[("months", u64::from(months))])
-                    }}
-                </p>
+                <AdvancedOnly>
+                    <p class="eyebrow">{icon(Icon::History)} {move || tr.t("nav-history")}</p>
+                </AdvancedOnly>
+                <h1>{move || tr.t(if advanced.get() { "history-title" } else { "simple-history-title" })}</h1>
+                <AdvancedOnly>
+                    <p class="subtle">
+                        {move || {
+                            let months = view_data.get().map_or(24, |h| h.retention_months);
+                            tr.t_counts("history-intro", &[("months", u64::from(months))])
+                        }}
+                    </p>
+                </AdvancedOnly>
             </section>
             <Show when=move || view_data.get().is_some_and(|h| h.demo)>
                 <p class="banner banner-warning" role="note">
@@ -192,7 +240,20 @@ pub(crate) fn HistoryPage() -> impl IntoView {
                     .then(|| changes(&entries[entries.len() - 2], &entries[entries.len() - 1]));
                 let demo = data.demo;
                 let rows: Vec<HistoryItem> = data.entries.iter().rev().cloned().collect();
+                let trend_line = trend_key(&entries);
+                let counts: Vec<(LevelFilter, usize)> = LevelFilter::ALL
+                    .into_iter()
+                    .map(|f| (f, rows.iter().filter(|i| f.matches(i.entry.level)).count()))
+                    .collect();
                 view! {
+                    <SimpleOnly>
+                        <section class="card">
+                            <p class="simple-headline">
+                                {trend_line.map_or_else(|| tr.t("history-trend-one"), |key| tr.t(key))}
+                            </p>
+                        </section>
+                    </SimpleOnly>
+                    <AdvancedOnly>
                     <section class="card" aria-labelledby="trend-title">
                         <h2 id="trend-title">{tr.t("history-trend-title")}</h2>
                         {if entries.len() >= 2 {
@@ -202,6 +263,7 @@ pub(crate) fn HistoryPage() -> impl IntoView {
                         }}
                     </section>
                     {latest_change
+                        .clone()
                         .map(|c| {
                             view! {
                                 <section class="card" aria-labelledby="changes-title">
@@ -210,12 +272,38 @@ pub(crate) fn HistoryPage() -> impl IntoView {
                                 </section>
                             }
                         })}
+                    </AdvancedOnly>
                     <section class="card" aria-labelledby="list-title">
                         <h2 id="list-title">{tr.t("history-list-title")}</h2>
+                        <AdvancedOnly>
+                            <div class="filters" role="group" aria-label=tr.t("history-filter")>
+                                {counts
+                                    .clone()
+                                    .into_iter()
+                                    .map(|(f, n)| {
+                                        view! {
+                                            <button
+                                                type="button"
+                                                class="filter-pill"
+                                                class:active=move || level_filter.get() == f
+                                                aria-pressed=move || (level_filter.get() == f).to_string()
+                                                on:click=move |_| level_filter.set(f)
+                                            >
+                                                {tr.t(f.message_id())}
+                                                <span class="count">{n}</span>
+                                            </button>
+                                        }
+                                    })
+                                    .collect_view()}
+                            </div>
+                        </AdvancedOnly>
                         <ul class="history-list">
                             {rows
                                 .into_iter()
                                 .map(|item| {
+                                    let level = item.entry.level;
+                                    // Advanced may filter by level; Simple always lists everything.
+                                    let shown = move || !advanced.get() || level_filter.get().matches(level);
                                     let e = item.entry;
                                     let (class, key) = badge(e.level);
                                     let counts = tr
@@ -242,9 +330,14 @@ pub(crate) fn HistoryPage() -> impl IntoView {
                                             ],
                                         );
                                     view! {
-                                        <li class="history-row">
-                                            <span class="history-score">{e.score.to_string()}</span>
-                                            <span class=class>{tr.t(key)}</span>
+                                        <li class="history-row" class:hidden-row=move || !shown()>
+                                            <AdvancedOnly>
+                                                <span class="history-score">{e.score.to_string()}</span>
+                                                <span class=class>{tr.t(key)}</span>
+                                            </AdvancedOnly>
+                                            <SimpleOnly>
+                                                <LevelBadge level=level />
+                                            </SimpleOnly>
                                             <span class="history-when">
                                                 <strong>{when}</strong>
                                                 <AdvancedOnly><span>{counts.clone()}</span></AdvancedOnly>
@@ -255,14 +348,16 @@ pub(crate) fn HistoryPage() -> impl IntoView {
                                             {(!demo)
                                                 .then(|| {
                                                     view! {
-                                                        <button
-                                                            type="button"
-                                                            class="btn btn-outline btn-sm"
-                                                            aria-label=aria
-                                                            on:click=move |_| delete(item.id)
-                                                        >
-                                                            {tr.t("history-delete")}
-                                                        </button>
+                                                        <AdvancedOnly>
+                                                            <button
+                                                                type="button"
+                                                                class="btn btn-outline btn-sm"
+                                                                aria-label=aria.clone()
+                                                                on:click=move |_| delete(item.id)
+                                                            >
+                                                                {tr.t("history-delete")}
+                                                            </button>
+                                                        </AdvancedOnly>
                                                     }
                                                 })}
                                         </li>
@@ -273,6 +368,7 @@ pub(crate) fn HistoryPage() -> impl IntoView {
                         {(!demo)
                             .then(|| {
                                 view! {
+                                    <AdvancedOnly>
                                     <div class="btn-row">
                                         <Show
                                             when=move || confirm_clear.get()
@@ -301,9 +397,17 @@ pub(crate) fn HistoryPage() -> impl IntoView {
                                             </button>
                                         </Show>
                                     </div>
+                                    </AdvancedOnly>
                                 }
                             })}
                     </section>
+                    <SimpleOnly>
+                        <p class="simple-links">
+                            <button type="button" class="link-button" on:click=move |_| page.set(Page::Dashboard)>
+                                {tr.t("simple-back-home")}
+                            </button>
+                        </p>
+                    </SimpleOnly>
                 }
                     .into_any()
             }}

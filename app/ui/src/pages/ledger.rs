@@ -15,7 +15,7 @@ use vestige_ipc::LedgerView;
 
 use super::dashboard::format::date_time;
 use crate::app::Errors;
-use crate::display::AdvancedOnly;
+use crate::display::{AdvancedOnly, SimpleOnly, use_advanced};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -193,6 +193,10 @@ pub(crate) fn LedgerPage() -> impl IntoView {
     let errors = Errors::get();
     let view_data = RwSignal::new(None::<LedgerView>);
     let show_all = RwSignal::new(false);
+    let advanced = use_advanced();
+    // Advanced filters: local only, reset when leaving the page.
+    let purpose_filter = RwSignal::new(None::<Purpose>);
+    let host_search = RwSignal::new(String::new());
 
     let load = move || {
         spawn_local(async move {
@@ -216,7 +220,7 @@ pub(crate) fn LedgerPage() -> impl IntoView {
 
     view! {
         <div class="page-head">
-            <h1>{move || tr.t("nav-ledger")}</h1>
+            <h1>{move || tr.t(if advanced.get() { "nav-ledger" } else { "simple-nav-ledger" })}</h1>
             <div class="btn-row">
                 <button type="button" class="btn btn-outline" on:click=move |_| load()>
                     {move || tr.t("ledger-refresh")}
@@ -226,7 +230,17 @@ pub(crate) fn LedgerPage() -> impl IntoView {
         <div class="stack">
             <section class="card" aria-labelledby="ledger-intro-title">
                 <h2 id="ledger-intro-title">{move || tr.t("ledger-intro-title")}</h2>
-                <p>{move || tr.t("ledger-intro")}</p>
+                <SimpleOnly>
+                    <p class="simple-line">
+                        {move || {
+                            let count = view_data.with(|v| v.as_ref().map_or(0, |v| v.entries.len()));
+                            tr.t_counts("simple-trust-requests", &[("count", count as u64)])
+                        }}
+                    </p>
+                </SimpleOnly>
+                <AdvancedOnly>
+                    <p>{move || tr.t("ledger-intro")}</p>
+                </AdvancedOnly>
                 <p class="subtle">{move || tr.t("ledger-session-only")}</p>
                 <p class="banner banner-info" role="note">
                     {icon(Icon::Info)} <span>{move || tr.t("ledger-webview-note")}</span>
@@ -262,6 +276,10 @@ pub(crate) fn LedgerPage() -> impl IntoView {
                                             view! {
                                                 <li>
                                                     <strong>{tr.t(purpose.message_id())}</strong>
+                                                    <SimpleOnly>
+                                                        <span>{tr.t_counts("simple-requests-count", &[("count", n)])}</span>
+                                                    </SimpleOnly>
+                                                    <AdvancedOnly>
                                                     <span>
                                                         {tr
                                                             .t_strings(
@@ -274,6 +292,7 @@ pub(crate) fn LedgerPage() -> impl IntoView {
                                                                 ],
                                                             )}
                                                     </span>
+                                                    </AdvancedOnly>
                                                 </li>
                                             }
                                         })
@@ -290,8 +309,68 @@ pub(crate) fn LedgerPage() -> impl IntoView {
                                             </p>
                                         }
                                     })}
-                                {requests_table(tr, &entries, show_all)}
                                 <AdvancedOnly>
+                                    <div class="list-tools">
+                                        <label class="visually-hidden" for="ledger-search">
+                                            {tr.t("ledger-search")}
+                                        </label>
+                                        <input
+                                            id="ledger-search"
+                                            class="input"
+                                            type="search"
+                                            autocomplete="off"
+                                            spellcheck="false"
+                                            placeholder=tr.t("ledger-search")
+                                            prop:value=move || host_search.get()
+                                            on:input=move |ev| host_search.set(event_target_value(&ev))
+                                        />
+                                        <div class="filters" role="group" aria-label=tr.t("ledger-filter-purpose")>
+                                            <button
+                                                type="button"
+                                                class="filter-pill"
+                                                class:active=move || purpose_filter.get().is_none()
+                                                aria-pressed=move || purpose_filter.get().is_none().to_string()
+                                                on:click=move |_| purpose_filter.set(None)
+                                            >
+                                                {tr.t("filter-all")}
+                                            </button>
+                                            {Purpose::ALL
+                                                .into_iter()
+                                                .filter(|p| entries.iter().any(|e| e.purpose == *p))
+                                                .map(|p| {
+                                                    view! {
+                                                        <button
+                                                            type="button"
+                                                            class="filter-pill"
+                                                            class:active=move || purpose_filter.get() == Some(p)
+                                                            aria-pressed=move || (purpose_filter.get() == Some(p)).to_string()
+                                                            on:click=move |_| purpose_filter.set(Some(p))
+                                                        >
+                                                            {tr.t(p.message_id())}
+                                                        </button>
+                                                    }
+                                                })
+                                                .collect_view()}
+                                        </div>
+                                    </div>
+                                    {
+                                        let entries = entries.clone();
+                                        move || {
+                                            let needle = host_search.get().trim().to_lowercase();
+                                            let only = purpose_filter.get();
+                                            let shown: Vec<LedgerEntry> = entries
+                                                .iter()
+                                                .filter(|e| only.is_none_or(|p| p == e.purpose))
+                                                .filter(|e| needle.is_empty() || e.host.to_lowercase().contains(&needle))
+                                                .cloned()
+                                                .collect();
+                                            if shown.is_empty() {
+                                                view! { <p class="muted">{tr.t("filter-no-match")}</p> }.into_any()
+                                            } else {
+                                                requests_table(tr, &shown, show_all).into_any()
+                                            }
+                                        }
+                                    }
                                     <p class="subtle small">{tr.t("ledger-sizes-note")}</p>
                                 </AdvancedOnly>
                                 <div class="btn-row">

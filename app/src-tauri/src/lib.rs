@@ -79,6 +79,7 @@ pub fn run() {
             commands::set_theme,
             commands::set_display_mode,
             commands::dismiss_start_here,
+            commands::set_bigger_text,
             commands::set_locale,
             commands::reset_storage,
             commands::get_profile,

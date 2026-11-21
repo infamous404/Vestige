@@ -24,6 +24,35 @@ fn lang(tr: Tr) -> &'static str {
     }
 }
 
+/// Advanced only: every step, the steps still to do, or the steps done (local, reset when
+/// leaving the page).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum StepFilter {
+    All,
+    ToDo,
+    Done,
+}
+
+impl StepFilter {
+    const ALL: [Self; 3] = [Self::All, Self::ToDo, Self::Done];
+
+    fn message_id(self) -> &'static str {
+        match self {
+            Self::All => "filter-all",
+            Self::ToDo => "plan-filter-to-do",
+            Self::Done => "plan-filter-done",
+        }
+    }
+
+    fn matches(self, resolved: bool) -> bool {
+        match self {
+            Self::All => true,
+            Self::ToDo => !resolved,
+            Self::Done => resolved,
+        }
+    }
+}
+
 #[component]
 pub(crate) fn ActionPlanPage() -> impl IntoView {
     let tr = use_tr();
@@ -65,6 +94,7 @@ pub(crate) fn ActionPlanPage() -> impl IntoView {
     // Simple: "My plan", "2 of 5 done", only the current step open (the next one opens when a
     // step is marked done). Advanced: as before, every step open.
     let advanced = use_advanced();
+    let step_filter = RwSignal::new(StepFilter::All);
     view! {
         <div class="stack">
             <section class="card plan-header">
@@ -74,6 +104,24 @@ pub(crate) fn ActionPlanPage() -> impl IntoView {
                 <h1>{move || tr.t(if advanced.get() { "plan-title" } else { "simple-plan-title" })}</h1>
                 <AdvancedOnly>
                     <p class="subtle">{move || tr.t("plan-intro")}</p>
+                    <div class="filters" role="group" aria-label=move || tr.t("plan-filter")>
+                        {StepFilter::ALL
+                            .into_iter()
+                            .map(|f| {
+                                view! {
+                                    <button
+                                        type="button"
+                                        class="filter-pill"
+                                        class:active=move || step_filter.get() == f
+                                        aria-pressed=move || (step_filter.get() == f).to_string()
+                                        on:click=move |_| step_filter.set(f)
+                                    >
+                                        {move || tr.t(f.message_id())}
+                                    </button>
+                                }
+                            })
+                            .collect_view()}
+                    </div>
                 </AdvancedOnly>
                 {move || {
                     plan.get()
@@ -142,7 +190,12 @@ pub(crate) fn ActionPlanPage() -> impl IntoView {
                             let key = key.clone();
                             move || is_resolved(&key)
                         });
-                        step_view(tr, i, current == Some(i), step, cards, resolved, set_resolved)
+                        let hidden = move || advanced.get() && !step_filter.get().matches(resolved.get());
+                        view! {
+                            <div class="plan-step" class:hidden-row=hidden>
+                                {step_view(tr, i, current == Some(i), step, cards, resolved, set_resolved)}
+                            </div>
+                        }
                     })
                     .collect_view()
                     .into_any()

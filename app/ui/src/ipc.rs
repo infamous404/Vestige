@@ -109,6 +109,8 @@ thread_local! {
             },
             display_chosen: preview_flag("skip-intro"),
             start_here_dismissed: preview_flag("no-start-here"),
+            // `#bigger` turns on Bigger text.
+            bigger_text: preview_flag("bigger"),
             // `#linux` shows the Linux wording (Secret Service) for the keychain texts.
             keychain: if preview_flag("linux") {
                 vestige_ipc::Keychain::SecretService
@@ -1143,6 +1145,17 @@ pub(crate) async fn ledger_count() -> IpcResult<u64> {
     } else {
         let cleared = preview(|p| p.ledger_cleared);
         Ok(preview_ledger(cleared).entries.len() as u64)
+    }
+}
+
+pub(crate) async fn set_bigger_text(enabled: bool) -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(cmd::SET_BIGGER_TEXT, Some(SetFlag { enabled })).await
+    } else {
+        Ok(preview(|p| {
+            p.status.bigger_text = enabled;
+            p.status.clone()
+        }))
     }
 }
 

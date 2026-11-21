@@ -17,7 +17,7 @@ use vestige_ipc::PASSWORD_HIDE_SECS;
 use zeroize::Zeroize as _;
 
 use crate::app::{Errors, StatusCtx};
-use crate::display::AdvancedOnly;
+use crate::display::{AdvancedOnly, SimpleOnly, use_advanced};
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -54,6 +54,13 @@ fn strength_keys(strength: Strength) -> (&'static str, &'static str, &'static st
         ),
     }
 }
+
+/// Simple: three lengths instead of the slider (any length 8 to 128 stays in Advanced).
+const SIMPLE_LENGTHS: [(u8, &str); 3] = [
+    (12, "simple-length-short"),
+    (20, "simple-length-normal"),
+    (32, "simple-length-long"),
+];
 
 fn char_class(c: char) -> &'static str {
     match CharClass::of(c) {
@@ -190,6 +197,7 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
 
     let bits = move || options.with(GeneratorOptions::whole_bits);
     let length = move || options.with(|o| o.length);
+    let advanced = use_advanced();
 
     let switch = move |id: &'static str,
                        title_key: &'static str,
@@ -223,7 +231,7 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
 
     view! {
         <div class="page-head">
-            <h1>{move || tr.t("nav-generator")}</h1>
+            <h1>{move || tr.t(if advanced.get() { "nav-generator" } else { "simple-nav-generator" })}</h1>
         </div>
         <div class="stack">
             <section class="card generator-card" aria-labelledby="generator-output-title">
@@ -268,11 +276,13 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
                             .into_any()
                     }
                 }}
-                <p class="pw-legend" aria-hidden="true">
-                    <span class="pw-letter">{move || tr.t("generator-legend-letters")}</span>
-                    <span class="pw-digit">{move || tr.t("generator-legend-digits")}</span>
-                    <span class="pw-symbol">{move || tr.t("generator-legend-symbols")}</span>
-                </p>
+                <AdvancedOnly>
+                    <p class="pw-legend" aria-hidden="true">
+                        <span class="pw-letter">{move || tr.t("generator-legend-letters")}</span>
+                        <span class="pw-digit">{move || tr.t("generator-legend-digits")}</span>
+                        <span class="pw-symbol">{move || tr.t("generator-legend-symbols")}</span>
+                    </p>
+                </AdvancedOnly>
                 <div class="generator-bar">
                     {move || {
                         let (label, help, class) = strength_keys(Strength::from_bits(bits()));
@@ -298,11 +308,11 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
                             on:click=move |_| generate()
                         >
                             {icon(Icon::Refresh)}
-                            <span>{move || tr.t("generator-new")}</span>
+                            <span>{move || tr.t(if advanced.get() { "generator-new" } else { "simple-another" })}</span>
                         </button>
                         <button
                             type="button"
-                            class="btn btn-primary"
+                            class=move || if advanced.get() { "btn btn-primary" } else { "btn btn-primary btn-main" }
                             disabled=move || timed_out.get() || password.with(String::is_empty)
                             on:click=copy
                         >
@@ -354,6 +364,34 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
                 </AdvancedOnly>
             </section>
 
+            <SimpleOnly>
+                <section class="card" aria-labelledby="simple-length-title">
+                    <div class="settings-row">
+                        <div class="label">
+                            <strong id="simple-length-title">{move || tr.t("generator-length")}</strong>
+                        </div>
+                        <div class="segmented" role="group" aria-labelledby="simple-length-title">
+                            {SIMPLE_LENGTHS
+                                .into_iter()
+                                .map(|(n, key)| {
+                                    view! {
+                                        <button
+                                            type="button"
+                                            class="seg-btn"
+                                            class:active=move || length() == n
+                                            aria-pressed=move || (length() == n).to_string()
+                                            on:click=move |_| set_option(&|o| o.length = n)
+                                        >
+                                            {move || tr.t(key)}
+                                        </button>
+                                    }
+                                })
+                                .collect_view()}
+                        </div>
+                    </div>
+                </section>
+            </SimpleOnly>
+            <AdvancedOnly>
             <section class="card" aria-labelledby="generator-options-title">
                 <h2 id="generator-options-title">{move || tr.t("generator-options-title")}</h2>
                 <div class="settings-row">
@@ -430,8 +468,7 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
                     |o| o.symbols,
                     |o, v| o.symbols = v,
                 )}
-                // Finer options: Advanced only (their saved values still apply in Simple).
-                <AdvancedOnly>
+                // Options: Advanced only (their saved values still apply in Simple).
                     {switch(
                         "generator-look-alikes",
                         "generator-look-alikes",
@@ -446,8 +483,8 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
                         |o| o.one_of_each,
                         |o, v| o.one_of_each = v,
                     )}
-                </AdvancedOnly>
             </section>
+            </AdvancedOnly>
 
             <section class="card" aria-labelledby="generator-privacy-title">
                 <h2 id="generator-privacy-title">{move || tr.t("generator-privacy-title")}</h2>

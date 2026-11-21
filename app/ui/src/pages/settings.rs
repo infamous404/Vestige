@@ -74,6 +74,7 @@ pub(crate) fn Settings() -> impl IntoView {
             let updated = match which {
                 "offline" => ipc::set_offline(enabled).await,
                 "host-sites" => ipc::set_username_host_sites(enabled).await,
+                "bigger" => ipc::set_bigger_text(enabled).await,
                 _ => ipc::set_demo(enabled).await,
             };
             match updated {
@@ -137,6 +138,12 @@ pub(crate) fn Settings() -> impl IntoView {
                     </div>
                     <DisplaySwitch />
                 </div>
+                {switch(
+                    "bigger",
+                    "settings-bigger-text",
+                    "settings-bigger-text-help",
+                    |s| s.as_ref().is_some_and(|s| s.bigger_text),
+                )}
                 <div class="settings-row">
                     <div class="label">
                         <strong>{move || tr.t("lang-label")}</strong>
@@ -253,6 +260,7 @@ pub(crate) fn Settings() -> impl IntoView {
 #[component]
 fn ExportCard() -> impl IntoView {
     let tr = use_tr();
+    let advanced = crate::display::use_advanced();
     let full = RwSignal::new(false);
     let busy = RwSignal::new(false);
     let saved = RwSignal::new(None::<String>);
@@ -303,7 +311,7 @@ fn ExportCard() -> impl IntoView {
                     disabled=move || busy.get()
                     on:click=move |_| export(false)
                 >
-                    {move || tr.t("settings-export-button")}
+                    {move || tr.t(if advanced.get() { "settings-export-button" } else { "simple-save-report" })}
                 </button>
                 <AdvancedOnly>
                     <button

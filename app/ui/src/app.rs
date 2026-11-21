@@ -60,14 +60,17 @@ pub(crate) fn App() -> impl IntoView {
         }
     });
 
-    // Keep <html data-theme>, <html data-display> and <html lang> in sync for CSS and screen
-    // readers. `data-display="simple"` makes text and buttons larger (CSS only).
+    // Keep <html data-theme>, <html data-display>, <html data-text> and <html lang> in sync for
+    // CSS and screen readers. `data-display="simple"` makes text and buttons larger and
+    // `data-text="bigger"` (Settings → Bigger text) larger still (CSS only).
     Effect::new(move |_| {
         let (t, l, d) = (theme.get(), tr.locale.get(), display.get());
+        let bigger = status.with(|s| s.as_ref().is_some_and(|s| s.bigger_text));
         if let Some(root) = document().document_element() {
             let _ = root.set_attribute("data-theme", t.as_str());
             let _ = root.set_attribute("lang", l.tag());
             let _ = root.set_attribute("data-display", d.as_str());
+            let _ = root.set_attribute("data-text", if bigger { "bigger" } else { "normal" });
         }
     });
 

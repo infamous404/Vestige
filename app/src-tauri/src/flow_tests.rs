@@ -1457,3 +1457,33 @@ async fn display_mode_is_saved_sends_nothing_and_resets_with_delete_all() {
         "asked again after Delete all my data"
     );
 }
+
+/// Simple mode v2: Bigger text is off by default, saved in the database, sends nothing, and goes
+/// back to off with "Delete all my data".
+#[tokio::test]
+async fn bigger_text_is_saved_sends_nothing_and_resets_with_delete_all() {
+    let flow = Flow::start().await;
+    flow.first_run();
+    assert!(!cmd::app_status(flow.state()).bigger_text, "off by default");
+
+    let ledger_before = data::get_ledger(flow.state()).entries.len();
+    let set = |enabled| cmd::set_bigger_text(flow.state(), SetFlag { enabled }).unwrap();
+    assert!(set(true).bigger_text);
+    assert!(
+        cmd::app_status(flow.state()).bigger_text,
+        "read back from the database"
+    );
+    assert!(!set(false).bigger_text);
+    assert_eq!(
+        data::get_ledger(flow.state()).entries.len(),
+        ledger_before,
+        "changing the text size makes no network request"
+    );
+
+    set(true);
+    data::delete_all_data(flow.state(), DeleteAll { confirmed: true }).unwrap();
+    assert!(
+        !cmd::app_status(flow.state()).bigger_text,
+        "off again after Delete all my data"
+    );
+}

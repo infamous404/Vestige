@@ -39,6 +39,124 @@ fn tag_view(tr: Tr, tag: Tag, os: Os) -> impl IntoView {
     view! { <span class=class>{check.then(|| icon(Icon::Check))} {tr.t(key)}</span> }
 }
 
+/// Advanced only: which programs the list shows (local, reset when leaving the page).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TagFilter {
+    All,
+    TakeALook,
+    NotOnList,
+    Known,
+    System,
+}
+
+impl TagFilter {
+    const ALL: [Self; 5] = [
+        Self::All,
+        Self::TakeALook,
+        Self::NotOnList,
+        Self::Known,
+        Self::System,
+    ];
+
+    fn message_id(self) -> &'static str {
+        match self {
+            Self::All => "filter-all",
+            Self::TakeALook => "conn-tag-take-a-look",
+            Self::NotOnList => "conn-tag-not-on-list",
+            Self::Known => "conn-tag-known",
+            Self::System => "conn-filter-system",
+        }
+    }
+
+    fn matches(self, tag: Tag) -> bool {
+        match self {
+            Self::All => true,
+            Self::TakeALook => tag == Tag::TakeALook,
+            Self::NotOnList => matches!(tag, Tag::NotOnList | Tag::Unidentified),
+            Self::Known => tag == Tag::Known,
+            Self::System => tag == Tag::System,
+        }
+    }
+}
+
+/// Advanced only: internet, local network, or both.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ReachFilter {
+    All,
+    Internet,
+    Local,
+}
+
+impl ReachFilter {
+    const ALL: [Self; 3] = [Self::All, Self::Internet, Self::Local];
+
+    fn message_id(self) -> &'static str {
+        match self {
+            Self::All => "filter-all",
+            Self::Internet => "conn-filter-internet",
+            Self::Local => "conn-filter-local",
+        }
+    }
+
+    fn matches(self, row: &ProgramRow) -> bool {
+        match self {
+            Self::All => true,
+            Self::Internet => row.internet > 0,
+            Self::Local => row.local_network > 0,
+        }
+    }
+}
+
+/// A row of filter pills (Advanced), the same look as the username results.
+fn pills<F: Copy + PartialEq + Send + Sync + 'static>(
+    tr: Tr,
+    label: &'static str,
+    all: &[F],
+    message_id: fn(F) -> &'static str,
+    current: RwSignal<F>,
+) -> impl IntoView {
+    let buttons = all
+        .iter()
+        .copied()
+        .map(|f| {
+            view! {
+                <button
+                    type="button"
+                    class="filter-pill"
+                    class:active=move || current.get() == f
+                    aria-pressed=move || (current.get() == f).to_string()
+                    on:click=move |_| current.set(f)
+                >
+                    {move || tr.t(message_id(f))}
+                </button>
+            }
+        })
+        .collect_view();
+    view! {
+        <div class="filters" role="group" aria-label=move || tr.t(label)>
+            {buttons}
+        </div>
+    }
+}
+
+/// Simple: one plain sentence when the protection is clearly fine or clearly missing.
+fn simple_wifi_key(status: WifiStatus) -> Option<&'static str> {
+    match status {
+        WifiStatus::Connected {
+            protection: Some(p),
+            ..
+        } => match p {
+            Protection::Open => Some("simple-wifi-open"),
+            Protection::Wpa2Personal
+            | Protection::Wpa2Enterprise
+            | Protection::Wpa3Personal
+            | Protection::Wpa3Enterprise => Some("simple-wifi-fine"),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 fn country_name(tr: Tr, c: &Country) -> String {
     match tr.locale.get_untracked() {
         Locale::FrCa => c.name.fr.clone(),
@@ -242,7 +360,7 @@ fn row_view(tr: Tr, row: ProgramRow, os: Os, advanced: Signal<bool>) -> impl Int
        }
 }
 
-fn bucket_list<T>(tr: Tr, buckets: &[Bucket<T>], label: impl Fn(&T) -> String) -> impl IntoView {
+fn bucket_list<T>(tr: Tr, buckets: Vec<Bucket<T>>, label: impl Fn(&T) -> String) -> impl IntoView {
     let items: Vec<(String, String)> = buckets
         .iter()
         .map(|b| {
@@ -319,7 +437,17 @@ fn encryption_key(e: Encryption) -> &'static str {
     }
 }
 
-fn wifi_view(tr: Tr, status: WifiStatus, os: Os) -> impl IntoView {
+fn wifi_view(tr: Tr, status: WifiStatus, os: Os, advanced: Signal<bool>) -> impl IntoView {
+    if let (false, Some(key)) = (advanced.get_untracked(), simple_wifi_key(status)) {
+        return view! {
+            <section class="card" aria-labelledby="wifi-title">
+                <h2 id="wifi-title">{tr.t("wifi-title")}</h2>
+                <p class="simple-line">{tr.t(key)}</p>
+                <p class="subtle">{tr.t("wifi-no-name")}</p>
+            </section>
+        }
+        .into_any();
+    }
     let body = match status {
         WifiStatus::NotWifi => view! { <p>{tr.t("wifi-not-wifi")}</p> }.into_any(),
         WifiStatus::Unavailable => view! { <p>{tr.t("wifi-unavailable")}</p> }.into_any(),
@@ -369,6 +497,7 @@ fn wifi_view(tr: Tr, status: WifiStatus, os: Os) -> impl IntoView {
             <p class="subtle">{tr.t("wifi-no-name")}</p>
         </section>
     }
+    .into_any()
 }
 
 #[component]
@@ -380,6 +509,10 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
     let advanced = crate::display::use_advanced();
     let loading = RwSignal::new(false);
     let wifi = RwSignal::new(None::<WifiStatus>);
+    // Advanced filters: local only, kept when the language changes, reset when leaving.
+    let search = RwSignal::new(String::new());
+    let tag_filter = RwSignal::new(TagFilter::All);
+    let reach_filter = RwSignal::new(ReachFilter::All);
 
     let refresh = move || {
         loading.set(true);
@@ -402,7 +535,9 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
 
     view! {
         <div class="page-head">
-            <h1>{move || tr.t("nav-connections")}</h1>
+            <h1>
+                {move || tr.t(if advanced.get() { "nav-connections" } else { "simple-nav-computer" })}
+            </h1>
             <div class="btn-row">
                 <button
                     type="button"
@@ -416,7 +551,9 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
             </div>
         </div>
         <div class="stack">
-            <p class="subtle">{move || tr.t("conn-intro")}</p>
+            <AdvancedOnly>
+                <p class="subtle">{move || tr.t("conn-intro")}</p>
+            </AdvancedOnly>
             {move || match report.get() {
                 None => view! { <p class="muted">{tr.t("loading")}</p> }.into_any(),
                 Some(Err(())) => {
@@ -427,128 +564,256 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
                     }
                         .into_any()
                 }
-                Some(Ok(r)) => {
-                    let os = r.os;
-                    let overview = r.overview;
-                    let (brief, notes, full) = tr.with(|i18n| {
-                        (
-                            i18n.explain(Subject::ConnectionsBrief(&overview)),
-                            i18n.explain(Subject::ConnectionsNotes(&overview)),
-                            i18n.explain(Subject::Connections(&overview)),
-                        )
-                    });
-                    let taken = tr
-                        .t_strings(
-                            "conn-taken-at",
-                            &[("time", date_time(r.taken_at, tr.locale.get()))],
-                        );
-                    let empty = r.rows.iter().all(|row| row.internet + row.local_network == 0)
-                        && r.rows.iter().all(|row| !row.listening.iter().any(|l| l.open_to_network));
-                    let rows = r.rows.clone();
-                    view! {
-                        {r
-                            .demo
-                            .then(|| {
-                                view! {
-                                    <p class="banner banner-info" role="note">
-                                        {icon(Icon::Info)} <span>{tr.t("conn-demo")}</span>
-                                    </p>
-                                }
-                            })}
-                        <section class="card" aria-labelledby="conn-normal-title">
-                            <h2 id="conn-normal-title">{tr.t("conn-normal-title")}</h2>
-                            // Simple: the counts, explanations behind "Why?". Advanced: all.
-                            <SimpleOnly>
-                                <p aria-live="polite">{brief.clone()}</p>
-                                {(!notes.is_empty())
-                                    .then(|| {
-                                        view! {
-                                            <details class="conn-why">
-                                                <summary>{tr.t("conn-normal-why")}</summary>
-                                                <p>{notes.clone()}</p>
-                                            </details>
-                                        }
-                                    })}
-                            </SimpleOnly>
-                            <AdvancedOnly>
-                                <p aria-live="polite">{full.clone()}</p>
-                            </AdvancedOnly>
-                            <p class="subtle">{taken}</p>
-                            <p class="subtle">{tr.t("conn-limits")}</p>
-                        </section>
-                        <section class="card" aria-labelledby="conn-where-title">
-                            <h2 id="conn-where-title">{tr.t("conn-where-title")}</h2>
-                            <p>
-                                {tr.with(|i18n| i18n.explain(Subject::Destinations(&r.destinations)))}
-                            </p>
-                            {(r.destinations.addresses > 0)
-                                .then(|| {
-                                    view! {
-                                        <div class="where-grid">
-                                            <div>
-                                                <h3>{tr.t("conn-where-countries")}</h3>
-                                                {bucket_list(
-                                                    tr,
-                                                    &r.destinations.by_country,
-                                                    move |c| country_name(tr, c),
-                                                )}
-                                            </div>
-                                            <div>
-                                                <h3>{tr.t("conn-where-networks")}</h3>
-                                                {bucket_list(
-                                                    tr,
-                                                    &r.destinations.by_network,
-                                                    move |n| network_text(tr, n),
-                                                )}
-                                            </div>
-                                        </div>
-                                    }
-                                })}
-                            <p class="conn-approximate">
-                                {icon(Icon::Info)} <span>{tr.t("conn-approximate")}</span>
-                            </p>
-                            <p class="subtle">{tr.t("conn-attribution")}</p>
-                        </section>
-                        {move || wifi.get().map(|w| wifi_view(tr, w, os))}
-                        <section class="card" aria-labelledby="conn-programs-title">
-                            <h2 id="conn-programs-title">{tr.t("conn-programs-title")}</h2>
-                            {if empty {
-                                view! { <p class="muted">{tr.t("conn-empty")}</p> }.into_any()
-                            } else {
-                                view! {
-                                    <ul class="conn-list">
-                                        {rows
-                                            .into_iter()
-                                            .filter(|row| {
-                                                row.internet + row.local_network > 0
-                                                    || row.listening.iter().any(|l| l.open_to_network)
-                                            })
-                                            .map(|row| row_view(tr, row, os, advanced))
-                                            .collect_view()}
-                                    </ul>
-                                }
-                                    .into_any()
-                            }}
-                            {(overview.recently_closed > 0)
-                                .then(|| {
-                                    view! {
-                                        <p class="subtle">
-                                            {tr.t_counts(
-                                                "conn-recently-closed",
-                                                &[("count", u64::from(overview.recently_closed))],
-                                            )}
-                                        </p>
-                                    }
-                                })}
-                        </section>
-                        <section class="card" aria-labelledby="conn-what-title">
-                            <h2 id="conn-what-title">{tr.t("conn-what-title")}</h2>
-                            <p>{tr.t("conn-what-body")}</p>
-                        </section>
-                    }
-                        .into_any()
-                }
+                Some(Ok(r)) => report_view(tr, r, advanced, wifi, search, tag_filter, reach_filter),
             }}
         </div>
+    }
+}
+
+/// Simple: "Most connections go to: Canada, United States." (the two largest countries).
+fn top_countries(tr: Tr, r: &ConnectionsReport) -> String {
+    let names: Vec<String> = r
+        .destinations
+        .by_country
+        .iter()
+        .filter_map(|b| b.key.as_ref())
+        .take(2)
+        .map(|c| country_name(tr, c))
+        .collect();
+    if names.is_empty() {
+        tr.t("simple-where-none")
+    } else {
+        tr.t_strings(
+            "simple-where-top",
+            &[("countries", tr.with(|i| i.list(&names)))],
+        )
+    }
+}
+
+fn report_view(
+    tr: Tr,
+    r: ConnectionsReport,
+    advanced: Signal<bool>,
+    wifi: RwSignal<Option<WifiStatus>>,
+    search: RwSignal<String>,
+    tag_filter: RwSignal<TagFilter>,
+    reach_filter: RwSignal<ReachFilter>,
+) -> AnyView {
+    let os = r.os;
+    let overview = r.overview;
+    let (status_line, brief, notes, full, destinations) = tr.with(|i18n| {
+        (
+            i18n.explain(Subject::ConnectionsStatus(&overview)),
+            i18n.explain(Subject::ConnectionsBrief(&overview)),
+            i18n.explain(Subject::ConnectionsNotes(&overview)),
+            i18n.explain(Subject::Connections(&overview)),
+            i18n.explain(Subject::Destinations(&r.destinations)),
+        )
+    });
+    let taken = tr.t_strings(
+        "conn-taken-at",
+        &[("time", date_time(r.taken_at, tr.locale.get()))],
+    );
+    let top = top_countries(tr, &r);
+    // Programs with something to show: a connection, or a port open to the network.
+    let rows: Vec<ProgramRow> = r
+        .rows
+        .iter()
+        .filter(|row| {
+            row.internet + row.local_network > 0 || row.listening.iter().any(|l| l.open_to_network)
+        })
+        .cloned()
+        .collect();
+    let empty = rows.is_empty();
+    let rows = StoredValue::new(rows);
+    let has_places = r.destinations.addresses > 0;
+    let by_country = r.destinations.by_country.clone();
+    let by_network = r.destinations.by_network.clone();
+
+    view! {
+        {r
+            .demo
+            .then(|| {
+                view! {
+                    <p class="banner banner-info" role="note">
+                        {icon(Icon::Info)} <span>{tr.t("conn-demo")}</span>
+                    </p>
+                }
+            })}
+        <section class="card" aria-labelledby="conn-normal-title">
+            <h2 id="conn-normal-title">{tr.t("conn-normal-title")}</h2>
+            // Simple: the counts, explanations behind "Why?". Advanced: all.
+            <SimpleOnly>
+                <p class="simple-headline" aria-live="polite">{status_line.clone()}</p>
+                <p>{brief.clone()}</p>
+                {(!notes.is_empty())
+                    .then(|| {
+                        view! {
+                            <details class="conn-why">
+                                <summary>{tr.t("conn-normal-why")}</summary>
+                                <p>{notes.clone()}</p>
+                            </details>
+                        }
+                    })}
+            </SimpleOnly>
+            <AdvancedOnly>
+                <p aria-live="polite">{full.clone()}</p>
+            </AdvancedOnly>
+            <p class="subtle">{taken}</p>
+            <p class="subtle">{tr.t("conn-limits")}</p>
+        </section>
+        <section class="card" aria-labelledby="conn-where-title">
+            <h2 id="conn-where-title">{tr.t("conn-where-title")}</h2>
+            <SimpleOnly>
+                <p>{top.clone()}</p>
+            </SimpleOnly>
+            <AdvancedOnly>
+                <p>{destinations.clone()}</p>
+                {has_places
+                    .then(|| {
+                        view! {
+                            <div class="where-grid">
+                                <div>
+                                    <h3>{tr.t("conn-where-countries")}</h3>
+                                    {bucket_list(tr, by_country.clone(), move |c| country_name(tr, c))}
+                                </div>
+                                <div>
+                                    <h3>{tr.t("conn-where-networks")}</h3>
+                                    {bucket_list(tr, by_network.clone(), move |n| network_text(tr, n))}
+                                </div>
+                            </div>
+                        }
+                    })}
+            </AdvancedOnly>
+            <p class="conn-approximate">
+                {icon(Icon::Info)} <span>{tr.t("conn-approximate")}</span>
+            </p>
+            <p class="subtle">{tr.t("conn-attribution")}</p>
+        </section>
+        {move || wifi.get().map(|w| wifi_view(tr, w, os, advanced))}
+        <section class="card" aria-labelledby="conn-programs-title">
+            <h2 id="conn-programs-title">{tr.t("conn-programs-title")}</h2>
+            {if empty {
+                view! { <p class="muted">{tr.t("conn-empty")}</p> }.into_any()
+            } else {
+                view! {
+                    <SimpleOnly>{simple_programs(tr, rows, os, advanced)}</SimpleOnly>
+                    <AdvancedOnly>
+                        {advanced_programs(tr, rows, os, advanced, search, tag_filter, reach_filter)}
+                    </AdvancedOnly>
+                }
+                    .into_any()
+            }}
+            {(overview.recently_closed > 0)
+                .then(|| {
+                    view! {
+                        <p class="subtle">
+                            {tr.t_counts(
+                                "conn-recently-closed",
+                                &[("count", u64::from(overview.recently_closed))],
+                            )}
+                        </p>
+                    }
+                })}
+        </section>
+        <AdvancedOnly>
+            <section class="card" aria-labelledby="conn-what-title">
+                <h2 id="conn-what-title">{tr.t("conn-what-title")}</h2>
+                <p>{tr.t("conn-what-body")}</p>
+            </section>
+        </AdvancedOnly>
+    }
+        .into_any()
+}
+
+/// Simple: the programs worth a look first (open in a list), the others folded under
+/// "Other programs (N)".
+fn simple_programs(
+    tr: Tr,
+    rows: StoredValue<Vec<ProgramRow>>,
+    os: Os,
+    advanced: Signal<bool>,
+) -> impl IntoView {
+    let (look, others): (Vec<ProgramRow>, Vec<ProgramRow>) = rows
+        .get_value()
+        .into_iter()
+        .partition(|row| row.tag == Tag::TakeALook);
+    let count = others.len() as u64;
+    view! {
+        {(!look.is_empty())
+            .then(|| {
+                view! {
+                    <ul class="conn-list">
+                        {look.into_iter().map(|row| row_view(tr, row, os, advanced)).collect_view()}
+                    </ul>
+                }
+            })}
+        {(count > 0)
+            .then(|| {
+                view! {
+                    <details class="simple-fold">
+                        <summary>{tr.t_counts("simple-other-programs", &[("count", count)])}</summary>
+                        <ul class="conn-list">
+                            {others
+                                .into_iter()
+                                .map(|row| row_view(tr, row, os, advanced))
+                                .collect_view()}
+                        </ul>
+                    </details>
+                }
+            })}
+    }
+}
+
+/// Advanced: every program, with a search by name and filters by tag and by reach.
+fn advanced_programs(
+    tr: Tr,
+    rows: StoredValue<Vec<ProgramRow>>,
+    os: Os,
+    advanced: Signal<bool>,
+    search: RwSignal<String>,
+    tag_filter: RwSignal<TagFilter>,
+    reach_filter: RwSignal<ReachFilter>,
+) -> impl IntoView {
+    view! {
+        <div class="list-tools">
+            <label class="visually-hidden" for="conn-search">{move || tr.t("conn-search")}</label>
+            <input
+                id="conn-search"
+                class="input"
+                type="search"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder=move || tr.t("conn-search")
+                prop:value=move || search.get()
+                on:input=move |ev| search.set(event_target_value(&ev))
+            />
+            {pills(tr, "conn-filter-tag", &TagFilter::ALL, TagFilter::message_id, tag_filter)}
+            {pills(tr, "conn-filter-reach", &ReachFilter::ALL, ReachFilter::message_id, reach_filter)}
+        </div>
+        {move || {
+            let needle = search.get().trim().to_lowercase();
+            let (tag, reach) = (tag_filter.get(), reach_filter.get());
+            let shown: Vec<ProgramRow> = rows.with_value(|all| {
+                all.iter()
+                    .filter(|row| tag.matches(row.tag) && reach.matches(row))
+                    .filter(|row| {
+                        needle.is_empty()
+                            || row.name.as_deref().is_some_and(|n| n.to_lowercase().contains(&needle))
+                    })
+                    .cloned()
+                    .collect()
+            });
+            if shown.is_empty() {
+                view! { <p class="muted">{tr.t("filter-no-match")}</p> }.into_any()
+            } else {
+                view! {
+                    <ul class="conn-list">
+                        {shown.into_iter().map(|row| row_view(tr, row, os, advanced)).collect_view()}
+                    </ul>
+                }
+                    .into_any()
+            }
+        }}
     }
 }

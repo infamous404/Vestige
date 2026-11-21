@@ -87,6 +87,8 @@ pub enum SettingKey {
     DisplayMode,
     /// "true" once the user dismissed the Dashboard's "Start here" checklist (display only).
     StartHereDismissed,
+    /// "true" when Simple uses bigger text (20 px instead of 18 px). Display only.
+    BiggerText,
 }
 
 impl SettingKey {
@@ -106,6 +108,7 @@ impl SettingKey {
             Self::GeneratorOptions => "generator.options",
             Self::DisplayMode => "ui.display",
             Self::StartHereDismissed => "ui.start_here_dismissed",
+            Self::BiggerText => "ui.bigger_text",
         }
     }
 }

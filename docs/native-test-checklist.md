@@ -422,6 +422,42 @@ service `Vestige-dev`; never the installed app's data). The exact commands are i
 - [ ] Copy, then close Vestige at once: the password can no longer be pasted.
 - [ ] Settings → Delete all my data: both `Vestige-dev` keyring entries are gone.
 
+### A27. Simple mode v2 (added 2026-11-21; Windows, then the Ubuntu VM)
+
+Release build in a throwaway folder (`cargo xtask release --no-bundle`, then `cargo xtask demo`);
+fake data only (`test@example.com`, demo mode for a result). Design: `docs/design/simple-mode-v2.md`.
+
+- [ ] First run in 3 screens: agree (step 1 of 3), email (step 2 of 3), result. No Simple or
+      Advanced question. "Also check a password (optional)" opens a second field. Skip works.
+- [ ] Simple Home: one sentence, the level as a word and a shape (no number), **Why?** opens the
+      points (whole numbers, adding up to the score), one next step. Advanced shows the gauge,
+      the number and points with decimals.
+- [ ] Demo mode off, offline mode on, then **Check**: "We could not check everything… This is
+      not a clean result" and "Not checked", never a clean result.
+- [ ] My plan (Simple): only the current step is open; **It’s done** opens the next one; one
+      official help page per step. Advanced: All / To do / Done filters.
+- [ ] Simple sidebar: Home, My plan, My computer, Password maker, Learn, Settings. Past checks is
+      reached from Home, Requests sent from the top-bar line. No theme button in the top bar
+      (it is in Settings). Advanced: the 5 groups, History and Network ledger.
+- [ ] My computer (Simple): one status sentence, the Wi-Fi sentence, "Most connections go to",
+      "Approximate, never proof" and the DB-IP credit. Advanced: search by program, filter by
+      kind and by internet / local network.
+- [ ] Password maker (Simple): Short / Normal / Long change the length; Copy works and the
+      clipboard is cleared after 30 seconds (as A15).
+- [ ] Learn (Simple): topic tiles; a tile opens its entries and "All topics" goes back; "Open
+      the page" still shows the "this leaves Vestige" step. Advanced: search, section and
+      "Open source only" filters.
+- [ ] Requests sent (Simple): the count sentence, one line per service, the WebView2 note.
+      Advanced: the full table with host search and purpose filter.
+- [ ] Settings → **Bigger text**: all text grows at once in both views, no sideways scrolling
+      at 1100 px; close and reopen: still on. Delete all my data: back to off.
+- [ ] Both languages: switch FR/EN on every page; filters keep their choice. French Simple
+      says « demandes », never « requêtes ».
+- [ ] Keyboard: Tab reaches every control in order with a visible ring (thicker in Simple);
+      Enter and Space activate the tiles, pills and links. Narrator (Windows) / Orca (Linux)
+      reads the level word on Home and the status sentence on My computer.
+- [ ] Network: `cargo xtask netcheck` after these checks shows no new host.
+
 ## Part B: development build (restart checks)
 
 ```powershell

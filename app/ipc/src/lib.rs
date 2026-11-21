@@ -17,6 +17,7 @@ pub mod cmd {
     pub const SET_THEME: &str = "set_theme";
     pub const SET_DISPLAY_MODE: &str = "set_display_mode";
     pub const DISMISS_START_HERE: &str = "dismiss_start_here";
+    pub const SET_BIGGER_TEXT: &str = "set_bigger_text";
     pub const SET_LOCALE: &str = "set_locale";
     pub const RESET_STORAGE: &str = "reset_storage";
     pub const GET_PROFILE: &str = "get_profile";
@@ -214,6 +215,9 @@ pub struct AppStatus {
     /// The Dashboard's "Start here" checklist was dismissed.
     #[serde(default)]
     pub start_here_dismissed: bool,
+    /// Bigger text (Settings; display only).
+    #[serde(default)]
+    pub bigger_text: bool,
     /// Where this system keeps Vestige's keys, so the window names it correctly.
     #[serde(default)]
     pub keychain: Keychain,
@@ -381,6 +385,7 @@ mod tests {
             display: DisplayMode::Advanced,
             display_chosen: true,
             start_here_dismissed: false,
+            bigger_text: false,
             keychain: Keychain::default(),
         };
         let json = serde_json::to_string(&status).unwrap();

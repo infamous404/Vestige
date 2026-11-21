@@ -1025,3 +1025,76 @@ simple-done = It’s done
 simple-not-done = Not done yet
 simple-help-link = Official help page
 simple-go-home = Go to Home to check
+
+## Simple mode v2, batch B: the other pages, Advanced filters, Bigger text
+simple-nav-history = Past checks
+simple-nav-computer = My computer
+simple-nav-generator = Password maker
+simple-nav-learn = Learn
+simple-nav-ledger = Requests sent
+simple-trust-requests = { $count ->
+    [0] Vestige has sent nothing yet.
+    [one] Vestige has sent 1 request since you opened it.
+   *[other] Vestige has sent { $count } requests since you opened it.
+}
+simple-requests-count = { $count ->
+    [one] 1 request
+   *[other] { $count } requests
+}
+simple-history-title = Past checks
+simple-trend-better = Better than last time.
+simple-trend-worse = Worse than last time. Your plan shows what to do.
+simple-trend-same = Same as last time.
+simple-back-home = Back to Home
+simple-where-top = Most connections go to: { $countries }.
+simple-where-none = No connection to the internet right now.
+simple-wifi-fine = Your Wi-Fi is protected with a password.
+simple-wifi-open = Your Wi-Fi has no password. People nearby could see what you send.
+simple-other-programs = { $count ->
+    [one] Other programs (1)
+   *[other] Other programs ({ $count })
+}
+simple-length-short = Short
+simple-length-normal = Normal
+simple-length-long = Long
+simple-another = Make another
+simple-topic-count = { $count ->
+    [one] 1 tip
+   *[other] { $count } tips
+}
+simple-all-topics = All topics
+simple-username-found = { $count ->
+    [0] Not found on any site.
+    [one] Found on 1 site. Is this you?
+   *[other] Found on { $count } sites. Is this you?
+}
+simple-username-not-checked = { $count ->
+    [one] Not checked on 1 site. This is not a clean result.
+   *[other] Not checked on { $count } sites. This is not a clean result.
+}
+simple-save-report = Save my report (PDF)
+settings-bigger-text = Bigger text
+settings-bigger-text-help = Makes all text larger in both views.
+filter-all = All
+filter-no-match = Nothing matches these filters.
+history-filter = Filter by level
+plan-filter = Show steps
+plan-filter-to-do = To do
+plan-filter-done = Done
+conn-search = Search a program
+conn-filter-tag = Filter by kind
+conn-filter-reach = Filter by where it goes
+conn-filter-system = System
+conn-filter-internet = Internet
+conn-filter-local = Local network
+ledger-search = Search a host
+ledger-filter-purpose = Filter by purpose
+bp-search = Search
+bp-filter-category = Filter by section
+bp-filter-open-source = Open source only
+sites-search = Search a site
+simple-computer-fine = Everything looks normal.
+simple-computer-look = { $count ->
+    [one] 1 program is worth a look. This does not mean it is bad.
+   *[other] { $count } programs are worth a look. This does not mean they are bad.
+}

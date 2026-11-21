@@ -18,6 +18,7 @@ impl Explainer for I18n {
             Subject::Connections(overview) => self.connections_overview(overview),
             Subject::ConnectionsBrief(overview) => self.connections_brief(overview),
             Subject::ConnectionsNotes(overview) => self.connections_notes(overview),
+            Subject::ConnectionsStatus(overview) => self.connections_status(overview),
             Subject::Destinations(d) => self.destinations(d),
         }
     }
@@ -222,6 +223,15 @@ impl I18n {
             sentences.push(self.text("conn-normal-counts", Some(&args)));
         }
         sentences.join(" ")
+    }
+
+    /// My computer (Simple): one status sentence, from the "take a look" count only.
+    pub(crate) fn connections_status(&self, o: &Overview) -> String {
+        if o.to_check == 0 {
+            self.text("simple-computer-fine", None)
+        } else {
+            self.with_count("simple-computer-look", u64::from(o.to_check), &[])
+        }
     }
 
     /// "Is this normal?", second part: the calm explanations (empty when there is nothing to
