@@ -622,14 +622,13 @@ mod connections {
             "4 programs are connected to the internet, to one address. Known: 4 · Not on \
              Vestige’s list yet: 3 · To look at: 1. Not being on Vestige’s list is normal: the \
              list is short and growing, and most programs are fine. It says nothing bad about a \
-             program. One program shows something unusual (a known name in an odd folder, a name \
-             that imitates a system program, or a program running from a temporary or Downloads \
-             folder): take a look below. That alone does not mean anything is wrong. 2 programs \
-             accept connections from other devices on your network. Many programs accept \
-             connections from other devices for normal reasons: file and printer sharing, \
-             casting to a TV, games, sync between your own devices. Windows did not say which \
-             program owns one connection (that needs administrator rights, which Vestige does \
-             not ask for)."
+             program. One program shows something unusual. It may be a known name in an odd \
+             folder, or a name that copies a system program. It may also run from a temporary or \
+             Downloads folder. Take a look below. That alone does not mean anything is wrong. 2 \
+             programs accept connections from other devices on your network. Many programs do \
+             this for normal reasons. Examples: sharing files or a printer, casting to a TV, \
+             games, or syncing your own devices. Windows did not say which program owns one \
+             connection. That needs administrator rights. Vestige does not ask for them."
         );
         assert!(
             !text.to_lowercase().contains("danger"),
@@ -654,7 +653,7 @@ mod connections {
         );
         let fr_busy = fr.explain(Subject::Connections(&busy));
         assert!(
-            fr_busy.contains("Ne pas figurer sur la liste de Vestige est normal"),
+            fr_busy.contains("C’est normal de ne pas être sur la liste de Vestige"),
             "{fr_busy}"
         );
         assert!(fr_busy.contains("droits d’administrateur"), "{fr_busy}");
@@ -663,6 +662,37 @@ mod connections {
             en.explain(Subject::Connections(&Overview::default())),
             "No program is connected to the internet right now."
         );
+    }
+
+    /// My computer in Simple: one calm status sentence (Explainer), from the "take a look" count.
+    #[test]
+    fn the_simple_status_sentence_reads_well_in_both_languages() {
+        let en = I18n::new(Locale::EnCa).unwrap();
+        let fr = I18n::new(Locale::FrCa).unwrap();
+        let fine = Overview::default();
+        assert_eq!(
+            en.explain(Subject::ConnectionsStatus(&fine)),
+            "Everything looks normal."
+        );
+        assert_eq!(
+            fr.explain(Subject::ConnectionsStatus(&fine)),
+            "Tout semble normal."
+        );
+        let one = Overview {
+            to_check: 1,
+            ..Overview::default()
+        };
+        assert_eq!(
+            en.explain(Subject::ConnectionsStatus(&one)),
+            "1 program is worth a look. This does not mean it is bad."
+        );
+        let two = Overview {
+            to_check: 2,
+            ..Overview::default()
+        };
+        let text = fr.explain(Subject::ConnectionsStatus(&two));
+        assert!(text.starts_with("2 programmes méritent"), "{text}");
+        assert!(!text.to_lowercase().contains("dangereux") || text.contains("ne veut pas dire"));
     }
 
     /// Every My connections message the page renders with a count works for 1 and for many

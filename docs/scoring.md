@@ -304,7 +304,7 @@ Risk score: 90/100 (High)
 Score de risque : 90/100 (Élevé)
 
 - **Types de données exposées** (+26,85)
-  - +14 – Des mots de passe, indices ou réponses de sécurité associés à votre courriel ont été exposés dans une fuite (ExampleShop). Les fraudeurs essaient les mots de passe fuités sur d’autres sites.
+  - +14 – Des mots de passe, indices ou réponses de sécurité liés à votre courriel ont été exposés dans une fuite (ExampleShop). Les fraudeurs essaient ces mots de passe sur d’autres sites.
   - +5,25 – Votre numéro de téléphone a été exposé dans une fuite (ExampleShop). Attendez-vous à des appels et à des textos frauduleux.
   - +3,5 – Votre adresse postale a été exposée dans une fuite (SampleTravel). Elle rend les arnaques plus crédibles et facilite la fraude postale.
   - +2,8 – Votre date de naissance a été exposée dans une fuite (SampleTravel). Elle sert souvent à confirmer l’identité.
@@ -312,7 +312,7 @@ Score de risque : 90/100 (Élevé)
   - +0,3 – Un de vos noms d’utilisateur a été exposé dans une fuite (DemoForum (non vérifiée)). Il peut relier vos comptes d’un site à l’autre. Ce constat ne provient que de fuites non vérifiées : il compte pour la moitié des points.
   - +0,1 – Votre adresse Internet ou votre localisation a été exposée dans une fuite (DemoForum (non vérifiée)). Elle révèle approximativement où vous êtes. Ce constat ne provient que de fuites non vérifiées : il compte pour la moitié des points.
 - **Mot de passe exposé** (+30)
-  - +30 – Un mot de passe que vous avez vérifié apparaît 3 120 fois dans des listes de fuites connues : c’est l’un des premiers que les fraudeurs essaient. Cessez de l’utiliser partout.
+  - +30 – Un mot de passe que vous avez vérifié apparaît 3 120 fois dans des listes de fuites connues. C’est l’un des premiers que les fraudeurs essaient. Cessez de l’utiliser partout.
 - **Fuites récentes** (+13,12)
   - +10 – La fuite SampleTravel (2026-08-02) date de moins d’un an. Les données récentes sont les plus utiles aux fraudeurs.
   - +3 – La fuite ExampleShop (2025-03-14) date d’un à deux ans. Les données sont encore assez récentes pour être exploitées.

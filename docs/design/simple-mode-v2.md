@@ -363,12 +363,19 @@ Measured on 2026-11-21 with the formula above, on 20 texts each:
 | Proposed Simple texts (section 5), English | 22 | 6.0 |
 | Proposed Simple texts (section 5), French | 32 | 6.5 |
 
-When built, a test in `crates/i18n` measures every `simple-*` message and fails the build if:
-English LIX is above 30, French LIX above 35 (French words are longer), the average sentence is
-above 12 words, any sentence is above 20 words, or a word from the jargon list appears (English:
-hash, process, port, entropy, protocol, IP, ASN, HTTP, API, allowlist, breach database;
-French: hachage, processus, entropie, protocole, IP, ASN, HTTP, API, liste d’autorisation). The
-same test runs on the pseudo-locale for layout.
+Built (`crates/i18n/tests/readability.rs`; extended on 2026-11-21 at the owner's request to
+**every text the Simple view can show**, not only `simple-*`): message ids in the window's code
+outside `<AdvancedOnly>` blocks and Advanced choices, ids that enums hand to the window (errors,
+reasons, purposes, outcomes), and the Explainer's "Is this normal?" texts. Left out, with the
+reason in the test: attributions and credits (licence wording, names), the command-line texts,
+and two Advanced-only texts the scan cannot see. The build fails if any sentence is above 20
+words; a text of 15 words or more is above LIX 50 (English) or 55 (French); all texts together
+are above LIX 30 (English) or 35 (French), or average above 12 words per sentence; or a word
+from the jargon list appears (English: hash, process, port, entropy, protocol, IP, ASN, HTTP,
+API, allowlist, breach database; French: hachage, processus, entropie, protocole, IP, ASN,
+HTTP, API, liste d’autorisation). Measured after the rewrite: 559 messages; English LIX 29.5,
+French LIX 35.0 (6.7 and 7.2 words per sentence). The pseudo-locale layout check stays in
+`language_rules.rs`.
 
 ### 8.2 Automated checks
 

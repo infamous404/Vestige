@@ -28,7 +28,7 @@ factor-exposed-data-help = Les types de renseignements personnels trouvés dans 
 factor-exposed-password-help = Si un mot de passe que vous avez vérifié figure dans des listes de fuites connues. Seule une infime partie d’une empreinte brouillée de ce mot de passe quitte votre ordinateur, jamais le mot de passe.
 factor-recency-help = Les fuites récentes comptent davantage : leurs données sont plus fraîches et plus utiles aux fraudeurs.
 factor-breach-count-help = Chaque fuite où figure votre courriel ajoute des points, et chaque fuite supplémentaire un peu moins. Les listes de fuites circulent chez les fraudeurs pendant des années.
-factor-public-profiles-help = Les profils publics qui correspondent à vos noms d’utilisateur, dès que la vérification des noms d’utilisateur sera offerte.
+factor-public-profiles-help = Les profils publics trouvés sous vos noms d’utilisateur, une fois cette vérification faite.
 
 note-factor-capped = Compté jusqu’au maximum de { $cap } points pour ce facteur.
 note-total-capped = Le score est plafonné à 100.
@@ -41,11 +41,10 @@ note-unverified-only = Ce constat ne provient que de fuites non vérifiées : i
 
 ## Raisons : types de données exposées
 
-reason-data-passwords =
-    Des mots de passe, indices ou réponses de sécurité associés à votre courriel ont été exposés dans { $count ->
+reason-data-passwords = Des mots de passe, indices ou réponses de sécurité liés à votre courriel ont été exposés dans { $count ->
         [one] une fuite
        *[other] { $count } fuites
-    } ({ $breaches }). Les fraudeurs essaient les mots de passe fuités sur d’autres sites.
+    } ({ $breaches }). Les fraudeurs essaient ces mots de passe sur d’autres sites.
 reason-data-financial =
     Des renseignements de paiement ou bancaires ont été exposés dans { $count ->
         [one] une fuite
@@ -56,11 +55,10 @@ reason-data-government-id =
         [one] une fuite
        *[other] { $count } fuites
     } ({ $breaches }). C’est un élément clé du vol d’identité.
-reason-data-sensitive =
-    Des renseignements personnels sensibles (santé ou messages privés, par exemple) ont été exposés dans { $count ->
+reason-data-sensitive = Des données privées (santé ou messages privés, par exemple) ont été exposées dans { $count ->
         [one] une fuite
        *[other] { $count } fuites
-    } ({ $breaches }). Ils peuvent servir au chantage ou à des arnaques ciblées.
+    } ({ $breaches }). Elles peuvent servir au chantage ou à des arnaques ciblées.
 reason-data-phone =
     Votre numéro de téléphone a été exposé dans { $count ->
         [one] une fuite
@@ -99,8 +97,7 @@ reason-password-exposed =
         [one] une fois
        *[other] { $countText } fois
     } dans des listes de fuites connues. Cessez de l’utiliser partout.
-reason-password-common =
-    Un mot de passe que vous avez vérifié apparaît { $countText } fois dans des listes de fuites connues : c’est l’un des premiers que les fraudeurs essaient. Cessez de l’utiliser partout.
+reason-password-common = Un mot de passe que vous avez vérifié apparaît { $countText } fois dans des listes de fuites connues. C’est l’un des premiers que les fraudeurs essaient. Cessez de l’utiliser partout.
 
 ## Raisons : âge et nombre de fuites
 
@@ -120,13 +117,13 @@ reason-profile-sensitive = Un profil public sur { $site } pourrait révéler des
 loading = Chargement…
 skip-link = Passer au contenu principal
 preview-banner = Aperçu dans le navigateur : rien n’est enregistré et aucune recherche n’est faite.
-test-data-banner = Dossier de données de test : cette fenêtre n’utilise pas vos vraies données Vestige.
+test-data-banner = Dossier de test : cette fenêtre n’ouvre pas vos vraies données Vestige.
 webview-notice-title = À propos du moteur d’affichage de la fenêtre (WebView2)
-webview-notice-body = Vestige affiche sa fenêtre avec Microsoft Edge WebView2, un composant de Windows. Vestige n’envoie rien à Microsoft et ne donne rien à envoyer à WebView2. Mais WebView2 est un logiciel de Microsoft : il peut envoyer ses propres données de diagnostic à Microsoft, selon vos paramètres Windows.
-webview-notice-tip = Conseil facultatif : dans Windows, ouvrez Paramètres > Confidentialité et sécurité > Diagnostics et commentaires et désactivez les données de diagnostic facultatives, pour que seules les données obligatoires soient envoyées. (Noms de menus non vérifiés sur un Windows en français : ils peuvent différer légèrement.)
+webview-notice-body = La fenêtre de Vestige utilise WebView2. C’est une pièce de Windows, faite par Microsoft. Vestige n’envoie rien à Microsoft et ne donne rien à envoyer à WebView2. Mais WebView2 peut envoyer ses propres données de diagnostic à Microsoft. Cela dépend de vos réglages Windows.
+webview-notice-tip = Si vous voulez : dans Windows, ouvrez Paramètres > Confidentialité et sécurité > Diagnostics et commentaires. Coupez les données en option. Seules les données requises partiront. (Noms de menus non vérifiés sur un Windows en français : ils peuvent un peu changer.)
 webview-notice-dismiss = J’ai compris
 error-save = Un problème est survenu pendant l’enregistrement. Veuillez réessayer.
-error-load = Un élément n’a pas pu être chargé depuis le stockage local. Fermez Vestige et rouvrez-le; si le problème persiste, vos résultats peuvent être incomplets à l’écran.
+error-load = Un élément n’a pas pu être lu sur cet ordinateur. Fermez Vestige et rouvrez-le. Si le problème reste, vos résultats à l’écran peuvent être incomplets.
 error-dismiss = Fermer
 lang-label = Langue
 lang-fr = Français
@@ -141,7 +138,7 @@ theme-switch-to-dark = Passer au thème sombre
 
 consent-title = Avant de commencer
 consent-intro = Vestige vous aide à vérifier votre propre exposition en ligne : les fuites de données qui contiennent votre courriel, si un mot de passe que vous utilisez a fuité et les profils publics qui utilisent vos noms d’utilisateur.
-consent-own-only = Utilisez-le seulement pour vous-même. Chercher de l’information sur d’autres personnes sans leur consentement peut être illégal et va à l’encontre de la raison d’être de cet outil.
+consent-own-only = Utilisez-le seulement pour vous-même. Chercher sur d’autres gens sans leur accord peut être illégal. C’est aussi contraire au but de cet outil.
 consent-local = Tout reste sur cet ordinateur, chiffré. Aucun compte, aucun pistage. Vestige ne contacte des services de recherche que lorsque vous lancez une vérification.
 consent-checkbox = Ce sont mes propres données. Je vérifierai seulement des renseignements qui m’appartiennent.
 consent-continue = Continuer
@@ -155,7 +152,7 @@ walkthrough-1-body = Voyez où vos renseignements personnels ont fuité et obten
 walkthrough-2-title = Ce que vous inscrivez
 walkthrough-2-body = Vos adresses courriel, vos noms d’utilisateur et, si vous le voulez, un mot de passe à vérifier. Le mot de passe n’est jamais enregistré.
 walkthrough-3-title = Ce qui quitte votre ordinateur
-walkthrough-3-body = Une vérification envoie chaque adresse courriel à XposedOrNot pour chercher les fuites. Pour un mot de passe, seuls les 5 premiers caractères de son empreinte sont envoyés, jamais le mot de passe lui-même. La vérification des noms d’utilisateur est distincte et facultative : elle demande à quelques centaines de sites si un profil public existe sous votre nom d’utilisateur, et chacun de ces sites voit la requête. Vos résultats restent sur cet ordinateur, chiffrés.
+walkthrough-3-body = Une vérification envoie chaque adresse courriel à XposedOrNot pour chercher les fuites. Pour un mot de passe, seuls les 5 premiers signes de son empreinte partent, jamais le mot de passe. La recherche par nom d’utilisateur est à part et au choix. Elle demande à quelques centaines de sites si un profil public existe sous votre nom. Chaque site voit la demande. Vos résultats restent sur cet ordinateur, chiffrés.
 walkthrough-4-title = Votre score et votre plan
 walkthrough-4-body = Vous obtenez un score de 0 à 100 qui explique chaque point, et des étapes numérotées pour réduire votre exposition.
 walkthrough-skip = Passer
@@ -187,13 +184,13 @@ card-profiles-title = Profils trouvés
 ## Problèmes de stockage
 
 storage-error-title = Impossible d’ouvrir vos données Vestige
-storage-error-key-missing = La clé de chiffrement de vos données est absente du Gestionnaire d’identification de Windows : les données existantes ne peuvent pas être déchiffrées.
-storage-error-key-missing-linux = La clé de chiffrement de vos données est absente de votre trousseau (Secret Service, comme GNOME Keyring ou KWallet) : les données existantes ne peuvent pas être déchiffrées.
+storage-error-key-missing = La clé qui ouvre vos données manque dans le Gestionnaire d’identification de Windows. Sans elle, les données ne peuvent pas être ouvertes.
+storage-error-key-missing-linux = La clé qui ouvre vos données manque dans votre trousseau (Secret Service, comme GNOME Keyring ou KWallet). Sans elle, les données ne peuvent pas être ouvertes.
 storage-error-wrong-key = La clé de chiffrement du Gestionnaire d’identification de Windows ne correspond pas à vos données.
 storage-error-wrong-key-linux = La clé de chiffrement de votre trousseau (Secret Service) ne correspond pas à vos données.
 storage-error-keychain = Vestige n’a pas pu utiliser le Gestionnaire d’identification de Windows, où il garde sa clé de chiffrement.
-storage-error-keychain-linux = Vestige n’a pas pu joindre de service de trousseau (Secret Service), où il garde sa clé de chiffrement sous Linux. Démarrez le trousseau de votre bureau (GNOME Keyring ou KWallet), ou ouvrez une session de bureau, puis réessayez. Vestige ne garde jamais la clé dans un simple fichier.
-storage-error-too-new = Vos données ont été créées par une version plus récente de Vestige. Veuillez mettre l’application à jour.
+storage-error-keychain-linux = Vestige n’a pas pu joindre de trousseau (Secret Service). C’est là qu’il garde sa clé sous Linux. Lancez le trousseau de votre bureau (GNOME Keyring ou KWallet), ou ouvrez une session de bureau, puis réessayez. Vestige ne met jamais la clé dans un simple fichier.
+storage-error-too-new = Vos données viennent d’une version plus récente de Vestige. Mettez l’application à jour.
 storage-error-other = Vestige n’a pas pu ouvrir son dossier de données.
 storage-error-help = Rien n’a été supprimé.
 
@@ -212,7 +209,7 @@ exposures-empty = Rien à afficher pour l’instant.
 plan-eyebrow = Plan d’action
 plan-title = Réduisez votre exposition, étape par étape
 plan-empty = Votre plan d’action apparaîtra ici après votre première vérification.
-history-empty = Aucun résultat précédent pour l’instant. Chaque vérification de l’exposition et chaque vérification des noms d’utilisateur ajoute une entrée ici.
+history-empty = Aucun résultat pour l’instant. Chaque vérification ajoute une ligne ici.
 action-resolved = Résolu
 
 ## Paramètres
@@ -221,14 +218,14 @@ settings-appearance = Apparence
 settings-theme-help = Le thème sombre est utilisé par défaut.
 settings-language-help = Vestige est entièrement offert en français et en anglais.
 settings-privacy = Confidentialité et stockage
-settings-encrypted = Vos données sont stockées uniquement sur cet ordinateur, dans une base de données chiffrée ({ $cipher }).
+settings-encrypted = Vos données restent sur cet ordinateur seulement, dans une base de données chiffrée ({ $cipher }).
 settings-key-location = La clé de chiffrement est conservée dans le Gestionnaire d’identification de Windows, jamais dans un fichier.
 settings-key-location-linux = La clé de chiffrement est gardée dans votre trousseau (Secret Service : GNOME Keyring ou KWallet), jamais dans un fichier.
-settings-no-telemetry = Aucun compte et aucune télémétrie. Vestige ne contacte des services de recherche que lorsque vous lancez une vérification.
+settings-no-telemetry = Aucun compte et aucune télémétrie. Vestige ne joint un service de recherche que quand vous lancez une vérification.
 settings-data = Vos données
 settings-delete-all = Supprimer toutes mes données
-settings-delete-all-body = Supprime tout ce que Vestige a enregistré sur cet ordinateur : votre profil, vos résultats, l’historique, les recherches enregistrées et les paramètres, ainsi que les deux clés de chiffrement dans le Gestionnaire d’identification Windows.
-settings-delete-all-body-linux = Supprime tout ce que Vestige a enregistré sur cet ordinateur : votre profil, vos résultats, l’historique, les recherches enregistrées et les réglages, ainsi que les deux clés de chiffrement de votre trousseau (Secret Service).
+settings-delete-all-body = Supprime tout ce que Vestige garde ici. Cela veut dire votre profil, vos résultats, l’historique, les recherches gardées et les réglages. Supprime aussi ses deux clés du Gestionnaire d’identification Windows.
+settings-delete-all-body-linux = Supprime tout ce que Vestige garde ici. Cela veut dire votre profil, vos résultats, l’historique, les recherches gardées et les réglages. Supprime aussi ses deux clés de votre trousseau (Secret Service).
 settings-about = À propos
 settings-version = Version { $version }
 settings-license = Logiciel libre et gratuit, sous licence Apache-2.0.
@@ -244,7 +241,7 @@ design-preview-note = Données fictives, versions de développement seulement. A
 
 storage-error-in-use = Vestige est déjà ouvert dans une autre fenêtre. Fermez l’autre fenêtre, puis réessayez.
 storage-reset-title = Repartir à zéro
-storage-reset-body = Si vous n’avez plus besoin des anciennes données, Vestige peut les supprimer avec leur clé de chiffrement, puis recommencer avec une base de données vide. Cette action est irréversible.
+storage-reset-body = Si vous n’avez plus besoin des anciennes données, Vestige peut les supprimer avec leur clé. Puis il recommence avec une base de données vide. C’est irréversible.
 storage-reset-confirm = Je comprends que mes données Vestige sur cet ordinateur seront supprimées.
 storage-reset-button = Supprimer les anciennes données et repartir à zéro
 storage-reset-failed = Les données n’ont pas pu être réinitialisées. Fermez Vestige et réessayez.
@@ -343,7 +340,7 @@ profile-username-placeholder = utilisateur_exemple
 profile-usernames-help = Vérifiés avec « Vérifier mes noms d’utilisateur » ci-dessous. Chaque site de la liste voit une demande pour ce nom d’utilisateur.
 profile-password = Mot de passe à vérifier (facultatif)
 profile-password-help = Jamais enregistré. Seule une infime partie d’une empreinte brouillée de ce mot de passe quitte votre ordinateur, jamais le mot de passe.
-profile-no-emails = « Vérifier mon exposition » demande au moins une adresse courriel. Pour vérifier un nom d’utilisateur sans courriel, utilisez « Vérifier un nom d’utilisateur » ci-dessous.
+profile-no-emails = « Vérifier mon exposition » a besoin d’au moins une adresse courriel. Pour vérifier un nom sans courriel, utilisez « Vérifier un nom d’utilisateur » plus bas.
 error-invalid-email = Cette adresse courriel n’est pas valide.
 error-invalid-username = Un nom d’utilisateur compte de 1 à 64 caractères, sans espaces.
 error-already-added = Cet élément est déjà dans votre profil.
@@ -358,13 +355,13 @@ scan-running-body = Vérification { $count ->
        *[other] de { $count } adresses courriel
     } auprès de XposedOrNot. Cela peut prendre quelques secondes.
 scan-checked-at = Vérifié le { $when }
-offline-banner = Le mode hors ligne est activé : aucune recherche n’est faite, et les résultats proviennent uniquement de ce qui est enregistré sur cet ordinateur.
-demo-banner = Mode démo : ces résultats sont des exemples fictifs pour les captures d’écran. Aucune recherche n’est faite et vos données ne sont pas affichées.
+offline-banner = Le mode hors ligne est activé. Aucune recherche n’est faite : les résultats viennent seulement de ce qui est enregistré sur cet ordinateur.
+demo-banner = Mode démo : ces résultats sont des exemples inventés, pour les captures d’écran. Rien n’est cherché et vos données ne sont pas affichées.
 degraded-title = Certains résultats n’ont pas pu être actualisés
 outcome-offline = { $email } : mode hors ligne, le résultat enregistré le { $when } est donc affiché.
 outcome-offline-none = { $email } : mode hors ligne, et aucun résultat n’a encore été enregistré.
-outcome-limited = { $email } : la limite horaire de XposedOrNot est atteinte, le résultat enregistré le { $when } est donc affiché. Après { $retry }, vérifiez de nouveau pour l’actualiser.
-outcome-limited-none = { $email } : la limite horaire de XposedOrNot est atteinte et aucun résultat n’a encore été enregistré. Après { $retry }, vérifiez de nouveau pour réessayer.
+outcome-limited = { $email } : la limite horaire de XposedOrNot est atteinte, alors le résultat gardé le { $when } est affiché. Après { $retry }, vérifiez de nouveau pour le mettre à jour.
+outcome-limited-none = { $email } : la limite horaire de XposedOrNot est atteinte, et rien n’a encore été gardé. Après { $retry }, vérifiez de nouveau.
 outcome-down = { $email } : XposedOrNot ne répond pas, le résultat enregistré le { $when } est donc affiché.
 outcome-down-none = { $email } : XposedOrNot ne répond pas et aucun résultat n’a encore été enregistré. Réessayez plus tard.
 password-outcome-offline = Le mot de passe n’a pas été vérifié : le mode hors ligne est activé.
@@ -386,11 +383,11 @@ attribution-notice = Vestige est gratuit pour un usage personnel, et son code es
 
 settings-modes = Modes
 settings-offline = Mode hors ligne
-settings-offline-help = Aucune recherche. Les vérifications utilisent uniquement les résultats enregistrés sur cet ordinateur.
+settings-offline-help = Aucune recherche. Les vérifications se font avec les résultats gardés sur cet ordinateur.
 settings-username-check = Vérification des noms d’utilisateur
 settings-host-sites = Vérifier aussi les sites qui affichent le nom d’utilisateur dans leur adresse
 settings-host-sites-help = Désactivé par défaut. Certains sites donnent à chaque membre une adresse du type nomdutilisateur.example.com.
-settings-host-sites-warning = { $count } sites de la liste fonctionnent ainsi. Si vous activez cette option, votre résolveur DNS (habituellement votre fournisseur d’accès Internet) et toute personne qui observe votre réseau verront votre nom d’utilisateur quand Vestige vérifiera ces sites : cette partie d’une adresse Web n’est pas chiffrée. Vestige utilise le DNS de votre système et n’a pas de DNS chiffré intégré. Un RPV (VPN) qui utilise son propre DNS offre la meilleure confidentialité ici.
+settings-host-sites-warning = { $count } sites de la liste marchent ainsi. Si vous activez ceci, d’autres verront votre nom d’utilisateur quand Vestige vérifie ces sites. Par exemple votre service DNS (souvent votre fournisseur Internet), ou qui que ce soit qui observe votre réseau. Cette partie d’une adresse Web n’est pas chiffrée. Vestige utilise le DNS de votre système. Il n’a pas de DNS chiffré à lui. Un RPV (VPN) avec son propre DNS protège le mieux.
 settings-demo = Mode démo
 settings-demo-help = Affiche l’exemple fictif « Typique » au lieu de vos résultats, pour les captures d’écran.
 settings-attribution = Sources de données
@@ -398,13 +395,13 @@ settings-attribution = Sources de données
 ## Tableau de bord : vérification des noms d’utilisateur
 
 profiles-check = Vérifier mes noms d’utilisateur
-profiles-check-help = « Vérifier mes noms d’utilisateur » vérifie les noms d’utilisateur de votre profil. Ce résultat est enregistré, ajouté à votre historique et compte dans votre score; « Vérifier ce nom d’utilisateur » n’est pas enregistré.
+profiles-check-help = « Vérifier mes noms d’utilisateur » vérifie les noms de votre profil. Ce résultat est gardé, mis dans votre historique et compte dans votre score. « Vérifier ce nom d’utilisateur » n’est pas gardé.
 profiles-cancel = Annuler
 profiles-about = Vestige cherche un profil public sous chaque nom d’utilisateur sur { $sites } sites Web de la liste WhatsMyName. Seules des pages de profil publiques sont demandées, sans connexion ni mot de passe.
 profiles-archived = Le projet WhatsMyName a pris fin le 2026-11-09, certaines détections vieilliront donc peu à peu.
 notice-title = Avant la première vérification des noms d’utilisateur
-notice-body = Pour chaque nom d’utilisateur, Vestige demandera une page de profil publique sur { $sites } sites Web, directement depuis votre connexion Internet. Chaque site verra une demande pour ce nom d’utilisateur provenant de votre adresse Internet (adresse IP).
-notice-body-2 = Aucun mot de passe ni aucune connexion ne sont utilisés, et Vestige ne tente jamais de contourner les vérifications anti-robots comme les CAPTCHA. Une vérification prend quelques minutes et peut être annulée à tout moment.
+notice-body = Pour chaque nom d’utilisateur, Vestige demandera une page de profil publique à { $sites } sites Web. Les demandes partent de votre propre connexion Internet. Chaque site verra que votre adresse Internet a demandé ce nom.
+notice-body-2 = Aucun mot de passe ni compte n’est utilisé. Vestige ne tente jamais de passer outre les tests anti-robots comme les CAPTCHA. Une vérification prend quelques minutes, et vous pouvez l’arrêter à tout moment.
 notice-confirm = Je comprends que chaque site verra une demande pour mon nom d’utilisateur.
 notice-start = Lancer la vérification
 notice-cancel = Pas maintenant
@@ -413,39 +410,39 @@ progress-count = { $done } vérifications sur { $planned } effectuées
 progress-outcomes = Trouvés jusqu’ici : { $found } · Incertains : { $uncertain }
 profiles-checked = Vérifié le { $when } · { $sites } sites par nom d’utilisateur
 profiles-stopped-cancelled = La vérification a été annulée avant la fin. Les sites non vérifiés ne comptent ni comme trouvés ni comme sans résultat.
-profiles-stopped-offline = La vérification s’est arrêtée parce que le mode hors ligne a été activé. Les sites non vérifiés ne comptent ni comme trouvés ni comme sans résultat.
+profiles-stopped-offline = La vérification s’est arrêtée, car le mode hors ligne a été activé. Les sites non vérifiés ne comptent ni comme trouvés ni comme sans résultat.
 profiles-none-found = Aucun profil public n’a été confirmé pour vos noms d’utilisateur.
 profiles-possible-match = Correspondance possible. Vérifiez que ce profil est bien le vôtre, car quelqu’un d’autre peut utiliser le même nom d’utilisateur.
 profiles-risk-title = Pourquoi c’est important
-profiles-risk-public = Les profils publics permettent de relier vos comptes et d’en apprendre plus sur vous, ce qui rend les arnaques ciblées plus crédibles.
+profiles-risk-public = Les profils publics aident à relier vos comptes et à en savoir plus sur vous. Cela rend les arnaques ciblées plus crédibles.
 profiles-risk-sensitive = Ce site appartient à une catégorie sensible. Le simple fait d’y avoir un profil peut révéler des renseignements privés.
 profiles-steps-title = Ce que vous pouvez faire
-profiles-step-generic = Vérifiez les paramètres de confidentialité de ce compte et limitez ce que le profil affiche publiquement. Cherchez la page d’aide officielle du site : Vestige n’a pas de guide vérifié pour ce site et n’affiche donc aucun chemin de menu.
-profiles-step-generic-delete = Si vous n’utilisez plus ce compte, supprimez-le : un compte inutilisé peut quand même laisser fuir des données. La page d’aide officielle du site explique comment faire.
+profiles-step-generic = Vérifiez les paramètres de confidentialité de ce compte et limitez ce que le profil montre à tous. Cherchez la page d’aide officielle du site. Vestige n’a pas de guide vérifié pour ce site, alors il ne montre aucun chemin de menu.
+profiles-step-generic-delete = Si vous n’utilisez plus ce compte, supprimez-le : un vieux compte peut quand même laisser fuir des données. La page d’aide officielle du site dit comment faire.
 profiles-url = Adresse du profil
 profiles-sensitive-tag = Sensible
 profiles-uncertain-title = { $count ->
         [one] Un site n’a pas pu être vérifié de façon fiable
        *[other] { $count } sites n’ont pas pu être vérifiés de façon fiable
     }
-profiles-uncertain-help = Ils ne comptent ni comme trouvés ni comme sans résultat, et n’ajoutent aucun point. Le site peut bloquer les demandes automatisées, demander de ralentir ou avoir changé.
+profiles-uncertain-help = Ils ne comptent ni comme trouvés ni comme sans résultat, et n’ajoutent aucun point. Le site peut bloquer les demandes faites par un logiciel, demander d’aller moins vite, ou avoir changé.
 profiles-all = Tous
 profile-group-social = Réseaux sociaux
 profile-group-professional = Professionnels
 profile-group-hobbies = Jeux et loisirs
 profile-group-sensitive = Sensibles
 profile-group-other = Autres
-uncertain-blocked = Le site refuse les vérifications automatisées (demande bloquée ou page anti-robots). Vestige n’essaie jamais de contourner ce blocage.
+uncertain-blocked = Le site refuse les vérifications faites par un logiciel (demande bloquée ou page anti-robots). Vestige ne tente jamais de passer outre.
 uncertain-rate-limited = Le site a demandé de ralentir
 uncertain-unreachable = Aucune réponse utilisable : le site a mis trop de temps, était injoignable ou a eu une erreur de serveur.
 uncertain-unexpected = Le site a répondu, mais pas comme la liste le prévoit. Il a probablement changé depuis la dernière mise à jour de la liste (archivée).
 uncertain-ambiguous = La réponse correspondait à la fois à « trouvé » et à « introuvable ».
 uncertain-redirected = Le site a envoyé Vestige vers une autre page, souvent une page de connexion ou d’accueil. Vestige ne la suit pas.
 skipped-not-applicable = Non demandé : ce nom d’utilisateur ne peut pas figurer dans l’adresse de ce site.
-skipped-username-in-host = Non demandé : ce site met le nom d’utilisateur au début de son adresse Web, ce qui est désactivé par défaut (Paramètres).
+skipped-username-in-host = Non demandé : ce site met le nom d’utilisateur au début de son adresse Web. C’est désactivé par défaut (Paramètres).
 skipped-not-reached = Non demandé : la vérification s’est arrêtée avant ce site.
 once-title = Vérifier un nom d’utilisateur
-once-help = Aucun courriel ni profil nécessaire. Chaque site de la liste voit une demande pour ce nom d’utilisateur. Le résultat reste sur cette page seulement : il n’est pas enregistré, n’est pas ajouté à votre historique et ne change pas votre score.
+once-help = Aucun courriel ni profil nécessaire. Chaque site de la liste voit une demande pour ce nom d’utilisateur. Le résultat reste sur cette page seulement. Il n’est pas enregistré, pas ajouté à votre historique et ne change pas votre score.
 once-label = Nom d’utilisateur
 once-button = Vérifier ce nom d’utilisateur
 once-result-title = Résultat pour ce nom d’utilisateur
@@ -458,7 +455,7 @@ sites-every = { $count ->
        *[other] Les { $count } sites, un par un
     }
 sites-filter = Filtrer les sites par résultat
-profiles-host-sites-on = Les vérifications de noms d’utilisateur incluent aussi les sites qui mettent le nom d’utilisateur dans leur adresse. Votre fournisseur Internet et votre réseau peuvent voir le nom d’utilisateur pour ces sites. Vous pouvez désactiver cette option dans les Paramètres.
+profiles-host-sites-on = La recherche par nom d’utilisateur va aussi sur les sites qui mettent ce nom dans leur adresse. Votre fournisseur Internet et votre réseau peuvent voir le nom pour ces sites. Vous pouvez couper cette option dans les Paramètres.
 profiles-list-technical = Liste : { $dataset }. Entrées que Vestige n’utilise jamais : { $broken } marquées brisées, { $post } demandent l’envoi d’un formulaire, { $headers } demandent des témoins ou des en-têtes particuliers, { $http } non chiffrées, { $challenge } derrière un mur anti-robots.
 display-label = Niveau de détail
 display-simple = Simple
@@ -472,7 +469,7 @@ history-none = aucun
 history-row-technical = Pondérations version { $version } · Fuites : { $breaches } · Sites : { $sites }
 settings-export-schema = Format : docs/export-format.md; schéma : docs/schema/vestige-export-v1.schema.json.
 sites-http-status = HTTP { $code }
-sites-approximate = Approximatif, jamais une preuve : un profil trouvé sous ce nom d’utilisateur peut appartenir à quelqu’un d’autre, et un site peut avoir changé depuis la création de la liste.
+sites-approximate = Approximatif, jamais une preuve. Un profil trouvé sous ce nom d’utilisateur peut appartenir à quelqu’un d’autre. Un site peut aussi avoir changé depuis la création de la liste.
 attribution-wmn = Liste des sites : WhatsMyName, par Micah Hoffman et ses contributeurs (CC BY-SA 4.0), version finale du 2026-11-09
 error-no-usernames = Ajoutez d’abord au moins un nom d’utilisateur.
 error-notice-required = Veuillez d’abord confirmer l’avis.
@@ -510,7 +507,7 @@ step-profile-body-sensitive = Un profil public sur { $site }, un site sensible, 
 step-profile-url = Adresse du profil
 card-guide-title = Étapes chez { $service }
 card-unverified = Non vérifié
-card-unverified-help = Cette étape n’a pas pu être vérifiée dans une page d’aide officielle en français. Les noms de menus affichés viennent de la page d’aide en anglais et peuvent différer à l’écran. Suivez-la avec prudence.
+card-unverified-help = Aucune page d’aide officielle en français ne confirme cette étape. Les noms de menus viennent de la page en anglais et peuvent être un peu différents à l’écran. Suivez-la avec soin.
 card-menus-change = Les menus changent souvent. Si une étape ne correspond pas à ce que vous voyez, consultez la page d’aide officielle ci-dessous.
 card-last-verified = Dernière vérification le { $date }
 card-sources = Pages d’aide officielles (copiez l’adresse dans votre navigateur)
@@ -571,17 +568,17 @@ history-cancel = Annuler
 
 ## Paramètres : export et données
 settings-export = Rapport PDF
-settings-export-body = Enregistre vos derniers résultats dans un fichier PDF, dans votre dossier Téléchargements. Le fichier est produit sur cet ordinateur ; rien n’est envoyé ailleurs.
-settings-export-warning = Ce fichier est sensible : il indique où vos données ont fui et quels comptes sont exposés. Il n’est pas chiffré. Gardez-le en lieu sûr, ne l’envoyez pas par courriel ni par clavardage, et supprimez-le quand vous n’en avez plus besoin.
-settings-export-full = Inclure mes adresses courriel complètes et les adresses de mes profils (masquées et omises par défaut)
+settings-export-body = Met vos derniers résultats dans un fichier PDF, dans votre dossier Téléchargements. Le fichier est fait sur cet ordinateur ; rien n’est envoyé ailleurs.
+settings-export-warning = Ce fichier est sensible : il dit où vos données ont fui et quels comptes sont exposés. Il n’est pas chiffré. Gardez-le en lieu sûr. Ne l’envoyez pas par courriel ni par clavardage. Effacez-le quand vous n’en avez plus besoin.
+settings-export-full = Inclure mes adresses courriel et les adresses de mes profils en entier (cachées par défaut)
 settings-export-button = Exporter en PDF
 settings-export-saved = Enregistré dans votre dossier Téléchargements sous le nom
-settings-data-profile = Vos adresses courriel et vos noms d’utilisateur, jusqu’à ce que vous les retiriez. En retirer un supprime aussi ses résultats.
-settings-data-latest = Vos derniers résultats complets, jusqu’à ce que la prochaine vérification les remplace.
+settings-data-profile = Vos adresses courriel et vos noms d’utilisateur, jusqu’à ce que vous les retiriez. En retirer un efface aussi ses résultats.
+settings-data-latest = Vos derniers résultats en entier, jusqu’à la prochaine vérification.
 settings-data-history = Une entrée d’historique par vérification (score, date, nom des fuites et des sites), pendant 24 mois.
-settings-data-lookups = Les recherches de fuites enregistrées, utilisées quand le service est injoignable, pendant 30 jours.
+settings-data-lookups = Les recherches de fuites gardées 30 jours, pour quand le service ne répond pas.
 settings-data-password = Un mot de passe que vous vérifiez n’est jamais enregistré.
-settings-delete-all-note = Le cache de la fenêtre (WebView2) est supprimé chaque fois que Vestige se ferme, puis de nouveau avant son démarrage. Vestige redémarre ensuite comme à la première utilisation, avec une nouvelle base de données vide. Les fichiers PDF que vous avez exportés restent à supprimer par vous.
+settings-delete-all-note = Le cache de la fenêtre (WebView2) est effacé à chaque fermeture de Vestige, et encore avant qu’il ne s’ouvre. Puis Vestige repart comme la première fois, avec une base de données vide. Les PDF que vous avez faits sont à vous : effacez-les vous-même.
 settings-delete-all-confirm = Je comprends que cela supprime tout ce que Vestige a enregistré et que c’est irréversible.
 error-no-results = Il n’y a pas encore de résultats. Lancez d’abord une vérification.
 error-export = Le fichier PDF n’a pas pu être enregistré dans votre dossier Téléchargements.
@@ -591,8 +588,8 @@ error-export = Le fichier PDF n’a pas pu être enregistré dans votre dossier 
 nav-ledger = Registre réseau
 ledger-intro-title = Ce que Vestige a envoyé sur le réseau
 ledger-intro = Chaque requête que Vestige a lui-même envoyée depuis son ouverture : à quel hôte, quand, pourquoi, quel type de donnée elle contenait et sa taille. Vestige ne contacte un service que lorsque vous lancez une vérification.
-ledger-session-only = Conservé en mémoire pour cette session seulement : fermer Vestige l’efface. Aucune adresse courriel, aucun nom d’utilisateur, aucun mot de passe et aucune adresse Web n’est noté ici, seulement des noms d’hôtes, des heures, des motifs et des tailles.
-ledger-webview-note = Cette liste couvre uniquement les demandes de Vestige. La fenêtre est affichée par Microsoft Edge WebView2, un composant de Windows : les connexions que WebView2 établit de lui-même échappent à Vestige et ne figurent pas ici. Vestige ne donne rien à envoyer à WebView2.
+ledger-session-only = Gardé en mémoire pour cette session seulement : fermer Vestige l’efface. Aucune adresse, aucun nom d’utilisateur, aucun mot de passe et aucune adresse Web n’est noté ici. Seulement des noms d’hôtes, des heures, des motifs et des tailles.
+ledger-webview-note = Cette liste montre seulement les demandes de Vestige. La fenêtre vient de Microsoft Edge WebView2, une pièce de Windows. Ce que WebView2 envoie de lui-même échappe à Vestige et n’est pas ici. Vestige ne donne rien à envoyer à WebView2.
 ledger-requests-title = Demandes de cette session
 ledger-empty = Aucune demande n’a quitté cet ordinateur depuis l’ouverture de Vestige.
 ledger-refresh = Actualiser
@@ -646,7 +643,7 @@ generator-bits-short = { $bits } bits
 generator-strength-basic = De base
 generator-strength-basic-help = Pourrait être deviné avec beaucoup de puissance de calcul si la liste de mots de passe d’un site fuit. Ajouter des caractères aide le plus.
 generator-strength-good = Bon
-generator-strength-good-help = Hors de portée des essais en ligne, et coûteux à deviner même à partir d’une liste de mots de passe qui a fuité.
+generator-strength-good-help = Hors de portée des essais en ligne. Coûteux à deviner, même avec une liste de mots de passe qui a fuité.
 generator-strength-strong = Fort
 generator-strength-strong-help = Au-delà de ce que les essais peuvent raisonnablement atteindre aujourd’hui.
 generator-strength-very-strong = Très fort
@@ -676,9 +673,9 @@ generator-one-of-each = Au moins un de chaque type
 generator-one-of-each-help = Chaque type activé apparaît au moins une fois. La force affichée en tient compte.
 generator-privacy-title = Ce qu’il advient de ce mot de passe
 generator-privacy-random = Il est créé sur cet ordinateur par le générateur aléatoire sécurisé du système d’exploitation. Rien n’est envoyé sur le réseau.
-generator-privacy-nothing-saved = Il n’est jamais enregistré, journalisé, ni ajouté à l’historique ou au PDF. Il disparaît de cette page quand vous la quittez, quand vous en créez un nouveau, ou après { $minutes } minutes. Seules vos options sont retenues. La mémoire de la fenêtre ne peut pas être effacée avec certitude : fermez Vestige quand vous avez terminé.
-generator-privacy-clipboard = La copie demande à Windows d’exclure le mot de passe de l’historique du presse-papiers (Win+V) et du presse-papiers infonuagique, puis vide le presse-papiers après { $secs } secondes. D’autres outils de presse-papiers peuvent quand même en garder une copie; Vestige ne les contrôle pas.
-generator-privacy-clipboard-linux = La copie marque le mot de passe comme secret, pour que les outils d’historique du presse-papiers qui respectent cette marque (comme Klipper de KDE) l’excluent, puis vide le presse-papiers après { $secs } secondes s’il contient encore ce mot de passe. D’autres outils de presse-papiers peuvent quand même en garder une copie; Vestige ne les contrôle pas.
+generator-privacy-nothing-saved = Il n’est jamais gardé, noté, ni mis dans l’historique ou le PDF. Il part de cette page quand vous la quittez, quand vous en faites un autre, ou après { $minutes } minutes. Seules vos options sont gardées. La mémoire de la fenêtre ne peut pas être vidée à coup sûr : fermez Vestige quand vous avez fini.
+generator-privacy-clipboard = La copie garde le mot de passe hors de l’historique du presse-papiers de Windows (Win+V) et du presse-papiers en ligne. Le presse-papiers est vidé après { $secs } secondes. D’autres outils peuvent en garder une copie ; Vestige n’a pas de prise sur eux.
+generator-privacy-clipboard-linux = La copie marque le mot de passe comme secret. Les outils d’historique qui suivent cette marque, comme Klipper de KDE, le laissent de côté. Après { $secs } secondes, le presse-papiers est vidé s’il a encore ce mot de passe. D’autres outils peuvent en garder une copie ; Vestige n’a pas de prise sur eux.
 generator-privacy-manager = Vestige n’a pas de coffre-fort. Enregistrez le mot de passe dans un gestionnaire de mots de passe.
 error-clipboard = Le presse-papiers n’a pas pu être utilisé. Réessayez.
 
@@ -691,18 +688,18 @@ conn-taken-at = Instantané pris { $time }
 conn-normal-title = Est-ce normal?
 conn-normal-why = Pourquoi?
 conn-normal-counts = Connus : { $known } · Pas encore sur la liste de Vestige : { $notOnList } · À examiner : { $toCheck }.
-conn-normal-not-on-list-help = Ne pas figurer sur la liste de Vestige est normal : la liste est courte et s’allonge, et la plupart des programmes sont sans problème. Cela ne dit rien de mal sur un programme.
+conn-normal-not-on-list-help = C’est normal de ne pas être sur la liste de Vestige. La liste est courte et s’allonge, et la plupart des programmes vont bien. Cela ne dit rien de mal sur un programme.
 conn-normal-to-check = { $count ->
-        [one] Un programme montre quelque chose d’inhabituel
-       *[other] { $countText } programmes montrent quelque chose d’inhabituel
-    } (un nom connu dans un dossier inhabituel, un nom qui imite un programme du système, ou un programme qui s’exécute depuis un dossier temporaire ou Téléchargements) : jetez-y un œil plus bas. Cela ne veut pas dire à lui seul qu’il y a un problème.
-conn-normal-open-help = Beaucoup de programmes acceptent des connexions d’autres appareils pour des raisons normales : partage de fichiers et d’imprimantes, diffusion vers un téléviseur, jeux, synchronisation entre vos propres appareils.
+        [one] Un programme montre quelque chose d’inhabituel.
+       *[other] { $countText } programmes montrent quelque chose d’inhabituel.
+    } Ce peut être un nom connu dans un drôle de dossier, ou un nom qui copie un programme du système. Il peut aussi tourner depuis un dossier temporaire ou Téléchargements. Jetez-y un œil plus bas. Cela seul ne veut pas dire qu’il y a un problème.
+conn-normal-open-help = Souvent, c’est normal. Par exemple : partager des fichiers ou une imprimante, envoyer une vidéo à la télé, jouer, ou relier vos appareils.
 conn-tag-not-on-list = Pas encore sur la liste de Vestige
-conn-name-undocumented = Nom du processus non documenté par l’éditeur : il provient du code source public du projet.
-conn-note-not-on-list = Ce programme n’est pas encore sur la liste de Vestige. C’est normal pour la plupart des programmes : la liste est courte. Si vous ne le reconnaissez pas, cherchez son nom et son éditeur.
-conn-note-name-match-only = Connu par son nom seulement : la liste ne documente pas où ce programme est installé, alors son dossier n’est pas vérifié.
-conn-note-imitates-system = Son nom ressemble à une partie du système d’exploitation, mais il est légèrement différent. Cela peut être sans danger, mais des programmes empruntent parfois des noms familiers : vérifiez où il est installé et qui l’a fait.
-conn-note-temporary-folder = Il s’exécute depuis un dossier temporaire ou Téléchargements, où les programmes ne sont normalement pas installés. Les installateurs le font souvent; si vous n’installez rien, vérifiez ce que c’est.
+conn-name-undocumented = L’éditeur ne documente pas ce nom de programme.
+conn-note-not-on-list = Ce programme n’est pas encore sur la liste de Vestige. C’est normal pour la plupart des programmes : la liste est courte. Si vous ne le connaissez pas, cherchez son nom et qui l’a fait.
+conn-note-name-match-only = Connu par son nom seulement. La liste ne dit pas où ce programme est installé, alors son dossier n’est pas vérifié.
+conn-note-imitates-system = Son nom ressemble à une partie du système, mais il est un peu différent. Ce peut être sans danger. Mais des programmes empruntent parfois des noms connus : voyez où il est installé et qui l’a fait.
+conn-note-temporary-folder = Il tourne depuis un dossier temporaire ou Téléchargements. Les programmes n’y sont pas installés d’habitude. Les installateurs le font souvent. Si vous n’installez rien, voyez ce que c’est.
 conn-normal-none = Aucun programme n’est connecté à Internet en ce moment.
 conn-normal-online = { $count ->
         [one] Un programme est connecté
@@ -715,15 +712,15 @@ conn-normal-open = { $count ->
         [one] Un programme accepte
        *[other] { $countText } programmes acceptent
     } des connexions d’autres appareils de votre réseau.
-conn-normal-unidentified-windows = Windows n’a pas indiqué quel programme utilise { $count ->
-        [one] une connexion
-       *[other] { $countText } connexions
-    } (il faudrait des droits d’administrateur, que Vestige ne demande pas).
-conn-normal-unidentified-linux = Linux n’a pas indiqué quel programme utilise { $count ->
-        [one] une connexion
-       *[other] { $countText } connexions
-    } (les programmes d’autres utilisateurs et les services système demandent les droits root, que Vestige ne demande pas).
-conn-limits = Vestige compare le nom des programmes à une courte liste vérifiée. Un nom familier n’est pas une preuve : Vestige montre seulement ce que le système d’exploitation rapporte, jamais ce qui est envoyé. Il ne ferme ni ne bloque jamais un programme.
+conn-normal-unidentified-windows = Windows n’a pas dit quel programme utilise { $count ->
+        [one] une connexion.
+       *[other] { $countText } connexions.
+    } Il faudrait les droits d’administrateur. Vestige ne les demande pas.
+conn-normal-unidentified-linux = Linux n’a pas dit quel programme utilise { $count ->
+        [one] une connexion.
+       *[other] { $countText } connexions.
+    } Les programmes des autres comptes et les services du système demandent les droits root. Vestige ne les demande pas.
+conn-limits = Vestige compare le nom des programmes à une courte liste. Un nom connu n’est pas une preuve. Vestige montre ce que le système dit, jamais ce qui est envoyé. Il ne ferme ni ne bloque aucun programme.
 conn-programs-title = Programmes connectés en ce moment
 conn-empty = Aucun programme n’est connecté à un autre ordinateur en ce moment.
 conn-error = La liste des connexions n’a pas pu être lue.
@@ -739,7 +736,7 @@ conn-tag-system-linux = Fait partie de Linux
 conn-tag-known = Programme connu
 conn-unidentified-name = Programme inconnu
 conn-not-on-list-description = Absent de la liste de Vestige.
-conn-note-unusual-folder = Le nom figure dans la liste de Vestige, mais cette copie s’exécute depuis un autre dossier que d’habitude. Cela peut être sans danger (une copie portable) ou un programme qui emprunte un nom familier.
+conn-note-unusual-folder = Le nom est sur la liste de Vestige, mais cette copie tourne depuis un autre dossier que d’habitude. Ce peut être sans danger (une copie portable). Ce peut aussi être un programme qui emprunte un nom connu.
 conn-note-name-only = Son dossier n’a pas pu être lu sans droits d’administrateur ou root, alors seul le nom a été vérifié.
 conn-row-internet = { $count ->
         [one] 1 connexion
@@ -764,13 +761,13 @@ conn-what-title = Ce que vous pouvez faire
 conn-what-body = Si vous ne reconnaissez pas un programme : notez son nom et son dossier, trouvez le site officiel de l’éditeur et désinstallez ce que vous n’utilisez pas. Pour empêcher un programme de se connecter, utilisez ses propres paramètres ou votre pare-feu.
 error-connections = La liste des connexions n’a pas pu être lue.
 conn-listen-open = ouvert aux autres appareils
-conn-note-windows-system = C’est le programme « System » de Windows lui-même, qui exécute le cœur de Windows et ses pilotes. Vestige n’a pas de page de Microsoft à citer à son sujet, alors il n’est pas marqué comme connu. Il s’agit souvent du partage de fichiers et d’imprimantes de Windows; si vous ne partagez pas de fichiers sur ce réseau, vous pouvez désactiver le partage dans les Paramètres de Windows.
+conn-note-windows-system = C’est le programme « System » de Windows. Il fait marcher le cœur de Windows et ses pilotes. Vestige n’a pas de page de Microsoft à citer, alors il n’est pas marqué comme connu. C’est souvent le partage de fichiers et d’imprimantes. Si vous ne partagez rien sur ce réseau, vous pouvez arrêter le partage dans les Paramètres de Windows.
 
 ## Mes connexions, revue 2 : où elles vont, Wi-Fi
 
 attribution-dbip = Pays et propriétaires de réseau : IP Geolocation by DB-IP (db-ip.com), CC BY 4.0, édition 2026-11; une partie des données de DB-IP provient de GeoNames (geonames.org), CC BY 3.0
 conn-attribution = IP Geolocation by DB-IP (db-ip.com), CC BY 4.0, édition 2026-11. Une partie des données de DB-IP provient de GeoNames (geonames.org), CC BY 3.0. Recherche faite sur cet ordinateur : aucune adresse n’en sort.
-conn-approximate = Approximatif, jamais une preuve : le pays est celui où une adresse est située ou enregistrée, pas celui de qui possède ou contrôle le serveur. Les réseaux de diffusion de contenu, les fournisseurs infonuagiques et les RPV le rendent souvent trompeur.
+conn-approximate = Approximatif, jamais une preuve : le pays est celui où une adresse est située ou inscrite. Il ne dit pas qui possède ou contrôle le serveur. Les réseaux de contenu, l’infonuagique et les RPV le rendent souvent trompeur.
 conn-where-title = Où vont vos connexions?
 conn-where-countries = Par pays
 conn-where-networks = Par opérateur de réseau
@@ -799,7 +796,7 @@ conn-asn = AS{ $asn }
 wifi-title = Mon Wi-Fi
 wifi-not-wifi = La connexion Internet de cet ordinateur ne passe pas par le Wi-Fi en ce moment.
 wifi-unavailable = Le système n’a pas indiqué l’état du Wi-Fi.
-wifi-internet-elsewhere = Le Wi-Fi est connecté. Windows indique qu’une autre connexion, comme un RPV (VPN) ou un câble, transporte votre trafic Internet.
+wifi-internet-elsewhere = Le Wi-Fi est connecté. Mais Windows dit qu’une autre connexion, comme un RPV (VPN) ou un câble, porte votre trafic Internet.
 wifi-protection = Protection
 wifi-encryption = Chiffrement
 wifi-signal = Signal
@@ -836,7 +833,7 @@ error-open-link = La page n’a pas pu être ouverte dans votre navigateur Web.
 ## Bonnes pratiques
 
 nav-practices = Bonnes pratiques
-bp-intro = Une fois que Vestige a montré ce qui est exposé, ces outils, habitudes et sources officielles de confiance peuvent vous aider à le réduire. Vestige n’exécute, n’installe ni ne télécharge jamais rien à partir de cette page.
+bp-intro = Après une vérification, ces outils, habitudes et sources officielles peuvent vous aider à réduire ce qui est exposé. Vestige ne lance, n’installe et ne télécharge rien depuis cette page.
 bp-how-title = Comment nous choisissons
 bp-how-1 = Du logiciel libre chaque fois que possible, avec la licence indiquée.
 bp-how-2 = Les audits de sécurité ou certifications publics sont indiqués; s’il n’y en a pas, nous le disons.
@@ -858,7 +855,7 @@ bp-debloat-title = Avant de modifier votre système
 bp-debloat-1 = Sauvegardez d’abord vos fichiers.
 bp-debloat-2 = Créez un point de restauration (Windows) ou un instantané (Linux) pour pouvoir revenir en arrière.
 bp-debloat-3 = Lisez tout script avant de l’exécuter, et n’exécutez jamais un script que vous n’avez pas examiné.
-bp-debloat-4 = Ces outils modifient des réglages du système. Certains changements peuvent nuire aux mises à jour ou aux applications. Cette page ne vous dit de retirer aucune application en particulier.
+bp-debloat-4 = Ces outils changent des réglages du système. Certains changements peuvent nuire aux mises à jour ou aux applis. Cette page ne vous dit de retirer aucune appli en particulier.
 bp-licence = Licence
 bp-open-source = Logiciel libre
 bp-open-source-yes = Oui
@@ -884,7 +881,7 @@ trust-requests = { $count ->
         [one] 1 demande envoyée pendant cette session
        *[other] { $count } demandes envoyées pendant cette session
     }
-trust-help = Chaque demande envoyée par Vestige elle-même figure dans le registre réseau. Cliquez pour l’ouvrir.
+trust-help = Chaque demande faite par Vestige est dans le registre réseau. Cliquez pour l’ouvrir.
 profile-edit = Modifier
 profile-done = Terminé
 profile-folded = { $emails ->
@@ -898,8 +895,8 @@ start-title = Commencez ici
 start-dismiss = Masquer
 start-done = fait
 start-step-profile = Ajoutez une adresse courriel ou un nom d’utilisateur à votre profil.
-start-step-exposure = Appuyez sur « Vérifier mon exposition » pour chercher vos adresses courriel dans les fuites connues.
-start-step-username = Vérifiez un nom d’utilisateur : « Vérifier mes noms d’utilisateur », ou « Vérifier ce nom d’utilisateur » sans l’enregistrer.
+start-step-exposure = Appuyez sur « Vérifier mon exposition » pour chercher vos adresses dans les fuites connues.
+start-step-username = Vérifiez un nom d’utilisateur : celui de votre profil, ou un autre sans l’enregistrer.
 start-step-action = Ouvrez le plan d’action et marquez votre première étape comme réglée.
 
 ## Outil en ligne de commande (vestige)

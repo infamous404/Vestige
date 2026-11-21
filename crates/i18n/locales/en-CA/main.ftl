@@ -52,8 +52,7 @@ reason-data-government-id =
         [one] one breach
        *[other] { $count } breaches
     } ({ $breaches }). It is a key ingredient of identity theft.
-reason-data-sensitive =
-    Sensitive personal information (such as health details or private messages) was exposed in { $count ->
+reason-data-sensitive = Private information, such as health details or private messages, was exposed in { $count ->
         [one] one breach
        *[other] { $count } breaches
     } ({ $breaches }). It can be used for blackmail or targeted scams.
@@ -118,8 +117,8 @@ skip-link = Skip to main content
 preview-banner = Browser preview: nothing is saved and no lookup is made.
 test-data-banner = Test data folder: this window does not use your real Vestige data.
 webview-notice-title = About the window’s web engine (WebView2)
-webview-notice-body = Vestige draws its window with Microsoft Edge WebView2, a part of Windows. Vestige sends nothing to Microsoft and gives WebView2 nothing to send. But WebView2 is Microsoft’s software: it can send its own diagnostic data to Microsoft, depending on your Windows settings.
-webview-notice-tip = Optional tip: in Windows, open Settings > Privacy & security > Diagnostics & feedback and turn off optional diagnostic data, so that only required data is sent.
+webview-notice-body = Vestige draws its window with Microsoft Edge WebView2, a part of Windows. Vestige sends nothing to Microsoft and gives WebView2 nothing to send. But WebView2 is made by Microsoft. It can send its own diagnostic data to Microsoft, depending on your Windows settings.
+webview-notice-tip = Tip, if you want: in Windows, open Settings > Privacy & security > Diagnostics & feedback. Turn off optional diagnostic data. Then only the required data is sent.
 webview-notice-dismiss = Got it
 error-save = Something went wrong while saving. Please try again.
 error-load = Something could not be loaded from local storage. Close Vestige and open it again; if it keeps happening, your results may be incomplete on this screen.
@@ -151,7 +150,7 @@ walkthrough-1-body = See where your personal information has leaked, and get a c
 walkthrough-2-title = What you enter
 walkthrough-2-body = Your email addresses, your usernames and, if you want, a password to check. The password is never saved.
 walkthrough-3-title = What leaves your computer
-walkthrough-3-body = A check sends each email address to XposedOrNot to look up breaches. For a password, only the first 5 characters of its fingerprint are sent, never the password itself. The username check is separate and optional: it asks a few hundred websites whether a public profile exists under your username, and each of those sites sees the request. Your results stay on this computer, encrypted.
+walkthrough-3-body = A check sends each email address to XposedOrNot to look up breaches. For a password, only the first 5 characters of its fingerprint are sent, never the password. The username check is separate and optional. It asks a few hundred websites if a public profile exists under your username. Each of those sites sees the request. Your results stay on this computer, encrypted.
 walkthrough-4-title = Your score and your plan
 walkthrough-4-body = You get a score from 0 to 100 that explains every point, and numbered steps to reduce your exposure.
 walkthrough-skip = Skip
@@ -183,8 +182,8 @@ card-profiles-title = Profiles found
 ## Storage problems
 
 storage-error-title = Your Vestige data can’t be opened
-storage-error-key-missing = The encryption key for your data is missing from Windows Credential Manager, so the existing data can’t be decrypted.
-storage-error-key-missing-linux = The encryption key for your data is missing from your keyring (Secret Service, such as GNOME Keyring or KWallet), so the existing data can’t be decrypted.
+storage-error-key-missing = The key that unlocks your data is missing from Windows Credential Manager. The data can’t be opened without it.
+storage-error-key-missing-linux = The key that unlocks your data is missing from your keyring (Secret Service, such as GNOME Keyring or KWallet). The data can’t be opened without it.
 storage-error-wrong-key = The encryption key in Windows Credential Manager does not match your data.
 storage-error-wrong-key-linux = The encryption key in your keyring (Secret Service) does not match your data.
 storage-error-keychain = Vestige could not use Windows Credential Manager, where it keeps its encryption key.
@@ -223,8 +222,8 @@ settings-key-location-linux = The encryption key is kept in your keyring (Secret
 settings-no-telemetry = No account and no telemetry. Vestige only contacts lookup services when you start a check.
 settings-data = Your data
 settings-delete-all = Delete all my data
-settings-delete-all-body = Deletes everything Vestige stored on this computer: your profile, results, history, saved lookups and settings, and both encryption keys in Windows Credential Manager.
-settings-delete-all-body-linux = Deletes everything Vestige stored on this computer: your profile, results, history, saved lookups and settings, and both encryption keys in your keyring (Secret Service).
+settings-delete-all-body = It removes all that Vestige keeps here. That means your profile, results, past checks, saved lookups and settings. It also removes its two keys from Windows Credential Manager.
+settings-delete-all-body-linux = It removes all that Vestige keeps here. That means your profile, results, past checks, saved lookups and settings. It also removes its two keys from your keyring (Secret Service).
 settings-about = About
 settings-version = Version { $version }
 settings-license = Free and open-source software, licensed Apache-2.0.
@@ -240,7 +239,7 @@ design-preview-note = Fake data, development builds only. Not shown in released 
 
 storage-error-in-use = Vestige is already open in another window. Close the other window, then try again.
 storage-reset-title = Start fresh
-storage-reset-body = If you no longer need the old data, Vestige can delete it together with its encryption key, then start again with an empty database. This can’t be undone.
+storage-reset-body = If you no longer need the old data, Vestige can delete it with its key. Then it starts again with an empty database. This can’t be undone.
 storage-reset-confirm = I understand that my Vestige data on this computer will be deleted.
 storage-reset-button = Delete the old data and start fresh
 storage-reset-failed = The data could not be reset. Close Vestige and try again.
@@ -383,7 +382,7 @@ settings-offline-help = No lookups at all. Checks use only results saved on this
 settings-username-check = Username check
 settings-host-sites = Also check sites that show the username in their address
 settings-host-sites-help = Off by default. Some websites give each member an address like username.example.com.
-settings-host-sites-warning = { $count } sites of the list work this way. If you turn this on, your DNS resolver (usually your internet provider) and anyone watching your network will see your username when Vestige checks those sites: that part of a web address is not encrypted. Vestige uses the DNS of your system and has no encrypted DNS of its own. A VPN that uses its own DNS gives the most privacy here.
+settings-host-sites-warning = { $count } sites of the list work this way. If you turn this on, others can see your username when Vestige checks those sites. This includes your DNS service (usually your internet provider) and anyone watching your network. That part of a web address is not encrypted. Vestige uses the DNS of your system and has no encrypted DNS of its own. A VPN with its own DNS gives the most privacy here.
 settings-demo = Demo mode
 settings-demo-help = Shows the fake “Typical” example instead of your results, for screenshots.
 settings-attribution = Data sources
@@ -396,7 +395,7 @@ profiles-cancel = Cancel
 profiles-about = Vestige looks for a public profile under each username on { $sites } websites from the WhatsMyName list. Only public profile pages are requested: no login, no password.
 profiles-archived = The WhatsMyName project stopped on 2026-11-09, so some detections will slowly go out of date.
 notice-title = Before the first username check
-notice-body = For each username, Vestige will request a public profile page on { $sites } websites, directly from your internet connection. Each site will see a request for this username coming from your internet address (IP address).
+notice-body = For each username, Vestige will ask { $sites } websites for a public profile page. The requests go out from your own internet connection. Each site will see that your internet address asked for this username.
 notice-body-2 = No password or login is used, and Vestige never tries to get around anti-bot checks such as CAPTCHAs. A check takes a few minutes and you can cancel it at any time.
 notice-confirm = I understand that each site will see a request for my username.
 notice-start = Start the check
@@ -413,7 +412,7 @@ profiles-risk-title = Why it matters
 profiles-risk-public = Public profiles let others link your accounts and learn more about you, which makes targeted scams more convincing.
 profiles-risk-sensitive = This site is in a sensitive category: just having a profile there can reveal private information.
 profiles-steps-title = What you can do
-profiles-step-generic = Check this account’s privacy settings and limit what the profile shows publicly. Look for the site’s official help page: Vestige has no verified guide for this site, so it shows no menu path.
+profiles-step-generic = Check the privacy settings of this account and limit what the profile shows to everyone. Look for the site’s official help page. Vestige has no checked guide for this site, so it shows no menu path.
 profiles-step-generic-delete = If you no longer use the account, delete it: an unused account can still leak data. The site’s official help page explains how.
 profiles-url = Profile address
 profiles-sensitive-tag = Sensitive
@@ -438,7 +437,7 @@ skipped-not-applicable = Not asked: this username cannot appear in this site’s
 skipped-username-in-host = Not asked: this site puts the username at the start of its web address, which is off by default (Settings).
 skipped-not-reached = Not asked: the check ended before this site.
 once-title = Check a username
-once-help = No email and no profile needed. Each site on the list sees a request for this username. The result stays on this page only: it is not saved, not added to your history and does not change your score.
+once-help = No email and no profile needed. Each site on the list sees a request for this username. The result stays on this page only. It is not saved, not added to your history and does not change your score.
 once-label = Username
 once-button = Check this username
 once-result-title = Result for this username
@@ -465,7 +464,7 @@ history-none = none
 history-row-technical = Weights version { $version } · Breaches: { $breaches } · Sites: { $sites }
 settings-export-schema = Format: docs/export-format.md; schema: docs/schema/vestige-export-v1.schema.json.
 sites-http-status = HTTP { $code }
-sites-approximate = Approximate, never proof: a profile found under this username may belong to someone else, and a site may have changed since the list was made.
+sites-approximate = Approximate, never proof. A profile found under this username may belong to someone else. A site may also have changed since the list was made.
 attribution-wmn = Site list: WhatsMyName by Micah Hoffman and contributors (CC BY-SA 4.0), final version of 2026-11-09
 error-no-usernames = Add at least one username first.
 error-notice-required = Please confirm the notice first.
@@ -496,14 +495,14 @@ step-breach-generic-1 = Sign in and change the password to a new, unique one.
 step-breach-generic-2 = Turn on two-step verification if the service offers it.
 step-breach-generic-3 = Review recent sign-ins and connected devices or apps.
 step-breach-generic-4 = If you no longer use the account, delete it.
-step-breach-generic-note = Vestige has no guide for { $service } yet, so these are general steps; look for them in the service’s settings or help pages.
+step-breach-generic-note = Vestige has no guide for { $service } yet, so these are general steps. Look for them in the settings or help pages of the service.
 step-profile-title = Review your { $site } profile
 step-profile-body = A public profile on { $site } matches one of your usernames ({ $username }). If it is yours, check what it shows publicly, and delete it if you no longer use it. If it is not yours, there is nothing to do.
 step-profile-body-sensitive = A public profile on { $site }, a sensitive site, matches one of your usernames ({ $username }). If it is yours, consider hiding or deleting it: its existence alone can reveal private information. If it is not yours, there is nothing to do.
 step-profile-url = Profile address
 card-guide-title = Steps at { $service }
 card-unverified = Not verified
-card-unverified-help = This step could not be checked against an official help page in this language, so menu names may differ on your screen. Follow it with care.
+card-unverified-help = No official help page in this language confirms this step. Menu names may differ on your screen. Follow it with care.
 card-menus-change = Menus change often. If a step does not match what you see, check the official help page below.
 card-last-verified = Last checked { $date }
 card-sources = Official help pages (copy the address into your browser)
@@ -565,7 +564,7 @@ history-cancel = Cancel
 ## Settings: export and data
 settings-export = PDF report
 settings-export-body = Saves your latest results as a PDF file in your Downloads folder. The file is made on this computer; nothing is sent anywhere.
-settings-export-warning = The file is sensitive: it lists where your data leaked and which accounts are exposed. It is not encrypted. Keep it in a safe place, do not send it by email or chat, and delete it when you no longer need it.
+settings-export-warning = The file is sensitive: it lists where your data leaked and which accounts are exposed. It is not encrypted. Keep it in a safe place. Do not send it by email or chat. Delete it when you no longer need it.
 settings-export-full = Include my full email addresses and the addresses of my profiles (masked and left out by default)
 settings-export-button = Export as PDF
 settings-export-saved = Saved in your Downloads folder as
@@ -585,7 +584,7 @@ nav-ledger = Network ledger
 ledger-intro-title = What Vestige sent over the network
 ledger-intro = Every request Vestige itself sent since you opened it: which host, when, why, what kind of data it carried, and how big it was. Vestige only contacts a service when you start a check.
 ledger-session-only = Kept in memory for this session only: closing Vestige erases it. No address, username, password or web address is recorded here, only host names, times, purposes and sizes.
-ledger-webview-note = This list covers Vestige’s own requests only. The window is drawn by Microsoft Edge WebView2, a part of Windows: connections WebView2 makes on its own are outside Vestige’s reach and are not listed here. Vestige gives WebView2 nothing to send.
+ledger-webview-note = This list shows only the requests Vestige makes. The window is drawn by Microsoft Edge WebView2, a part of Windows. What WebView2 sends on its own is outside Vestige’s reach and is not listed here. Vestige gives WebView2 nothing to send.
 ledger-requests-title = Requests this session
 ledger-empty = No request has left this computer since you opened Vestige.
 ledger-refresh = Refresh
@@ -670,8 +669,8 @@ generator-one-of-each-help = Every kind turned on appears at least once. The str
 generator-privacy-title = What happens to this password
 generator-privacy-random = It is made on this computer with the operating system’s secure random generator. Nothing is sent over the network.
 generator-privacy-nothing-saved = It is never saved, logged, or added to the history or the PDF. It disappears from this page when you leave it, make a new one, or after { $minutes } minutes. Only your options are remembered. The window’s memory cannot be wiped with certainty, so close Vestige when you are done.
-generator-privacy-clipboard = Copy asks Windows to keep the password out of clipboard history (Win+V) and the cloud clipboard, and clears the clipboard after { $secs } seconds. Other clipboard tools may still keep a copy; Vestige cannot control them.
-generator-privacy-clipboard-linux = Copy marks the password as secret, so clipboard history tools that honour that mark (such as KDE’s Klipper) leave it out, and clears the clipboard after { $secs } seconds if it still holds this password. Other clipboard tools may still keep a copy; Vestige cannot control them.
+generator-privacy-clipboard = Copy keeps the password out of the Windows clipboard history (Win+V) and the cloud clipboard. The clipboard is cleared after { $secs } seconds. Other clipboard tools may still keep a copy; Vestige cannot control them.
+generator-privacy-clipboard-linux = Copy marks the password as secret. Clipboard history tools that respect this mark, such as KDE’s Klipper, leave it out. After { $secs } seconds, the clipboard is cleared if it still holds this password. Other clipboard tools may still keep a copy; Vestige cannot control them.
 generator-privacy-manager = Vestige has no vault. Store the password in a password manager.
 error-clipboard = The clipboard could not be used. Try again.
 
@@ -686,14 +685,14 @@ conn-normal-why = Why?
 conn-normal-counts = Known: { $known } · Not on Vestige’s list yet: { $notOnList } · To look at: { $toCheck }.
 conn-normal-not-on-list-help = Not being on Vestige’s list is normal: the list is short and growing, and most programs are fine. It says nothing bad about a program.
 conn-normal-to-check = { $count ->
-        [one] One program shows something unusual
-       *[other] { $countText } programs show something unusual
-    } (a known name in an odd folder, a name that imitates a system program, or a program running from a temporary or Downloads folder): take a look below. That alone does not mean anything is wrong.
-conn-normal-open-help = Many programs accept connections from other devices for normal reasons: file and printer sharing, casting to a TV, games, sync between your own devices.
+        [one] One program shows something unusual.
+       *[other] { $countText } programs show something unusual.
+    } It may be a known name in an odd folder, or a name that copies a system program. It may also run from a temporary or Downloads folder. Take a look below. That alone does not mean anything is wrong.
+conn-normal-open-help = Many programs do this for normal reasons. Examples: sharing files or a printer, casting to a TV, games, or syncing your own devices.
 conn-tag-not-on-list = Not on Vestige’s list yet
-conn-name-undocumented = Process name not documented by the publisher: it comes from the project’s own public source code.
+conn-name-undocumented = The maker does not document this program name.
 conn-note-not-on-list = This program is not on Vestige’s list yet. That is normal for most programs: the list is short. If you do not recognise it, look up its name and publisher.
-conn-note-name-match-only = Known by its name only: the list does not document where this program is installed, so its folder is not checked.
+conn-note-name-match-only = Known by its name only. The list does not say where this program is installed, so its folder is not checked.
 conn-note-imitates-system = Its name looks like a part of the operating system but is slightly different. That can be harmless, but programs sometimes borrow familiar names: check where it is installed and who made it.
 conn-note-temporary-folder = It runs from a temporary or Downloads folder, where programs are not normally installed. Installers often do this; if you are not installing something, check what it is.
 conn-normal-none = No program is connected to the internet right now.
@@ -709,13 +708,13 @@ conn-normal-open = { $count ->
        *[other] { $countText } programs accept
     } connections from other devices on your network.
 conn-normal-unidentified-windows = Windows did not say which program owns { $count ->
-        [one] one connection
-       *[other] { $countText } connections
-    } (that needs administrator rights, which Vestige does not ask for).
+        [one] one connection.
+       *[other] { $countText } connections.
+    } That needs administrator rights. Vestige does not ask for them.
 conn-normal-unidentified-linux = Linux did not say which program owns { $count ->
-        [one] one connection
-       *[other] { $countText } connections
-    } (other users’ programs and system services need root rights, which Vestige does not ask for).
+        [one] one connection.
+       *[other] { $countText } connections.
+    } Programs of other users and system services need root rights. Vestige does not ask for them.
 conn-limits = Vestige compares program names with a short reviewed list. A familiar name is not proof: Vestige only shows what the operating system reports, never what is sent. It never closes or blocks a program.
 conn-programs-title = Programs connected now
 conn-empty = No program is connected to another computer right now.
@@ -757,7 +756,7 @@ conn-what-title = What you can do
 conn-what-body = If you do not recognise a program: note its name and folder, find the publisher’s official site, and uninstall what you do not use. To stop a program from connecting, use its own settings or your firewall.
 error-connections = The connection list could not be read.
 conn-listen-open = open to other devices
-conn-note-windows-system = This is Windows’ own “System” program, which runs the core of Windows and its drivers. Vestige has no Microsoft page to cite for it, so it is not marked as known. It is often Windows file and printer sharing; if you do not share files on this network, you can turn sharing off in Windows Settings.
+conn-note-windows-system = This is the “System” program of Windows. It runs the core of Windows and its drivers. Vestige has no Microsoft page to cite for it, so it is not marked as known. It is often file and printer sharing. If you do not share files on this network, you can turn sharing off in Windows Settings.
 
 ## My connections, review 2: where it goes, Wi-Fi
 
@@ -799,7 +798,7 @@ wifi-signal = Signal
 wifi-bars = { $bars } of 5 bars
 wifi-not-reported = Not reported
 wifi-protection-linux = Not available on Linux yet: it would need access to NetworkManager, which Vestige does not have.
-wifi-no-name = Vestige does not read the network’s name, the router’s address, the channel or your location.
+wifi-no-name = Vestige does not read the name of the network, the address of the router, the channel or your location.
 wifi-protection-open = No password
 wifi-protection-open-help = People nearby can see traffic that is not encrypted some other way. Websites using HTTPS stay encrypted.
 wifi-protection-enhanced-open = Enhanced Open (no password, encrypted)
