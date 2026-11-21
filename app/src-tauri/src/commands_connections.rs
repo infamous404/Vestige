@@ -4,6 +4,8 @@
 //! dropped. No reverse DNS, no lookup. Demo mode returns made-up data and never reads the real
 //! table.
 
+use std::sync::Arc;
+
 use tauri::State;
 use vestige_core::connections::{
     ConnectionsReport, Encryption, Protection, WifiStatus, analyze_with, demo_place, demo_snapshot,
@@ -37,7 +39,9 @@ pub(crate) async fn connections_snapshot(
     let geo = state.geo.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let snapshot = source(now).map_err(|_| IpcError::Connections)?;
-        // Offline lookups in the bundled database; internet addresses only.
+        // Offline lookups in the bundled database, loaded on the first look (never at start);
+        // internet addresses only.
+        let geo = geo.get_or_init(|| vestige_connections::geo::Geo::bundled().map(Arc::new).ok());
         let locate = |ip| geo.as_ref().and_then(|g| g.locate(ip));
         Ok(analyze_with(&snapshot, &list, false, &locate))
     })

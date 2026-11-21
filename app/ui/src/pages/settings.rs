@@ -75,6 +75,7 @@ pub(crate) fn Settings() -> impl IntoView {
                 "offline" => ipc::set_offline(enabled).await,
                 "host-sites" => ipc::set_username_host_sites(enabled).await,
                 "bigger" => ipc::set_bigger_text(enabled).await,
+                "computer-remember" => ipc::set_computer_read_on_open(enabled).await,
                 _ => ipc::set_demo(enabled).await,
             };
             match updated {
@@ -191,6 +192,22 @@ pub(crate) fn Settings() -> impl IntoView {
                     )}
                 </AdvancedOrWhileOn>
             </section>
+
+            // "Remember my choice" from My computer: visible in Simple while it is on, so it can
+            // always be turned off here.
+            <AdvancedOrWhileOn on=Signal::derive(move || {
+                status.get().is_some_and(|s| s.computer_read_on_open)
+            })>
+            <section class="card" aria-labelledby="computer-settings-title">
+                <h2 id="computer-settings-title">{move || tr.t("simple-nav-computer")}</h2>
+                {switch(
+                    "computer-remember",
+                    "settings-computer-remember",
+                    "settings-computer-remember-help",
+                    |s| s.as_ref().is_some_and(|s| s.computer_read_on_open),
+                )}
+            </section>
+            </AdvancedOrWhileOn>
 
             <AdvancedOrWhileOn on=Signal::derive(move || {
                 status.get().is_some_and(|s| s.username_host_sites)

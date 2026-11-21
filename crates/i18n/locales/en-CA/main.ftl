@@ -677,7 +677,7 @@ error-clipboard = The clipboard could not be used. Try again.
 ## My connections
 
 nav-connections = My connections
-conn-intro = Which programs on this computer are connected to other computers right now. Vestige takes this snapshot when you open the page or press Refresh. Nothing is recorded, saved or looked up online.
+conn-intro = Which programs on this computer are connected to other computers right now. Vestige takes this snapshot only when you ask: Look at my computer or Refresh. Nothing is recorded, saved or looked up online.
 conn-refresh = Refresh
 conn-taken-at = Snapshot taken { $time }
 conn-normal-title = Is this normal?
@@ -1097,3 +1097,13 @@ simple-computer-look = { $count ->
     [one] 1 program is worth a look. This does not mean it is bad.
    *[other] { $count } programs are worth a look. This does not mean they are bad.
 }
+
+## My computer reads nothing until asked (owner, 2026-11-21)
+conn-ask-title = What this page looks at
+conn-ask-body = Vestige can show which programs on this computer are connected. It can also show how your Wi-Fi is protected and which countries the connections go to. It looks only when you ask. It all stays on this computer: nothing is saved or sent.
+conn-ask-button = Look at my computer
+conn-remember = Remember my choice
+conn-remember-help = Vestige will then look each time you open this page. You can turn this off in Settings.
+conn-auto-refresh = Look again every 30 seconds while this page is open
+settings-computer-remember = Look when the page opens
+settings-computer-remember-help = Set by “Remember my choice”. Off: the page waits for your click.

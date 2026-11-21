@@ -111,6 +111,8 @@ thread_local! {
             start_here_dismissed: preview_flag("no-start-here"),
             // `#bigger` turns on Bigger text.
             bigger_text: preview_flag("bigger"),
+            // `#remember-computer`: My computer looks as soon as its page opens.
+            computer_read_on_open: preview_flag("remember-computer"),
             // `#linux` shows the Linux wording (Secret Service) for the keychain texts.
             keychain: if preview_flag("linux") {
                 vestige_ipc::Keychain::SecretService
@@ -1154,6 +1156,18 @@ pub(crate) async fn set_bigger_text(enabled: bool) -> IpcResult<AppStatus> {
     } else {
         Ok(preview(|p| {
             p.status.bigger_text = enabled;
+            p.status.clone()
+        }))
+    }
+}
+
+/// My computer: "Remember my choice". Saving it reads nothing.
+pub(crate) async fn set_computer_read_on_open(enabled: bool) -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(cmd::SET_COMPUTER_READ_ON_OPEN, Some(SetFlag { enabled })).await
+    } else {
+        Ok(preview(|p| {
+            p.status.computer_read_on_open = enabled;
             p.status.clone()
         }))
     }

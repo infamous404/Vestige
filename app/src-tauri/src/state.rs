@@ -119,9 +119,10 @@ pub(crate) struct AppState {
     /// The best-practices entries (bundled data file, validated by tests).
     pub(crate) practices: Arc<Vec<vestige_core::practices::Practice>>,
     pub(crate) known_programs: Arc<Vec<vestige_core::connections::KnownProgram>>,
-    /// The bundled DB-IP Lite databases (country, network owner). `None` only if they could
-    /// not be opened (tests prevent that); addresses are then shown without a country.
-    pub(crate) geo: Option<Arc<vestige_connections::geo::Geo>>,
+    /// The bundled DB-IP Lite databases (country, network owner), opened on the first look at
+    /// My computer (never at start). Inside: `None` only if they could not be opened (tests
+    /// prevent that); addresses are then shown without a country.
+    pub(crate) geo: Arc<std::sync::OnceLock<Option<Arc<vestige_connections::geo::Geo>>>>,
     /// Lookup service addresses when they are not the real ones (tests only).
     xposedornot_url: Option<tauri::Url>,
     pwned_passwords_url: Option<tauri::Url>,
@@ -238,7 +239,7 @@ impl AppState {
                 tracing::warn!("best-practices file could not be read");
                 Vec::new()
             })),
-            geo: vestige_connections::geo::Geo::bundled().map(Arc::new).ok(),
+            geo: Arc::new(std::sync::OnceLock::new()),
             known_programs: Arc::new(vestige_connections::known::load().unwrap_or_else(|_| {
                 tracing::warn!("known-programs list could not be read");
                 Vec::new()

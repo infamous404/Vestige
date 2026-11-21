@@ -68,6 +68,7 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
             display_chosen: false,
             start_here_dismissed: false,
             bigger_text: false,
+            computer_read_on_open: false,
             keychain: vestige_ipc::Keychain::current(),
         };
     };
@@ -105,6 +106,7 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
         display_chosen: display.as_deref().and_then(DisplayMode::parse).is_some(),
         start_here_dismissed: flag(db, SettingKey::StartHereDismissed),
         bigger_text: flag(db, SettingKey::BiggerText),
+        computer_read_on_open: flag(db, SettingKey::ComputerReadOnOpen),
         keychain: vestige_ipc::Keychain::current(),
     }
 }
@@ -741,6 +743,23 @@ pub(crate) fn set_bigger_text(
     tracing::debug!(enabled = payload.enabled, "set_bigger_text");
     with_db(&state, |db| {
         save(db, SettingKey::BiggerText, &payload.enabled.to_string())
+    })?;
+    Ok(status(&state))
+}
+
+/// My computer: "Remember my choice" (read as soon as the page opens). Saving it reads nothing.
+#[tauri::command]
+pub(crate) fn set_computer_read_on_open(
+    state: State<'_, AppState>,
+    payload: SetFlag,
+) -> CmdResult<AppStatus> {
+    tracing::debug!(enabled = payload.enabled, "set_computer_read_on_open");
+    with_db(&state, |db| {
+        save(
+            db,
+            SettingKey::ComputerReadOnOpen,
+            &payload.enabled.to_string(),
+        )
     })?;
     Ok(status(&state))
 }

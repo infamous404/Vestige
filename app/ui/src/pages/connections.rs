@@ -1,6 +1,9 @@
 //! My connections page: a live snapshot of which programs are connected to other computers,
 //! the "Is this normal?" summary (through the `Explainer`), and one row per program.
 //!
+//! Nothing is read until the person asks (owner's rule, 2026-11-21): the page first explains
+//! what it looks at and offers "Look at my computer". See [`UserAsked`] and [`read_now`].
+//!
 //! The snapshot lives only in this page's state: it is dropped when the user leaves the page.
 //! Addresses, ports, process numbers and folders show only with "Advanced".
 
@@ -14,6 +17,7 @@ use vestige_core::explain::{Explainer as _, Subject};
 use vestige_i18n::Locale;
 
 use super::dashboard::format::date_time;
+use crate::app::{Errors, StatusCtx};
 use crate::display::{AdvancedOnly, SimpleOnly};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
@@ -500,9 +504,61 @@ fn wifi_view(tr: Tr, status: WifiStatus, os: Os, advanced: Signal<bool>) -> impl
     .into_any()
 }
 
+/// Proof that the person asked Vestige to look at this computer (owner's rule, 2026-11-21:
+/// My computer reads nothing until asked). [`read_now`] needs one, and there are only three ways
+/// to get one: a click on "Look at my computer" or "Refresh", the saved "Remember my choice"
+/// setting, or the Advanced auto-refresh that the person turned on. A guard test
+/// (`xtask/tests/workspace_guard.rs`) checks that the reads happen only in [`read_now`] and that
+/// this proof is made only here.
+pub(crate) struct UserAsked(());
+
+impl UserAsked {
+    /// A click on "Look at my computer" or "Refresh".
+    fn clicked(_click: &leptos::ev::MouseEvent) -> Self {
+        Self(())
+    }
+
+    /// "Remember my choice" is on: the page may look as soon as it opens.
+    fn remembered(status: Option<&vestige_ipc::AppStatus>) -> Option<Self> {
+        status
+            .is_some_and(|s| s.computer_read_on_open)
+            .then_some(Self(()))
+    }
+
+    /// The Advanced auto-refresh, only while the person has it turned on.
+    fn auto_refresh(turned_on: bool) -> Option<Self> {
+        turned_on.then_some(Self(()))
+    }
+}
+
+/// How often the Advanced auto-refresh looks again (only while it is turned on).
+const AUTO_REFRESH: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// Reads this computer once: the connection table and the Wi-Fi state. The only place that does.
+fn read_now(
+    _asked: UserAsked,
+    loading: RwSignal<bool>,
+    report: RwSignal<Option<Result<ConnectionsReport, ()>>>,
+    wifi: RwSignal<Option<WifiStatus>>,
+) {
+    loading.set(true);
+    spawn_local(async move {
+        let result = ipc::connections_snapshot().await.map_err(|_| ());
+        // `try_set`: after the page is left, the answer is dropped.
+        report.try_set(Some(result));
+        loading.try_set(false);
+    });
+    spawn_local(async move {
+        let status = ipc::wifi_status().await.unwrap_or(WifiStatus::Unavailable);
+        wifi.try_set(Some(status));
+    });
+}
+
 #[component]
 pub(crate) fn ConnectionsPage() -> impl IntoView {
     let tr = use_tr();
+    let StatusCtx(status) = expect_context::<StatusCtx>();
+    let errors = Errors::get();
     let report = RwSignal::new(None::<Result<ConnectionsReport, ()>>);
     // The global Simple/Advanced switch: Advanced opens every program row and shows addresses,
     // ports, folders and per-address details; Simple closes them.
@@ -513,49 +569,118 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
     let search = RwSignal::new(String::new());
     let tag_filter = RwSignal::new(TagFilter::All);
     let reach_filter = RwSignal::new(ReachFilter::All);
+    // Advanced auto-refresh: off by default, page state only (never saved).
+    let auto = RwSignal::new(false);
+    let timer = StoredValue::new_local(None::<IntervalHandle>);
+    let remember = move || status.with(|s| s.as_ref().is_some_and(|s| s.computer_read_on_open));
 
-    let refresh = move || {
-        loading.set(true);
+    // Nothing is read when the page opens, unless "Remember my choice" is on.
+    if let Some(asked) = UserAsked::remembered(status.get_untracked().as_ref()) {
+        read_now(asked, loading, report, wifi);
+    }
+    let look = move |click: leptos::ev::MouseEvent| {
+        read_now(UserAsked::clicked(&click), loading, report, wifi);
+    };
+    let save_remember = move |on: bool| {
         spawn_local(async move {
-            let result = ipc::connections_snapshot().await.map_err(|_| ());
-            report.try_set(Some(result));
-            loading.try_set(false);
-        });
-        spawn_local(async move {
-            let status = ipc::wifi_status().await.unwrap_or(WifiStatus::Unavailable);
-            wifi.try_set(Some(status));
+            match ipc::set_computer_read_on_open(on).await {
+                Ok(updated) => status.set(Some(updated)),
+                Err(_) => {
+                    errors.save_failed();
+                    status.update(|_| ());
+                }
+            }
         });
     };
-    refresh();
-    // The snapshot is page state only: dropped with the page.
+    // The auto-refresh timer exists only while it is turned on (Advanced), and stops when the
+    // view goes back to Simple or the page is left.
+    Effect::new(move |_| {
+        let on = auto.get() && advanced.get();
+        if let Some(handle) = timer.try_get_value().flatten() {
+            handle.clear();
+        }
+        let handle = on
+            .then(|| {
+                set_interval_with_handle(
+                    move || {
+                        let still_on = auto.get_untracked() && advanced.get_untracked();
+                        if let Some(asked) = UserAsked::auto_refresh(still_on) {
+                            read_now(asked, loading, report, wifi);
+                        }
+                    },
+                    AUTO_REFRESH,
+                )
+                .ok()
+            })
+            .flatten();
+        timer.try_set_value(handle);
+    });
+    // The snapshot is page state only: dropped with the page, and no more reading.
     on_cleanup(move || {
+        if let Some(handle) = timer.try_get_value().flatten() {
+            handle.clear();
+        }
         report.try_set(None);
         wifi.try_set(None);
     });
+    let looked = move || report.with(Option::is_some) || loading.get();
 
     view! {
         <div class="page-head">
             <h1>
                 {move || tr.t(if advanced.get() { "nav-connections" } else { "simple-nav-computer" })}
             </h1>
-            <div class="btn-row">
-                <button
-                    type="button"
-                    class="btn btn-primary"
-                    disabled=move || loading.get()
-                    on:click=move |_| refresh()
-                >
-                    {icon(Icon::Refresh)}
-                    <span>{move || tr.t("conn-refresh")}</span>
-                </button>
-            </div>
+            <Show when=looked>
+                <div class="btn-row">
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        disabled=move || loading.get()
+                        on:click=look
+                    >
+                        {icon(Icon::Refresh)}
+                        <span>{move || tr.t("conn-refresh")}</span>
+                    </button>
+                </div>
+            </Show>
         </div>
         <div class="stack">
-            <AdvancedOnly>
-                <p class="subtle">{move || tr.t("conn-intro")}</p>
-            </AdvancedOnly>
+            <Show when=move || !looked()>
+                <section class="card" aria-labelledby="conn-ask-title">
+                    <h2 id="conn-ask-title">{move || tr.t("conn-ask-title")}</h2>
+                    <p>{move || tr.t("conn-ask-body")}</p>
+                    <div class="actions">
+                        <button type="button" class="btn btn-primary btn-main" on:click=look>
+                            {move || tr.t("conn-ask-button")}
+                        </button>
+                    </div>
+                    <label class="checkbox">
+                        <input
+                            type="checkbox"
+                            prop:checked=remember
+                            on:change=move |ev| save_remember(event_target_checked(&ev))
+                        />
+                        <span>{move || tr.t("conn-remember")}</span>
+                    </label>
+                    <p class="subtle">{move || tr.t("conn-remember-help")}</p>
+                </section>
+            </Show>
+            <Show when=looked>
+                <AdvancedOnly>
+                    <p class="subtle">{move || tr.t("conn-intro")}</p>
+                    <label class="checkbox">
+                        <input
+                            type="checkbox"
+                            prop:checked=move || auto.get()
+                            on:change=move |ev| auto.set(event_target_checked(&ev))
+                        />
+                        <span>{move || tr.t("conn-auto-refresh")}</span>
+                    </label>
+                </AdvancedOnly>
+            </Show>
             {move || match report.get() {
-                None => view! { <p class="muted">{tr.t("loading")}</p> }.into_any(),
+                None if loading.get() => view! { <p class="muted">{tr.t("loading")}</p> }.into_any(),
+                None => ().into_any(),
                 Some(Err(())) => {
                     view! {
                         <p class="banner banner-danger" role="alert">

@@ -18,6 +18,7 @@ pub mod cmd {
     pub const SET_DISPLAY_MODE: &str = "set_display_mode";
     pub const DISMISS_START_HERE: &str = "dismiss_start_here";
     pub const SET_BIGGER_TEXT: &str = "set_bigger_text";
+    pub const SET_COMPUTER_READ_ON_OPEN: &str = "set_computer_read_on_open";
     pub const SET_LOCALE: &str = "set_locale";
     pub const RESET_STORAGE: &str = "reset_storage";
     pub const GET_PROFILE: &str = "get_profile";
@@ -218,6 +219,9 @@ pub struct AppStatus {
     /// Bigger text (Settings; display only).
     #[serde(default)]
     pub bigger_text: bool,
+    /// My computer reads as soon as its page opens ("Remember my choice"; off by default).
+    #[serde(default)]
+    pub computer_read_on_open: bool,
     /// Where this system keeps Vestige's keys, so the window names it correctly.
     #[serde(default)]
     pub keychain: Keychain,
@@ -386,6 +390,7 @@ mod tests {
             display_chosen: true,
             start_here_dismissed: false,
             bigger_text: false,
+            computer_read_on_open: false,
             keychain: Keychain::default(),
         };
         let json = serde_json::to_string(&status).unwrap();

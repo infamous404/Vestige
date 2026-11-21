@@ -339,6 +339,141 @@ fn ui_files() -> Vec<(String, String)> {
     out
 }
 
+/// The body of `fn <name>` in `src` (braces matched).
+fn fn_body<'a>(src: &'a str, name: &str) -> &'a str {
+    let start = src
+        .find(&format!("fn {name}("))
+        .unwrap_or_else(|| panic!("fn {name} exists"));
+    let open = start + src[start..].find('{').unwrap();
+    let mut depth = 0_usize;
+    for (i, c) in src[open..].char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return &src[open..=open + i];
+                }
+            }
+            _ => {}
+        }
+    }
+    panic!("fn {name} has no end");
+}
+
+/// My computer reads nothing until asked (owner's rule, 2026-11-21). In the window: the
+/// connection table and the Wi-Fi state are read only in `read_now`, which needs a `UserAsked`;
+/// that proof is made only by a click, the saved "Remember my choice" setting, or the Advanced
+/// auto-refresh while it is on (off by default). Nothing else in the window (Home, top bar,
+/// Start here, timers) can read. In the backend: only the two My computer commands read, and the
+/// country database opens on the first look, not at start. The flow test
+/// `my_computer_reads_nothing_until_asked` proves the backend side by counting reads.
+#[test]
+fn my_computer_reads_nothing_until_asked() {
+    // 1. Only `read_now` (My computer page) calls the two reads.
+    for (rel, src) in ui_files() {
+        for call in ["ipc::connections_snapshot", "ipc::wifi_status"] {
+            let n = src.matches(call).count();
+            if rel == "pages/connections.rs" {
+                assert_eq!(n, 1, "{call} is called once, in read_now");
+            } else {
+                assert_eq!(n, 0, "{rel} must not read this computer ({call})");
+            }
+        }
+        if rel != "ipc.rs" {
+            for command in ["CONNECTIONS_SNAPSHOT", "WIFI_STATUS"] {
+                assert!(!src.contains(command), "{rel} calls {command} directly");
+            }
+        }
+    }
+    let page = read("app/ui/src/pages/connections.rs");
+    let read_now = fn_body(&page, "read_now");
+    assert!(
+        read_now.contains("ipc::connections_snapshot") && read_now.contains("ipc::wifi_status")
+    );
+    assert!(
+        page.contains("fn read_now(\n    _asked: UserAsked,"),
+        "read_now needs a UserAsked"
+    );
+
+    // 2. The proof is made only in `impl UserAsked`, in three ways.
+    let impl_block = &page[page.find("impl UserAsked {").expect("impl UserAsked")..];
+    let impl_block = &impl_block[..impl_block.find("\n}\n").unwrap()];
+    assert_eq!(
+        page.matches("Self(())").count(),
+        impl_block.matches("Self(())").count(),
+        "UserAsked is made only in its impl"
+    );
+    assert!(!page.contains("UserAsked(())") || page.matches("UserAsked(())").count() == 1);
+    assert!(fn_body(&page, "clicked").contains("Self(())"));
+    assert!(page.contains("fn clicked(_click: &leptos::ev::MouseEvent) -> Self"));
+    assert!(fn_body(&page, "remembered").contains("computer_read_on_open"));
+    assert!(fn_body(&page, "auto_refresh").contains("turned_on.then_some"));
+
+    // 3. Every call of `read_now` passes a proof made right there, and opening the page reads
+    //    only when "Remember my choice" is on.
+    let calls: Vec<&str> = page
+        .match_indices("read_now(")
+        .map(|(i, _)| &page[i..page[i..].find(')').map_or(page.len(), |e| i + e)])
+        .filter(|call| !call.starts_with("read_now(\n    _asked"))
+        .collect();
+    assert_eq!(
+        calls.len(),
+        3,
+        "read_now is called from three places: {calls:?}"
+    );
+    for call in &calls {
+        assert!(
+            call.starts_with("read_now(asked") || call.starts_with("read_now(UserAsked::clicked"),
+            "read_now gets a fresh proof: {call}"
+        );
+    }
+    assert!(page.contains("if let Some(asked) = UserAsked::remembered("));
+    assert!(page.contains("if let Some(asked) = UserAsked::auto_refresh("));
+    assert!(
+        page.contains("let auto = RwSignal::new(false);"),
+        "auto-refresh is off by default"
+    );
+    assert!(
+        page.contains("on:click=look"),
+        "the button reads through the click handler"
+    );
+
+    // 4. Backend: no startup or background read, and the country database opens lazily.
+    for file in [
+        "commands.rs",
+        "commands_data.rs",
+        "commands_generator.rs",
+        "commands_practices.rs",
+        "export.rs",
+        "lib.rs",
+        "main.rs",
+        "results.rs",
+        "window.rs",
+        "datadir.rs",
+    ] {
+        let src = read(&format!("app/src-tauri/src/{file}"));
+        for read_call in [
+            "(state.connections)",
+            "(state.wifi)",
+            "Geo::bundled",
+            "vestige_connections::snapshot",
+            "wifi::status",
+        ] {
+            assert!(
+                !src.contains(read_call),
+                "{file} reads this computer: {read_call}"
+            );
+        }
+    }
+    let state = read("app/src-tauri/src/state.rs");
+    assert!(
+        !state.contains("Geo::bundled()"),
+        "the country database is not opened at start"
+    );
+    assert!(state.contains("geo: Arc::new(std::sync::OnceLock::new())"));
+}
+
 /// Test 3 of the Simple/Advanced design (`docs/design/simple-advanced.md`): what Simple must
 /// never hide is never inside an `<AdvancedOnly>` block: warnings, notices and confirmations,
 /// "approximate, never proof", "unverified" labels, incomplete-check banners, errors and their

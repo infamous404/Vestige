@@ -673,7 +673,7 @@ error-clipboard = Le presse-papiers n’a pas pu être utilisé. Réessayez.
 ## Mes connexions
 
 nav-connections = Mes connexions
-conn-intro = Quels programmes de cet ordinateur sont connectés à d’autres ordinateurs en ce moment. Vestige prend cet instantané quand vous ouvrez la page ou cliquez sur Actualiser. Rien n’est enregistré, conservé ni recherché en ligne.
+conn-intro = Quels programmes de cet ordinateur sont connectés à d’autres ordinateurs en ce moment. Vestige prend cet instantané seulement si vous le demandez : Regarder mon ordinateur ou Actualiser. Rien n’est enregistré, conservé ni recherché en ligne.
 conn-refresh = Actualiser
 conn-taken-at = Instantané pris { $time }
 conn-normal-title = Est-ce normal?
@@ -1087,3 +1087,13 @@ simple-computer-look = { $count ->
     [one] { $count } programme mérite un coup d’œil. Cela ne veut pas dire qu’il est dangereux.
    *[other] { $count } programmes méritent un coup d’œil. Cela ne veut pas dire qu’ils sont dangereux.
 }
+
+## Mon ordinateur ne lit rien avant qu’on le demande (propriétaire, 2026-11-21)
+conn-ask-title = Ce que cette page regarde
+conn-ask-body = Vestige peut montrer quels programmes de cet ordinateur sont connectés. Il peut aussi montrer comment votre Wi-Fi est protégé et vers quels pays vont les connexions. Il regarde seulement si vous le demandez. Tout reste sur cet ordinateur : rien n’est gardé ni envoyé.
+conn-ask-button = Regarder mon ordinateur
+conn-remember = Retenir mon choix
+conn-remember-help = Vestige regardera alors chaque fois que vous ouvrez cette page. Vous pouvez arrêter cela dans les Paramètres.
+conn-auto-refresh = Regarder de nouveau toutes les 30 secondes tant que cette page est ouverte
+settings-computer-remember = Regarder quand la page s’ouvre
+settings-computer-remember-help = Choisi avec « Retenir mon choix ». Désactivé : la page attend votre clic.

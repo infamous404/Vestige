@@ -53,6 +53,8 @@ const PWNED_RANGE: &str =
 struct Flow {
     tmp: tempfile::TempDir,
     opened: Arc<std::sync::Mutex<Vec<String>>>,
+    /// How many times this computer was read (connection table or Wi-Fi state).
+    computer_reads: Arc<std::sync::atomic::AtomicUsize>,
     clipboard: Arc<FakeClipboard>,
     server: MockServer,
     app: tauri::App<MockRuntime>,
@@ -109,6 +111,7 @@ impl Flow {
         };
         let clipboard = Arc::new(FakeClipboard::default());
         let opened = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let computer_reads = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let wiring = Wiring {
             lookup: local(HttpConfig::default()),
             xposedornot: Some(base.clone()),
@@ -124,15 +127,25 @@ impl Flow {
                     Ok(())
                 })
             },
-            // Never the real Wi-Fi state in tests.
-            wifi: Arc::new(|| vestige_core::connections::WifiStatus::NotWifi),
-            // Never the real connection table in tests: a made-up snapshot.
-            connections: Arc::new(|now| {
-                Ok(vestige_core::connections::demo_snapshot(
-                    vestige_core::connections::Os::Windows,
-                    now,
-                ))
-            }),
+            // Never the real Wi-Fi state in tests (each read is counted).
+            wifi: {
+                let reads = computer_reads.clone();
+                Arc::new(move || {
+                    reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    vestige_core::connections::WifiStatus::NotWifi
+                })
+            },
+            // Never the real connection table in tests: a made-up snapshot (each read counted).
+            connections: {
+                let reads = computer_reads.clone();
+                Arc::new(move |now| {
+                    reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    Ok(vestige_core::connections::demo_snapshot(
+                        vestige_core::connections::Os::Windows,
+                        now,
+                    ))
+                })
+            },
         };
         let location = DataLocation {
             dir: tmp.path().join("data"),
@@ -144,6 +157,7 @@ impl Flow {
         Self {
             tmp,
             opened,
+            computer_reads,
             clipboard,
             server,
             app,
@@ -1204,6 +1218,63 @@ async fn generated_passwords_follow_the_options_and_only_the_options_are_kept() 
         .unwrap_err(),
         IpcError::Internal
     );
+}
+
+/// My computer reads nothing until asked (owner's rule, 2026-11-21): starting the app, the first
+/// run, a check, a username check, the plan, history, ledger and settings never read the
+/// connection table or the Wi-Fi state, and nothing reads in the background. Only the two My
+/// computer commands read, once per call. "Remember my choice" is saved, reads nothing by
+/// itself, and goes back to off with "Delete all my data".
+#[tokio::test]
+async fn my_computer_reads_nothing_until_asked() {
+    use std::sync::atomic::Ordering;
+    let flow = Flow::start().await;
+    let reads = || flow.computer_reads.load(Ordering::SeqCst);
+    assert_eq!(reads(), 0, "opening the app reads nothing");
+
+    let status = cmd::app_status(flow.state());
+    assert!(
+        !status.computer_read_on_open,
+        "Remember my choice is off by default"
+    );
+    flow.ready();
+    flow.scan(None).await.unwrap();
+    flow.check_usernames().await.unwrap();
+    let _ = cmd::get_action_plan(flow.state());
+    let _ = data::get_history(flow.state());
+    let _ = data::get_ledger(flow.state());
+    cmd::set_bigger_text(flow.state(), SetFlag { enabled: true }).unwrap();
+    // Time for any background job to run, if there were one.
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(reads(), 0, "nothing reads this computer before it is asked");
+
+    // Saving "Remember my choice" reads nothing by itself.
+    let status = cmd::set_computer_read_on_open(flow.state(), SetFlag { enabled: true }).unwrap();
+    assert!(status.computer_read_on_open);
+    assert!(cmd::app_status(flow.state()).computer_read_on_open, "saved");
+    assert_eq!(reads(), 0);
+
+    // One look = one read of each source; a second look reads again, and only then.
+    crate::commands_connections::connections_snapshot(flow.state())
+        .await
+        .unwrap();
+    crate::commands_connections::wifi_status(flow.state())
+        .await
+        .unwrap();
+    assert_eq!(reads(), 2);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(reads(), 2, "no reading after the look");
+    crate::commands_connections::connections_snapshot(flow.state())
+        .await
+        .unwrap();
+    assert_eq!(reads(), 3);
+
+    data::delete_all_data(flow.state(), DeleteAll { confirmed: true }).unwrap();
+    assert!(
+        !cmd::app_status(flow.state()).computer_read_on_open,
+        "off again after Delete all my data"
+    );
+    assert_eq!(reads(), 3);
 }
 
 #[tokio::test]

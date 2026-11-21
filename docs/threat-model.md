@@ -327,6 +327,16 @@ right after the app closed (WebView2 had not released it yet); it is deleted at 
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
 
+**Measurement of 2026-11-21, after "My computer reads nothing until asked"** (`cargo xtask
+release --no-bundle`, then `cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0
+connections; Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 2
+connections, about 98 seconds after start, to a Microsoft address in `40.96.0.0/12` (Office
+front door, as in earlier runs) and to a Microsoft address in `20.190.128.0/18`, not seen in
+earlier runs; neither is in Chromium's log, so they come from WebView2's own services, not from
+the page. This change only touched the window's code and My computer; to be watched in the
+next measurements. All 8 flags present, profile deleted at exit, real data folder unchanged.
+No check was started. Built files (executable, WebAssembly) scanned: nothing found.
+
 **Measurement of 2026-11-21, after the French readability pass** (`cargo xtask release
 --no-bundle`, then `cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0 connections;
 Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 1 connection, to a
@@ -557,8 +567,18 @@ desktop, an SSH session), Vestige refuses to open its data and says why, in the 
 
 ## My connections
 
-- **What it reads:** the operating system's own connection tables, at the moment the page
-  opens or Refresh is pressed.
+- **When it reads: only when asked** (owner's rule, 2026-11-21). Opening the app or the page
+  reads nothing: no process list, no connections, no Wi-Fi state, no country lookup (the
+  bundled country database is opened on the first look, not at start). The page explains what
+  it looks at and reads once after "Look at my computer"; Refresh reads again only on a click;
+  leaving the page stops reading. Two opt-ins: "Remember my choice" (saved, off by default, can
+  be turned off in Settings) reads as soon as the page opens, and the Advanced auto-refresh
+  (page state only, off by default) reads every 30 seconds while the page is open. Guarded by
+  `my_computer_reads_nothing_until_asked` in `xtask/tests/workspace_guard.rs` (the window can
+  read only through one function that needs proof of a click or an opt-in) and by the flow test
+  of the same name (counts reads: none from start-up, a check, a username check or any other
+  page).
+- **What it reads:** the operating system's own connection tables, at that moment.
   - Windows: the IP Helper TCP and UDP tables through `netstat2`, and process names and
     folders through `sysinfo`. These two crates keep the `unsafe` Windows calls inside them;
     Vestige's code has none.

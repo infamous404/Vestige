@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### My computer
+- My computer reads nothing until you ask: the page explains what it looks at and waits for
+  **Look at my computer**. Refresh reads again only when clicked; leaving the page stops it.
+- Optional: **Remember my choice** (off by default, can be turned off in Settings), and in
+  Advanced a 30-second auto-refresh (off by default, while the page is open).
+
 ### Simple view (second part)
 - Simple sidebar with six entries (Home, My plan, My computer, Password maker, Learn,
   Settings); past checks are one link away on Home and the requests Vestige sent are one click

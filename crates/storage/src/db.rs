@@ -89,6 +89,9 @@ pub enum SettingKey {
     StartHereDismissed,
     /// "true" when Simple uses bigger text (20 px instead of 18 px). Display only.
     BiggerText,
+    /// "true" when My computer reads this computer as soon as its page opens ("Remember my
+    /// choice"). Off by default: the page waits for a click.
+    ComputerReadOnOpen,
 }
 
 impl SettingKey {
@@ -109,6 +112,7 @@ impl SettingKey {
             Self::DisplayMode => "ui.display",
             Self::StartHereDismissed => "ui.start_here_dismissed",
             Self::BiggerText => "ui.bigger_text",
+            Self::ComputerReadOnOpen => "conn.read_on_open",
         }
     }
 }

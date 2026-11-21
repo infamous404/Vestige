@@ -458,6 +458,19 @@ fake data only (`test@example.com`, demo mode for a result). Design: `docs/desig
       reads the level word on Home and the status sentence on My computer.
 - [ ] Network: `cargo xtask netcheck` after these checks shows no new host.
 
+### A28. My computer reads nothing until asked (added 2026-11-21; Windows, then the Ubuntu VM)
+
+- [ ] Open the app and go to My computer: only the explanation and **Look at my computer**; no
+      list, no Wi-Fi, no countries, nothing "loading". Same in Advanced (My connections).
+- [ ] Click it: the page reads once. **Refresh** reads again only when clicked. Go to another
+      page and back: the explanation shows again.
+- [ ] Tick **Remember my choice**, leave and come back: the page reads at once. Settings shows
+      "Look when the page opens" (also in Simple while it is on); turn it off there: the page
+      waits for the click again. Delete all my data: back to off.
+- [ ] Advanced: "Look again every 30 seconds" is off by default; on, the snapshot time changes
+      every 30 seconds; off, or leaving the page, or switching to Simple: it stops.
+- [ ] Both languages: the explanation and the buttons in French and English.
+
 ## Part B: development build (restart checks)
 
 ```powershell
