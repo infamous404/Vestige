@@ -10,7 +10,7 @@ use vestige_core::remediation::{ActionKind, Card};
 use vestige_i18n::Locale;
 use vestige_ipc::{ActionPlanView, IpcError};
 
-use crate::components::ActionCard;
+use crate::components::{ActionCard, PageFrame};
 use crate::display::{AdvancedOnly, use_advanced};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
@@ -96,12 +96,11 @@ pub(crate) fn ActionPlanPage() -> impl IntoView {
     let advanced = use_advanced();
     let step_filter = RwSignal::new(StepFilter::All);
     view! {
-        <div class="stack">
+        <PageFrame title="simple-nav-plan" purpose="page-purpose-plan">
+            // Progress (and, in Advanced, the longer intro and the filters); Simple shows the card
+            // only once there are steps.
+            <Show when=move || advanced.get() || plan.with(|p| p.as_ref().is_some_and(|p| !p.steps.is_empty()))>
             <section class="card plan-header">
-                <AdvancedOnly>
-                    <p class="eyebrow">{icon(Icon::ActionPlan)} {move || tr.t("plan-eyebrow")}</p>
-                </AdvancedOnly>
-                <h1>{move || tr.t(if advanced.get() { "plan-title" } else { "simple-plan-title" })}</h1>
                 <AdvancedOnly>
                     <p class="subtle">{move || tr.t("plan-intro")}</p>
                     <div class="filters" role="group" aria-label=move || tr.t("plan-filter")>
@@ -140,6 +139,7 @@ pub(crate) fn ActionPlanPage() -> impl IntoView {
                         })
                 }}
             </section>
+            </Show>
             <Show when=move || plan.get().is_some_and(|p| p.demo)>
                 <p class="banner banner-warning" role="note">
                     {icon(Icon::Sparkles)} <span>{move || tr.t("plan-demo")}</span>
@@ -200,7 +200,7 @@ pub(crate) fn ActionPlanPage() -> impl IntoView {
                     .collect_view()
                     .into_any()
             }}
-        </div>
+        </PageFrame>
     }
 }
 

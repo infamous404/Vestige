@@ -5,6 +5,14 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### One layout for both views (UI v3, first part)
+- Simple and Advanced are now the same app: the same page names, the same sidebar order and
+  the same page header (name and one line on what the page is for). Simple only hides details;
+  Past checks and Requests sent stay in Advanced's sidebar (Simple reaches them from Home and
+  the top bar).
+- "Start here" is removed; the theme moved from the top bar to Settings in both views; the
+  top-bar request line is one sentence, the same in both views, and looks like the link it is.
+
 ### My computer
 - My computer reads nothing until you ask: the page explains what it looks at and waits for
   **Look at my computer**. Refresh reads again only when clicked; leaving the page stops it.

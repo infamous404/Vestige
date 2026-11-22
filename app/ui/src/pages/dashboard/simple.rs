@@ -81,7 +81,7 @@ pub(crate) fn SimpleHome(
                 view! {
                     <DegradedNotices scan=stored />
                     <section class="card simple-result" aria-labelledby="simple-headline">
-                        <h1 id="simple-headline" class="simple-headline">{move || tr.t(headline)}</h1>
+                        <h2 id="simple-headline" class="simple-headline">{move || tr.t(headline)}</h2>
                         {password_line.map(|key| view! { <p class="simple-line">{move || tr.t(key)}</p> })}
                         <div class="simple-level-row">
                             <LevelBadge level=level />
@@ -118,11 +118,11 @@ pub(crate) fn SimpleHome(
             None => {
                 view! {
                     <section class="card simple-result" aria-labelledby="simple-headline">
-                        <h1 id="simple-headline" class="simple-headline">
+                        <h2 id="simple-headline" class="simple-headline">
                             {move || {
                                 tr.t(if no_address() { "firstrun-email-title" } else { "simple-ready-title" })
                             }}
-                        </h1>
+                        </h2>
                         <p class="simple-line">{move || tr.t("firstrun-what-sent")}</p>
                         <Show when=move || !scanning.get()>
                             <div class="actions">

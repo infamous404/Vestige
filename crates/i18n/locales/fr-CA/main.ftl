@@ -122,8 +122,6 @@ lang-en = English
 theme-label = Thème
 theme-dark = Sombre
 theme-light = Clair
-theme-switch-to-light = Passer au thème clair
-theme-switch-to-dark = Passer au thème sombre
 
 ## Consentement (premier lancement)
 
@@ -151,20 +149,12 @@ walkthrough-skip = Passer
 ## Navigation
 
 nav-label = Navigation principale
-nav-dashboard = Tableau de bord
-nav-action-plan = Plan d’action
-nav-history = Historique
 nav-settings = Paramètres
-empty-go-dashboard = Aller au tableau de bord pour lancer une vérification
 nav-group-check = Vérifier
-nav-group-computer = Votre ordinateur
 nav-group-tools = Outils
-nav-group-learn = Apprendre
-nav-group-transparency = Transparence
 
 ## Tableau de bord
 
-dashboard-title = Tableau de bord
 dashboard-new-scan = Vérifier mon exposition
 card-score-title = Score de risque
 card-score-empty = Aucun score pour l’instant
@@ -518,7 +508,6 @@ pdf-profiles-masked = Les noms d’utilisateur sont masqués et les adresses des
 pdf-footer = Produit sur cet ordinateur par Vestige. Rien de ce fichier n’a été envoyé ailleurs.
 
 ## Historique
-history-title = Votre score au fil du temps
 history-intro = Chaque vérification ajoute une entrée : le score, le niveau, la date, et le nom des fuites et des sites trouvés. Aucune adresse courriel, aucun nom d’utilisateur, aucune adresse de profil et aucun mot de passe n’est conservé dans l’historique. Les entrées sont supprimées automatiquement après { $months } mois.
 history-demo = Mode démo : un historique fictif pour les captures d’écran. Rien ici ne vous appartient.
 history-trend-title = Tendance
@@ -576,7 +565,6 @@ error-export = Le fichier PDF n’a pas pu être mis dans votre dossier Téléch
 
 ## Registre réseau
 
-nav-ledger = Registre réseau
 ledger-intro-title = Ce que Vestige a envoyé sur le réseau
 ledger-intro = Chaque requête que Vestige a lui-même envoyée depuis son ouverture : à quel hôte, quand, pourquoi, quel type de donnée elle contenait et sa taille. Vestige ne contacte un service que lorsque vous lancez une vérification.
 ledger-session-only = Gardé en mémoire le temps de cette session : fermer Vestige l’efface. Aucune adresse, aucun nom d’utilisateur, aucun mot de passe et aucune adresse Web n’est noté ici. Seulement des noms d’hôtes, des heures, des motifs et des tailles.
@@ -623,7 +611,6 @@ ledger-allowed-nothing-else = Rien d’autre : aucune vérification de mise à 
 
 ## Générateur de mots de passe
 
-nav-generator = Générateur de mots de passe
 generator-output-title = Mot de passe généré
 generator-announce-new = Nouveau mot de passe généré.
 generator-timed-out = Le mot de passe a été effacé de cette page après { $minutes } minutes. Créez-en un nouveau au besoin.
@@ -672,7 +659,6 @@ error-clipboard = Le presse-papiers n’a pas pu être utilisé. Réessayez.
 
 ## Mes connexions
 
-nav-connections = Mes connexions
 conn-intro = Quels programmes de cet ordinateur sont connectés à d’autres ordinateurs en ce moment. Vestige prend cet instantané seulement si vous le demandez : Regarder mon ordinateur ou Actualiser. Rien n’est enregistré, conservé ni recherché en ligne.
 conn-refresh = Actualiser
 conn-taken-at = Instantané pris { $time }
@@ -823,7 +809,6 @@ error-open-link = La page n’a pas pu être ouverte dans votre navigateur Web.
 
 ## Bonnes pratiques
 
-nav-practices = Bonnes pratiques
 bp-intro = Après une vérification, ces outils, ces habitudes et ces sources sûres peuvent vous aider à réduire ce qui est exposé. Vestige ne lance, n’installe et ne télécharge rien depuis cette page.
 bp-how-title = Comment nous choisissons
 bp-how-1 = Du logiciel libre chaque fois que possible, avec la licence indiquée.
@@ -867,11 +852,6 @@ settings-export-json-note = Le fichier JSON suit un format documenté (vestige-e
 top-actions-title = Vos 3 actions prioritaires
 top-actions-all-done = Toutes les étapes de votre plan d’action sont marquées comme réglées.
 top-actions-open-plan = Ouvrir le plan d’action
-trust-requests = { $count ->
-        [0] Aucune demande envoyée pendant cette session
-        [one] 1 demande envoyée pendant cette session
-       *[other] { $count } demandes envoyées pendant cette session
-    }
 trust-help = Chaque demande faite par Vestige est dans le registre réseau. Cliquez pour l’ouvrir.
 profile-edit = Modifier
 profile-done = Terminé
@@ -882,13 +862,6 @@ profile-folded = { $emails ->
         [one] { $usernames } nom d’utilisateur
        *[other] { $usernames } noms d’utilisateur
     }
-start-title = Commencez ici
-start-dismiss = Masquer
-start-done = fait
-start-step-profile = Ajoutez une adresse courriel ou un nom d’utilisateur à votre profil.
-start-step-exposure = Appuyez sur « Vérifier mon exposition » pour chercher vos adresses dans les fuites.
-start-step-username = Vérifiez un nom d’utilisateur : celui de votre profil, ou un autre sans l’enregistrer.
-start-step-action = Ouvrez le plan d’action et marquez votre première étape comme réglée.
 
 ## Outil en ligne de commande (vestige)
 cli-version = vestige { $version }
@@ -1011,7 +984,6 @@ simple-username-card = Vérifier aussi un nom d’utilisateur
 simple-past-checks = Voir les vérifications passées
 simple-nav-home = Accueil
 simple-nav-plan = Mon plan
-simple-plan-title = Mon plan
 simple-plan-progress = { $done } sur { $total } faites
 simple-done = C’est fait
 simple-not-done = Pas encore fait
@@ -1033,7 +1005,6 @@ simple-requests-count = { $count ->
     [one] 1 demande
    *[other] { $count } demandes
 }
-simple-history-title = Vérifications passées
 simple-trend-better = Mieux que la dernière fois.
 simple-trend-worse = Moins bien que la dernière fois. Votre plan montre quoi faire.
 simple-trend-same = Comme la dernière fois.
@@ -1097,3 +1068,14 @@ conn-remember-help = Vestige regardera alors chaque fois que vous ouvrez cette p
 conn-auto-refresh = Regarder de nouveau toutes les 30 secondes tant que cette page est ouverte
 settings-computer-remember = Regarder quand la page s’ouvre
 settings-computer-remember-help = Choisi avec « Retenir mon choix ». Désactivé : la page attend votre clic.
+
+## UI v3, lot 1 : raison d’être de chaque page et groupe Registres de la barre latérale
+page-purpose-home = Votre résultat et quoi faire ensuite.
+page-purpose-plan = Les étapes qui baissent votre risque, les plus importantes d’abord.
+page-purpose-history = Vos résultats d’avant, pour voir si les choses vont mieux.
+page-purpose-computer = Voyez quels programmes de cet ordinateur utilisent Internet. Rien n’est lu avant que vous le demandiez.
+page-purpose-generator = Créez un mot de passe solide que vous pouvez copier.
+page-purpose-learn = Des outils, des habitudes et des sources sûres pour rester protégé.
+page-purpose-ledger = Tout ce que Vestige a envoyé sur Internet depuis son ouverture.
+page-purpose-settings = Choisissez l’apparence de Vestige et ce qu’il garde.
+nav-group-records = Registres

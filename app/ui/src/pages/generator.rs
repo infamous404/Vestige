@@ -17,6 +17,7 @@ use vestige_ipc::PASSWORD_HIDE_SECS;
 use zeroize::Zeroize as _;
 
 use crate::app::{Errors, StatusCtx};
+use crate::components::PageFrame;
 use crate::display::{AdvancedOnly, SimpleOnly, use_advanced};
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon};
@@ -230,10 +231,7 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
     };
 
     view! {
-        <div class="page-head">
-            <h1>{move || tr.t(if advanced.get() { "nav-generator" } else { "simple-nav-generator" })}</h1>
-        </div>
-        <div class="stack">
+        <PageFrame title="simple-nav-generator" purpose="page-purpose-generator">
             <section class="card generator-card" aria-labelledby="generator-output-title">
                 <h2 id="generator-output-title" class="visually-hidden">
                     {move || tr.t("generator-output-title")}
@@ -509,7 +507,7 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
                     <li>{move || tr.t("generator-privacy-manager")}</li>
                 </ul>
             </section>
-        </div>
+        </PageFrame>
     }
 }
 

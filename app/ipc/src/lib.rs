@@ -16,7 +16,6 @@ pub mod cmd {
     pub const FINISH_WALKTHROUGH: &str = "finish_walkthrough";
     pub const SET_THEME: &str = "set_theme";
     pub const SET_DISPLAY_MODE: &str = "set_display_mode";
-    pub const DISMISS_START_HERE: &str = "dismiss_start_here";
     pub const SET_BIGGER_TEXT: &str = "set_bigger_text";
     pub const SET_COMPUTER_READ_ON_OPEN: &str = "set_computer_read_on_open";
     pub const SET_LOCALE: &str = "set_locale";
@@ -213,9 +212,6 @@ pub struct AppStatus {
     /// default); kept so older saved settings still read.
     #[serde(default)]
     pub display_chosen: bool,
-    /// The Dashboard's "Start here" checklist was dismissed.
-    #[serde(default)]
-    pub start_here_dismissed: bool,
     /// Bigger text (Settings; display only).
     #[serde(default)]
     pub bigger_text: bool,
@@ -388,7 +384,6 @@ mod tests {
             generator: vestige_core::generator::GeneratorOptions::default(),
             display: DisplayMode::Advanced,
             display_chosen: true,
-            start_here_dismissed: false,
             bigger_text: false,
             computer_read_on_open: false,
             keychain: Keychain::default(),

@@ -66,7 +66,6 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
             generator: vestige_core::generator::GeneratorOptions::default(),
             display: DisplayMode::default(),
             display_chosen: false,
-            start_here_dismissed: false,
             bigger_text: false,
             computer_read_on_open: false,
             keychain: vestige_ipc::Keychain::current(),
@@ -104,7 +103,6 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
             .and_then(DisplayMode::parse)
             .unwrap_or_default(),
         display_chosen: display.as_deref().and_then(DisplayMode::parse).is_some(),
-        start_here_dismissed: flag(db, SettingKey::StartHereDismissed),
         bigger_text: flag(db, SettingKey::BiggerText),
         computer_read_on_open: flag(db, SettingKey::ComputerReadOnOpen),
         keychain: vestige_ipc::Keychain::current(),
@@ -760,15 +758,6 @@ pub(crate) fn set_computer_read_on_open(
             SettingKey::ComputerReadOnOpen,
             &payload.enabled.to_string(),
         )
-    })?;
-    Ok(status(&state))
-}
-
-/// The user dismissed the Dashboard's "Start here" checklist. Display only.
-#[tauri::command]
-pub(crate) fn dismiss_start_here(state: State<'_, AppState>) -> CmdResult<AppStatus> {
-    with_db(&state, |db| {
-        save(db, SettingKey::StartHereDismissed, "true")
     })?;
     Ok(status(&state))
 }

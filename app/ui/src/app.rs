@@ -8,7 +8,6 @@ use vestige_ipc::{AppStatus, StorageProblem, Theme};
 
 use crate::display::DisplayCtx;
 use crate::i18n::{Tr, system_locale, use_tr};
-use crate::icons::{Icon, icon};
 use crate::ipc;
 use crate::pages::{ConsentScreen, FirstCheck, MainShell, StorageErrorScreen};
 
@@ -208,46 +207,6 @@ pub(crate) fn LanguageSwitch() -> impl IntoView {
             {button(Locale::FrCa, "FR", "lang-fr")}
             {button(Locale::EnCa, "EN", "lang-en")}
         </div>
-    }
-}
-
-/// Dark / light toggle. Saves the choice.
-#[component]
-pub(crate) fn ThemeToggle() -> impl IntoView {
-    let tr = use_tr();
-    let ThemeCtx(theme) = expect_context::<ThemeCtx>();
-    let errors = Errors::get();
-    let toggle = move |_| {
-        let next = match theme.get() {
-            Theme::Dark => Theme::Light,
-            Theme::Light => Theme::Dark,
-        };
-        theme.set(next);
-        spawn_local(async move {
-            if ipc::set_theme(next).await.is_err() {
-                errors.save_failed();
-            }
-        });
-    };
-    view! {
-        <button
-            type="button"
-            class="icon-btn"
-            on:click=toggle
-            aria-label=move || match theme.get() {
-                Theme::Dark => tr.t("theme-switch-to-light"),
-                Theme::Light => tr.t("theme-switch-to-dark"),
-            }
-            title=move || match theme.get() {
-                Theme::Dark => tr.t("theme-switch-to-light"),
-                Theme::Light => tr.t("theme-switch-to-dark"),
-            }
-        >
-            {move || match theme.get() {
-                Theme::Dark => icon(Icon::Sun).into_any(),
-                Theme::Light => icon(Icon::Moon).into_any(),
-            }}
-        </button>
     }
 }
 

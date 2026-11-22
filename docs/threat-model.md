@@ -327,6 +327,14 @@ right after the app closed (WebView2 had not released it yet); it is deleted at 
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
 
+**Measurement of 2026-11-22, after UI v3 batch 1** (`cargo xtask release --no-bundle`, then
+`cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0 connections; Chromium's log 0
+hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 1 connection, to a Microsoft address
+in `52.96.0.0/14` (the same Office front door), about 87 seconds after start; the address in
+`20.190.128.0/18` seen in the previous run did not come back. All 8 flags present, profile
+deleted at exit, real data folder unchanged. No check was started. Built files (executable,
+WebAssembly) scanned: nothing found.
+
 **Measurement of 2026-11-21, after "My computer reads nothing until asked"** (`cargo xtask
 release --no-bundle`, then `cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0
 connections; Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 2

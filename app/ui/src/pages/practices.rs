@@ -12,7 +12,8 @@ use vestige_core::practices::{OpenSource, Practice, PracticeCategory, link_host}
 use vestige_i18n::Locale;
 
 use crate::app::Errors;
-use crate::display::{AdvancedOnly, SimpleOnly, use_advanced};
+use crate::components::PageFrame;
+use crate::display::{AdvancedOnly, SimpleOnly};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -197,7 +198,6 @@ fn matches_search(tr: Tr, p: &Practice, needle: &str) -> bool {
 pub(crate) fn PracticesPage() -> impl IntoView {
     let tr = use_tr();
     let errors = Errors::get();
-    let advanced = use_advanced();
     let entries = RwSignal::new(Vec::<Practice>::new());
     // Simple: the open topic tile (None = the tiles). Advanced: search and filters. Local only,
     // reset when leaving the page.
@@ -215,10 +215,7 @@ pub(crate) fn PracticesPage() -> impl IntoView {
     };
 
     view! {
-        <div class="page-head">
-            <h1>{move || tr.t(if advanced.get() { "nav-practices" } else { "simple-nav-learn" })}</h1>
-        </div>
-        <div class="stack">
+        <PageFrame title="simple-nav-learn" purpose="page-purpose-learn">
             <p class="subtle">{move || tr.t("bp-intro")}</p>
             <super::walkthrough::HowItWorks />
             <AdvancedOnly>
@@ -362,6 +359,6 @@ pub(crate) fn PracticesPage() -> impl IntoView {
                     }
                 }}
             </AdvancedOnly>
-        </div>
+        </PageFrame>
     }
 }

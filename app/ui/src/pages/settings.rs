@@ -7,6 +7,7 @@ use vestige_i18n::Locale;
 use vestige_ipc::Theme;
 
 use crate::app::{Errors, StatusCtx, ThemeCtx};
+use crate::components::PageFrame;
 use crate::display::{AdvancedOnly, AdvancedOrWhileOn, DisplaySwitch};
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon, icon_with_class};
@@ -116,10 +117,7 @@ pub(crate) fn Settings() -> impl IntoView {
     };
 
     view! {
-        <div class="page-head">
-            <h1>{move || tr.t("nav-settings")}</h1>
-        </div>
-        <div class="stack">
+        <PageFrame title="nav-settings" purpose="page-purpose-settings">
             <section class="card" aria-labelledby="appearance-title">
                 <h2 id="appearance-title">{move || tr.t("settings-appearance")}</h2>
                 <div class="settings-row">
@@ -269,7 +267,7 @@ pub(crate) fn Settings() -> impl IntoView {
                     </li>
                 </ul>
             </section>
-        </div>
+        </PageFrame>
     }
 }
 

@@ -129,8 +129,6 @@ lang-en = English
 theme-label = Theme
 theme-dark = Dark
 theme-light = Light
-theme-switch-to-light = Switch to the light theme
-theme-switch-to-dark = Switch to the dark theme
 
 ## Consent (first launch)
 
@@ -158,20 +156,12 @@ walkthrough-skip = Skip
 ## Navigation
 
 nav-label = Main navigation
-nav-dashboard = Dashboard
-nav-action-plan = Action plan
-nav-history = History
 nav-settings = Settings
-empty-go-dashboard = Go to the Dashboard to start a check
 nav-group-check = Check
-nav-group-computer = Your computer
 nav-group-tools = Tools
-nav-group-learn = Learn
-nav-group-transparency = Transparency
 
 ## Dashboard
 
-dashboard-title = Dashboard
 dashboard-new-scan = Check my exposure
 card-score-title = Privacy risk score
 card-score-empty = No score yet
@@ -522,7 +512,6 @@ pdf-profiles-masked = Usernames are masked and profile addresses are left out.
 pdf-footer = Made on this computer by Vestige. Nothing in this file was sent anywhere.
 
 ## History
-history-title = Your score over time
 history-intro = Each check adds one entry: the score, the level, the date, and the names of the breaches and sites found. No email address, username, profile address or password is kept in the history. Entries are deleted automatically after { $months } months.
 history-demo = Demo mode: a fake history for screenshots. Nothing here is yours.
 history-trend-title = Trend
@@ -580,7 +569,6 @@ error-export = The PDF file could not be saved to your Downloads folder.
 
 ## Network ledger
 
-nav-ledger = Network ledger
 ledger-intro-title = What Vestige sent over the network
 ledger-intro = Every request Vestige itself sent since you opened it: which host, when, why, what kind of data it carried, and how big it was. Vestige only contacts a service when you start a check.
 ledger-session-only = Kept in memory for this session only: closing Vestige erases it. No address, username, password or web address is recorded here, only host names, times, purposes and sizes.
@@ -627,7 +615,6 @@ ledger-allowed-nothing-else = Nothing else: no update check, no telemetry, no cr
 
 ## Password generator
 
-nav-generator = Password generator
 generator-output-title = Generated password
 generator-announce-new = New password generated.
 generator-timed-out = The password was cleared from this page after { $minutes } minutes. Make a new one when you need it.
@@ -676,7 +663,6 @@ error-clipboard = The clipboard could not be used. Try again.
 
 ## My connections
 
-nav-connections = My connections
 conn-intro = Which programs on this computer are connected to other computers right now. Vestige takes this snapshot only when you ask: Look at my computer or Refresh. Nothing is recorded, saved or looked up online.
 conn-refresh = Refresh
 conn-taken-at = Snapshot taken { $time }
@@ -827,7 +813,6 @@ error-open-link = The page could not be opened in your web browser.
 
 ## Best practices
 
-nav-practices = Best practices
 bp-intro = After Vestige shows what is exposed, these trusted tools, habits and official sources can help you reduce it. Vestige never runs, installs or downloads anything from this page.
 bp-how-title = How we choose
 bp-how-1 = Open source whenever possible, with the licence shown.
@@ -871,11 +856,6 @@ settings-export-json-note = The JSON file follows a documented format (vestige-e
 top-actions-title = Your top 3 actions
 top-actions-all-done = Every step of your action plan is marked resolved.
 top-actions-open-plan = Open the action plan
-trust-requests = { $count ->
-        [0] No requests sent this session
-        [one] 1 request sent this session
-       *[other] { $count } requests sent this session
-    }
 trust-help = Every request Vestige itself sends is listed in the Network ledger. Click to open it.
 profile-edit = Edit
 profile-done = Done
@@ -886,13 +866,6 @@ profile-folded = { $emails ->
         [one] 1 username
        *[other] { $usernames } usernames
     }
-start-title = Start here
-start-dismiss = Hide
-start-done = done
-start-step-profile = Add an email address or a username to your profile.
-start-step-exposure = Press “Check my exposure” to look for your email addresses in known breaches.
-start-step-username = Check a username: “Check my usernames”, or “Check this username” without saving.
-start-step-action = Open the Action plan and mark your first step as resolved.
 
 ## Command-line tool (vestige)
 cli-version = vestige { $version }
@@ -1018,7 +991,6 @@ simple-username-card = Also check a username
 simple-past-checks = See past checks
 simple-nav-home = Home
 simple-nav-plan = My plan
-simple-plan-title = My plan
 simple-plan-progress = { $done } of { $total } done
 simple-done = It’s done
 simple-not-done = Not done yet
@@ -1040,7 +1012,6 @@ simple-requests-count = { $count ->
     [one] 1 request
    *[other] { $count } requests
 }
-simple-history-title = Past checks
 simple-trend-better = Better than last time.
 simple-trend-worse = Worse than last time. Your plan shows what to do.
 simple-trend-same = Same as last time.
@@ -1107,3 +1078,14 @@ conn-remember-help = Vestige will then look each time you open this page. You ca
 conn-auto-refresh = Look again every 30 seconds while this page is open
 settings-computer-remember = Look when the page opens
 settings-computer-remember-help = Set by “Remember my choice”. Off: the page waits for your click.
+
+## UI v3 batch 1: page purposes and the sidebar's Records group (docs/design/ui-v3.md)
+page-purpose-home = Your result and what to do next.
+page-purpose-plan = The steps that lower your risk, most important first.
+page-purpose-history = Your earlier results, to see if things get better.
+page-purpose-computer = See which programs on this computer use the internet. Nothing is read until you ask.
+page-purpose-generator = Make a strong password that you can copy.
+page-purpose-learn = Tools, habits and official sources that help you stay safe.
+page-purpose-ledger = Everything Vestige sent over the internet since you opened it.
+page-purpose-settings = Choose how Vestige looks and what it keeps.
+nav-group-records = Records

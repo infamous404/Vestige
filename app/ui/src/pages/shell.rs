@@ -11,7 +11,7 @@ use super::ledger::LedgerPage;
 use super::plan::ActionPlanPage;
 use super::practices::PracticesPage;
 use super::settings::Settings;
-use crate::app::{Errors, LanguageSwitch, StatusCtx, ThemeToggle, Wordmark};
+use crate::app::{Errors, LanguageSwitch, StatusCtx, Wordmark};
 use crate::display::{AdvancedOnly, DisplaySwitch, SimpleOnly};
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon};
@@ -39,62 +39,46 @@ pub(crate) enum Page {
 #[derive(Clone, Copy)]
 pub(crate) struct Nav(pub(crate) RwSignal<Page>);
 
-/// The sidebar in groups: what each part of Vestige is for. Settings sits apart at the end.
-/// One sidebar entry: page, message id, icon.
+/// One sidebar entry: page, message id (the page's one name, the same in both views), icon.
 type NavItem = (Page, &'static str, Icon);
 
-const NAV_GROUPS: [(&str, &[NavItem]); 5] = [
+/// The sidebar (`docs/design/ui-v3.md`, section 3): the same entries, names and order in both
+/// views. Groups have headings in Advanced only. Records (Past checks, Requests sent) are in
+/// Advanced's sidebar only; Simple reaches them from Home ("See past checks") and the top-bar
+/// request line. Planned modules get their row here when they are built, never a placeholder:
+/// "Check me" (Check), "Check something I received" (Check), "Clean a file" (Tools).
+const NAV_TOP: [NavItem; 2] = [
+    (Page::Dashboard, "simple-nav-home", Icon::Dashboard),
+    (Page::ActionPlan, "simple-nav-plan", Icon::ActionPlan),
+];
+
+/// (heading, entries, Advanced only)
+const NAV_GROUPS: [(&str, &[NavItem], bool); 3] = [
     (
         "nav-group-check",
-        &[
-            (Page::Dashboard, "nav-dashboard", Icon::Dashboard),
-            (Page::ActionPlan, "nav-action-plan", Icon::ActionPlan),
-            (Page::History, "nav-history", Icon::History),
-        ],
-    ),
-    (
-        "nav-group-computer",
-        &[(Page::Connections, "nav-connections", Icon::Link)],
+        &[(Page::Connections, "simple-nav-computer", Icon::Link)],
+        false,
     ),
     (
         "nav-group-tools",
-        &[(Page::Generator, "nav-generator", Icon::Key)],
+        &[
+            (Page::Generator, "simple-nav-generator", Icon::Key),
+            (Page::Practices, "simple-nav-learn", Icon::Shield),
+        ],
+        false,
     ),
     (
-        "nav-group-learn",
-        &[(Page::Practices, "nav-practices", Icon::Shield)],
-    ),
-    (
-        "nav-group-transparency",
-        &[(Page::Ledger, "nav-ledger", Icon::Globe)],
+        "nav-group-records",
+        &[
+            (Page::History, "simple-nav-history", Icon::History),
+            (Page::Ledger, "simple-nav-ledger", Icon::Globe),
+        ],
+        true,
     ),
 ];
 
-/// The Simple sidebar: six entries, no groups (`docs/design/simple-mode-v2.md`, section 2).
-/// History is reached from Home ("See past checks") and the Network ledger from the top-bar
-/// request line; both stay in the Advanced sidebar.
-const SIMPLE_NAV: [NavItem; 5] = [
-    (Page::Dashboard, "nav-dashboard", Icon::Dashboard),
-    (Page::ActionPlan, "nav-action-plan", Icon::ActionPlan),
-    (Page::Connections, "nav-connections", Icon::Link),
-    (Page::Generator, "nav-generator", Icon::Key),
-    (Page::Practices, "nav-practices", Icon::Shield),
-];
-
-fn nav_button(page: RwSignal<Page>, target: Page, key: &'static str, glyph: Icon) -> impl IntoView {
+fn nav_button(page: RwSignal<Page>, (target, key, glyph): NavItem) -> impl IntoView {
     let tr = use_tr();
-    // Simple uses everyday page names (docs/design/simple-mode-v2.md, section 5).
-    let advanced = crate::display::use_advanced();
-    let key = move || match (advanced.get(), target) {
-        (false, Page::Dashboard) => "simple-nav-home",
-        (false, Page::ActionPlan) => "simple-nav-plan",
-        (false, Page::History) => "simple-nav-history",
-        (false, Page::Connections) => "simple-nav-computer",
-        (false, Page::Generator) => "simple-nav-generator",
-        (false, Page::Practices) => "simple-nav-learn",
-        (false, Page::Ledger) => "simple-nav-ledger",
-        _ => key,
-    };
     view! {
         <li>
             <button
@@ -105,22 +89,20 @@ fn nav_button(page: RwSignal<Page>, target: Page, key: &'static str, glyph: Icon
                 on:click=move |_| page.set(target)
             >
                 {icon(glyph)}
-                <span>{move || tr.t(key())}</span>
+                <span>{move || tr.t(key)}</span>
             </button>
         </li>
     }
 }
 
-/// The next step from an empty page: a button to the Dashboard, where checks start.
+/// The next step from an empty page: a button to Home, where checks start.
 pub(crate) fn go_to_dashboard() -> impl IntoView {
     let tr = use_tr();
     let Nav(page) = expect_context::<Nav>();
-    // Simple calls the Dashboard "Home".
-    let advanced = crate::display::use_advanced();
     view! {
         <div class="btn-row">
             <button type="button" class="btn btn-primary" on:click=move |_| page.set(Page::Dashboard)>
-                {move || tr.t(if advanced.get() { "empty-go-dashboard" } else { "simple-go-home" })}
+                {move || tr.t("simple-go-home")}
             </button>
         </div>
     }
@@ -129,13 +111,12 @@ pub(crate) fn go_to_dashboard() -> impl IntoView {
 /// How often the top-bar indicator asks the backend for the count (local IPC only).
 const TRUST_REFRESH: std::time::Duration = std::time::Duration::from_secs(4);
 
-/// Top-bar trust indicator: "N requests sent this session", from the Network ledger (a number
-/// only). It refreshes on its own and opens the ledger when clicked. Simple says it as a
-/// sentence ("Vestige has sent 2 requests since you opened it").
+/// Top-bar request line: "Vestige has sent 2 requests since you opened it", from the Network
+/// ledger (a number only), the same in both views. It refreshes on its own and opens Requests
+/// sent when clicked (a link, not a badge).
 #[component]
 fn TrustIndicator(page: RwSignal<Page>) -> impl IntoView {
     let tr = use_tr();
-    let advanced = crate::display::use_advanced();
     let count = RwSignal::new(0_u64);
     let refresh = move || {
         spawn_local(async move {
@@ -161,12 +142,7 @@ fn TrustIndicator(page: RwSignal<Page>) -> impl IntoView {
             on:click=move |_| page.set(Page::Ledger)
         >
             {icon(Icon::Globe)}
-            <span>
-                {move || {
-                    let key = if advanced.get() { "trust-requests" } else { "simple-trust-requests" };
-                    tr.t_counts(key, &[("count", count.get())])
-                }}
-            </span>
+            <span>{move || tr.t_counts("simple-trust-requests", &[("count", count.get())])}</span>
         </button>
     }
 }
@@ -219,45 +195,42 @@ pub(crate) fn MainShell() -> impl IntoView {
                     <TrustIndicator page=page />
                     <DisplaySwitch />
                     <LanguageSwitch />
-                    // Simple: light or dark is in Settings (fewer buttons up here).
-                    <AdvancedOnly>
-                        <ThemeToggle />
-                    </AdvancedOnly>
                 </div>
             </header>
             <nav class="sidebar" aria-label=move || tr.t("nav-label")>
                 <ul>
-                    <AdvancedOnly>
-                        {NAV_GROUPS
-                            .into_iter()
-                            .map(|(group, items)| {
+                    {NAV_TOP.into_iter().map(|item| nav_button(page, item)).collect_view()}
+                    {NAV_GROUPS
+                        .into_iter()
+                        .map(|(group, items, advanced_only)| {
+                            let entries = move || {
                                 view! {
-                                    <li class="nav-group">{move || tr.t(group)}</li>
-                                    {items
-                                        .iter()
-                                        .map(|&(target, key, glyph)| nav_button(page, target, key, glyph))
-                                        .collect_view()}
+                                    // Group headings: Advanced only (the one visual difference).
+                                    <AdvancedOnly>
+                                        <li class="nav-group">{move || tr.t(group)}</li>
+                                    </AdvancedOnly>
+                                    <SimpleOnly>
+                                        <li class="nav-sep" aria-hidden="true"></li>
+                                    </SimpleOnly>
+                                    {items.iter().map(|&item| nav_button(page, item)).collect_view()}
                                 }
-                            })
-                            .collect_view()}
-                        <li class="nav-sep" aria-hidden="true"></li>
-                    </AdvancedOnly>
-                    <SimpleOnly>
-                        {SIMPLE_NAV
-                            .into_iter()
-                            .map(|(target, key, glyph)| nav_button(page, target, key, glyph))
-                            .collect_view()}
-                    </SimpleOnly>
-                    {nav_button(page, Page::Settings, "nav-settings", Icon::Settings)}
+                            };
+                            if advanced_only {
+                                view! { <AdvancedOnly>{entries()}</AdvancedOnly> }.into_any()
+                            } else {
+                                entries().into_any()
+                            }
+                        })
+                        .collect_view()}
+                    <li class="nav-sep" aria-hidden="true"></li>
+                    {nav_button(page, (Page::Settings, "nav-settings", Icon::Settings))}
                     {cfg!(debug_assertions)
                         .then(|| {
                             view! {
                                 <li class="nav-sep" aria-hidden="true"></li>
                                 {nav_button(
                                     page,
-                                    Page::DesignPreview,
-                                    "nav-design-preview",
-                                    Icon::Sparkles,
+                                    (Page::DesignPreview, "nav-design-preview", Icon::Sparkles),
                                 )}
                             }
                         })}

@@ -85,8 +85,6 @@ pub enum SettingKey {
     /// "simple" or "advanced": how much detail the window shows (display only). Absent until
     /// the user picks a view (Simple is the default).
     DisplayMode,
-    /// "true" once the user dismissed the Dashboard's "Start here" checklist (display only).
-    StartHereDismissed,
     /// "true" when Simple uses bigger text (20 px instead of 18 px). Display only.
     BiggerText,
     /// "true" when My computer reads this computer as soon as its page opens ("Remember my
@@ -110,7 +108,6 @@ impl SettingKey {
             Self::UsernameHostSites => "check.username_host_sites",
             Self::GeneratorOptions => "generator.options",
             Self::DisplayMode => "ui.display",
-            Self::StartHereDismissed => "ui.start_here_dismissed",
             Self::BiggerText => "ui.bigger_text",
             Self::ComputerReadOnOpen => "conn.read_on_open",
         }

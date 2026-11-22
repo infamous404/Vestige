@@ -15,7 +15,8 @@ use vestige_ipc::LedgerView;
 
 use super::dashboard::format::date_time;
 use crate::app::Errors;
-use crate::display::{AdvancedOnly, SimpleOnly, use_advanced};
+use crate::components::PageFrame;
+use crate::display::{AdvancedOnly, SimpleOnly};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -193,7 +194,6 @@ pub(crate) fn LedgerPage() -> impl IntoView {
     let errors = Errors::get();
     let view_data = RwSignal::new(None::<LedgerView>);
     let show_all = RwSignal::new(false);
-    let advanced = use_advanced();
     // Advanced filters: local only, reset when leaving the page.
     let purpose_filter = RwSignal::new(None::<Purpose>);
     let host_search = RwSignal::new(String::new());
@@ -219,15 +219,12 @@ pub(crate) fn LedgerPage() -> impl IntoView {
     };
 
     view! {
-        <div class="page-head">
-            <h1>{move || tr.t(if advanced.get() { "nav-ledger" } else { "simple-nav-ledger" })}</h1>
-            <div class="btn-row">
+        <PageFrame title="simple-nav-ledger" purpose="page-purpose-ledger">
+            <div class="page-action">
                 <button type="button" class="btn btn-outline" on:click=move |_| load()>
                     {move || tr.t("ledger-refresh")}
                 </button>
             </div>
-        </div>
-        <div class="stack">
             <section class="card" aria-labelledby="ledger-intro-title">
                 <h2 id="ledger-intro-title">{move || tr.t("ledger-intro-title")}</h2>
                 <SimpleOnly>
@@ -458,6 +455,6 @@ pub(crate) fn LedgerPage() -> impl IntoView {
                 }
                     .into_any()
             }}
-        </div>
+        </PageFrame>
     }
 }

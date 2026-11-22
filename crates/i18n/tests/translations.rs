@@ -705,7 +705,7 @@ mod connections {
                 "conn-row-internet",
                 "conn-row-local",
                 "conn-recently-closed",
-                "trust-requests",
+                "simple-trust-requests",
                 "sites-every",
             ] {
                 for n in [1, 4] {

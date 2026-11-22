@@ -108,7 +108,6 @@ thread_local! {
                 vestige_ipc::DisplayMode::Simple
             },
             display_chosen: preview_flag("skip-intro"),
-            start_here_dismissed: preview_flag("no-start-here"),
             // `#bigger` turns on Bigger text.
             bigger_text: preview_flag("bigger"),
             // `#remember-computer`: My computer looks as soon as its page opens.
@@ -1168,17 +1167,6 @@ pub(crate) async fn set_computer_read_on_open(enabled: bool) -> IpcResult<AppSta
     } else {
         Ok(preview(|p| {
             p.status.computer_read_on_open = enabled;
-            p.status.clone()
-        }))
-    }
-}
-
-pub(crate) async fn dismiss_start_here() -> IpcResult<AppStatus> {
-    if in_tauri() {
-        call(cmd::DISMISS_START_HERE, None::<()>).await
-    } else {
-        Ok(preview(|p| {
-            p.status.start_here_dismissed = true;
             p.status.clone()
         }))
     }

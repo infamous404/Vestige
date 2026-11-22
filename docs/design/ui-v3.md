@@ -1,7 +1,11 @@
 # UI v3 — one calm layout for every mode and every module
 
-Status: **design only, waiting for the owner's review** (2026-11-22). No code changes until
-approved. Replaces the layout parts of `simple-advanced.md` and `simple-mode-v2.md`; every rule
+Status: **approved by the owner on 2026-11-22**, with these answers: (1) the phone check goes in
+"Check something I received"; (2) My plan stays in the sidebar; (3) Past checks and Requests
+sent are in Advanced's sidebar only (Simple reaches them from Home and the top-bar line);
+(4) Simple has one "Look at my computer" button for connections and Wi-Fi, Advanced has
+separate buttons; (5) "Requests sent" and "Past checks" in both modes. **Batch 1 built on
+2026-11-22.** Where this document says otherwise, these answers win. Replaces the layout parts of `simple-advanced.md` and `simple-mode-v2.md`; every rule
 those documents set about content (what Simple hides, readability, protected texts) stays.
 
 Goal: one clean, calm, professional app that a teen, an older person and a security

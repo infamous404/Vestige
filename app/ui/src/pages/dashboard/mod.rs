@@ -6,7 +6,6 @@ pub(crate) mod format;
 mod profile;
 mod results;
 mod simple;
-mod start_here;
 mod usernames;
 
 use leptos::prelude::*;
@@ -15,14 +14,13 @@ use vestige_core::scan::ScanResult;
 use vestige_ipc::{IpcError, Profile};
 
 use crate::app::{Errors, StatusCtx};
-use crate::components::ScoreGauge;
+use crate::components::{PageFrame, ScoreGauge};
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon};
 use crate::ipc;
 use profile::ProfileCard;
 use results::Results;
 use simple::SimpleHome;
-use start_here::StartHere;
 use usernames::UsernameChecks;
 
 #[component]
@@ -126,38 +124,37 @@ pub(crate) fn Dashboard() -> impl IntoView {
     move || {
         if !advanced.get() {
             return view! {
-                <div class="stack simple-home">
-                    {banners()}
-                    <SimpleHome
-                        profile=profile
-                        scan=scan
-                        scanning=scanning
-                        password=password
-                        start_scan=start_scan
-                        can_scan=Signal::derive(can_scan)
-                        demo=Signal::derive(demo)
-                    />
-                </div>
+                <PageFrame title="simple-nav-home" purpose="page-purpose-home">
+                    <div class="stack simple-home">
+                        {banners()}
+                        <SimpleHome
+                            profile=profile
+                            scan=scan
+                            scanning=scanning
+                            password=password
+                            start_scan=start_scan
+                            can_scan=Signal::derive(can_scan)
+                            demo=Signal::derive(demo)
+                        />
+                    </div>
+                </PageFrame>
             }
             .into_any();
         }
         view! {
-        <div class="page-head">
-            <h1>{move || tr.t("dashboard-title")}</h1>
-            <button
-                type="button"
-                class="btn btn-primary"
-                disabled=move || !can_scan()
-                on:click=move |_| start_scan.run(())
-            >
-                {move || tr.t("dashboard-new-scan")}
-            </button>
-        </div>
-
-        <div class="stack">
+        <PageFrame title="simple-nav-home" purpose="page-purpose-home">
             {banners()}
+            <div class="page-action">
+                <button
+                    type="button"
+                    class="btn btn-primary btn-main"
+                    disabled=move || !can_scan()
+                    on:click=move |_| start_scan.run(())
+                >
+                    {move || tr.t("dashboard-new-scan")}
+                </button>
+            </div>
 
-            <StartHere profile=profile scan=scan />
 
             <Show when=move || !demo()>
                 <ProfileCard profile=profile password=password scan=scan />
@@ -190,7 +187,7 @@ pub(crate) fn Dashboard() -> impl IntoView {
                         .into_any()
                 }
             }}
-        </div>
+        </PageFrame>
         }
         .into_any()
     }

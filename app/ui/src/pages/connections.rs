@@ -18,6 +18,7 @@ use vestige_i18n::Locale;
 
 use super::dashboard::format::date_time;
 use crate::app::{Errors, StatusCtx};
+use crate::components::PageFrame;
 use crate::display::{AdvancedOnly, SimpleOnly};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
@@ -626,12 +627,9 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
     let looked = move || report.with(Option::is_some) || loading.get();
 
     view! {
-        <div class="page-head">
-            <h1>
-                {move || tr.t(if advanced.get() { "nav-connections" } else { "simple-nav-computer" })}
-            </h1>
+        <PageFrame title="simple-nav-computer" purpose="page-purpose-computer">
             <Show when=looked>
-                <div class="btn-row">
+                <div class="page-action">
                     <button
                         type="button"
                         class="btn btn-primary"
@@ -643,8 +641,6 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
                     </button>
                 </div>
             </Show>
-        </div>
-        <div class="stack">
             <Show when=move || !looked()>
                 <section class="card" aria-labelledby="conn-ask-title">
                     <h2 id="conn-ask-title">{move || tr.t("conn-ask-title")}</h2>
@@ -691,7 +687,7 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
                 }
                 Some(Ok(r)) => report_view(tr, r, advanced, wifi, search, tag_filter, reach_filter),
             }}
-        </div>
+        </PageFrame>
     }
 }
 

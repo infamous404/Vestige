@@ -11,6 +11,21 @@
   src: url("fonts/InterVariable.woff2") format("woff2");
 }
 
+/* Design system (docs/design/ui-v3.md, section 4): one spacing scale and the radii, for every
+   page and future module. Colours are the tokens below, unchanged. */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-input: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+}
+
 :root,
 [data-theme="dark"] {
   /* Surfaces */
@@ -753,16 +768,19 @@ h2:focus {
   outline: none;
 }
 
+/* The page template (docs/design/ui-v3.md, section 5): name, then one line of purpose. */
 .page-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 1.4rem;
+  margin-bottom: var(--space-5);
 }
 
 .page-head h1 {
+  margin: 0 0 var(--space-1);
+}
+
+.page-purpose {
   margin: 0;
+  max-width: 68ch;
+  color: var(--text-2);
 }
 
 .stack {
@@ -2414,57 +2432,6 @@ details > summary {
   height: 15px;
 }
 
-/* Dashboard "Start here" checklist. */
-.start-steps {
-  margin: 0.5rem 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 0.5rem;
-}
-
-.start-steps li {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.start-steps li.done > span:nth-child(2) {
-  color: var(--text-3);
-  text-decoration: line-through;
-}
-
-.start-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  color: var(--low-text);
-}
-
-.start-steps li.done .start-mark {
-  background: var(--low-bg);
-  border-color: var(--low-bg);
-}
-
-.start-mark .icon {
-  width: 14px;
-  height: 14px;
-}
-
-/* Text for screen readers only ("done"). */
-.sr-done {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* ---------- Simple mode v2 (docs/design/simple-mode-v2.md) ---------- */
 
 /* Simple: larger text (18 px base), no dim grey text (AAA contrast), big buttons. */
@@ -2810,4 +2777,18 @@ details > summary {
 :root[data-display="simple"] .settings-row .label span {
   /* 16 px at the 18 px base, 18 px with Bigger text. */
   font-size: 0.9em;
+}
+
+/* The page's main action, first after the purpose line (docs/design/ui-v3.md, section 5). */
+.page-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The top-bar request line is a link to Requests sent, so it reads like one. */
+.trust-chip span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

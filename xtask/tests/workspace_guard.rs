@@ -361,6 +361,80 @@ fn fn_body<'a>(src: &'a str, name: &str) -> &'a str {
     panic!("fn {name} has no end");
 }
 
+/// UI v3, batch 1 (`docs/design/ui-v3.md`): one layout for both views. Every page starts with
+/// `PageFrame` (its one name as the only `h1`, the same in both views); the sidebar is one table
+/// whose entries and names do not depend on the view, and only the Records group (Past checks,
+/// Requests sent) is Advanced-only; "Start here" and the top-bar theme button are gone.
+#[test]
+fn one_layout_for_both_views() {
+    const PAGES: [&str; 8] = [
+        "dashboard/mod.rs",
+        "plan.rs",
+        "history.rs",
+        "connections.rs",
+        "generator.rs",
+        "practices.rs",
+        "ledger.rs",
+        "settings.rs",
+    ];
+    for page in PAGES {
+        let src = read(&format!("app/ui/src/pages/{page}"));
+        assert!(
+            src.contains("<PageFrame title=\""),
+            "{page} uses the page template with a fixed title"
+        );
+        assert!(
+            !src.contains("<h1"),
+            "{page} has its own h1 (PageFrame gives the only one)"
+        );
+        assert!(
+            !src.contains("if advanced.get() { \"nav-")
+                && !src.contains("if advanced.get() { \"simple-nav-"),
+            "{page} switches its name by view"
+        );
+    }
+    let frame = read("app/ui/src/components/page.rs");
+    assert!(frame.contains("<h1>") && frame.contains("page-purpose"));
+
+    let shell = read("app/ui/src/pages/shell.rs");
+    assert!(
+        !shell.contains("SIMPLE_NAV"),
+        "one sidebar table for both views"
+    );
+    assert!(
+        !fn_body(&shell, "nav_button").contains("advanced"),
+        "a page's name in the sidebar does not depend on the view"
+    );
+    let groups = &shell[shell.find("const NAV_GROUPS").unwrap()..];
+    let groups = &groups[..groups.find("];").unwrap()];
+    assert_eq!(
+        groups.matches("        true,").count(),
+        1,
+        "one Advanced-only group"
+    );
+    let records = &groups[groups.find("\"nav-group-records\"").unwrap()..];
+    assert!(
+        records.contains("Page::History")
+            && records.contains("Page::Ledger")
+            && records.contains("true,"),
+        "the Advanced-only group is Records (Past checks, Requests sent)"
+    );
+    assert!(
+        !shell.contains("ThemeToggle"),
+        "the theme is in Settings, not the top bar"
+    );
+
+    assert!(
+        !root()
+            .join("app/ui/src/pages/dashboard/start_here.rs")
+            .exists(),
+        "Start here is removed"
+    );
+    for (rel, src) in ui_files() {
+        assert!(!src.contains("StartHere"), "{rel} still shows Start here");
+    }
+}
+
 /// My computer reads nothing until asked (owner's rule, 2026-11-21). In the window: the
 /// connection table and the Wi-Fi state are read only in `read_now`, which needs a `UserAsked`;
 /// that proof is made only by a click, the saved "Remember my choice" setting, or the Advanced

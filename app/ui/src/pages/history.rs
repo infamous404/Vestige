@@ -10,7 +10,7 @@ use vestige_ipc::{HistoryItem, HistoryView};
 
 use super::dashboard::format::date_time;
 use crate::app::Errors;
-use crate::components::LevelBadge;
+use crate::components::{LevelBadge, PageFrame};
 use crate::display::{AdvancedOnly, SimpleOnly, use_advanced};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
@@ -199,21 +199,15 @@ pub(crate) fn HistoryPage() -> impl IntoView {
     };
 
     view! {
-        <div class="stack">
-            <section class="card plan-header">
-                <AdvancedOnly>
-                    <p class="eyebrow">{icon(Icon::History)} {move || tr.t("nav-history")}</p>
-                </AdvancedOnly>
-                <h1>{move || tr.t(if advanced.get() { "history-title" } else { "simple-history-title" })}</h1>
-                <AdvancedOnly>
-                    <p class="subtle">
-                        {move || {
-                            let months = view_data.get().map_or(24, |h| h.retention_months);
-                            tr.t_counts("history-intro", &[("months", u64::from(months))])
-                        }}
-                    </p>
-                </AdvancedOnly>
-            </section>
+        <PageFrame title="simple-nav-history" purpose="page-purpose-history">
+            <AdvancedOnly>
+                <p class="subtle">
+                    {move || {
+                        let months = view_data.get().map_or(24, |h| h.retention_months);
+                        tr.t_counts("history-intro", &[("months", u64::from(months))])
+                    }}
+                </p>
+            </AdvancedOnly>
             <Show when=move || view_data.get().is_some_and(|h| h.demo)>
                 <p class="banner banner-warning" role="note">
                     {icon(Icon::Sparkles)} <span>{move || tr.t("history-demo")}</span>
@@ -411,6 +405,6 @@ pub(crate) fn HistoryPage() -> impl IntoView {
                 }
                     .into_any()
             }}
-        </div>
+        </PageFrame>
     }
 }

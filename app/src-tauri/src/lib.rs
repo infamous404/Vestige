@@ -78,7 +78,6 @@ pub fn run() {
             commands::finish_walkthrough,
             commands::set_theme,
             commands::set_display_mode,
-            commands::dismiss_start_here,
             commands::set_bigger_text,
             commands::set_computer_read_on_open,
             commands::set_locale,
