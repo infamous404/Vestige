@@ -510,8 +510,7 @@ fn read_blobs(ids: &[String]) -> Result<Vec<Vec<u8>>, String> {
         .ok_or("no stdout")?
         .read_to_end(&mut raw)
         .map_err(|e| e.to_string())?;
-    let _ = writer.join();
-    let _ = child.wait();
+    finish_batch(child, writer)?;
     // Each entry: "<id> <type> <size>\n<content>\n".
     let mut blobs = Vec::with_capacity(ids.len());
     let mut pos = 0;
@@ -530,7 +529,34 @@ fn read_blobs(ids: &[String]) -> Result<Vec<Vec<u8>>, String> {
         blobs.push(raw[start..start + size].to_vec());
         pos = start + size + 1;
     }
+    // A short answer would skip files and still report "nothing found".
+    if blobs.len() != ids.len() {
+        return Err(format!(
+            "git cat-file returned {} of {} files",
+            blobs.len(),
+            ids.len()
+        ));
+    }
     Ok(blobs)
+}
+
+/// Waits for a `git cat-file --batch…` child and fails loudly if writing its input or the
+/// command itself failed: a scan that read only part of the history must never pass.
+fn finish_batch(
+    mut child: std::process::Child,
+    writer: std::thread::JoinHandle<std::io::Result<()>>,
+) -> Result<(), String> {
+    writer
+        .join()
+        .map_err(|_| "git input writer panicked".to_owned())?
+        .map_err(|e| format!("cannot write to git: {e}"))?;
+    let status = child
+        .wait()
+        .map_err(|e| format!("git did not finish: {e}"))?;
+    if !status.success() {
+        return Err(format!("git cat-file failed ({status})"));
+    }
+    Ok(())
 }
 
 fn report(location: &str, findings: &[Finding], total: &mut usize) {
@@ -729,9 +755,16 @@ fn git_batch_check(ids: &[String]) -> Result<Vec<String>, String> {
         .ok_or("no stdout")?
         .read_to_string(&mut out)
         .map_err(|e| e.to_string())?;
-    let _ = writer.join();
-    let _ = child.wait();
-    Ok(out.lines().map(str::to_owned).collect())
+    finish_batch(child, writer)?;
+    let kinds: Vec<String> = out.lines().map(str::to_owned).collect();
+    if kinds.len() != ids.len() {
+        return Err(format!(
+            "git cat-file returned {} of {} object types",
+            kinds.len(),
+            ids.len()
+        ));
+    }
+    Ok(kinds)
 }
 
 #[cfg(test)]

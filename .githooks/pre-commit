@@ -1,0 +1,7 @@
+#!/bin/sh
+# Blocks a commit if any tracked or new (not ignored) file holds personal or machine details
+# (see xtask/src/privacy.rs). Enable once per clone with:
+#   git config core.hooksPath .githooks
+# No pipe: `exec` hands git the scan's own exit code, so a failing scan always blocks.
+set -eu
+exec cargo xtask privacy-scan

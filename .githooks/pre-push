@@ -2,4 +2,6 @@
 # Blocks a push if any tracked file, any commit of any branch, or any commit identity holds
 # personal or machine details (see xtask/src/privacy.rs). Enable once per clone with:
 #   git config core.hooksPath .githooks
+# No pipe: `exec` hands git the scan's own exit code, so a failing scan always blocks.
+set -eu
 exec cargo xtask privacy-scan --history

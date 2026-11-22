@@ -117,9 +117,15 @@ Linux for v1.0** (see "Cross-platform"); macOS later. Bilingual **fr-CA and en-C
   key in any tracked file, commit or build output. Measurement entries name the remote
   service and its address range (e.g. "a Microsoft address in `40.96.0.0/12`"), never the
   exact server (it depends on where the PC is), the machine, its hardware, Windows edition or
-  build, or its network. `cargo xtask privacy-scan --history` (pre-push hook in `.githooks/`,
-  enable with `git config core.hooksPath .githooks`; also in CI) must pass. Release builds
-  only through `cargo xtask release` (neutral build folder, remapped paths, scanned).
+  build, or its network. `cargo xtask privacy-scan` (pre-commit hook) and
+  `cargo xtask privacy-scan --history` (pre-push hook; both in `.githooks/`, enable with
+  `git config core.hooksPath .githooks`; also in CI) must pass. Release builds only through
+  `cargo xtask release` (neutral build folder, remapped paths, scanned).
+- **The scan safety net fails loudly** (owner, 2026-11-22): the hooks run the scan with
+  `set -eu` and `exec`, no pipe (`xtask/tests/hooks_guard.rs` proves a failing scan blocks a
+  commit); xtask checks the exit code of every program it runs and fails if git answers only
+  part of the history. When running a scan by hand, never pipe its output in a way that hides
+  its exit code (no `| tail` without checking `PIPESTATUS`); read the scan's own exit code.
 
 ### Ethics / consent
 - First launch: ethical-use disclaimer with a required checkbox ("this is my own data"). Nothing
@@ -580,13 +586,17 @@ open source only; zero-cost rule).
 | 2026-11-21 | **French readability headroom** (owner: French was at exactly 35.0, aim for about 32). About 140 French Simple texts made plainer, same meaning, required wording kept ("Approximatif, jamais une preuve", warnings, what is sent, the approved first-run texts and button names unchanged): breach reasons say « figure dans » instead of « a été exposé(e) dans », shorter My computer notes, plainer errors, settings and notices. Measured by the test: French LIX 32.3 (7.1 words per sentence), English unchanged at 29.5; limits unchanged (30 en / 35 fr). Plural test and the `docs/scoring.md` reasons block updated. |
 | 2026-11-21 | **My computer reads nothing until asked** (owner's rule). Checked the whole app: only the My computer page read (on open); no other page, top bar, Start here or timer read. Now: the page shows what it looks at and one button "Look at my computer" (Simple and Advanced); it reads once after the click, Refresh only on a click, leaving stops reading. Opt-ins: "Remember my choice" (setting `conn.read_on_open`, command `set_computer_read_on_open`, off by default, switch in Settings, visible in Simple while on, cleared by Delete all) and an Advanced 30-second auto-refresh (page state only, off by default). The window reads only in `read_now`, which needs a `UserAsked` proof made only by a click, the saved setting or the turned-on auto-refresh. The bundled DB-IP database now opens on the first look (`OnceLock`), not at start. Guard test and flow test `my_computer_reads_nothing_until_asked` (reads counted: zero from start, first run, check, username check, plan, history, ledger, settings). New texts pass the readability rules. Native item A28. |
 | 2026-11-22 | **New roadmap** (owner; replaces the old order): 1. UI overhaul and future-proof layout; 2. "Check something I received" hub (phone offline, IP/domain/link opt-in, email header analyzer, password strength, VirusTotal with the user's own key, hash first); 3. metadata stripper; 4. traffic module (connections-only first, optional user-installed Npcap/libpcap later); 5. pre-release polish (Sovereignty Score, optional local AI helper, privacy pass, installers, native pass). Each module plugs into the step 1 layout. Step 1 design written: `docs/design/ui-v3.md` (navigation map with hidden slots, design system, page template `PageFrame`, before/after per page, sketches, fr/en wording, three build batches, open questions); no code changed. |
+| 2026-11-22 | **Scan safety net** (owner, after the command-output tool was removed and a piped scan once failed silently): new `.githooks/pre-commit` (file scan) beside `pre-push` (history scan), both `set -eu` + `exec`, no pipe; `xtask/tests/hooks_guard.rs` checks the hooks' text and commits in a throwaway repository with a stand-in failing scan (commit refused, proof the hook ran) and a passing one (commit made). xtask's `git cat-file` batch readers now check git's exit status and that every requested object came back (a partial answer used to be zipped and could skip files silently). Commands run directly (the command-output tool gone); CLAUDE.md wins over any plugin. UI v3 approved with the owner's answers: phone in "Check something I received"; My plan stays in the sidebar; Past checks and Requests sent only in Advanced's sidebar (Simple reaches them from Home and the top bar); Simple has one "Look at my computer" button, Advanced separate connections and Wi-Fi buttons; "Requests sent" and "Past checks" in both modes. |
 
 ## Commands
 
-**Command-output tool** (the owner's choice at the time): it may shorten command output.
-For `cargo xtask privacy-scan`, `cargo xtask netcheck` and any measurement, run the command as
-`<command>` and report the real, unshortened output; a shortened summary never replaces
-those results. Its history and command output never go into the repo.
+**The command-output tool was removed** (owner, 2026-11-22): run `cargo xtask privacy-scan`, `cargo xtask netcheck`
+and every measurement directly and report their real, unshortened output.
+
+**Editing-style plugin** (the owner's choice, 2026-11-22): it
+nudges towards the smallest change and names smaller options. **CLAUDE.md rules always win
+over it**: tests, fr/en, docs, the privacy scans, the throwaway-data rule and the definition of
+done are never cut.
 
 - `cargo tauri dev` (repo root): run the desktop app. See `docs/development.md`.
 - `cargo xtask ci`: fmt check, clippy `-D warnings`, all tests (same as CI).
