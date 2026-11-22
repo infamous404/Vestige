@@ -172,7 +172,7 @@ vestige/
 ├─ docs/                   # threat-model.md, egress.md (generated), scoring.md, providers.md, remediation.md,
 │                          # data-sources.md, export-format.md + schema/, development.md, release-checklist.md,
 │                          # native-test-checklist.md, known-programs-editing.md, best-practices-editing.md,
-│                          # design/ (simple-advanced, ux-review)
+│                          # design/ (simple-advanced, simple-mode-v2, ux-review, ui-v3)
 ├─ xtask/                  # cargo xtask: validate guides, render icons, SBOM, release helpers
 └─ .github/workflows/      # ci.yml, release.yml (do not run until the owner allows a push)
 ```
@@ -267,24 +267,35 @@ connections (reviews 1 and 2), best-practices page, release readiness, Simple/Ad
 licence and minimal repo files, CI written, clean-up, pre-push audit and history rewrite, docs
 clean-up and the new logo.
 
-**Current list** (owner, 2026-11-18; replaces every earlier order). One item at a time, stop for
-the owner's review after each; Windows and Linux; fr and en:
+**Roadmap** (owner, 2026-11-22; replaces every earlier order). One step at a time, design
+first where asked, stop for the owner's review after each; Windows and Linux; fr and en. Each new
+module must plug into the layout from step 1 without reshuffling it.
 
-1. [x] Simple/Advanced with all 9 tests; native item A20 passed.
-2. [x] Minimal README (en/fr), LICENSE (Apache-2.0), NOTICE, SECURITY.md, PRIVACY.md,
-   DATA_SOURCES.md; licence and authors in every Cargo.toml; guard test.
-3. [x] CI on Windows and Linux written (`ci.yml`, `release.yml`, actions pinned to full commit
-   SHAs). Nothing has run yet.
-4. [x] Clean-up: `app/dist` emptied before release builds; RUSTSEC-2026-0543 (`chrono`)
-   ignored with its reason.
-5. [x] Push readiness: final audit, history rewrite, outdated docs removed, docs clean-up, new
-   logo, walkthrough fix (2026-11-18).
-6. [x] First private push (owner's word, 2026-11-19): remote `origin` = the private GitHub
-   repository, `main` pushed at `8060ee3`, pre-push privacy hook enabled
-   (`core.hooksPath .githooks`) and passed. Every further push only on the owner's word.
-7. [ ] Fix whatever fails in the first CI run, on Windows and Linux.
-8. [ ] The "Still open before going public" items below, one at a time, review after each.
-9. [ ] Public release only on the owner's word.
+1. [ ] **UI overhaul and future-proof layout**: one layout for Simple and Advanced (same pages,
+   names and structure; Simple shows less), "Start here" removed, one Dashboard/Home, email
+   asked once, profile in one column, navigation with a slot for every planned module (hidden
+   until built), a written design system and one page template. Design:
+   `docs/design/ui-v3.md` (waiting for the owner's review).
+2. [ ] **Dashboard checks**, all in one "Check something I received" hub: phone number (fully
+   offline, libphonenumber data; country, region, line type and original carrier only,
+   honestly labelled), IP and domain/link check (trusted free sources, opt-in, in the Network
+   ledger), email header / phishing analyzer (local), local password strength, VirusTotal for
+   files and URLs (opt-in, the user's own free key, hash lookup first, never upload unless the
+   user asks, clear note that the hash goes to Google).
+3. [ ] **Metadata stripper** (images, PDF, Office): show what is hidden, then remove it; all
+   local.
+4. [ ] **Traffic module** (clean-room, Vestige's own design): connections-only view first
+   (which program talks to which server, country, how much data); optional user-installed
+   Npcap/libpcap later.
+5. [ ] **Pre-release polish**: Sovereignty Score, optional local-only AI helper, final privacy
+   pass, installers, native pass on both systems; the "Still open before going public" items
+   below. Public only when the owner says so.
+
+Done before this roadmap (2026-11-14 to 2026-11-21, details in the decisions log):
+Simple/Advanced, minimal repo files and licence, CI written, clean-up, push readiness, first
+private push (2026-11-19; every further push only on the owner's word), CLI, Linux keyring and
+clipboard, Simple mode v2 (batches A and B), readability test on every Simple text, My computer
+reads nothing until asked.
 
 Ask before big technical decisions.
 
@@ -568,6 +579,7 @@ open source only; zero-cost rule).
 | 2026-11-21 | **Readability test on every Simple text** (owner; Bigger text stays in both views). Checked again with real git output, GitHub's pull-request refs included: `design-reference/` and the owner's logo file were never in any commit. `crates/i18n/tests/readability.rs` now measures every message the Simple view can show (window code outside `<AdvancedOnly>` and Advanced choices, enum message ids from `app/ipc` and `vestige-core`, the Explainer's My computer texts): 559 messages. Rules: every sentence at most 20 words; texts of 15+ words at most LIX 50 en / 55 fr; all together at most LIX 30 en / 35 fr and 12 words per sentence; jargon list. Not measured, with reasons in the test: attributions and credits, CLI texts, `conn-details-pids` and `sites-http-status` (Advanced only by code shape). About 30 English and 70 French texts rewritten (shorter sentences, plainer words, same meaning and same protected wording); measured en 29.5, fr 35.0. Golden tests and the `docs/scoring.md` reasons block updated; new test for the My computer status sentence. |
 | 2026-11-21 | **French readability headroom** (owner: French was at exactly 35.0, aim for about 32). About 140 French Simple texts made plainer, same meaning, required wording kept ("Approximatif, jamais une preuve", warnings, what is sent, the approved first-run texts and button names unchanged): breach reasons say « figure dans » instead of « a été exposé(e) dans », shorter My computer notes, plainer errors, settings and notices. Measured by the test: French LIX 32.3 (7.1 words per sentence), English unchanged at 29.5; limits unchanged (30 en / 35 fr). Plural test and the `docs/scoring.md` reasons block updated. |
 | 2026-11-21 | **My computer reads nothing until asked** (owner's rule). Checked the whole app: only the My computer page read (on open); no other page, top bar, Start here or timer read. Now: the page shows what it looks at and one button "Look at my computer" (Simple and Advanced); it reads once after the click, Refresh only on a click, leaving stops reading. Opt-ins: "Remember my choice" (setting `conn.read_on_open`, command `set_computer_read_on_open`, off by default, switch in Settings, visible in Simple while on, cleared by Delete all) and an Advanced 30-second auto-refresh (page state only, off by default). The window reads only in `read_now`, which needs a `UserAsked` proof made only by a click, the saved setting or the turned-on auto-refresh. The bundled DB-IP database now opens on the first look (`OnceLock`), not at start. Guard test and flow test `my_computer_reads_nothing_until_asked` (reads counted: zero from start, first run, check, username check, plan, history, ledger, settings). New texts pass the readability rules. Native item A28. |
+| 2026-11-22 | **New roadmap** (owner; replaces the old order): 1. UI overhaul and future-proof layout; 2. "Check something I received" hub (phone offline, IP/domain/link opt-in, email header analyzer, password strength, VirusTotal with the user's own key, hash first); 3. metadata stripper; 4. traffic module (connections-only first, optional user-installed Npcap/libpcap later); 5. pre-release polish (Sovereignty Score, optional local AI helper, privacy pass, installers, native pass). Each module plugs into the step 1 layout. Step 1 design written: `docs/design/ui-v3.md` (navigation map with hidden slots, design system, page template `PageFrame`, before/after per page, sketches, fr/en wording, three build batches, open questions); no code changed. |
 
 ## Commands
 
@@ -631,7 +643,7 @@ those results. Its history and command output never go into the repo.
 
 ## Status
 
-Short form; details are in the decisions log. Updated 2026-11-21.
+Short form; details are in the decisions log. Updated 2026-11-22.
 
 - [x] Repository: branch `main` pushed to the private GitHub repository (2026-11-19); author
       and committer `infamous404` with the GitHub noreply address. Private, not public.
@@ -654,5 +666,7 @@ Short form; details are in the decisions log. Updated 2026-11-21.
 - [x] Simple mode v2 batch A (first run, Home, Why?, My plan) and batch B (other pages,
       Advanced filters, Bigger text, readability test, native item A27), 2026-11-21, committed
       locally.
-- [ ] **Now: waiting for the owner's review of batch B** (screenshots, native item A27). No
-      further push without the owner's word.
+- [x] Readability test on every Simple text, French headroom, My computer reads nothing until
+      asked (2026-11-21), committed locally.
+- [ ] **Now: roadmap step 1, UI overhaul: design `docs/design/ui-v3.md` waiting for the
+      owner's review.** No code until approved. No further push without the owner's word.
