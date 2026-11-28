@@ -217,6 +217,25 @@ pub(crate) fn YourInformation(
                 </ul>
             </Show>
 
+            // The main action right after the list, so it stays in the first screen.
+            <div class="check-row">
+                <button
+                    type="button"
+                    class="btn btn-main"
+                    class:btn-primary=move || main.get()
+                    class:btn-outline=move || !main.get()
+                    disabled=move || blocker.get().is_some()
+                    aria-describedby="check-why"
+                    on:click=move |_| check.run(())
+                >
+                    {move || tr.t("simple-check")}
+                </button>
+                <p id="check-why" class="reason" aria-live="polite">
+                    {move || blocker.get().map(|key| tr.t(key))}
+                </p>
+            </div>
+            <p class="note small">{move || tr.t("home-what-sent")}</p>
+
             <form class="info-add" on:submit=add>
                 <div class="segmented" role="group" aria-label=move || tr.t("home-type")>
                     {InfoKind::OFFERED
@@ -271,23 +290,6 @@ pub(crate) fn YourInformation(
                 </p>
             </Show>
 
-            <div class="check-row">
-                <button
-                    type="button"
-                    class="btn btn-main"
-                    class:btn-primary=move || main.get()
-                    class:btn-outline=move || !main.get()
-                    disabled=move || blocker.get().is_some()
-                    aria-describedby="check-why"
-                    on:click=move |_| check.run(())
-                >
-                    {move || tr.t("simple-check")}
-                </button>
-                <p id="check-why" class="reason" aria-live="polite">
-                    {move || blocker.get().map(|key| tr.t(key))}
-                </p>
-            </div>
-            <p class="note small">{move || tr.t("home-what-sent")}</p>
 
             <AdvancedOnly>
                 <div class="info-advanced">

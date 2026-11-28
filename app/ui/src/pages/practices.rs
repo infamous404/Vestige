@@ -13,7 +13,7 @@ use vestige_i18n::Locale;
 
 use crate::app::Errors;
 use crate::components::PageFrame;
-use crate::display::{AdvancedOnly, SimpleOnly};
+use crate::display::AdvancedOnly;
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -216,19 +216,6 @@ pub(crate) fn PracticesPage() -> impl IntoView {
 
     view! {
         <PageFrame title="simple-nav-learn" purpose="page-purpose-learn">
-            <p class="subtle">{move || tr.t("bp-intro")}</p>
-            <super::walkthrough::HowItWorks />
-            <AdvancedOnly>
-                <section class="card" aria-labelledby="bp-how-title">
-                    <h2 id="bp-how-title">{move || tr.t("bp-how-title")}</h2>
-                    <ul class="plain-list">
-                        {["bp-how-1", "bp-how-2", "bp-how-3", "bp-how-4", "bp-how-5", "bp-how-6"]
-                            .into_iter()
-                            .map(|k| view! { <li>{move || tr.t(k)}</li> })
-                            .collect_view()}
-                    </ul>
-                </section>
-            </AdvancedOnly>
             <AdvancedOnly>
                 <div class="list-tools">
                     <label class="visually-hidden" for="bp-search">{move || tr.t("bp-search")}</label>
@@ -315,17 +302,18 @@ pub(crate) fn PracticesPage() -> impl IntoView {
                     .collect_view();
                 view! { <ul class="topic-tiles">{tiles}</ul> }.into_any()
             }}
-            <SimpleOnly>
-                <details class="card simple-fold">
-                    <summary>{move || tr.t("bp-how-title")}</summary>
-                    <ul class="plain-list">
-                        {["bp-how-1", "bp-how-2", "bp-how-3", "bp-how-4", "bp-how-5", "bp-how-6"]
-                            .into_iter()
-                            .map(|k| view! { <li>{move || tr.t(k)}</li> })
-                            .collect_view()}
-                    </ul>
-                </details>
-            </SimpleOnly>
+            // Tiles first; how Vestige works and how entries are chosen, folded below (both views).
+            <super::walkthrough::HowItWorks />
+            <details class="card simple-fold">
+                <summary>{move || tr.t("bp-how-title")}</summary>
+                <ul class="plain-list">
+                    {["bp-how-1", "bp-how-2", "bp-how-3", "bp-how-4", "bp-how-5", "bp-how-6"]
+                        .into_iter()
+                        .map(|k| view! { <li>{move || tr.t(k)}</li> })
+                        .collect_view()}
+                </ul>
+            </details>
+            <p class="subtle small page-note">{move || tr.t("bp-intro")}</p>
         </PageFrame>
     }
 }

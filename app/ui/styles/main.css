@@ -757,7 +757,7 @@ h2:focus {
 }
 
 .content {
-  padding: 30px 34px 48px;
+  padding: var(--space-5) 34px var(--space-7);
   /* Centred, one cap for every page (docs/design/ui-v3.md, section 12): no empty band at full
      screen, fluid below the cap. */
   max-width: 1120px;
@@ -773,7 +773,7 @@ h2:focus {
 
 /* The page template (docs/design/ui-v3.md, section 5): name, then one line of purpose. */
 .page-head {
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-4);
 }
 
 .page-head h1 {
@@ -788,7 +788,7 @@ h2:focus {
 
 .stack {
   display: grid;
-  gap: 22px;
+  gap: var(--space-4);
 }
 
 .empty-note {
@@ -2594,9 +2594,9 @@ details > summary {
 
 
 .simple-headline {
-  font-size: 1.6rem;
+  font-size: 1.4rem;
   line-height: 1.35;
-  margin: 0 0 0.6rem;
+  margin: 0 0 0.5rem;
 }
 
 .simple-line {
@@ -2612,8 +2612,36 @@ details > summary {
   margin-top: 0.8rem;
 }
 
+/* The next step: label and title on the left, "Show me how" beside them (under them when
+   narrow), so the main action stays in the first screen. */
 .next-step {
   border-left: 4px solid var(--accent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-5);
+}
+
+.next-step > .next-step-label,
+.next-step > .next-step-title {
+  grid-column: 1;
+}
+
+.next-step > .actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .next-step {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .next-step > .actions {
+    grid-column: 1;
+    grid-row: auto;
+  }
 }
 
 .next-step-label {
@@ -2623,9 +2651,9 @@ details > summary {
 }
 
 .next-step-title {
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  margin: 0.3rem 0 0.8rem;
+  margin: 0.25rem 0 0;
 }
 
 .simple-profile-line,
@@ -2819,7 +2847,12 @@ details > summary {
 }
 
 .home-gauge {
-  width: 220px;
+  width: 180px;
+}
+
+/* Home's cards are a little tighter, so the main action fits in the first screen. */
+.home .card {
+  padding: 22px 26px;
 }
 
 @media (max-width: 900px) {
@@ -3042,4 +3075,24 @@ details > summary {
 /* Wi-Fi facts, then the note on what is never read. */
 .wifi-facts {
   margin: 0 0 var(--space-3);
+}
+
+/* The chart's axis title: the line is the risk score (higher = more risk). */
+.trend-axis-title {
+  font-weight: 600;
+}
+
+/* A short note at the end of a page (what is kept, what the page never does). */
+.page-note {
+  margin: var(--space-2) 0 0;
+}
+
+/* A long explanation as short lines: one sentence per line, small gaps. */
+.explain-lines {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.explain-lines p {
+  margin: 0;
 }

@@ -812,12 +812,11 @@ fn report_view(
 ) -> AnyView {
     let os = r.os;
     let overview = r.overview;
-    let (status_line, brief, notes, full, destinations) = tr.with(|i18n| {
+    let (status_line, brief, notes, destinations) = tr.with(|i18n| {
         (
             i18n.explain(Subject::ConnectionsStatus(&overview)),
             i18n.explain(Subject::ConnectionsBrief(&overview)),
-            i18n.explain(Subject::ConnectionsNotes(&overview)),
-            i18n.explain(Subject::Connections(&overview)),
+            i18n.explain_lines(Subject::ConnectionsNotes(&overview)),
             i18n.explain(Subject::Destinations(&r.destinations)),
         )
     });
@@ -853,23 +852,21 @@ fn report_view(
             })}
         <section class="card" aria-labelledby="conn-normal-title">
             <h2 id="conn-normal-title">{tr.t("conn-normal-title")}</h2>
-            // Simple: the counts, explanations behind "Why?". Advanced: all.
-            <SimpleOnly>
-                <p class="simple-headline" aria-live="polite">{status_line.clone()}</p>
-                <p>{brief.clone()}</p>
-                {(!notes.is_empty())
-                    .then(|| {
-                        view! {
-                            <details class="conn-why">
-                                <summary>{tr.t("conn-normal-why")}</summary>
-                                <p>{notes.clone()}</p>
-                            </details>
-                        }
-                    })}
-            </SimpleOnly>
-            <AdvancedOnly>
-                <p aria-live="polite">{full.clone()}</p>
-            </AdvancedOnly>
+            // Both views: the status, the counts, then the calm explanations as short lines,
+            // folded under "Why?" (open by default in Advanced).
+            <p class="simple-headline" aria-live="polite">{status_line.clone()}</p>
+            <p>{brief.clone()}</p>
+            {(!notes.is_empty())
+                .then(|| {
+                    view! {
+                        <details class="conn-why" open=advanced.get_untracked()>
+                            <summary>{tr.t("conn-normal-why")}</summary>
+                            <div class="explain-lines">
+                                {notes.iter().map(|line| view! { <p>{line.clone()}</p> }).collect_view()}
+                            </div>
+                        </details>
+                    }
+                })}
             <p class="subtle">{taken}</p>
             <p class="subtle">{tr.t("conn-limits")}</p>
         </section>

@@ -950,7 +950,7 @@ simple-password-fine = Ce mot de passe n’a pas été trouvé dans les fuites c
 simple-next-step = Votre prochaine étape
 simple-show-me = Me montrer comment
 simple-all-done = Vous avez fait toutes les étapes. Vérifiez de nouveau dans quelques mois.
-simple-past-checks = Voir les vérifications passées
+simple-past-checks = Voir l’historique
 simple-nav-home = Accueil
 simple-nav-plan = Mon plan
 simple-plan-progress = { $done } sur { $total } faites
@@ -960,9 +960,9 @@ simple-help-link = Page d’aide officielle
 simple-go-home = Aller à l’accueil pour vérifier
 
 ## Mode simple v2, lot B : les autres pages, filtres avancés, texte plus gros
-simple-nav-history = Vérifications passées
+simple-nav-history = Historique
 simple-nav-computer = Mon ordinateur
-simple-nav-generator = Créer un mot de passe
+simple-nav-generator = Mot de passe
 simple-nav-learn = Apprendre
 simple-nav-ledger = Demandes envoyées
 simple-trust-requests = { $count ->
@@ -1088,3 +1088,4 @@ settings-tab-general = Général
 settings-tab-privacy = Confidentialité et données
 settings-tab-reports = Rapports
 settings-tab-about = À propos
+history-axis = Score de risque (plus haut, plus de risque)

@@ -187,19 +187,23 @@ fn Summary(scan: StoredValue<ScanResult>) -> impl IntoView {
     view! {
         <section class="card card-glow summary-card" aria-labelledby="summary-title">
             <h2 id="summary-title">{move || tr.t("card-summary-title")}</h2>
-            <p id="summary-text">
+            // One short line per sentence, never one dense paragraph.
+            <div id="summary-text" class="explain-lines">
                 {move || {
                     tr.with(|i18n| {
                         scan.with_value(|s| {
-                            i18n.explain(if full.get() {
+                            i18n.explain_lines(if full.get() {
                                 Subject::Summary(&s.summary)
                             } else {
                                 Subject::SummaryShort(&s.summary)
                             })
                         })
                     })
+                    .into_iter()
+                    .map(|line| view! { <p>{line}</p> })
+                    .collect_view()
                 }}
-            </p>
+            </div>
             <p class="callout-title">{icon(Icon::Warning)} {move || tr.t("card-key-exposures")}</p>
             <div class="callout callout-warning">
                 {move || {

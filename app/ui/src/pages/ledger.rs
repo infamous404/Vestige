@@ -228,13 +228,19 @@ pub(crate) fn LedgerPage() -> impl IntoView {
             </div>
             <section class="card" aria-labelledby="ledger-intro-title">
                 <h2 id="ledger-intro-title">{move || tr.t("ledger-intro-title")}</h2>
+                // The count, once something was sent ("nothing sent yet" is said once, below).
                 <SimpleOnly>
-                    <p class="simple-line">
-                        {move || {
-                            let count = view_data.with(|v| v.as_ref().map_or(0, |v| v.entries.len()));
-                            tr.t_counts("simple-trust-requests", &[("count", count as u64)])
-                        }}
-                    </p>
+                    {move || {
+                        let count = view_data.with(|v| v.as_ref().map_or(0, |v| v.entries.len()));
+                        (count > 0)
+                            .then(|| {
+                                view! {
+                                    <p class="simple-line">
+                                        {tr.t_counts("simple-trust-requests", &[("count", count as u64)])}
+                                    </p>
+                                }
+                            })
+                    }}
                 </SimpleOnly>
                 <AdvancedOnly>
                     <p>{move || tr.t("ledger-intro")}</p>

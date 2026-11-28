@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### Rough edges fixed (UI v3)
+- Home's main action (Check, or Show me how after a result) is visible without scrolling at
+  the default window size.
+- Long explanations show as short lines; Learn shows its topics first; the Past checks chart
+  says it shows the risk score; shorter French names in the sidebar.
+
 ### Batch 3 and polish (UI v3)
 - The risk score and the report summary show in both views, labelled "Risk score" with the
   level under the number. Simple starts with a short summary and "Show the full summary".

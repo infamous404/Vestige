@@ -68,7 +68,7 @@ fn trend_key(entries: &[HistoryEntry]) -> Option<&'static str> {
 const W: f64 = 640.0;
 const H: f64 = 180.0;
 const PAD_X: f64 = 36.0;
-const PAD_Y: f64 = 18.0;
+const PAD_Y: f64 = 26.0;
 
 /// Position of entry `i` of `n` with `score` on the chart.
 fn point(i: usize, n: usize, score: u8) -> (f64, f64) {
@@ -105,6 +105,8 @@ fn trend(tr: Tr, entries: &[HistoryEntry]) -> impl IntoView {
             ("last", last.to_string()),
         ],
     );
+    // The axis is the risk score: a higher line means more risk, never a better grade.
+    let axis = tr.t("history-axis");
     let grid = [0_u8, 50, 100].map(|score| {
         let (_, y) = point(0, 2, score);
         view! {
@@ -116,6 +118,7 @@ fn trend(tr: Tr, entries: &[HistoryEntry]) -> impl IntoView {
     });
     view! {
         <svg class="trend" viewBox=format!("0 0 {W} {H}") role="img" aria-label=label>
+            <text class="trend-axis trend-axis-title" x=PAD_X y="11">{axis}</text>
             {grid}
             <polyline class="trend-line" points=line />
             {points
@@ -200,14 +203,6 @@ pub(crate) fn HistoryPage() -> impl IntoView {
 
     view! {
         <PageFrame title="simple-nav-history" purpose="page-purpose-history">
-            <AdvancedOnly>
-                <p class="subtle">
-                    {move || {
-                        let months = view_data.get().map_or(24, |h| h.retention_months);
-                        tr.t_counts("history-intro", &[("months", u64::from(months))])
-                    }}
-                </p>
-            </AdvancedOnly>
             <Show when=move || view_data.get().is_some_and(|h| h.demo)>
                 <p class="banner banner-warning" role="note">
                     {icon(Icon::Sparkles)} <span>{move || tr.t("history-demo")}</span>
@@ -405,6 +400,14 @@ pub(crate) fn HistoryPage() -> impl IntoView {
                 }
                     .into_any()
             }}
+            <AdvancedOnly>
+                <p class="subtle small page-note">
+                    {move || {
+                        let months = view_data.get().map_or(24, |h| h.retention_months);
+                        tr.t_counts("history-intro", &[("months", u64::from(months))])
+                    }}
+                </p>
+            </AdvancedOnly>
         </PageFrame>
     }
 }

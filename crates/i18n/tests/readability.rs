@@ -240,8 +240,9 @@ fn simple_ids() -> BTreeSet<String> {
         "connections_brief",
         "connections_notes",
         "connections_status",
-        "summary",
-        "summary_short",
+        "summary_lines",
+        "summary_short_lines",
+        "connections_notes_lines",
         "key_exposure",
         "profile_sentences",
     ] {

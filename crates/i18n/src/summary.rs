@@ -23,12 +23,26 @@ impl Explainer for I18n {
             Subject::Destinations(d) => self.destinations(d),
         }
     }
+
+    fn explain_lines(&self, subject: Subject<'_>) -> Vec<String> {
+        match subject {
+            Subject::Summary(summary) => self.summary_lines(summary),
+            Subject::SummaryShort(summary) => self.summary_short_lines(summary),
+            Subject::ConnectionsNotes(overview) => self.connections_notes_lines(overview),
+            other => vec![self.explain(other)],
+        }
+    }
 }
 
 impl I18n {
     /// The report summary paragraph.
     #[must_use]
     pub(crate) fn summary(&self, summary: &ReportSummary) -> String {
+        self.summary_lines(summary).join(" ")
+    }
+
+    /// The report summary, one sentence per line.
+    pub(crate) fn summary_lines(&self, summary: &ReportSummary) -> Vec<String> {
         let mut sentences: Vec<String> = Vec::new();
 
         if summary.emails_not_checked {
@@ -115,12 +129,17 @@ impl I18n {
             ));
         }
 
-        sentences.join(" ")
+        sentences
     }
 
     /// The short summary (Simple): the lead sentence, the incomplete-check sentence when there
     /// is one (never dropped), and the password line; at most three sentences.
     pub(crate) fn summary_short(&self, summary: &ReportSummary) -> String {
+        self.summary_short_lines(summary).join(" ")
+    }
+
+    /// The short summary, one sentence per line.
+    pub(crate) fn summary_short_lines(&self, summary: &ReportSummary) -> Vec<String> {
         let mut sentences: Vec<String> = Vec::new();
         if summary.emails_not_checked {
             sentences.push(self.text("summary-emails-not-checked", None));
@@ -146,7 +165,7 @@ impl I18n {
             None => {}
         }
         sentences.truncate(3);
-        sentences.join(" ")
+        sentences
     }
 
     /// One "Key exposures" bullet.
@@ -269,6 +288,11 @@ impl I18n {
     /// "Is this normal?", second part: the calm explanations (empty when there is nothing to
     /// explain).
     pub(crate) fn connections_notes(&self, o: &Overview) -> String {
+        self.connections_notes_lines(o).join(" ")
+    }
+
+    /// The calm explanations, one sentence per line.
+    pub(crate) fn connections_notes_lines(&self, o: &Overview) -> Vec<String> {
         let mut sentences = Vec::new();
         if o.not_on_list > 0 {
             sentences.push(self.text("conn-normal-not-on-list-help", None));
@@ -287,7 +311,7 @@ impl I18n {
             };
             sentences.push(self.with_count(id, u64::from(o.unidentified), &[]));
         }
-        sentences.join(" ")
+        sentences
     }
 
     /// My connections: "Where does it go?" in plain, neutral words (counts and names only).

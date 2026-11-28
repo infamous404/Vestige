@@ -44,4 +44,10 @@ pub enum Subject<'a> {
 pub trait Explainer {
     /// The explanation, one paragraph or one bullet.
     fn explain(&self, subject: Subject<'_>) -> String;
+
+    /// The same explanation as short lines (one sentence each), for a page that shows long
+    /// explanations line by line. By default, the paragraph as one line.
+    fn explain_lines(&self, subject: Subject<'_>) -> Vec<String> {
+        vec![self.explain(subject)]
+    }
 }

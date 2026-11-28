@@ -328,6 +328,12 @@ right after the app closed (WebView2 had not released it yet); it is deleted at 
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
 
+**Measurement of 2026-11-28, after the rough-edge fixes** (`cargo xtask release --no-bundle`,
+then `cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0 connections; WebView2 0
+connections during this run (its Office front-door connection did not occur in these 120 s);
+Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`. All 8 flags present, real
+data folder unchanged. No check was started. Built files scanned: nothing found.
+
 **Measurement of 2026-11-28, after UI v3 batch 3** (`cargo xtask release --no-bundle`, then
 `cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0 connections; Chromium's log 0
 hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 1 connection, to a Microsoft address

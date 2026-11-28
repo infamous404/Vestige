@@ -558,3 +558,17 @@ Built:
 | My plan | demo notice first, progress as words and a bar |
 | States | loading lines with a spinner and a word; empty states dashed; errors as red banners with a reason; one demo notice look (amber, sparkles) on every page |
 
+### 13.1 Rough edges fixed (owner, 2026-11-28)
+
+French names that fit the sidebar on one line (« Mot de passe », « Historique »); the Past checks
+chart says "Risk score (higher means more risk)"; Requests sent says "nothing sent yet" once;
+the intro paragraphs of Learn and Past checks (they repeated the page's purpose) became small
+notes at the end of the page (they say what is kept and what the page never does); Learn shows
+the tiles first, with "How Vestige works" and "How we choose" folded below, in both views; the
+report summary and the "Is this normal?" explanations show as short lines (`Explainer::
+explain_lines`), the explanations folded under "Why?" in both views (open in Advanced); Home is
+tighter (smaller gaps, gauge and headline; "Show me how" beside the next step; Check right after
+the list) so the main action is in the first screen at the default window and 200 % scaling
+(measured in the native window: Check and "Show me how" fully visible in Simple and Advanced,
+English and French).
+

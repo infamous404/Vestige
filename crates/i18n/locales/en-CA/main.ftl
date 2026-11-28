@@ -1095,3 +1095,4 @@ settings-tab-general = General
 settings-tab-privacy = Privacy and data
 settings-tab-reports = Reports
 settings-tab-about = About
+history-axis = Risk score (higher means more risk)
