@@ -4,13 +4,16 @@
 
 use std::sync::atomic::Ordering;
 
+use secrecy::SecretString;
 use tauri::{AppHandle, Runtime, State};
 use vestige_core::generator::{GenerateError, GeneratorOptions, generate};
-use vestige_ipc::{CLIPBOARD_CLEAR_SECS, CopyResult, GeneratedPassword, IpcError};
+use vestige_core::scan::PasswordOutcome;
+use vestige_ipc::{CLIPBOARD_CLEAR_SECS, CopyResult, GeneratedPassword, IpcError, ScanRequest};
 use vestige_storage::SettingKey;
 
-use crate::commands::{save, with_db};
+use crate::commands::{flag, save, with_db};
 use crate::state::AppState;
+use vestige_session::profile::consent_current;
 
 type CmdResult<T> = Result<T, IpcError>;
 
@@ -109,4 +112,37 @@ mod tests {
         assert!(!is_generated("quote\"inside-it"));
         assert!(!is_generated("accentéééééé"));
     }
+}
+
+/// "Is my password safe?": one password through Pwned Passwords, k-anonymity (only the first 5
+/// characters of its SHA-1 leave the computer). The answer shows on the Password maker only: never
+/// saved, never in the history, never scored. In demo mode, the demo answer and no request.
+#[tauri::command]
+pub(crate) async fn check_password(
+    state: State<'_, AppState>,
+    mut payload: ScanRequest,
+) -> CmdResult<PasswordOutcome> {
+    // The password becomes a secret immediately; the payload wipes any copy it still holds.
+    let password = payload
+        .password
+        .take()
+        .filter(|p| !p.is_empty())
+        .map(SecretString::from);
+    drop(payload);
+    let Some(password) = password else {
+        return Err(IpcError::Internal);
+    };
+    let (demo, consent) = with_db(&state, |db| {
+        Ok((flag(db, SettingKey::DemoMode), consent_current(db)))
+    })?;
+    if demo {
+        return Ok(PasswordOutcome::Checked { times_seen: 0 });
+    }
+    if !consent {
+        return Err(IpcError::ConsentRequired);
+    }
+    tracing::info!("check_password");
+    let client = state.client.clone().ok_or(IpcError::Internal)?;
+    let pwned = state.pwned_passwords(client);
+    Ok(vestige_providers::scan::check_password(&pwned, &state.offline, &password).await)
 }

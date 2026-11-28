@@ -192,8 +192,6 @@ gauge-label = Privacy risk score: { $score } out of 100, { $level }.
 ## Dashboard, empty states
 
 dashboard-view-plan = View action plan
-summary-empty = After your first check, a plain-language summary of your exposure will appear here.
-exposures-empty = Nothing to show yet.
 plan-eyebrow = Action plan
 plan-title = Reduce your exposure, step by step
 plan-empty = Your action plan will appear here after your first check.
@@ -315,17 +313,11 @@ summary-profiles-incomplete = The username check was stopped before the end, so 
 
 ## Profile and exposure check
 
-profile-title = Your profile
-profile-emails = Email addresses
 profile-email-placeholder = name@example.com
 profile-add = Add
 profile-remove = Remove { $item }
-profile-usernames = Usernames
 profile-username-placeholder = sample_user
-profile-usernames-help = Checked with “Check my usernames” below. Each website on the list sees a request for the username.
-profile-password = Password to check (optional)
 profile-password-help = Never saved. Only a tiny part of a scrambled fingerprint of it leaves your computer, never the password.
-profile-no-emails = “Check my exposure” needs at least one email address. To check a username without an email, use “Check a username” below.
 error-invalid-email = This email address is not valid.
 error-invalid-username = A username is 1 to 64 characters, without spaces.
 error-already-added = It is already in your profile.
@@ -352,8 +344,6 @@ outcome-down-none = { $email }: XposedOrNot is not responding and no result has 
 password-outcome-offline = The password was not checked: offline mode is on.
 password-outcome-limited = The password could not be checked because of a rate limit. After { $retry }, check again to check it.
 password-outcome-down = The password could not be checked: Pwned Passwords did not respond.
-why-show = Why this score
-why-hide = Hide the details
 why-title = Why this score
 why-factor-points = { $points } of { $cap } points
 why-intro = Every point comes from a finding below. Each extra finding in a group counts a little less.
@@ -379,8 +369,6 @@ settings-attribution = Data sources
 
 ## Dashboard: username check
 
-profiles-check = Check my usernames
-profiles-check-help = “Check my usernames” checks the usernames of your profile. That result is saved, added to your history and counts in your score; “Check this username” is not saved.
 profiles-cancel = Cancel
 profiles-about = Vestige looks for a public profile under each username on { $sites } websites from the WhatsMyName list. Only public profile pages are requested: no login, no password.
 profiles-archived = The WhatsMyName project stopped on 2026-11-09, so some detections will slowly go out of date.
@@ -426,7 +414,6 @@ uncertain-redirected = The site sent Vestige to another page, often a sign-in or
 skipped-not-applicable = Not asked: this username cannot appear in this site’s address.
 skipped-username-in-host = Not asked: this site puts the username at the start of its web address, which is off by default (Settings).
 skipped-not-reached = Not asked: the check ended before this site.
-once-title = Check a username
 once-help = No email and no profile needed. Each site on the list sees a request for this username. The result stays on this page only. It is not saved, not added to your history and does not change your score.
 once-label = Username
 once-button = Check this username
@@ -853,20 +840,7 @@ bp-cancel = Cancel
 bp-opened = Sent to your web browser.
 settings-export-json-button = Export as JSON
 settings-export-json-note = The JSON file follows a documented format (vestige-export, version 1) so other tools can read it. It always masks email addresses and usernames, never contains a password, and adds profile addresses only when the box above is ticked.
-top-actions-title = Your top 3 actions
-top-actions-all-done = Every step of your action plan is marked resolved.
-top-actions-open-plan = Open the action plan
 trust-help = Every request Vestige itself sends is listed in the Network ledger. Click to open it.
-profile-edit = Edit
-profile-done = Done
-profile-folded = { $emails ->
-        [one] 1 email address
-       *[other] { $emails } email addresses
-    } · { $usernames ->
-        [one] 1 username
-       *[other] { $usernames } usernames
-    }
-
 ## Command-line tool (vestige)
 cli-version = vestige { $version }
 cli-hint-help = Run `vestige help` to see the commands.
@@ -967,7 +941,6 @@ firstrun-password-label = Password to check
 firstrun-password-note = Only a small part of a scrambled copy is sent. Never the password.
 simple-check = Check
 simple-checking = Checking… This takes a few seconds.
-simple-ready-title = Ready to check your email addresses
 simple-result-low = Good news: little of your information is out there.
 simple-result-medium = Some of your information has leaked. A few steps will help.
 simple-result-high = Your information has leaked in several places. Let us fix the most important first.
@@ -981,13 +954,6 @@ simple-password-fine = This password was not found in known leaks.
 simple-next-step = Your next step
 simple-show-me = Show me how
 simple-all-done = You did every step. Check again in a few months.
-simple-check-again = Check again
-simple-profile-line = Checking: { $emails ->
-    [one] 1 email address
-   *[other] { $emails } email addresses
-}
-simple-change = Change
-simple-username-card = Also check a username
 simple-past-checks = See past checks
 simple-nav-home = Home
 simple-nav-plan = My plan
@@ -1084,8 +1050,32 @@ page-purpose-home = Your result and what to do next.
 page-purpose-plan = The steps that lower your risk, most important first.
 page-purpose-history = Your earlier results, to see if things get better.
 page-purpose-computer = See which programs on this computer use the internet. Nothing is read until you ask.
-page-purpose-generator = Make a strong password that you can copy.
+page-purpose-generator = Make a strong password, or check one you use.
 page-purpose-learn = Tools, habits and official sources that help you stay safe.
 page-purpose-ledger = Everything Vestige sent over the internet since you opened it.
 page-purpose-settings = Choose how Vestige looks and what it keeps.
 nav-group-records = Records
+
+## Home, redone (docs/design/ui-v3.md, section 12)
+home-info-title = Your information
+home-info-intro = Vestige checks these for you. They stay on this computer.
+home-info-empty = Nothing added yet.
+home-type = What to add
+home-type-email = Email
+home-type-username = Username
+home-type-phone = Phone
+home-item-email = Email { $n }
+home-add-email = Add an email address
+home-add-username = Add a username
+home-add-phone = Add a phone number
+home-phone-placeholder = 555-0100
+home-why-empty = Add an email address or a username first.
+home-why-running = A check is running.
+home-why-offline = Usernames cannot be checked in offline mode.
+home-what-sent = Emails go to one leak service (XposedOrNot). Usernames go to each site on the list, after a notice.
+home-empty-title = Nothing checked yet
+home-empty-body = Add your email address below, then press Check.
+home-empty-ready = Your list is ready. Press Check when you want.
+home-once-link = Check a name once, without saving it
+generator-check-title = Is my password safe?
+generator-check-button = Check this password

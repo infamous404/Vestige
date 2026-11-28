@@ -11,11 +11,12 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Purpose {
-    /// "Check my exposure": is this email address in known breaches?
+    /// Home's "Check": is this email address in known breaches?
     BreachLookup,
-    /// "Check my exposure", optional: is this password in breach lists?
+    /// "Is my password safe?" (Password maker) or first run, optional: is this password in
+    /// breach lists?
     PasswordCheck,
-    /// "Check my usernames" or "Check this username": is there a public profile under this username?
+    /// Home's "Check" or "Check a name once": is there a public profile under this username?
     UsernameCheck,
 }
 

@@ -11,14 +11,14 @@ Not covered: the window is drawn by Microsoft Edge WebView2, which can make conn
 
 | Host | Purpose | Personal data sent |
 |---|---|---|
-| `api.xposedornot.com` | Breach lookup ("Check my exposure") | one email address per request |
-| `api.pwnedpasswords.com` | Password check ("Check my exposure", optional) | the first 5 characters of the password's SHA-1 fingerprint (never the password) |
+| `api.xposedornot.com` | Breach lookup (Home, "Check") | one email address per request |
+| `api.pwnedpasswords.com` | Password check (Password maker, "Is my password safe?", or first run; optional) | the first 5 characters of the password's SHA-1 fingerprint (never the password) |
 
 Every request also reveals the user's IP address to the host. `haveibeenpwned.com` (Have I Been Pwned's breach API) is in the code for a future "own API key" option but is **not** on the allowlist: Vestige cannot contact it.
 
 ## Username check: default list (609 hosts, 632 sites)
 
-Username check ("Check my usernames" or "Check this username"). Personal data sent: one username per request. Source: WhatsMyName 2026-11-09 (CC BY-SA 4.0, unmodified).
+Username check (Home, "Check", or "Check a name once"). Personal data sent: one username per request. Source: WhatsMyName 2026-11-09 (CC BY-SA 4.0, unmodified).
 
 - `101010.pl`
 - `247sports.com`

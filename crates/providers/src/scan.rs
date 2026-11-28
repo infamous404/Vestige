@@ -124,7 +124,9 @@ pub async fn breach_check_without_removed(
     }
 }
 
-async fn check_password(
+/// One password through Pwned Passwords (k-anonymity: only the first 5 characters of its SHA-1
+/// leave the computer). Used by the full check and by the Password maker's own check.
+pub async fn check_password(
     provider: &dyn PasswordProvider,
     offline: &OfflineSwitch,
     password: &SecretString,

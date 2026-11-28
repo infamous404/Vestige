@@ -3,17 +3,14 @@
 
 use leptos::prelude::*;
 use vestige_core::ProviderId;
-use vestige_core::explain::{Explainer as _, Subject};
 use vestige_core::findings::finding_id;
 use vestige_core::scan::{EmailOutcome, LookupProblem, PasswordOutcome, ScanResult};
 use vestige_core::scoring::Finding;
 
 use super::format::date_time;
-use crate::components::ScoreGauge;
 use crate::display::{AdvancedOnly, use_advanced};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
-use crate::pages::shell::{Nav, Page};
 
 /// When to retry after a rate limit: the provider's hint, or one hour (XposedOrNot's window).
 fn retry_at(scanned_at: u64, retry_after_secs: Option<u64>) -> u64 {
@@ -62,7 +59,11 @@ fn outcome_message(
     Some(tr.t_strings(id, &args))
 }
 
-fn password_message(tr: Tr, outcome: Option<PasswordOutcome>, scanned_at: u64) -> Option<String> {
+pub(crate) fn password_message(
+    tr: Tr,
+    outcome: Option<PasswordOutcome>,
+    scanned_at: u64,
+) -> Option<String> {
     let Some(PasswordOutcome::NotChecked { problem }) = outcome else {
         return None;
     };
@@ -130,91 +131,6 @@ pub(crate) fn Attributions(scan: StoredValue<ScanResult>) -> impl IntoView {
             {keys.into_iter().map(|key| view! { <span>{move || tr.t(key)}</span> }).collect_view()}
         </p>
     }
-}
-
-#[component]
-pub(crate) fn Results(scan: ScanResult, show_why: RwSignal<bool>) -> impl IntoView {
-    let tr = use_tr();
-    let Nav(page) = expect_context::<Nav>();
-    // Advanced opens "Why this score" (with IDs), Simple closes it; the button folds or opens
-    // it in both views.
-    let advanced = crate::display::use_advanced();
-    Effect::new(move |_| show_why.set(advanced.get()));
-    let scan = StoredValue::new(scan);
-
-    let report = scan.with_value(|s| s.report.clone());
-    let checked = move || {
-        let when = scan.with_value(|s| date_time(s.scanned_at, tr.locale.get()));
-        tr.t_strings("scan-checked-at", &[("when", when)])
-    };
-
-    view! {
-        <DegradedNotices scan=scan />
-
-        <div class="dash-top">
-            <section class="card score-card" aria-labelledby="score-title">
-                <h2 id="score-title">{move || tr.t("card-score-title")}</h2>
-                <ScoreGauge score=Some(report.score) level=Some(report.level) />
-                <p class="subtle small center score-checked">{checked}</p>
-            </section>
-
-            <section class="card card-glow summary-card" aria-labelledby="summary-title">
-                <h2 id="summary-title">{move || tr.t("card-summary-title")}</h2>
-                <p>{move || tr.with(|i18n| get_summary(i18n, &scan))}</p>
-                <p class="callout-title">{icon(Icon::Warning)} {move || tr.t("card-key-exposures")}</p>
-                <div class="callout callout-warning">
-                    {move || {
-                        let items: Vec<String> = scan.with_value(|s| {
-                            tr.with(|i18n| {
-                                s.summary.key_exposures.iter().map(|k| i18n.explain(Subject::KeyExposure(k))).collect()
-                            })
-                        });
-                        if items.is_empty() {
-                            view! { <p class="subtle">{tr.t("key-exposures-none")}</p> }.into_any()
-                        } else {
-                            view! {
-                                <ul class="bullet-list">
-                                    {items.into_iter().map(|item| view! { <li>{item}</li> }).collect_view()}
-                                </ul>
-                            }
-                                .into_any()
-                        }
-                    }}
-                </div>
-                <div class="btn-row">
-                        <button
-                            type="button"
-                            class="btn btn-outline"
-                            aria-expanded=move || show_why.get().to_string()
-                            aria-controls="why-panel"
-                            on:click=move |_| show_why.update(|v| *v = !*v)
-                        >
-                            {move || if show_why.get() { tr.t("why-hide") } else { tr.t("why-show") }}
-                        </button>
-                    <button
-                        type="button"
-                        class="btn btn-outline"
-                        on:click=move |_| page.set(Page::ActionPlan)
-                    >
-                        {move || tr.t("dashboard-view-plan")}
-                    </button>
-                </div>
-                <Attributions scan=scan />
-            </section>
-        </div>
-
-        <TopActions />
-
-        <Show when=move || show_why.get()>
-            <WhyPanel scan=scan />
-        </Show>
-
-        <p class="attribution-notice">{move || tr.t("attribution-notice")}</p>
-    }
-}
-
-fn get_summary(i18n: &vestige_i18n::I18n, scan: &StoredValue<ScanResult>) -> String {
-    scan.with_value(|s| i18n.explain(Subject::Summary(&s.summary)))
 }
 
 /// Every factor and finding, with its points and plain-language reason, and the score number
@@ -371,66 +287,4 @@ fn technical_line(i18n: &vestige_i18n::I18n, scan: &ScanResult, finding: &Findin
         line.push_str(&format!(" · {date}"));
     }
     line
-}
-
-/// "Your top 3 actions": the first three steps of the action plan that are not marked resolved,
-/// so the most useful thing to do is visible without leaving the dashboard.
-#[component]
-fn TopActions() -> impl IntoView {
-    let tr = use_tr();
-    let Nav(page) = expect_context::<Nav>();
-    let plan = RwSignal::new(None::<vestige_ipc::ActionPlanView>);
-    leptos::task::spawn_local(async move {
-        if let Ok(view) = crate::ipc::get_action_plan().await {
-            plan.try_set(Some(view));
-        }
-    });
-    move || {
-        let view = plan.get()?;
-        if view.steps.is_empty() {
-            return None;
-        }
-        let open: Vec<_> = view
-            .steps
-            .iter()
-            .filter(|s| !view.resolved.contains(&s.key))
-            .take(3)
-            .cloned()
-            .collect();
-        Some(view! {
-            <section class="card top-actions" aria-labelledby="top-actions-title">
-                <h2 id="top-actions-title">{tr.t("top-actions-title")}</h2>
-                {if open.is_empty() {
-                    view! { <p class="subtle">{tr.t("top-actions-all-done")}</p> }.into_any()
-                } else {
-                    view! {
-                        <ol class="top-actions-list">
-                            {open
-                                .iter()
-                                .map(|step| {
-                                    let (title, subtitle) = crate::pages::plan::heading(tr, step);
-                                    view! {
-                                        <li>
-                                            <strong>{title}</strong>
-                                            <span class="subtle">{subtitle}</span>
-                                        </li>
-                                    }
-                                })
-                                .collect_view()}
-                        </ol>
-                    }
-                        .into_any()
-                }}
-                <div class="btn-row">
-                    <button
-                        type="button"
-                        class="btn btn-outline"
-                        on:click=move |_| page.set(Page::ActionPlan)
-                    >
-                        {tr.t("top-actions-open-plan")}
-                    </button>
-                </div>
-            </section>
-        })
-    }
 }

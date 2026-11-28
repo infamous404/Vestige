@@ -1,8 +1,9 @@
-//! Dashboard section: the username check (one-time notice, progress, Cancel) and its results
-//! in place: confirmed profiles first, by group, with a details panel, uncertain sites listed apart (never as
-//! found, never as clean), and every site with its outcome and a plain reason, so a failure is
-//! never silent. "Check this username" checks one typed username without any profile; its
-//! result stays in memory only (not saved, not scored).
+//! Home section: the username check (one-time notice, progress, Cancel) and its results in
+//! place: confirmed profiles first, by group, with a details panel, uncertain sites listed apart
+//! (never as found, never as clean), and every site with its outcome and a plain reason, so a
+//! failure is never silent. Home's one **Check** starts the check of the saved usernames
+//! (`UsernameCtl::check_profile`); Advanced's "Check a name once" checks one typed username
+//! without saving it (memory only, not scored).
 
 use std::time::Duration;
 
@@ -48,174 +49,158 @@ impl Filter {
 /// What the notice's "Start the check" button starts.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Pending {
-    /// "Check my usernames": the profile's usernames, saved and scored.
+    /// The profile's usernames (Home's Check): saved and scored.
     Profile,
-    /// "Check this username": one typed username, memory only.
+    /// One typed username (Advanced, "Check a name once"): memory only.
     Once(String),
 }
 
-/// Where a finished check's result goes.
+/// The username check's state on Home: one notice, one running check, shared by the Check
+/// button, the one-off form and the results.
 #[derive(Clone, Copy)]
-struct Targets {
+pub(crate) struct UsernameCtl {
     check: RwSignal<UsernameCheckStatus>,
     scan: RwSignal<Option<ScanResult>>,
     once: RwSignal<Option<ProfileScan>>,
     error: RwSignal<Option<IpcError>>,
+    show_notice: RwSignal<bool>,
+    understood: RwSignal<bool>,
+    pending: RwSignal<Option<Pending>>,
+    status: RwSignal<Option<vestige_ipc::AppStatus>>,
 }
 
-/// Asks for progress until the check ends, then loads the result (the saved one, or the
-/// one-off result kept in memory). Stops by itself if the page was left (its signals are gone).
-fn poll_status(t: Targets) {
-    let Targets {
-        check,
-        scan,
-        once,
-        error,
-    } = t;
-    set_timeout(
-        move || {
-            spawn_local(async move {
-                let Ok(status) = ipc::username_check_status().await else {
-                    return;
-                };
-                let running = status.running;
-                let failed = status.error;
-                let is_once = status.once;
-                if check.try_set(status).is_some() {
-                    return; // page closed
-                }
-                if running {
-                    poll_status(t);
-                } else {
-                    if let Some(err) = failed {
-                        error.try_set(Some(err));
-                    }
-                    if is_once {
-                        if let Ok(result) = ipc::username_once_result().await {
-                            once.try_set(result);
-                        }
-                    } else if let Ok(latest) = ipc::latest_scan().await {
-                        scan.try_set(latest);
-                    }
-                }
-            });
-        },
-        POLL,
-    );
-}
-
-#[component]
-pub(crate) fn UsernameChecks(
-    /// The Dashboard's profile (its usernames are what "Check my usernames" checks).
-    profile: RwSignal<Profile>,
-    /// The Dashboard's latest result: a finished profile check updates score and list together.
-    scan: RwSignal<Option<ScanResult>>,
-) -> impl IntoView {
-    let tr = use_tr();
-    let StatusCtx(status) = expect_context::<StatusCtx>();
-    let check = RwSignal::new(UsernameCheckStatus::default());
-    let error = RwSignal::new(None::<IpcError>);
-    let show_notice = RwSignal::new(false);
-    let understood = RwSignal::new(false);
-    let filter = RwSignal::new(Filter::All);
-    let selected = RwSignal::new(None::<(String, String)>);
-    let cards = RwSignal::new(Vec::<Card>::new());
-    let once = RwSignal::new(None::<ProfileScan>);
-    let draft = RwSignal::new(String::new());
-    let pending = RwSignal::new(None::<Pending>);
-    // Site-list filters, kept when the lists re-render.
-    let once_filter = RwSignal::new(OutcomeFilter::All);
-    let sites_filter = RwSignal::new(OutcomeFilter::All);
-    let once_search = RwSignal::new(String::new());
-    let sites_search = RwSignal::new(String::new());
-    let errors = Errors::get();
-    provide_context(ProfileCards(cards));
-    let targets = Targets {
-        check,
-        scan,
-        once,
-        error,
-    };
-
-    spawn_local(async move {
-        if let Some(c) = errors.loaded(ipc::profile_cards().await) {
-            cards.set(c);
-        }
-        if let Some(result) = errors.loaded(ipc::username_once_result().await) {
-            once.set(result);
-        }
-        // A check may already be running (the page was left and opened again).
-        if let Some(s) = errors.loaded(ipc::username_check_status().await) {
-            let running = s.running;
-            check.set(s);
-            if running {
-                poll_status(targets);
+impl UsernameCtl {
+    /// Loads the one-off result and the check's state (a check may still be running after
+    /// the page was left and opened again).
+    pub(crate) fn new(scan: RwSignal<Option<ScanResult>>) -> Self {
+        let StatusCtx(status) = expect_context::<StatusCtx>();
+        let ctl = Self {
+            check: RwSignal::new(UsernameCheckStatus::default()),
+            scan,
+            once: RwSignal::new(None),
+            error: RwSignal::new(None),
+            show_notice: RwSignal::new(false),
+            understood: RwSignal::new(false),
+            pending: RwSignal::new(None),
+            status,
+        };
+        let errors = Errors::get();
+        spawn_local(async move {
+            if let Some(result) = errors.loaded(ipc::username_once_result().await) {
+                ctl.once.set(result);
             }
-        }
-    });
+            if let Some(s) = errors.loaded(ipc::username_check_status().await) {
+                let running = s.running;
+                ctl.check.set(s);
+                if running {
+                    ctl.poll();
+                }
+            }
+        });
+        ctl
+    }
 
-    let demo = move || {
-        status.get().is_some_and(|s| s.demo) || scan.with(|s| s.as_ref().is_some_and(|s| s.demo))
-    };
-    let offline = move || status.get().is_some_and(|s| s.offline);
-    let running = move || check.get().running;
-    let sites = move || check.get().sites;
-    let can_check =
-        move || !running() && !demo() && !offline() && !profile.get().usernames.is_empty();
-    let can_check_once = move || !running() && !offline();
+    pub(crate) fn running(self) -> bool {
+        self.check.get().running
+    }
 
-    let start = move |what: Pending| {
-        error.set(None);
+    /// Checks the profile's usernames (after the one-time notice).
+    pub(crate) fn check_profile(self) {
+        self.ask(Pending::Profile);
+    }
+
+    fn sites(self) -> String {
+        self.check.get().sites.to_string()
+    }
+
+    /// Asks for progress until the check ends, then loads the result (the saved one, or the
+    /// one-off result kept in memory). Stops by itself if the page was left.
+    fn poll(self) {
+        set_timeout(
+            move || {
+                spawn_local(async move {
+                    let Ok(status) = ipc::username_check_status().await else {
+                        return;
+                    };
+                    let running = status.running;
+                    let failed = status.error;
+                    let is_once = status.once;
+                    if self.check.try_set(status).is_some() {
+                        return; // page closed
+                    }
+                    if running {
+                        self.poll();
+                    } else {
+                        if let Some(err) = failed {
+                            self.error.try_set(Some(err));
+                        }
+                        if is_once {
+                            if let Ok(result) = ipc::username_once_result().await {
+                                self.once.try_set(result);
+                            }
+                        } else if let Ok(latest) = ipc::latest_scan().await {
+                            self.scan.try_set(latest);
+                        }
+                    }
+                });
+            },
+            POLL,
+        );
+    }
+
+    fn start(self, what: Pending) {
+        self.error.set(None);
         spawn_local(async move {
             let started = match what {
                 Pending::Profile => ipc::check_usernames().await,
                 Pending::Once(name) => {
-                    once.set(None);
+                    self.once.set(None);
                     ipc::check_username_once(name).await
                 }
             };
             match started {
                 Ok(()) => {
-                    check.update(|c| c.running = true);
-                    poll_status(targets);
+                    self.check.update(|c| c.running = true);
+                    self.poll();
                 }
-                Err(err) => error.set(Some(err)),
+                Err(err) => self.error.set(Some(err)),
             }
         });
-    };
-    // The one-time notice comes first; it remembers which button was pressed.
-    let ask = move |what: Pending| {
-        if status
+    }
+
+    /// The one-time notice comes first; it remembers what was asked.
+    fn ask(self, what: Pending) {
+        if self
+            .status
             .get_untracked()
             .is_some_and(|s| s.username_notice_accepted)
         {
-            start(what);
+            self.start(what);
         } else {
-            pending.set(Some(what));
-            understood.set(false);
-            show_notice.set(true);
+            self.pending.set(Some(what));
+            self.understood.set(false);
+            self.show_notice.set(true);
         }
-    };
-    let on_check = move |_| ask(Pending::Profile);
-    let on_check_once = move |ev: leptos::ev::SubmitEvent| {
-        ev.prevent_default();
-        match vestige_ipc::normalize_username(&draft.get_untracked()) {
-            Some(name) => ask(Pending::Once(name)),
-            None => error.set(Some(IpcError::InvalidUsername)),
-        }
-    };
+    }
+}
+
+/// The one-time notice, the running check (progress, Cancel) and its error, in place.
+#[component]
+pub(crate) fn UsernameActivity(ctl: UsernameCtl) -> impl IntoView {
+    let tr = use_tr();
+    let check = ctl.check;
     let on_confirm = move |_| {
         spawn_local(async move {
             match ipc::accept_username_notice().await {
                 Ok(new_status) => {
-                    status.set(Some(new_status));
-                    show_notice.set(false);
-                    if let Some(what) = pending.get_untracked() {
-                        pending.set(None);
-                        start(what);
+                    ctl.status.set(Some(new_status));
+                    ctl.show_notice.set(false);
+                    if let Some(what) = ctl.pending.get_untracked() {
+                        ctl.pending.set(None);
+                        ctl.start(what);
                     }
                 }
-                Err(err) => error.set(Some(err)),
+                Err(err) => ctl.error.set(Some(err)),
             }
         });
     };
@@ -224,201 +209,246 @@ pub(crate) fn UsernameChecks(
             let _ = ipc::cancel_username_check().await;
         });
     };
-
-    let profiles = move || scan.with(|s| s.as_ref().and_then(|s| s.profiles.clone()));
-
     view! {
-        <section class="card" aria-labelledby="once-title">
-            <h2 id="once-title">{move || tr.t("once-title")}</h2>
-            <p class="subtle">{move || tr.t("once-help")}</p>
-            <form class="add-row" on:submit=on_check_once>
-                <input
-                    id="once-username"
-                    aria-label=move || tr.t("once-label")
-                    class="input"
-                    type="text"
-                    autocomplete="off"
-                    spellcheck="false"
-                    maxlength="64"
-                    placeholder=move || tr.t("once-label")
-                    prop:value=move || draft.get()
-                    on:input=move |ev| draft.set(event_target_value(&ev))
-                />
-                <button
-                    type="submit"
-                    class="btn btn-outline btn-sm"
-                    disabled=move || !can_check_once() || draft.with(|d| d.trim().is_empty())
-                >
-                    {move || tr.t("once-button")}
-                </button>
-            </form>
-            // The profile's usernames: saved, scored and kept in the history.
-            <div class="btn-row">
-                <Show
-                    when=running
-                    fallback=move || {
-                        view! {
-                            <button
-                                type="button"
-                                class="btn btn-outline"
-                                disabled=move || !can_check()
-                                on:click=on_check
-                            >
-                                {move || tr.t("profiles-check")}
-                            </button>
+        <Show when=move || ctl.show_notice.get()>
+            <section class="card notice-card" aria-labelledby="notice-title">
+                <h2 id="notice-title">{move || tr.t("notice-title")}</h2>
+                <p>{move || tr.t_strings("notice-body", &[("sites", ctl.sites())])}</p>
+                <p class="subtle">{move || tr.t("notice-body-2")}</p>
+                <label class="checkbox" id="notice-confirm-label">
+                    <input
+                        type="checkbox"
+                        prop:checked=move || ctl.understood.get()
+                        on:change=move |ev| ctl.understood.set(event_target_checked(&ev))
+                    />
+                    <span>{move || tr.t("notice-confirm")}</span>
+                </label>
+                <div class="btn-row">
+                    <button
+                        type="button"
+                        class="btn btn-outline"
+                        on:click=move |_| {
+                            ctl.show_notice.set(false);
+                            ctl.pending.set(None);
                         }
-                    }
-                >
-                    <button type="button" class="btn btn-outline" on:click=on_cancel>
-                        {move || tr.t("profiles-cancel")}
+                    >
+                        {move || tr.t("notice-cancel")}
                     </button>
-                </Show>
-            </div>
-            <p class="note">{move || tr.t("profiles-check-help")}</p>
-            <p class="note">{move || tr.t("sites-approximate")}</p>
-            // A setting that changes what leaves the computer is visible in both views.
-            <Show when=move || status.get().is_some_and(|s| s.username_host_sites)>
-                <p class="banner banner-warning" role="note">
-                    {icon(Icon::Warning)}
-                    <span>{move || tr.t("profiles-host-sites-on")}</span>
-                </p>
-            </Show>
-            <AdvancedOnly>
-                <p class="subtle small">
-                    {move || tr.t_strings("profiles-about", &[("sites", sites().to_string())])}
-                    " "
-                    {move || tr.t("profiles-archived")}
-                </p>
-                <p class="subtle small">
+                    // Disabled until the box right above it is ticked.
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        disabled=move || !ctl.understood.get()
+                        aria-describedby="notice-confirm-label"
+                        on:click=on_confirm
+                    >
+                        {move || tr.t("notice-start")}
+                    </button>
+                </div>
+            </section>
+        </Show>
+
+        <Show when=move || ctl.running()>
+            <section class="card progress-card" aria-live="polite">
+                <h2>{move || tr.t("progress-title")}</h2>
+                <progress
+                    class="progress"
+                    max=move || check.get().planned.max(1).to_string()
+                    value=move || check.get().done.to_string()
+                ></progress>
+                <p class="subtle">
                     {move || {
                         let c = check.get();
-                        let e = c.excluded;
                         tr.t_strings(
-                            "profiles-list-technical",
-                            &[
-                                ("dataset", c.dataset.clone()),
-                                ("broken", e.broken.to_string()),
-                                ("post", e.post.to_string()),
-                                ("headers", e.headers.to_string()),
-                                ("http", e.http.to_string()),
-                                ("challenge", e.challenge.to_string()),
-                            ],
+                            "progress-count",
+                            &[("done", c.done.to_string()), ("planned", c.planned.to_string())],
                         )
                     }}
                 </p>
-            </AdvancedOnly>
-            {move || {
-                error
-                    .get()
-                    .map(|err| {
-                        view! {
-                            <p class="banner banner-danger" role="alert">
-                                {icon(Icon::Warning)} <span>{tr.t(err.message_id())}</span>
-                            </p>
-                        }
-                    })
-            }}
-        </section>
+                <p class="subtle">
+                    {move || {
+                        let c = check.get();
+                        tr.t_strings(
+                            "progress-outcomes",
+                            &[("found", c.found.to_string()), ("uncertain", c.uncertain.to_string())],
+                        )
+                    }}
+                </p>
+                <div class="btn-row">
+                    <button type="button" class="btn btn-outline" on:click=on_cancel>
+                        {move || tr.t("profiles-cancel")}
+                    </button>
+                </div>
+            </section>
+        </Show>
 
-            <Show when=move || show_notice.get()>
-                <section class="card notice-card" aria-labelledby="notice-title">
-                    <h2 id="notice-title">{move || tr.t("notice-title")}</h2>
-                    <p>
-                        {move || {
-                            tr.t_strings("notice-body", &[("sites", sites().to_string())])
-                        }}
-                    </p>
-                    <p class="subtle">{move || tr.t("notice-body-2")}</p>
-                    <label class="checkbox">
-                        <input
-                            type="checkbox"
-                            prop:checked=move || understood.get()
-                            on:change=move |ev| understood.set(event_target_checked(&ev))
-                        />
-                        <span>{move || tr.t("notice-confirm")}</span>
-                    </label>
-                    <div class="btn-row">
-                        <button
-                            type="button"
-                            class="btn btn-outline"
-                            on:click=move |_| {
-                                show_notice.set(false);
-                                pending.set(None);
-                            }
-                        >
-                            {move || tr.t("notice-cancel")}
-                        </button>
-                        <button
-                            type="button"
-                            class="btn btn-primary"
-                            disabled=move || !understood.get()
-                            on:click=on_confirm
-                        >
-                            {move || tr.t("notice-start")}
-                        </button>
-                    </div>
-                </section>
-            </Show>
-
-            <Show when=running>
-                <section class="card progress-card" aria-live="polite">
-                    <h2>{move || tr.t("progress-title")}</h2>
-                    <progress
-                        class="progress"
-                        max=move || check.get().planned.max(1).to_string()
-                        value=move || check.get().done.to_string()
-                    ></progress>
-                    <p class="subtle">
-                        {move || {
-                            let c = check.get();
-                            tr.t_strings(
-                                "progress-count",
-                                &[("done", c.done.to_string()), ("planned", c.planned.to_string())],
-                            )
-                        }}
-                    </p>
-                    <p class="subtle">
-                        {move || {
-                            let c = check.get();
-                            tr.t_strings(
-                                "progress-outcomes",
-                                &[
-                                    ("found", c.found.to_string()),
-                                    ("uncertain", c.uncertain.to_string()),
-                                ],
-                            )
-                        }}
-                    </p>
-                </section>
-            </Show>
-
-            {move || {
-                once.get()
-                    .map(|scan| {
-                        view! {
-                            <section class="card" aria-labelledby="once-result-title">
-                                <h2 id="once-result-title">{tr.t("once-result-title")}</h2>
-                                {stopped_banner(tr, scan.stopped)}
-                                {site_list(tr, scan, once_filter, once_search)}
-                                <p class="attribution">{tr.t("attribution-wmn")}</p>
-                            </section>
-                        }
-                    })
-            }}
-
-            {move || {
-                profiles()
-                    .map(|p| {
-                        // Demo results are fake: never compare them with the real profile.
-                        let current_users =
-                            if demo() { 0 } else { profile.with(|pr| pr.usernames.len()) };
-                        results(tr, p, current_users, filter, selected, sites_filter, sites_search)
-                    })
-            }}
+        {move || {
+            ctl.error
+                .get()
+                .map(|err| {
+                    view! {
+                        <p class="banner banner-danger" role="alert">
+                            {icon(Icon::Warning)} <span>{tr.t(err.message_id())}</span>
+                        </p>
+                    }
+                })
+        }}
     }
 }
 
-/// The result of the latest check.
+/// Advanced, inside Your information: "Check a name once, without saving it", with its warning.
+/// The result shows below, in memory only: not saved, not in the history, not scored.
+#[component]
+pub(crate) fn OnceCheck(ctl: UsernameCtl) -> impl IntoView {
+    let tr = use_tr();
+    let open = RwSignal::new(false);
+    let draft = RwSignal::new(String::new());
+    let offline = move || ctl.status.get().is_some_and(|s| s.offline);
+    let why_not = move || {
+        if ctl.running() {
+            Some("home-why-running")
+        } else if offline() {
+            Some("home-why-offline")
+        } else {
+            None
+        }
+    };
+    let on_submit = move |ev: leptos::ev::SubmitEvent| {
+        ev.prevent_default();
+        match vestige_ipc::normalize_username(&draft.get_untracked()) {
+            Some(name) => ctl.ask(Pending::Once(name)),
+            None => ctl.error.set(Some(IpcError::InvalidUsername)),
+        }
+    };
+    view! {
+        <button
+            type="button"
+            class="link-button"
+            aria-expanded=move || open.get().to_string()
+            aria-controls="once-form"
+            on:click=move |_| open.update(|o| *o = !*o)
+        >
+            {move || tr.t("home-once-link")}
+        </button>
+        <Show when=move || open.get()>
+            <form id="once-form" class="once-form" on:submit=on_submit>
+                <p class="subtle small">{move || tr.t("once-help")}</p>
+                <div class="add-row">
+                    <input
+                        id="once-username"
+                        aria-label=move || tr.t("once-label")
+                        class="input"
+                        type="text"
+                        autocomplete="off"
+                        spellcheck="false"
+                        maxlength="64"
+                        placeholder=move || tr.t("once-label")
+                        prop:value=move || draft.get()
+                        on:input=move |ev| draft.set(event_target_value(&ev))
+                    />
+                    <button
+                        type="submit"
+                        class="btn btn-outline btn-sm"
+                        disabled=move || why_not().is_some()
+                        aria-describedby="once-why"
+                    >
+                        {move || tr.t("once-button")}
+                    </button>
+                </div>
+                <p id="once-why" class="reason" aria-live="polite">
+                    {move || why_not().map(|key| tr.t(key))}
+                </p>
+            </form>
+        </Show>
+    }
+}
+
+/// The results in place: the one-off result (memory only), then the profile's username check.
+#[component]
+pub(crate) fn UsernameResults(ctl: UsernameCtl, profile: RwSignal<Profile>) -> impl IntoView {
+    let tr = use_tr();
+    let scan = ctl.scan;
+    let filter = RwSignal::new(Filter::All);
+    let selected = RwSignal::new(None::<(String, String)>);
+    let cards = RwSignal::new(Vec::<Card>::new());
+    // Site-list filters, kept when the lists re-render.
+    let once_filter = RwSignal::new(OutcomeFilter::All);
+    let sites_filter = RwSignal::new(OutcomeFilter::All);
+    let once_search = RwSignal::new(String::new());
+    let sites_search = RwSignal::new(String::new());
+    let errors = Errors::get();
+    provide_context(ProfileCards(cards));
+    spawn_local(async move {
+        if let Some(c) = errors.loaded(ipc::profile_cards().await) {
+            cards.set(c);
+        }
+    });
+    let demo = move || {
+        ctl.status.get().is_some_and(|s| s.demo)
+            || scan.with(|s| s.as_ref().is_some_and(|s| s.demo))
+    };
+    let profiles = move || scan.with(|s| s.as_ref().and_then(|s| s.profiles.clone()));
+
+    view! {
+        {move || {
+            ctl.once
+                .get()
+                .map(|scan| {
+                    view! {
+                        <section class="card" aria-labelledby="once-result-title">
+                            <h2 id="once-result-title">{tr.t("once-result-title")}</h2>
+                            {stopped_banner(tr, scan.stopped)}
+                            {site_list(tr, scan, once_filter, once_search)}
+                            <p class="attribution">{tr.t("attribution-wmn")}</p>
+                        </section>
+                    }
+                })
+        }}
+
+        {move || {
+            profiles()
+                .map(|p| {
+                    // Demo results are fake: never compare them with the real profile.
+                    let current_users =
+                        if demo() { 0 } else { profile.with(|pr| pr.usernames.len()) };
+                    results(tr, p, current_users, filter, selected, sites_filter, sites_search)
+                })
+        }}
+    }
+}
+
+/// Advanced, under Your information: what the username list is and what it leaves out.
+#[component]
+pub(crate) fn UsernameListFacts(ctl: UsernameCtl) -> impl IntoView {
+    let tr = use_tr();
+    view! {
+        <AdvancedOnly>
+            <p class="subtle small">
+                {move || tr.t_strings("profiles-about", &[("sites", ctl.sites())])}
+                " "
+                {move || tr.t("profiles-archived")}
+            </p>
+            <p class="subtle small">
+                {move || {
+                    let c = ctl.check.get();
+                    let e = c.excluded;
+                    tr.t_strings(
+                        "profiles-list-technical",
+                        &[
+                            ("dataset", c.dataset.clone()),
+                            ("broken", e.broken.to_string()),
+                            ("post", e.post.to_string()),
+                            ("headers", e.headers.to_string()),
+                            ("http", e.http.to_string()),
+                            ("challenge", e.challenge.to_string()),
+                        ],
+                    )
+                }}
+            </p>
+        </AdvancedOnly>
+    }
+}
+
 fn results(
     tr: Tr,
     p: ProfileScan,

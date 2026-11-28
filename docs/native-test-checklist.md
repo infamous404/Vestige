@@ -471,6 +471,23 @@ fake data only (`test@example.com`, demo mode for a result). Design: `docs/desig
       every 30 seconds; off, or leaving the page, or switching to Simple: it stops.
 - [ ] Both languages: the explanation and the buttons in French and English.
 
+### A29. Home, redone (added 2026-11-28; Windows, then the Ubuntu VM)
+
+- [ ] Home is centred: no empty band on the right at full screen; at the smallest window
+      nothing is cut off (long addresses wrap). Same in French, light and dark, Bigger text.
+- [ ] One **Your information** block: add an email and a username with the type choice; each
+      shows with ×; the email is masked. No second email question, no "Check a username" card.
+- [ ] With an empty list, **Check** is greyed and the reason is written next to it. With an
+      email, Check runs the email check; with a username too, the one-time notice comes first
+      (once), then the username check.
+- [ ] Advanced: "Check a name once, without saving it" opens a small form with its warning;
+      the result shows below and is not in Past checks.
+- [ ] Password maker → **Is my password safe?**: the field empties at once; the answer shows
+      on that page only; Past checks and the score do not change. Requests sent shows one
+      password request.
+- [ ] Simple and Advanced show the same blocks in the same order; Advanced adds the gauge,
+      the date, the summary and opens Why?.
+
 ## Part B: development build (restart checks)
 
 ```powershell

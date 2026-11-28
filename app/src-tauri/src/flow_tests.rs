@@ -433,6 +433,65 @@ async fn a_scan_sends_exactly_what_the_threat_model_says() {
     assert_eq!(flow.requests().await.len(), 1);
 }
 
+/// "Is my password safe?" on the Password maker (`docs/design/ui-v3.md`, section 12): one
+/// range request with five characters of the hash, the answer for the page only: never saved,
+/// never in the history or the score; nothing at all in demo or offline mode.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_password_maker_check_sends_five_characters_and_keeps_nothing() {
+    let flow = Flow::start().await;
+    let ask = |password: &str| {
+        crate::commands_generator::check_password(
+            flow.state(),
+            ScanRequest {
+                password: Some(password.to_owned()),
+            },
+        )
+    };
+    assert_eq!(ask(PASSWORD).await.err(), Some(IpcError::ConsentRequired));
+    flow.first_run();
+    assert_eq!(
+        ask("").await.err(),
+        Some(IpcError::Internal),
+        "nothing to check"
+    );
+    assert!(flow.requests().await.is_empty());
+
+    let outcome = ask(PASSWORD).await.unwrap();
+    assert!(matches!(outcome, PasswordOutcome::Checked { times_seen } if times_seen > 0));
+    let requests = flow.server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 1, "one password range, no email lookup");
+    assert_eq!(requests[0].url.path(), "/range/5BAA6");
+    assert_eq!(requests[0].headers["add-padding"], "true");
+    assert!(!format!("{} {:?}", requests[0].url, requests[0].headers).contains(PASSWORD));
+    // Not saved: no result, no history entry.
+    assert_eq!(cmd::latest_scan(flow.state()).unwrap(), None);
+    assert!(
+        crate::commands_data::get_history(flow.state())
+            .unwrap()
+            .entries
+            .is_empty()
+    );
+
+    flow.services_up().await;
+    cmd::set_offline(flow.state(), vestige_ipc::SetFlag { enabled: true }).unwrap();
+    assert!(matches!(
+        ask(PASSWORD).await.unwrap(),
+        PasswordOutcome::NotChecked {
+            problem: LookupProblem::Offline
+        }
+    ));
+    cmd::set_offline(flow.state(), vestige_ipc::SetFlag { enabled: false }).unwrap();
+    cmd::set_demo(flow.state(), vestige_ipc::SetFlag { enabled: true }).unwrap();
+    assert!(matches!(
+        ask(PASSWORD).await.unwrap(),
+        PasswordOutcome::Checked { times_seen: 0 }
+    ));
+    assert!(
+        flow.requests().await.is_empty(),
+        "offline and demo send nothing"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn history_and_plan_follow_the_checks() {
     let flow = Flow::start().await;

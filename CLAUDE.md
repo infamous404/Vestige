@@ -281,7 +281,7 @@ module must plug into the layout from step 1 without reshuffling it.
    names and structure; Simple shows less), "Start here" removed, one Dashboard/Home, email
    asked once, profile in one column, navigation with a slot for every planned module (hidden
    until built), a written design system and one page template. Design:
-   `docs/design/ui-v3.md` (waiting for the owner's review).
+   `docs/design/ui-v3.md` (approved; batch 1 and the new Home built).
 2. [ ] **Dashboard checks**, all in one "Check something I received" hub: phone number (fully
    offline, libphonenumber data; country, region, line type and original carrier only,
    honestly labelled), IP and domain/link check (trusted free sources, opt-in, in the Network
@@ -588,6 +588,7 @@ open source only; zero-cost rule).
 | 2026-11-22 | **New roadmap** (owner; replaces the old order): 1. UI overhaul and future-proof layout; 2. "Check something I received" hub (phone offline, IP/domain/link opt-in, email header analyzer, password strength, VirusTotal with the user's own key, hash first); 3. metadata stripper; 4. traffic module (connections-only first, optional user-installed Npcap/libpcap later); 5. pre-release polish (Sovereignty Score, optional local AI helper, privacy pass, installers, native pass). Each module plugs into the step 1 layout. Step 1 design written: `docs/design/ui-v3.md` (navigation map with hidden slots, design system, page template `PageFrame`, before/after per page, sketches, fr/en wording, three build batches, open questions); no code changed. |
 | 2026-11-22 | **Scan safety net** (owner, after the command-output tool was removed and a piped scan once failed silently): new `.githooks/pre-commit` (file scan) beside `pre-push` (history scan), both `set -eu` + `exec`, no pipe; `xtask/tests/hooks_guard.rs` checks the hooks' text and commits in a throwaway repository with a stand-in failing scan (commit refused, proof the hook ran) and a passing one (commit made). xtask's `git cat-file` batch readers now check git's exit status and that every requested object came back (a partial answer used to be zipped and could skip files silently). Commands run directly (the command-output tool gone); CLAUDE.md wins over any plugin. UI v3 approved with the owner's answers: phone in "Check something I received"; My plan stays in the sidebar; Past checks and Requests sent only in Advanced's sidebar (Simple reaches them from Home and the top bar); Simple has one "Look at my computer" button, Advanced separate connections and Wi-Fi buttons; "Requests sent" and "Past checks" in both modes. |
 | 2026-11-22 | **UI v3, batch 1 (the frame)**: `components/page.rs` `PageFrame` (the page's one name as the only `h1`, a one-line purpose, then the body) on all eight pages; one sidebar table for both views (`NAV_TOP` + `NAV_GROUPS` in `shell.rs`; group headings in Advanced only; the Records group, Past checks and Requests sent, Advanced-only); one name per page in both views (the former `simple-nav-*` messages; the Advanced names and titles removed); "Start here" removed everywhere (component, CSS, texts, command `dismiss_start_here`, setting `ui.start_here_dismissed`, status field); theme button removed from the top bar (Settings has it); one request-line text; main action first under the page header (`.page-action`); spacing and radius tokens. Guard test `one_layout_for_both_views`. Readability unchanged (en 29.4, fr 32.3). Not in batch 1: Check me, one Home layout and the reason line next to a disabled button (batch 2); section tabs, Wi-Fi buttons and Learn tiles in Advanced (batch 3). |
+| 2026-11-28 | **Home redone** (owner, after testing batch 1 in the real window; replaces the Home part of UI v3 batch 2 and the planned Check me page; design `docs/design/ui-v3.md` section 12). `url` updated to 2.5.9 (owner's OK; `form_urlencoded` 1.2.3 comes with it; RUSTSEC-2026-0592 fixed). One Home for both views (`dashboard/home.rs`): result sentence, level badge, Why?, next step; Advanced adds the gauge, date, summary with key exposures and opens Why?. **Your information** (`dashboard/info.rs`): one list (emails masked, usernames in full as decided 2026-11-16), one add field with a type choice (Email, Username; `InfoKind::Phone` reserved, not offered, no storage yet), one **Check** (emails, then saved usernames after the one-time notice) with the reason next to it (`check_blocker`). "Check a username" card removed; Advanced "Check a name once" inside the block (memory only). Password check moved to the Password maker ("Is my password safe?", new command `check_password`: k-anonymity, never saved, history or score; demo and offline send nothing; first run keeps its optional password). Layout: content centred, 1120 px cap for every page; fields and items wrap; under 720 px the sidebar becomes a row above the page. Guards `home_shows_what_both_views_must_show`, `home_has_one_check_and_says_why_it_cannot_run`; flow test `the_password_maker_check_sends_five_characters_and_keeps_nothing`. Purpose labels in `docs/egress.md` regenerated (no host change). |
 
 ## Commands
 
@@ -654,7 +655,7 @@ done are never cut.
 
 ## Status
 
-Short form; details are in the decisions log. Updated 2026-11-22.
+Short form; details are in the decisions log. Updated 2026-11-28.
 
 - [x] Repository: branch `main` pushed to the private GitHub repository (2026-11-19); author
       and committer `infamous404` with the GitHub noreply address. Private, not public.
@@ -681,5 +682,7 @@ Short form; details are in the decisions log. Updated 2026-11-22.
       asked (2026-11-21), committed locally.
 - [x] UI v3 design approved; scan safety net (pre-commit hook, loud failures); batch 1 (the
       frame) built, 2026-11-22, committed locally.
-- [ ] **Now: waiting for the owner's review of UI v3 batch 1** (Home screenshots). Batch 2
-      (Check me, one Home) after the OK. No further push without the owner's word.
+- [x] Home redone (one Home, Your information, one Check, password check on the Password
+      maker), 2026-11-28, committed locally.
+- [ ] **Now: waiting for the owner's review of the new Home** (native screenshots). Then the
+      rest of batch 2 and batch 3. No further push without the owner's word.

@@ -758,7 +758,10 @@ h2:focus {
 
 .content {
   padding: 30px 34px 48px;
-  max-width: 1280px;
+  /* Centred, one cap for every page (docs/design/ui-v3.md, section 12): no empty band at full
+     screen, fluid below the cap. */
+  max-width: 1120px;
+  margin-inline: auto;
   width: 100%;
   /* A grid item: without this, wide content (a table) would widen the whole page. */
   min-width: 0;
@@ -1276,7 +1279,14 @@ h2:focus {
 
 .add-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+/* The field takes the room; at a narrow width the button goes under it, never cut off. */
+.add-row .input {
+  flex: 1 1 14rem;
+  min-width: 0;
 }
 
 .btn-sm {
@@ -2573,10 +2583,6 @@ details > summary {
   color: var(--text-2);
 }
 
-/* Home (Simple) */
-.simple-home {
-  max-width: 760px;
-}
 
 .simple-headline {
   font-size: 1.6rem;
@@ -2791,4 +2797,191 @@ details > summary {
 .trust-chip span {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* ---------- Home (docs/design/ui-v3.md, section 12) ---------- */
+
+/* The result: text, and in Advanced the gauge beside it (under it when narrow). */
+.home-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.home-gauge {
+  width: 220px;
+}
+
+@media (max-width: 900px) {
+  .home-result {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-gauge {
+    justify-self: center;
+  }
+}
+
+/* Your information: one list, one add field with a type choice, one Check. */
+.info-list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.info-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 6px 6px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: var(--surface-raised);
+}
+
+/* Kind and value side by side, the value under the kind when narrow; × stays on the right. */
+.info-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+
+.info-tag {
+  flex: 0 0 auto;
+  min-width: 8.5em;
+  color: var(--text-2);
+}
+
+/* Long addresses and names wrap; nothing is cut. */
+.info-value {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.info-remove {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.info-remove:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.info-empty {
+  margin: var(--space-3) 0 0;
+  color: var(--text-2);
+}
+
+.info-add {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.info-add .segmented {
+  justify-self: start;
+  flex-wrap: wrap;
+}
+
+/* The main button and, right next to it, why it cannot run. */
+.check-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.check-row .btn-main {
+  flex: none;
+}
+
+.reason {
+  flex: 1 1 14rem;
+  margin: 0;
+  color: var(--text-2);
+}
+
+.reason:empty {
+  display: none;
+}
+
+.info-advanced {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--divider);
+}
+
+.once-form {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+/* A narrow window, or 200 % zoom: the sidebar becomes a wrapping row above the page. */
+@media (max-width: 720px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .topbar {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .topbar-actions {
+    flex-wrap: wrap;
+  }
+
+  .sidebar {
+    padding: var(--space-2);
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar ul {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .nav-sep,
+  .nav-group {
+    display: none;
+  }
+
+  .nav-item {
+    width: auto;
+    gap: var(--space-2);
+    padding: 6px 12px;
+    min-height: 44px;
+  }
+
+  .content {
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
 }

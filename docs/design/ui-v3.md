@@ -5,7 +5,8 @@ Status: **approved by the owner on 2026-11-22**, with these answers: (1) the pho
 sent are in Advanced's sidebar only (Simple reaches them from Home and the top-bar line);
 (4) Simple has one "Look at my computer" button for connections and Wi-Fi, Advanced has
 separate buttons; (5) "Requests sent" and "Past checks" in both modes. **Batch 1 built on
-2026-11-22.** Where this document says otherwise, these answers win. Replaces the layout parts of `simple-advanced.md` and `simple-mode-v2.md`; every rule
+2026-11-22.** **Home redone on 2026-11-28** (section 12 replaces the Home and Check me
+parts of sections 6, 7 and batch 2). Where this document says otherwise, these answers win. Replaces the layout parts of `simple-advanced.md` and `simple-mode-v2.md`; every rule
 those documents set about content (what Simple hides, readability, protected texts) stays.
 
 Goal: one clean, calm, professional app that a teen, an older person and a security
@@ -421,3 +422,115 @@ Simple outside Why?; one main action per page.
    shows), or keep one click that reads both?
 5. **Names**: "Requests sent" for the Network ledger in both modes (plain words), and "Past
    checks" for History in both?
+
+## 12. Home, redone (owner, 2026-11-28)
+
+The owner tested batch 1 in the real window. Home was not acceptable: Simple stopped at about
+70 % of the window (fields cut off: "name@exa…"), the email was asked twice ("What is your email
+address?" and "Your profile"), there were two username areas, and main buttons looked disabled
+with no reason. This section replaces the Home part of batch 2 and the "Check me" page: what
+Vestige checks lives on Home, in one block.
+
+### Before and after
+
+| | Before (batch 1) | After |
+|---|---|---|
+| Width | content left-aligned, 1280 px cap; Simple capped at 760 px | content centred, one cap for every page (1120 px), fluid below it; every field and chip wraps, nothing is cut |
+| Email | "What is your email address?" card and "Your profile" | one **Your information** block |
+| Usernames | profile usernames + "Check a username" card with two buttons | usernames are items of Your information; the one-off check is a small Advanced link inside the block |
+| Password | field in Your profile | Password maker page: **Is my password safe?** (same privacy text, same 5-character fingerprint prefix, never saved) |
+| Main button | Simple "Check", Advanced "Check my exposure", "Check my usernames" | one **Check**: emails, then saved usernames (after the one-time notice); phone later |
+| Disabled button | greyed, no reason | the reason is written next to it ("Add an email address or a username first.") |
+| Layouts | Simple and Advanced each had their own Home | one Home; Advanced adds the gauge, the summary with key exposures, the date, and opens Why? |
+
+### Your information
+
+One list of what Vestige checks for you, each item masked (emails) with a remove button, one add
+field with a type choice. Types: Email, Username, and **Phone, reserved**: the type exists in the
+window's model (`InfoKind::Phone`) and the list and layout handle it, but it is not offered until
+the phone module exists (storage for numbers comes with that module). Usernames stay shown in
+full, as decided on 2026-11-16 (they are public and you must recognise them).
+
+The password check leaves Home. On the Password maker it is a separate check: the result shows on
+that page only, is never saved and does not change the score (like the one-off username check).
+First run keeps its approved optional password.
+
+### Sketches
+
+Before any check (Simple; Advanced is the same with group headings and the one-off link):
+
+```
+┌ VESTIGE ─────────────────── Vestige has sent 0 requests ── Simple|Advanced ─ FR|EN ┐
+│ Home            │            Home                                                  │
+│ My plan         │            Your result and what to do next.                      │
+│ ─────────       │   ┌──────────────────────────────────────────────────────────┐   │
+│ My computer     │   │ Nothing checked yet                                      │   │
+│ ─────────       │   │ Add your email address below, then press Check.          │   │
+│ Password maker  │   └──────────────────────────────────────────────────────────┘   │
+│ Learn           │   ┌ Your information ────────────────────────────────────────┐   │
+│ ─────────       │   │ Vestige checks these for you. They stay on this computer.│   │
+│ Settings        │   │ Email 1 (n•••@e•••.com)  ×     sample_user  ×            │   │
+│                 │   │ (Email|Username)  [ name@example.com          ] [ Add ]  │   │
+│                 │   │ [  Check  ]  Add an email address or a username first.   │   │
+│                 │   │ What is sent: …                                          │   │
+│                 │   └──────────────────────────────────────────────────────────┘   │
+└─────────────────┴──────────────────────────────────────────────────────────────────┘
+```
+
+After a check, Simple:
+
+```
+│   ┌──────────────────────────────────────────────────────────┐   │
+│   │ Some of your information has leaked. A few steps help.   │   │
+│   │ ◆ Medium risk                         Why?               │   │
+│   └──────────────────────────────────────────────────────────┘   │
+│   ┃ Your next step: Change your password   [ Show me how ]       │
+│   ┌ Your information … [ Check ] (outlined: Show me how is main) ┐│
+│   See past checks · Breach data: XposedOrNot …                   │
+```
+
+After a check, Advanced (same blocks, same order, more detail):
+
+```
+│   ┌──────────────────────────────────────────┬───────────────┐   │
+│   │ Some of your information has leaked.     │    ◜ 62 ◝     │   │
+│   │ ◆ Medium risk      Why this result?      │  Medium risk  │   │
+│   │ Checked Nov 28, 2026 at 10:04            │  0       100  │   │
+│   └──────────────────────────────────────────┴───────────────┘   │
+│   ┃ Your next step …                         [ Show me how ]     │
+│   ┌ Summary + Key exposures ┐   ▾ Why this score (open)          │
+│   ┌ Your information … + "Check a name once, without saving it" ┐│
+```
+
+### Wording
+
+| Key | English | Français |
+|---|---|---|
+| `home-info-title` | Your information | Vos renseignements |
+| `home-info-intro` | Vestige checks these for you. They stay on this computer. | Vestige les vérifie pour vous. Ils restent sur cet ordinateur. |
+| `home-info-empty` | Nothing added yet. | Rien d’ajouté pour l’instant. |
+| `home-type` | What to add | Quoi ajouter |
+| `home-type-email` / `-username` / `-phone` | Email / Username / Phone | Courriel / Nom d’utilisateur / Téléphone |
+| `home-add-email` / `home-add-username` | Add an email address / Add a username | Ajouter une adresse courriel / Ajouter un nom d’utilisateur |
+| `simple-check` (kept) | Check | Vérifier |
+| `home-why-empty` | Add an email address or a username first. | Ajoutez d’abord une adresse courriel ou un nom d’utilisateur. |
+| `home-why-running` | A check is running. | Une vérification est en cours. |
+| `home-why-offline` | Usernames cannot be checked in offline mode. | Les noms d’utilisateur ne se vérifient pas en mode hors ligne. |
+| `home-what-sent` | Emails go to one leak service (XposedOrNot). Usernames go to each site on the list, after a notice. | Les courriels vont à un service de fuites (XposedOrNot). Les noms vont à chaque site de la liste, après un avis. |
+| `home-empty-title` | Nothing checked yet | Rien de vérifié pour l’instant |
+| `home-empty-body` | Add your email address below, then press Check. | Ajoutez votre adresse courriel plus bas, puis appuyez sur Vérifier. |
+| `home-empty-ready` (list not empty) | Your list is ready. Press Check when you want. | Votre liste est prête. Appuyez sur Vérifier quand vous voulez. |
+| `home-once-link` | Check a name once, without saving it | Vérifier un nom une fois, sans le garder |
+| `generator-check-title` | Is my password safe? | Mon mot de passe est-il sûr? |
+| `generator-check-button` | Check this password | Vérifier ce mot de passe |
+
+The password field keeps `firstrun-password-label` and the exact privacy text
+`profile-password-help`; its results keep `simple-password-leaked`, `simple-password-fine` and
+the `password-outcome-*` notices.
+
+### Rules kept
+
+First run, protected texts (notices, attributions, Why? with points: guard test), readability
+test on every new text, status word + shape + colour, Bigger text, 48 px targets and 3 px focus in
+Simple, My computer reads nothing before the click, fr/en. Guard: Home has one `<button` that
+starts a check, and every disabled main button has a reason line next to it.

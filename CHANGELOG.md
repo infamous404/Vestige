@@ -5,6 +5,19 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### Home, redone (UI v3)
+- One Home for both views: the result, the level, Why? and your next step, then **Your
+  information**, the one place for what Vestige checks (email addresses and usernames; a phone
+  type is reserved for later), with one **Check** button. When Check cannot run, the reason is
+  written next to it.
+- The separate "Check a username" card is gone; Advanced has "Check a name once, without saving
+  it" inside Your information.
+- The password check moved to the Password maker: **Is my password safe?** Same privacy: only 5
+  characters of a scrambled fingerprint leave the computer; the answer is never saved and does
+  not change the score.
+- The page is centred with one width for every page; long addresses wrap instead of being cut
+  off; a narrow window (or 200 % zoom) puts the sidebar above the page.
+
 ### One layout for both views (UI v3, first part)
 - Simple and Advanced are now the same app: the same page names, the same sidebar order and
   the same page header (name and one line on what the page is for). Simple only hides details;

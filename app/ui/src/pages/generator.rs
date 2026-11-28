@@ -484,6 +484,8 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
             </section>
             </AdvancedOnly>
 
+            <PasswordCheck />
+
             <section class="card" aria-labelledby="generator-privacy-title">
                 <h2 id="generator-privacy-title">{move || tr.t("generator-privacy-title")}</h2>
                 <ul class="plain-list">
@@ -508,6 +510,89 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
                 </ul>
             </section>
         </PageFrame>
+    }
+}
+
+/// "Is my password safe?" (moved from Home, `docs/design/ui-v3.md` section 12). The password lives
+/// in its field only: read once when the check starts and the field emptied at once; only the
+/// first 5 characters of its SHA-1 leave the computer. The answer shows here only: never saved,
+/// never in the history, never scored, gone when the page is left.
+#[component]
+fn PasswordCheck() -> impl IntoView {
+    let tr = use_tr();
+    let field = NodeRef::<leptos::html::Input>::new();
+    let outcome = RwSignal::new(None::<(vestige_core::scan::PasswordOutcome, u64)>);
+    let checking = RwSignal::new(false);
+    let error = RwSignal::new(None::<vestige_ipc::IpcError>);
+    let on_submit = move |ev: leptos::ev::SubmitEvent| {
+        ev.prevent_default();
+        let typed = field
+            .get_untracked()
+            .map(|input| {
+                let value = input.value();
+                input.set_value("");
+                value
+            })
+            .unwrap_or_default();
+        if typed.is_empty() || checking.get_untracked() {
+            return;
+        }
+        checking.set(true);
+        error.set(None);
+        spawn_local(async move {
+            let asked_at = (js_sys::Date::now() / 1000.0) as u64;
+            match ipc::check_password(typed).await {
+                Ok(result) => {
+                    outcome.try_set(Some((result, asked_at)));
+                }
+                Err(err) => {
+                    error.try_set(Some(err));
+                }
+            }
+            checking.try_set(false);
+        });
+    };
+    let answer = move || {
+        let (result, asked_at) = outcome.get()?;
+        crate::pages::dashboard::password_key(Some(result))
+            .map(|key| tr.t(key))
+            .or_else(|| crate::pages::dashboard::password_message(tr, Some(result), asked_at))
+    };
+    view! {
+        <section class="card" aria-labelledby="password-check-title">
+            <h2 id="password-check-title">{move || tr.t("generator-check-title")}</h2>
+            <form class="field" on:submit=on_submit>
+                <label class="field-label" for="check-password">
+                    {move || tr.t("firstrun-password-label")}
+                </label>
+                <div class="add-row">
+                    <input
+                        id="check-password"
+                        class="input"
+                        type="password"
+                        // "new-password": browsers neither fill it in nor offer to save it.
+                        autocomplete="new-password"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        aria-describedby="password-help"
+                        node_ref=field
+                    />
+                    <button type="submit" class="btn btn-outline btn-sm">
+                        {move || tr.t("generator-check-button")}
+                    </button>
+                </div>
+                <p id="password-help" class="note small">
+                    {icon(Icon::Lock)}
+                    <span>{move || tr.t("profile-password-help")}</span>
+                </p>
+            </form>
+            <p class="simple-line" role="status" aria-live="polite">
+                {move || if checking.get() { Some(tr.t("scan-running")) } else { answer() }}
+            </p>
+            {move || {
+                error.get().map(|err| view! { <p class="banner banner-danger" role="alert">{tr.t(err.message_id())}</p> })
+            }}
+        </section>
     }
 }
 

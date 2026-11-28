@@ -1023,6 +1023,21 @@ pub(crate) async fn generate_password(
     }
 }
 
+/// "Is my password safe?" (Password maker): the password goes straight to the backend (in-process
+/// IPC); only the first 5 characters of its SHA-1 leave the computer. Never saved, never scored.
+pub(crate) async fn check_password(password: String) -> IpcResult<PasswordOutcome> {
+    let payload = ScanRequest {
+        password: Some(password),
+    };
+    if in_tauri() {
+        call(cmd::CHECK_PASSWORD, Some(&payload)).await
+    } else {
+        // Browser preview: no lookup.
+        drop(payload);
+        Ok(PasswordOutcome::Checked { times_seen: 0 })
+    }
+}
+
 /// Copies the password; the backend clears the clipboard after the returned delay.
 pub(crate) async fn copy_password(password: String) -> IpcResult<vestige_ipc::CopyResult> {
     let payload = vestige_ipc::GeneratedPassword { password };

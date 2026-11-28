@@ -78,9 +78,9 @@ Only when you start a check, and never in offline mode:
 
 | Check | Sent to | What they receive |
 |---|---|---|
-| Check my exposure, breaches | XposedOrNot (`api.xposedornot.com`) | Each email address you added, and your IP address. |
-| Check my exposure, password (optional) | Pwned Passwords (`api.pwnedpasswords.com`) | A 5-character hash prefix and your IP address. Never the password. |
-| "Check my usernames", or "Check this username" (optional) | Each website in the WhatsMyName list, directly | A request for that username's public profile page, and your IP address. |
+| Home, "Check": email addresses | XposedOrNot (`api.xposedornot.com`) | Each email address you added, and your IP address. |
+| Password maker, "Is my password safe?" (or first run), optional | Pwned Passwords (`api.pwnedpasswords.com`) | A 5-character hash prefix and your IP address. Never the password. |
+| Home, "Check": saved usernames, or "Check a name once" (Advanced) | Each website in the WhatsMyName list, directly | A request for that username's public profile page, and your IP address. |
 
 The username check is the one with the widest reach: **each site sees a request for your
 username coming from your IP address**, 632 sites by default (653 if you turn on the sites
@@ -326,6 +326,14 @@ all 8 flags present, real data folder unchanged. This time the profile folder wa
 right after the app closed (WebView2 had not released it yet); it is deleted at the next start.
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
+
+**Measurement of 2026-11-28, after the new Home** (`cargo xtask release --no-bundle`, then
+`cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0 connections; Chromium's log 0
+hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 1 connection, to a Microsoft address
+in `52.96.0.0/14` (the same Office front door), about 116 seconds after start. All 8 flags
+present, profile deleted at exit, real data folder unchanged. No check was started (the password
+check on the Password maker uses the existing Pwned Passwords host only, covered by the flow
+test). Built files (executable, WebAssembly) scanned: nothing found.
 
 **Measurement of 2026-11-22, after UI v3 batch 1** (`cargo xtask release --no-bundle`, then
 `cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0 connections; Chromium's log 0

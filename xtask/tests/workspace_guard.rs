@@ -624,42 +624,36 @@ fn simple_never_hides_warnings_attributions_errors_or_points() {
     assert!(blocks >= 15, "only {blocks} view-only blocks found");
 }
 
-/// Simple mode v2 (`docs/design/simple-mode-v2.md`): Home in Simple is its own layout
-/// (`dashboard/simple.rs`), not a hidden block, so the rule above cannot see it. It must still
-/// show what both views show: the incomplete-check notices, the attributions, Why? with the
-/// points, and the shared banners (demo, offline, running check, errors) of `dashboard/mod.rs`.
+/// Home is one layout for both views (`docs/design/ui-v3.md`, section 12), so the rule above
+/// covers its hidden blocks; this checks it still shows what both views must show: the
+/// incomplete-check notices, the attributions, Why? with the points, and the shared banners
+/// (demo, offline, running check, errors).
 #[test]
-fn simple_home_shows_what_both_views_must_show() {
-    let simple = read("app/ui/src/pages/dashboard/simple.rs");
+fn home_shows_what_both_views_must_show() {
+    let home = read("app/ui/src/pages/dashboard/home.rs");
     for needed in [
         "<DegradedNotices",
         "<Attributions",
         "<WhyPanel",
+        "attribution-notice",
         "simple-result-incomplete",
         "<NotCheckedBadge",
+        "<LevelBadge",
     ] {
-        assert!(
-            simple.contains(needed),
-            "dashboard/simple.rs no longer shows {needed}"
-        );
+        assert!(home.contains(needed), "Home no longer shows {needed}");
     }
     let dashboard = read("app/ui/src/pages/dashboard/mod.rs");
-    let banners = dashboard
-        .split("let banners")
-        .nth(1)
-        .and_then(|rest| rest.split("move || {\n        if !advanced").next())
-        .expect("the shared banners exist");
     for needed in [
         "demo-banner",
         "offline-banner",
         "scan-running",
         "message_id()",
     ] {
-        assert!(banners.contains(needed), "shared banners lost {needed}");
+        assert!(dashboard.contains(needed), "Home lost the banner {needed}");
     }
     assert!(
-        dashboard.matches("{banners()}").count() == 2,
-        "both views show the shared banners"
+        !dashboard.contains("advanced") && !dashboard.contains("<SimpleHome"),
+        "Home has no view switch"
     );
     // Why? shows every finding's points and the score number.
     let results = read("app/ui/src/pages/dashboard/results.rs");
@@ -668,6 +662,61 @@ fn simple_home_shows_what_both_views_must_show() {
         .nth(1)
         .expect("WhyPanel exists");
     assert!(why.contains("why-points") && why.contains("simple-why-score"));
+}
+
+/// Home (`docs/design/ui-v3.md`, section 12): one block holds what Vestige checks, one button
+/// starts a check, no button only looks disabled (each says why, next to it), and the password
+/// check lives on the Password maker, never on Home.
+#[test]
+fn home_has_one_check_and_says_why_it_cannot_run() {
+    let dir = root().join("app/ui/src/pages/dashboard");
+    let mut checks = 0;
+    for entry in std::fs::read_dir(&dir).expect("dashboard folder") {
+        let path = entry.expect("entry").path();
+        let src = std::fs::read_to_string(&path).expect("read");
+        let name = path.file_name().unwrap().to_string_lossy().to_string();
+        checks += src.matches("check.run(").count();
+        assert!(
+            !src.contains("type=\"password\""),
+            "{name}: the password check belongs on the Password maker"
+        );
+        for old in [
+            "dashboard-new-scan",
+            "profiles-check\"",
+            "once-title",
+            "<ProfileCard profile",
+        ] {
+            assert!(!src.contains(old), "{name} still has {old}");
+        }
+        // Every disabled control names its reason (aria-describedby) in the same tag.
+        let mut rest = src.as_str();
+        while let Some(i) = rest.find("disabled=") {
+            let tag_start = rest[..i].rfind('<').expect("inside a tag");
+            let tag_end = i + rest[i..].find('>').expect("tag end");
+            let tag = &rest[tag_start..tag_end];
+            assert!(
+                tag.contains("aria-describedby="),
+                "{name}: a button that can be disabled says why next to it:
+{tag}"
+            );
+            rest = &rest[tag_end..];
+        }
+    }
+    assert_eq!(checks, 1, "Home has exactly one button that starts a check");
+    let info = read("app/ui/src/pages/dashboard/info.rs");
+    assert!(
+        info.contains("Phone,")
+            && info.contains("const OFFERED: [Self; 2] = [Self::Email, Self::Username];")
+    );
+    let generator = read("app/ui/src/pages/generator.rs");
+    for needed in [
+        "generator-check-title",
+        "profile-password-help",
+        "type=\"password\"",
+        "node_ref=field",
+    ] {
+        assert!(generator.contains(needed), "Password maker lost {needed}");
+    }
 }
 
 /// Test 4: the Simple/Advanced mode is read in `display.rs` only (the root component provides

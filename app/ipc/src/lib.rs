@@ -54,6 +54,9 @@ pub mod cmd {
     pub const CLEAR_LEDGER: &str = "clear_ledger";
     pub const GENERATE_PASSWORD: &str = "generate_password";
     pub const COPY_PASSWORD: &str = "copy_password";
+    /// "Is my password safe?" on the Password maker: one password, k-anonymity, never saved,
+    /// never scored. Payload [`super::ScanRequest`], answer `PasswordOutcome`.
+    pub const CHECK_PASSWORD: &str = "check_password";
     pub const CONNECTIONS_SNAPSHOT: &str = "connections_snapshot";
     pub const WIFI_STATUS: &str = "wifi_status";
     pub const BEST_PRACTICES: &str = "best_practices";
@@ -440,7 +443,7 @@ pub struct UsernamePayload {
     pub username: String,
 }
 
-/// Payload of [`cmd::RUN_SCAN`]. The password (optional) is checked with k-anonymity and then
+/// Payload of [`cmd::RUN_SCAN`] and [`cmd::CHECK_PASSWORD`]. The password (optional) is checked with k-anonymity and then
 /// dropped: it is redacted in `Debug` and wiped from memory when this value is dropped.
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ScanRequest {

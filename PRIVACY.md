@@ -10,8 +10,8 @@ Only when you press a button that starts a check, and never in offline mode:
 
 | Check | Sent to | What they receive |
 |---|---|---|
-| Check my exposure, breaches | XposedOrNot | Each email address you added, and your IP address |
-| Check my exposure, password (optional) | Pwned Passwords | A 5-character part of the password's SHA-1 fingerprint, and your IP address. Never the password |
+| Home, "Check": email addresses | XposedOrNot | Each email address you added, and your IP address |
+| Password maker, "Is my password safe?" (or first run), optional | Pwned Passwords | A 5-character part of the password's SHA-1 fingerprint, and your IP address. Never the password |
 | Username checks (optional) | Each website of the WhatsMyName list, directly | A request for that username's public page, and your IP address |
 
 Every request is listed in the Network ledger (in memory, cleared when you close Vestige). Hosts

@@ -185,8 +185,6 @@ gauge-label = Score de risque : { $score } sur 100, { $level }.
 ## Tableau de bord, états vides
 
 dashboard-view-plan = Voir le plan d’action
-summary-empty = Après votre première vérification, un résumé clair viendra ici.
-exposures-empty = Rien à afficher pour l’instant.
 plan-eyebrow = Plan d’action
 plan-title = Réduisez votre exposition, étape par étape
 plan-empty = Votre plan d’action viendra ici après votre première vérification.
@@ -311,17 +309,11 @@ summary-profiles-incomplete = La vérification des noms d’utilisateur a été 
 
 ## Profil et vérification de l’exposition
 
-profile-title = Votre profil
-profile-emails = Adresses courriel
 profile-email-placeholder = nom@example.com
 profile-add = Ajouter
 profile-remove = Retirer { $item }
-profile-usernames = Noms d’utilisateur
 profile-username-placeholder = utilisateur_exemple
-profile-usernames-help = Vérifiés avec « Vérifier mes noms d’utilisateur » plus bas. Chaque site de la liste voit une demande pour ce nom.
-profile-password = Mot de passe à vérifier (facultatif)
 profile-password-help = Jamais gardé. Seule une petite partie d’une empreinte brouillée de ce mot de passe quitte votre ordinateur. Jamais le mot de passe.
-profile-no-emails = « Vérifier mon exposition » a besoin d’au moins une adresse courriel. Pour un nom seul, utilisez « Vérifier un nom d’utilisateur » plus bas.
 error-invalid-email = Cette adresse courriel n’est pas valide.
 error-invalid-username = Un nom d’utilisateur compte de 1 à 64 caractères, sans espaces.
 error-already-added = Cet élément est déjà dans votre profil.
@@ -348,8 +340,6 @@ outcome-down-none = { $email } : XposedOrNot ne répond pas et aucun résultat 
 password-outcome-offline = Le mot de passe n’a pas été vérifié : le mode hors ligne est activé.
 password-outcome-limited = Le mot de passe n’a pas pu être vérifié : trop de demandes. Après { $retry }, vérifiez de nouveau.
 password-outcome-down = Le mot de passe n’a pas pu être vérifié : Pwned Passwords n’a pas répondu.
-why-show = Pourquoi ce score
-why-hide = Masquer les détails
 why-title = Pourquoi ce score
 why-factor-points = { $points } sur { $cap } points
 why-intro = Chaque point vient d’un constat plus bas. Chaque constat de plus dans un groupe compte un peu moins.
@@ -375,8 +365,6 @@ settings-attribution = Sources de données
 
 ## Tableau de bord : vérification des noms d’utilisateur
 
-profiles-check = Vérifier mes noms d’utilisateur
-profiles-check-help = « Vérifier mes noms d’utilisateur » vérifie les noms de votre profil. Ce résultat est gardé, mis dans votre historique et compte dans votre score. « Vérifier ce nom d’utilisateur » n’est pas gardé.
 profiles-cancel = Annuler
 profiles-about = Vestige cherche un profil public sous chaque nom d’utilisateur sur { $sites } sites Web de la liste WhatsMyName. Seules des pages de profil publiques sont demandées, sans connexion ni mot de passe.
 profiles-archived = Le projet WhatsMyName a pris fin le 2026-11-09, certaines détections vieilliront donc peu à peu.
@@ -422,7 +410,6 @@ uncertain-redirected = Le site a envoyé Vestige vers une autre page, souvent un
 skipped-not-applicable = Non demandé : ce nom d’utilisateur ne peut pas figurer dans l’adresse de ce site.
 skipped-username-in-host = Non demandé : ce site met le nom d’utilisateur au début de son adresse Web. C’est coupé par défaut (Paramètres).
 skipped-not-reached = Non demandé : la vérification s’est arrêtée avant ce site.
-once-title = Vérifier un nom d’utilisateur
 once-help = Aucun courriel ni profil nécessaire. Chaque site de la liste voit une demande pour ce nom. Le résultat reste sur cette page seulement. Il n’est pas gardé, pas mis dans votre historique et ne change pas votre score.
 once-label = Nom d’utilisateur
 once-button = Vérifier ce nom d’utilisateur
@@ -849,20 +836,7 @@ bp-cancel = Annuler
 bp-opened = Envoyé à votre navigateur Web.
 settings-export-json-button = Exporter en JSON
 settings-export-json-note = Le fichier JSON suit un format documenté (vestige-export, version 1) pour que d’autres outils puissent le lire. Il masque toujours les adresses courriel et les noms d’utilisateur, ne contient jamais de mot de passe et n’ajoute les adresses des profils que si la case ci-dessus est cochée.
-top-actions-title = Vos 3 actions prioritaires
-top-actions-all-done = Toutes les étapes de votre plan d’action sont marquées comme réglées.
-top-actions-open-plan = Ouvrir le plan d’action
 trust-help = Chaque demande faite par Vestige est dans le registre réseau. Cliquez pour l’ouvrir.
-profile-edit = Modifier
-profile-done = Terminé
-profile-folded = { $emails ->
-        [one] { $emails } adresse courriel
-       *[other] { $emails } adresses courriel
-    } · { $usernames ->
-        [one] { $usernames } nom d’utilisateur
-       *[other] { $usernames } noms d’utilisateur
-    }
-
 ## Outil en ligne de commande (vestige)
 cli-version = vestige { $version }
 cli-hint-help = Lancez `vestige help` pour voir les commandes.
@@ -963,7 +937,6 @@ firstrun-password-label = Mot de passe à vérifier
 firstrun-password-note = Seule une petite partie d’une copie brouillée est envoyée. Jamais le mot de passe.
 simple-check = Vérifier
 simple-checking = Vérification… Cela prend quelques secondes.
-simple-ready-title = Prêt à vérifier vos adresses courriel
 simple-result-low = Bonne nouvelle : peu de vos renseignements circulent.
 simple-result-medium = Une partie de vos renseignements a fuité. Quelques étapes vont aider.
 simple-result-high = Vos renseignements ont fuité à plusieurs endroits. Commençons par le plus important.
@@ -977,10 +950,6 @@ simple-password-fine = Ce mot de passe n’a pas été trouvé dans les fuites c
 simple-next-step = Votre prochaine étape
 simple-show-me = Me montrer comment
 simple-all-done = Vous avez fait toutes les étapes. Vérifiez de nouveau dans quelques mois.
-simple-check-again = Vérifier de nouveau
-simple-profile-line = Adresses vérifiées : { $emails }
-simple-change = Modifier
-simple-username-card = Vérifier aussi un nom d’utilisateur
 simple-past-checks = Voir les vérifications passées
 simple-nav-home = Accueil
 simple-nav-plan = Mon plan
@@ -1074,8 +1043,32 @@ page-purpose-home = Votre résultat et quoi faire ensuite.
 page-purpose-plan = Les étapes qui baissent votre risque, les plus importantes d’abord.
 page-purpose-history = Vos résultats d’avant, pour voir si les choses vont mieux.
 page-purpose-computer = Voyez quels programmes de cet ordinateur utilisent Internet. Rien n’est lu avant que vous le demandiez.
-page-purpose-generator = Créez un mot de passe solide que vous pouvez copier.
+page-purpose-generator = Créez un mot de passe solide ou vérifiez celui que vous utilisez.
 page-purpose-learn = Des outils, des habitudes et des sources sûres pour rester protégé.
 page-purpose-ledger = Tout ce que Vestige a envoyé sur Internet depuis son ouverture.
 page-purpose-settings = Choisissez l’apparence de Vestige et ce qu’il garde.
 nav-group-records = Registres
+
+## Accueil refait (docs/design/ui-v3.md, section 12)
+home-info-title = Vos renseignements
+home-info-intro = Vestige les vérifie pour vous. Ils restent sur cet ordinateur.
+home-info-empty = Rien d’ajouté pour l’instant.
+home-type = Quoi ajouter
+home-type-email = Courriel
+home-type-username = Nom d’utilisateur
+home-type-phone = Téléphone
+home-item-email = Courriel { $n }
+home-add-email = Ajouter une adresse courriel
+home-add-username = Ajouter un nom d’utilisateur
+home-add-phone = Ajouter un numéro de téléphone
+home-phone-placeholder = 555-0100
+home-why-empty = Ajoutez d’abord une adresse courriel ou un nom d’utilisateur.
+home-why-running = Une vérification est en cours.
+home-why-offline = Les noms d’utilisateur ne se vérifient pas en mode hors ligne.
+home-what-sent = Les courriels vont à un service de fuites (XposedOrNot). Les noms vont à chaque site de la liste, après un avis.
+home-empty-title = Rien de vérifié pour l’instant
+home-empty-body = Ajoutez votre adresse courriel plus bas, puis appuyez sur Vérifier.
+home-empty-ready = Votre liste est prête. Appuyez sur Vérifier quand vous voulez.
+home-once-link = Vérifier un nom une fois, sans le garder
+generator-check-title = Mon mot de passe est-il sûr?
+generator-check-button = Vérifier ce mot de passe
