@@ -342,7 +342,7 @@ pub(crate) fn latest_scan(state: State<'_, AppState>) -> CmdResult<Option<ScanRe
 /// the steps marked resolved. Built locally: opening the plan or a card makes no network call.
 #[tauri::command]
 pub(crate) fn get_action_plan(state: State<'_, AppState>) -> CmdResult<ActionPlanView> {
-    let (demo, scan, resolved) = {
+    let (demo, scan, resolved, added) = {
         let scan = latest_scan(state.clone())?;
         with_db(&state, |db| {
             let demo = flag(db, SettingKey::DemoMode);
@@ -357,16 +357,37 @@ pub(crate) fn get_action_plan(state: State<'_, AppState>) -> CmdResult<ActionPla
             } else {
                 db.resolved_steps().map_err(storage_err)?
             };
-            Ok((demo, scan, resolved))
+            // The step added from the Password maker (a count only; never in demo mode).
+            let added = if demo {
+                None
+            } else {
+                read(db, SettingKey::PlanPasswordStep).and_then(|v| v.parse::<u64>().ok())
+            };
+            Ok((demo, scan, resolved, added))
         })?
     };
+    let added_step = added.map(|times_seen| vestige_core::plan::PlanStep {
+        key: ADDED_PASSWORD_STEP.into(),
+        kind: StepKind::LeakedPassword { times_seen },
+    });
     let Some(scan) = scan else {
         return Ok(ActionPlanView {
             demo,
+            steps: added_step.into_iter().collect(),
+            resolved,
             ..ActionPlanView::default()
         });
     };
-    let plan = build_plan(&scan, &state.cards);
+    let mut plan = build_plan(&scan, &state.cards);
+    // A password found by a full check already leads the plan; otherwise the added one does.
+    if let Some(step) = added_step
+        && !plan
+            .steps
+            .iter()
+            .any(|s| matches!(s.kind, StepKind::LeakedPassword { .. }))
+    {
+        plan.steps.insert(0, step);
+    }
     let used: std::collections::BTreeSet<&str> = plan
         .steps
         .iter()
@@ -403,6 +424,9 @@ pub(crate) fn profile_cards(state: State<'_, AppState>) -> Vec<vestige_core::rem
         .cloned()
         .collect()
 }
+
+/// Key of the step added from the Password maker ("Add to my plan").
+pub(crate) const ADDED_PASSWORD_STEP: &str = "password:added";
 
 /// Longest step key accepted (keys are built by the plan: "breach:<id>", "profile:<site>:<ref>").
 const MAX_STEP_KEY: usize = 300;

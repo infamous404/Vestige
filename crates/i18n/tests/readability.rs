@@ -235,10 +235,15 @@ fn simple_ids() -> BTreeSet<String> {
         }
     }
     let explainer = std::fs::read_to_string(root().join("crates/i18n/src/summary.rs")).unwrap();
+    // Home shows the report summary and its key exposures in both views (owner, 2026-11-28).
     for name in [
         "connections_brief",
         "connections_notes",
         "connections_status",
+        "summary",
+        "summary_short",
+        "key_exposure",
+        "profile_sentences",
     ] {
         for body in fn_bodies(&explainer, name) {
             ids.extend(id_literals(&body));

@@ -53,6 +53,7 @@ Everything below is in the encrypted database, on your computer only.
 | Saved breach lookups (used when the service cannot be reached) | 30 days after they were fetched, then deleted automatically. Stored under a keyed digest, never under the address. |
 | "Resolved" marks of the action plan, settings | You delete all data. |
 | A password you check | Never stored. |
+| "Add to my plan" after the Password maker found a password in leaks | Only the number of times it was seen (setting `plan.password_step`), until you delete all data. Never the password, its hash or its prefix. |
 | "Check this username" (one typed username, no profile needed) | Never stored. The result (site names, outcomes, masked username, public addresses of found sites) stays in memory until the next one-off check, "Delete all my data", or closing Vestige. Not in the history, the score, the PDF or the export. The username itself is dropped when the check ends. |
 | The per-site list of a username check (site, outcome, reason, HTTP status) | Part of the latest result: replaced by the next check. Holds no username and no profile address. |
 | A generated password (password generator) | Never stored, logged, added to the history, the PDF or the Network ledger. Only the generator's options (length, character kinds) are saved, in the encrypted database. |
@@ -326,6 +327,12 @@ all 8 flags present, real data folder unchanged. This time the profile folder wa
 right after the app closed (WebView2 had not released it yet); it is deleted at the next start.
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
+
+**Measurement of 2026-11-28, after UI v3 batch 3** (`cargo xtask release --no-bundle`, then
+`cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0 connections; Chromium's log 0
+hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 1 connection, to a Microsoft address
+in `52.96.0.0/14` (the same Office front door), about 97 seconds after start. All 8 flags
+present, real data folder unchanged. No check was started. Built files scanned: nothing found.
 
 **Measurement of 2026-11-28, after the new Home** (`cargo xtask release --no-bundle`, then
 `cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0 connections; Chromium's log 0

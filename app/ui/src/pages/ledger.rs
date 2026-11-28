@@ -222,7 +222,8 @@ pub(crate) fn LedgerPage() -> impl IntoView {
         <PageFrame title="simple-nav-ledger" purpose="page-purpose-ledger">
             <div class="page-action">
                 <button type="button" class="btn btn-outline" on:click=move |_| load()>
-                    {move || tr.t("ledger-refresh")}
+                    {icon(Icon::Refresh)}
+                    <span>{move || tr.t("ledger-refresh")}</span>
                 </button>
             </div>
             <section class="card" aria-labelledby="ledger-intro-title">

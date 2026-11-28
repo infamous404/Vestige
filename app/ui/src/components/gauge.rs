@@ -1,5 +1,6 @@
 //! Circular score gauge: a 270° arc from 0 (bottom left) to 100 (bottom right), a thin inner
-//! circle, the score in the middle and the level badge below it.
+//! circle, "Risk score" and the number in the middle, and the level as a shape and a word below
+//! it, so a high number never reads as a good grade (owner, 2026-11-28).
 //!
 //! Drawn with SVG presentation attributes only (no inline styles), so it works under the strict
 //! Content-Security-Policy.
@@ -7,6 +8,7 @@
 use leptos::prelude::*;
 use vestige_core::scoring::Level;
 
+use super::LevelBadge;
 use crate::i18n::use_tr;
 
 const RADIUS: f64 = 100.0;
@@ -46,10 +48,6 @@ pub(crate) fn ScoreGauge(score: Option<u8>, level: Option<Level>) -> impl IntoVi
         ),
         None => tr.t("card-score-empty"),
     };
-    let badge_class = match level {
-        Some(l) => format!("badge badge-{}", level_class(l)),
-        None => "badge".to_owned(),
-    };
 
     view! {
         <div class="gauge" role="img" aria-label=label>
@@ -78,19 +76,18 @@ pub(crate) fn ScoreGauge(score: Option<u8>, level: Option<Level>) -> impl IntoVi
                 <circle class="gauge-inner" cx="120" cy="120" r="80" />
             </svg>
             <div class="gauge-center" aria-hidden="true">
+                <span class="gauge-caption">{move || tr.t("gauge-caption")}</span>
                 <span class="gauge-value" class:empty=score.is_none()>
                     {score.map_or_else(|| "—".to_owned(), |s| s.to_string())}
                 </span>
-                <span class=badge_class>
-                    {move || match level {
-                        Some(l) => tr.t(badge_key(l)),
-                        None => tr.t("card-score-empty"),
-                    }}
-                </span>
+                {match level {
+                    Some(l) => view! { <LevelBadge level=l /> }.into_any(),
+                    None => view! { <span class="badge">{move || tr.t("card-score-empty")}</span> }.into_any(),
+                }}
             </div>
             <div class="gauge-labels" aria-hidden="true">
-                <span>"0"</span>
-                <span>"100"</span>
+                <span>{move || tr.t("gauge-low")}</span>
+                <span>{move || tr.t("gauge-high")}</span>
             </div>
         </div>
     }

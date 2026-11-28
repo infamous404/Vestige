@@ -57,6 +57,9 @@ pub mod cmd {
     /// "Is my password safe?" on the Password maker: one password, k-anonymity, never saved,
     /// never scored. Payload [`super::ScanRequest`], answer `PasswordOutcome`.
     pub const CHECK_PASSWORD: &str = "check_password";
+    /// "Add to my plan" after the Password maker found the password in leaks: adds the step
+    /// "Change this password everywhere you use it" (only a count is saved, never the password).
+    pub const ADD_PASSWORD_STEP: &str = "add_password_step";
     pub const CONNECTIONS_SNAPSHOT: &str = "connections_snapshot";
     pub const WIFI_STATUS: &str = "wifi_status";
     pub const BEST_PRACTICES: &str = "best_practices";

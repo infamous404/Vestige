@@ -199,11 +199,11 @@ pub(crate) fn PracticesPage() -> impl IntoView {
     let tr = use_tr();
     let errors = Errors::get();
     let entries = RwSignal::new(Vec::<Practice>::new());
-    // Simple: the open topic tile (None = the tiles). Advanced: search and filters. Local only,
+    // The open topic tile (None = the tiles); Advanced adds search and a filter. Local only,
     // reset when leaving the page.
     let topic = RwSignal::new(None::<PracticeCategory>);
     let search = RwSignal::new(String::new());
-    let category = RwSignal::new(None::<PracticeCategory>);
+    let advanced = crate::display::use_advanced();
     let open_source_only = RwSignal::new(false);
     spawn_local(async move {
         if let Some(list) = errors.loaded(ipc::best_practices().await) {
@@ -229,59 +229,6 @@ pub(crate) fn PracticesPage() -> impl IntoView {
                     </ul>
                 </section>
             </AdvancedOnly>
-            <SimpleOnly>
-                {move || match topic.get() {
-                    None => {
-                        let tiles = PracticeCategory::ALL
-                            .into_iter()
-                            .filter_map(|cat| {
-                                let count = by_category(cat).len() as u64;
-                                (count > 0)
-                                    .then(|| {
-                                        view! {
-                                            <li>
-                                                <button
-                                                    type="button"
-                                                    class="topic-tile"
-                                                    on:click=move |_| topic.set(Some(cat))
-                                                >
-                                                    <span class="topic-name">{tr.t(cat.title_id())}</span>
-                                                    <span class="topic-count">
-                                                        {tr.t_counts("simple-topic-count", &[("count", count)])}
-                                                    </span>
-                                                </button>
-                                            </li>
-                                        }
-                                    })
-                            })
-                            .collect_view();
-                        view! {
-                            <ul class="topic-tiles">{tiles}</ul>
-                            <details class="card simple-fold">
-                                <summary>{tr.t("bp-how-title")}</summary>
-                                <ul class="plain-list">
-                                    {["bp-how-1", "bp-how-2", "bp-how-3", "bp-how-4", "bp-how-5", "bp-how-6"]
-                                        .into_iter()
-                                        .map(|k| view! { <li>{tr.t(k)}</li> })
-                                        .collect_view()}
-                                </ul>
-                            </details>
-                        }
-                            .into_any()
-                    }
-                    Some(cat) => {
-                        view! {
-                            <p class="simple-links">
-                                <button type="button" class="link-button" on:click=move |_| topic.set(None)>
-                                    {tr.t("simple-all-topics")}
-                                </button>
-                            </p>
-                            {category_view(tr, cat, by_category(cat))}
-                        }
-                            .into_any()
-                    }
-                }}
-            </SimpleOnly>
             <AdvancedOnly>
                 <div class="list-tools">
                     <label class="visually-hidden" for="bp-search">{move || tr.t("bp-search")}</label>
@@ -295,33 +242,6 @@ pub(crate) fn PracticesPage() -> impl IntoView {
                         prop:value=move || search.get()
                         on:input=move |ev| search.set(event_target_value(&ev))
                     />
-                    <div class="filters" role="group" aria-label=move || tr.t("bp-filter-category")>
-                        <button
-                            type="button"
-                            class="filter-pill"
-                            class:active=move || category.get().is_none()
-                            aria-pressed=move || category.get().is_none().to_string()
-                            on:click=move |_| category.set(None)
-                        >
-                            {move || tr.t("filter-all")}
-                        </button>
-                        {PracticeCategory::ALL
-                            .into_iter()
-                            .map(|cat| {
-                                view! {
-                                    <button
-                                        type="button"
-                                        class="filter-pill"
-                                        class:active=move || category.get() == Some(cat)
-                                        aria-pressed=move || (category.get() == Some(cat)).to_string()
-                                        on:click=move |_| category.set(Some(cat))
-                                    >
-                                        {move || tr.t(cat.title_id())}
-                                    </button>
-                                }
-                            })
-                            .collect_view()}
-                    </div>
                     <label class="checkbox">
                         <input
                             type="checkbox"
@@ -331,34 +251,81 @@ pub(crate) fn PracticesPage() -> impl IntoView {
                         <span>{move || tr.t("bp-filter-open-source")}</span>
                     </label>
                 </div>
-                {move || {
-                    let needle = search.get().trim().to_lowercase();
-                    let (only, open) = (category.get(), open_source_only.get());
+            </AdvancedOnly>
+            // One layout for both views: topic tiles; a tile opens its topic. In Advanced, a search
+            // or the open-source filter lists the matching entries of every topic.
+            {move || {
+                let needle = search.get().trim().to_lowercase();
+                let open = open_source_only.get() && advanced.get();
+                let filtering = advanced.get() && (!needle.is_empty() || open);
+                let keep = move |p: &Practice| {
+                    (!open || p.open_source == OpenSource::Yes) && matches_search(tr, p, &needle)
+                };
+                if filtering || topic.get().is_some() {
+                    let only = topic.get();
                     let sections: Vec<(PracticeCategory, Vec<Practice>)> = PracticeCategory::ALL
                         .into_iter()
-                        .filter(|cat| only.is_none_or(|c| c == *cat))
-                        .map(|cat| {
-                            let items = by_category(cat)
-                                .into_iter()
-                                .filter(|p| !open || p.open_source == OpenSource::Yes)
-                                .filter(|p| matches_search(tr, p, &needle))
-                                .collect::<Vec<_>>();
-                            (cat, items)
-                        })
-                        // A category with no entries is hidden.
+                        .filter(|cat| filtering || only == Some(*cat))
+                        .map(|cat| (cat, by_category(cat).into_iter().filter(|p| keep(p)).collect::<Vec<_>>()))
+                        // A topic with no entries is hidden.
                         .filter(|(_, items)| !items.is_empty())
                         .collect();
-                    if sections.is_empty() {
-                        view! { <p class="muted">{tr.t("filter-no-match")}</p> }.into_any()
+                    let back = only.map(|_| {
+                        view! {
+                            <p class="simple-links">
+                                <button type="button" class="link-button" on:click=move |_| topic.set(None)>
+                                    {tr.t("simple-all-topics")}
+                                </button>
+                            </p>
+                        }
+                    });
+                    let list = if sections.is_empty() {
+                        view! { <p class="empty-note">{tr.t("filter-no-match")}</p> }.into_any()
                     } else {
                         sections
                             .into_iter()
                             .map(|(cat, items)| category_view(tr, cat, items))
                             .collect_view()
                             .into_any()
-                    }
-                }}
-            </AdvancedOnly>
+                    };
+                    return view! { {back} {list} }.into_any();
+                }
+                let tiles = PracticeCategory::ALL
+                    .into_iter()
+                    .filter_map(|cat| {
+                        let count = by_category(cat).len() as u64;
+                        (count > 0)
+                            .then(|| {
+                                view! {
+                                    <li>
+                                        <button
+                                            type="button"
+                                            class="topic-tile"
+                                            on:click=move |_| topic.set(Some(cat))
+                                        >
+                                            <span class="topic-name">{tr.t(cat.title_id())}</span>
+                                            <span class="topic-count">
+                                                {tr.t_counts("simple-topic-count", &[("count", count)])}
+                                            </span>
+                                        </button>
+                                    </li>
+                                }
+                            })
+                    })
+                    .collect_view();
+                view! { <ul class="topic-tiles">{tiles}</ul> }.into_any()
+            }}
+            <SimpleOnly>
+                <details class="card simple-fold">
+                    <summary>{move || tr.t("bp-how-title")}</summary>
+                    <ul class="plain-list">
+                        {["bp-how-1", "bp-how-2", "bp-how-3", "bp-how-4", "bp-how-5", "bp-how-6"]
+                            .into_iter()
+                            .map(|k| view! { <li>{move || tr.t(k)}</li> })
+                            .collect_view()}
+                    </ul>
+                </details>
+            </SimpleOnly>
         </PageFrame>
     }
 }

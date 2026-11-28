@@ -472,6 +472,43 @@ async fn the_password_maker_check_sends_five_characters_and_keeps_nothing() {
             .is_empty()
     );
 
+    // "Add to my plan": a step from what was really found; a count only, never the password.
+    crate::commands_generator::add_password_step(flow.state()).unwrap();
+    let plan = cmd::get_action_plan(flow.state()).unwrap();
+    assert_eq!(plan.steps.len(), 1);
+    assert_eq!(plan.steps[0].key, cmd::ADDED_PASSWORD_STEP);
+    assert!(
+        matches!(plan.steps[0].kind, StepKind::LeakedPassword { times_seen } if times_seen > 0)
+    );
+    let saved = cmd::with_db(&flow.state(), |db| {
+        Ok(vestige_session::profile::read(
+            db,
+            vestige_storage::SettingKey::PlanPasswordStep,
+        ))
+    })
+    .unwrap();
+    assert!(
+        saved.is_some_and(|v| v.parse::<u64>().is_ok()),
+        "a count only"
+    );
+    assert_eq!(
+        crate::commands_generator::add_password_step(flow.state()).err(),
+        Some(IpcError::Internal),
+        "only right after a leaked password was found"
+    );
+    cmd::set_step_resolved(
+        flow.state(),
+        vestige_ipc::StepResolved {
+            key: cmd::ADDED_PASSWORD_STEP.into(),
+            resolved: true,
+        },
+    )
+    .unwrap();
+    let plan = cmd::get_action_plan(flow.state()).unwrap();
+    assert!(plan.resolved.iter().any(|k| k == cmd::ADDED_PASSWORD_STEP));
+    // Still out of the score and the history.
+    assert_eq!(cmd::latest_scan(flow.state()).unwrap(), None);
+
     flow.services_up().await;
     cmd::set_offline(flow.state(), vestige_ipc::SetFlag { enabled: true }).unwrap();
     assert!(matches!(

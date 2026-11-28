@@ -405,7 +405,8 @@ add one sidebar entry (already reserved) or one tab, using `PageFrame`.
 Simple rules and the readability test; status word + shape + colour; protected texts never
 hidden (guard test); My computer reads nothing before the click (guard and flow tests); Bigger
 text (both views); accessibility targets (AAA text in Simple, 48 px targets, 3 px focus ring,
-one h1 per page, keyboard order, reduced motion); fr/en for every text; no score number in
+one h1 per page, keyboard order, reduced motion); fr/en for every text; (replaced on
+2026-11-28: the risk score gauge now shows in both views, see section 13) no score number in
 Simple outside Why?; one main action per page.
 
 ## 11. Open questions for the owner
@@ -534,3 +535,26 @@ First run, protected texts (notices, attributions, Why? with points: guard test)
 test on every new text, status word + shape + colour, Bigger text, 48 px targets and 3 px focus in
 Simple, My computer reads nothing before the click, fr/en. Guard: Home has one `<button` that
 starts a check, and every disabled main button has a reason line next to it.
+
+## 13. Batch 3 and polish (owner, 2026-11-28)
+
+Owner's decisions: usernames stay in full; the Password maker check stays out of the score, and
+when the password is found in a leak it offers **Add to my plan** (the step "Change the leaked
+password everywhere you use it"; only the count is saved, never the password); the **risk score
+gauge and the report summary show in both views**, labelled "Risk score" / « Score de risque »
+with the level word and shape under the number, so a high number never reads as a good grade.
+Simple shows a short summary (at most three sentences, always keeping an incomplete-check
+sentence, and the top three exposures) with "Show the full summary"; Advanced starts full.
+
+Built:
+
+| Where | What |
+|---|---|
+| Every page | `PageFrame`; section tabs (`components/tabs.rs`, `aria-pressed`, underline, not colour alone) where a page has sections |
+| My computer | tabs Connections · Wi-Fi (Traffic later). Simple: one "Look at my computer" reads both. Advanced: each tab's button reads only that part ("Look at my connections", "Look at my Wi-Fi"); Refresh reads the tab's part. `read_now` stays the only read. |
+| Password maker | tabs Make a password · Is my password safe? |
+| Settings | tabs General · Privacy and data · Reports · About, the same in both views and never empty. The settings that change what is sent or read (offline, demo, username sites in the address, remember My computer) and "Delete all my data" are under Privacy and data; the ones visible only in Advanced still show in Simple while on. (The six tabs of section 6 would leave two of them empty in Simple.) |
+| Learn | topic tiles in both views; Advanced adds search and the open-source filter above the tiles (a search lists matches from every topic) |
+| My plan | demo notice first, progress as words and a bar |
+| States | loading lines with a spinner and a word; empty states dashed; errors as red banners with a reason; one demo notice look (amber, sparkles) on every page |
+

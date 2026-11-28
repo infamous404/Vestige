@@ -17,11 +17,12 @@ use vestige_ipc::PASSWORD_HIDE_SECS;
 use zeroize::Zeroize as _;
 
 use crate::app::{Errors, StatusCtx};
-use crate::components::PageFrame;
+use crate::components::{PageFrame, SectionTabs};
 use crate::display::{AdvancedOnly, SimpleOnly, use_advanced};
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon};
 use crate::ipc;
+use crate::pages::shell::{Nav, Page};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CopyState {
@@ -71,9 +72,17 @@ fn char_class(c: char) -> &'static str {
     }
 }
 
+/// The page's sections: make a password, or check one you use.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Tab {
+    Make,
+    Check,
+}
+
 #[component]
 pub(crate) fn GeneratorPage() -> impl IntoView {
     let tr = use_tr();
+    let tab = RwSignal::new(Tab::Make);
     let errors = Errors::get();
     let StatusCtx(status) = expect_context::<StatusCtx>();
     let options = RwSignal::new(
@@ -232,6 +241,12 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
 
     view! {
         <PageFrame title="simple-nav-generator" purpose="page-purpose-generator">
+            <SectionTabs
+                current=tab
+                tabs=vec![(Tab::Make, "generator-tab-make"), (Tab::Check, "generator-check-title")]
+                label="page-sections"
+            />
+            <Show when=move || tab.get() == Tab::Make>
             <section class="card generator-card" aria-labelledby="generator-output-title">
                 <h2 id="generator-output-title" class="visually-hidden">
                     {move || tr.t("generator-output-title")}
@@ -483,9 +498,13 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
                     )}
             </section>
             </AdvancedOnly>
+            </Show>
 
-            <PasswordCheck />
+            <Show when=move || tab.get() == Tab::Check>
+                <PasswordCheck />
+            </Show>
 
+            <Show when=move || tab.get() == Tab::Make>
             <section class="card" aria-labelledby="generator-privacy-title">
                 <h2 id="generator-privacy-title">{move || tr.t("generator-privacy-title")}</h2>
                 <ul class="plain-list">
@@ -509,6 +528,7 @@ pub(crate) fn GeneratorPage() -> impl IntoView {
                     <li>{move || tr.t("generator-privacy-manager")}</li>
                 </ul>
             </section>
+            </Show>
         </PageFrame>
     }
 }
@@ -524,6 +544,7 @@ fn PasswordCheck() -> impl IntoView {
     let outcome = RwSignal::new(None::<(vestige_core::scan::PasswordOutcome, u64)>);
     let checking = RwSignal::new(false);
     let error = RwSignal::new(None::<vestige_ipc::IpcError>);
+    let added = RwSignal::new(false);
     let on_submit = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();
         let typed = field
@@ -541,6 +562,7 @@ fn PasswordCheck() -> impl IntoView {
         error.set(None);
         spawn_local(async move {
             let asked_at = (js_sys::Date::now() / 1000.0) as u64;
+            added.try_set(false);
             match ipc::check_password(typed).await {
                 Ok(result) => {
                     outcome.try_set(Some((result, asked_at)));
@@ -552,6 +574,25 @@ fn PasswordCheck() -> impl IntoView {
             checking.try_set(false);
         });
     };
+    let Nav(page) = expect_context::<Nav>();
+    let leaked = move || {
+        matches!(
+            outcome.get(),
+            Some((vestige_core::scan::PasswordOutcome::Checked { times_seen }, _)) if times_seen > 0
+        )
+    };
+    let add_to_plan = move |_| {
+        spawn_local(async move {
+            match ipc::add_password_step().await {
+                Ok(()) => {
+                    added.try_set(true);
+                }
+                Err(err) => {
+                    error.try_set(Some(err));
+                }
+            }
+        });
+    };
     let answer = move || {
         let (result, asked_at) = outcome.get()?;
         crate::pages::dashboard::password_key(Some(result))
@@ -560,7 +601,8 @@ fn PasswordCheck() -> impl IntoView {
     };
     view! {
         <section class="card" aria-labelledby="password-check-title">
-            <h2 id="password-check-title">{move || tr.t("generator-check-title")}</h2>
+            // The tab above already names it; the heading stays for screen readers.
+            <h2 id="password-check-title" class="visually-hidden">{move || tr.t("generator-check-title")}</h2>
             <form class="field" on:submit=on_submit>
                 <label class="field-label" for="check-password">
                     {move || tr.t("firstrun-password-label")}
@@ -589,6 +631,24 @@ fn PasswordCheck() -> impl IntoView {
             <p class="simple-line" role="status" aria-live="polite">
                 {move || if checking.get() { Some(tr.t("scan-running")) } else { answer() }}
             </p>
+            // Found in a leak: offer the plan step (only a count is saved, never the password).
+            <Show when=move || leaked() && !added.get()>
+                <div class="btn-row">
+                    <button type="button" class="btn btn-primary" on:click=add_to_plan>
+                        {move || tr.t("generator-check-add-plan")}
+                    </button>
+                </div>
+            </Show>
+            <Show when=move || added.get()>
+                <p class="note">
+                    {icon(Icon::Check)}
+                    <span>{move || tr.t("generator-check-added")}</span>
+                    " "
+                    <button type="button" class="link-button" on:click=move |_| page.set(Page::ActionPlan)>
+                        {move || tr.t("simple-nav-plan")}
+                    </button>
+                </p>
+            </Show>
             {move || {
                 error.get().map(|err| view! { <p class="banner banner-danger" role="alert">{tr.t(err.message_id())}</p> })
             }}

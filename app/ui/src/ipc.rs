@@ -1038,6 +1038,15 @@ pub(crate) async fn check_password(password: String) -> IpcResult<PasswordOutcom
     }
 }
 
+/// "Add to my plan" after the Password maker found the password in leaks.
+pub(crate) async fn add_password_step() -> IpcResult<()> {
+    if in_tauri() {
+        call(cmd::ADD_PASSWORD_STEP, None::<()>).await
+    } else {
+        Ok(())
+    }
+}
+
 /// Copies the password; the backend clears the clipboard after the returned delay.
 pub(crate) async fn copy_password(password: String) -> IpcResult<vestige_ipc::CopyResult> {
     let payload = vestige_ipc::GeneratedPassword { password };

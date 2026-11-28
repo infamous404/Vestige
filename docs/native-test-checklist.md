@@ -485,8 +485,15 @@ fake data only (`test@example.com`, demo mode for a result). Design: `docs/desig
 - [ ] Password maker → **Is my password safe?**: the field empties at once; the answer shows
       on that page only; Past checks and the score do not change. Requests sent shows one
       password request.
-- [ ] Simple and Advanced show the same blocks in the same order; Advanced adds the gauge,
-      the date, the summary and opens Why?.
+- [ ] Simple and Advanced show the same blocks in the same order, with the "Risk score" gauge
+      and the summary in both (Simple: short, with "Show the full summary"); Advanced adds the
+      date and opens Why?.
+- [ ] Password maker: a leaked password offers **Add to my plan**; My plan then starts with
+      "Change the leaked password everywhere you use it". Close and reopen: the step is still
+      there; the password is not.
+- [ ] Tabs: My computer (Connections, Wi-Fi; in Advanced the Wi-Fi tab has its own button and
+      reads nothing before it), Password maker, Settings (four tabs; offline, demo and Delete
+      all my data under Privacy and data).
 
 ## Part B: development build (restart checks)
 

@@ -14,6 +14,7 @@ impl Explainer for I18n {
     fn explain(&self, subject: Subject<'_>) -> String {
         match subject {
             Subject::Summary(summary) => self.summary(summary),
+            Subject::SummaryShort(summary) => self.summary_short(summary),
             Subject::KeyExposure(exposure) => self.key_exposure(exposure),
             Subject::Connections(overview) => self.connections_overview(overview),
             Subject::ConnectionsBrief(overview) => self.connections_brief(overview),
@@ -114,6 +115,37 @@ impl I18n {
             ));
         }
 
+        sentences.join(" ")
+    }
+
+    /// The short summary (Simple): the lead sentence, the incomplete-check sentence when there
+    /// is one (never dropped), and the password line; at most three sentences.
+    pub(crate) fn summary_short(&self, summary: &ReportSummary) -> String {
+        let mut sentences: Vec<String> = Vec::new();
+        if summary.emails_not_checked {
+            sentences.push(self.text("summary-emails-not-checked", None));
+        } else if summary.breaches > 0 {
+            sentences.push(self.with_count("summary-breaches", u64::from(summary.breaches), &[]));
+        } else if summary.unchecked_emails == 0 {
+            sentences.push(self.text("summary-no-breaches", None));
+        }
+        if summary.unchecked_emails > 0 {
+            sentences.push(self.with_count(
+                "summary-unchecked",
+                u64::from(summary.unchecked_emails),
+                &[],
+            ));
+        }
+        match summary.password {
+            Some(PasswordLine::Exposed { times_seen, .. }) => {
+                sentences.push(self.with_count("summary-password-exposed", times_seen, &[]));
+            }
+            Some(PasswordLine::NotFound) => {
+                sentences.push(self.text("summary-password-clean", None));
+            }
+            None => {}
+        }
+        sentences.truncate(3);
         sentences.join(" ")
     }
 

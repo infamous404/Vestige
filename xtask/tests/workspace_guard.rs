@@ -486,10 +486,12 @@ fn my_computer_reads_nothing_until_asked() {
 
     // 3. Every call of `read_now` passes a proof made right there, and opening the page reads
     //    only when "Remember my choice" is on.
-    let calls: Vec<&str> = page
+    // Whitespace removed: rustfmt may split a call over lines.
+    let calls: Vec<String> = page
         .match_indices("read_now(")
         .map(|(i, _)| &page[i..page[i..].find(')').map_or(page.len(), |e| i + e)])
-        .filter(|call| !call.starts_with("read_now(\n    _asked"))
+        .map(|call| call.split_whitespace().collect::<String>())
+        .filter(|call| !call.starts_with("read_now(_asked"))
         .collect();
     assert_eq!(
         calls.len(),
@@ -638,7 +640,8 @@ fn home_shows_what_both_views_must_show() {
         "attribution-notice",
         "simple-result-incomplete",
         "<NotCheckedBadge",
-        "<LevelBadge",
+        "<ScoreGauge",
+        "<Summary",
     ] {
         assert!(home.contains(needed), "Home no longer shows {needed}");
     }
@@ -654,6 +657,18 @@ fn home_shows_what_both_views_must_show() {
     assert!(
         !dashboard.contains("advanced") && !dashboard.contains("<SimpleHome"),
         "Home has no view switch"
+    );
+    // The risk score in both views: labelled as a risk, with the level as a shape and a word.
+    let gauge = read("app/ui/src/components/gauge.rs");
+    assert!(gauge.contains("gauge-caption") && gauge.contains("<LevelBadge"));
+    let block: String = home
+        .split("<AdvancedOnly>")
+        .skip(1)
+        .filter_map(|part| part.split("</AdvancedOnly>").next())
+        .collect();
+    assert!(
+        !block.contains("<ScoreGauge") && !block.contains("<Summary"),
+        "the gauge and the summary show in both views"
     );
     // Why? shows every finding's points and the score number.
     let results = read("app/ui/src/pages/dashboard/results.rs");

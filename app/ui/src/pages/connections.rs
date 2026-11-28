@@ -18,7 +18,7 @@ use vestige_i18n::Locale;
 
 use super::dashboard::format::date_time;
 use crate::app::{Errors, StatusCtx};
-use crate::components::PageFrame;
+use crate::components::{PageFrame, SectionTabs};
 use crate::display::{AdvancedOnly, SimpleOnly};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
@@ -535,24 +535,59 @@ impl UserAsked {
 /// How often the Advanced auto-refresh looks again (only while it is turned on).
 const AUTO_REFRESH: std::time::Duration = std::time::Duration::from_secs(30);
 
-/// Reads this computer once: the connection table and the Wi-Fi state. The only place that does.
+/// The page's sections (`docs/design/ui-v3.md`: tabs Connections · Wi-Fi; Traffic later).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Section {
+    Connections,
+    Wifi,
+}
+
+/// What one look reads. Simple has one button for everything; in Advanced each section's
+/// button reads only what that section shows (owner, 2026-11-22).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Look {
+    Everything,
+    Connections,
+    Wifi,
+}
+
+impl Look {
+    fn for_view(advanced: bool, section: Section) -> Self {
+        match (advanced, section) {
+            (false, _) => Self::Everything,
+            (true, Section::Connections) => Self::Connections,
+            (true, Section::Wifi) => Self::Wifi,
+        }
+    }
+}
+
+/// Reads this computer once: the connection table, the Wi-Fi state, or both. The only place
+/// that does.
 fn read_now(
     _asked: UserAsked,
+    what: Look,
     loading: RwSignal<bool>,
     report: RwSignal<Option<Result<ConnectionsReport, ()>>>,
     wifi: RwSignal<Option<WifiStatus>>,
+    wifi_loading: RwSignal<bool>,
 ) {
-    loading.set(true);
-    spawn_local(async move {
-        let result = ipc::connections_snapshot().await.map_err(|_| ());
-        // `try_set`: after the page is left, the answer is dropped.
-        report.try_set(Some(result));
-        loading.try_set(false);
-    });
-    spawn_local(async move {
-        let status = ipc::wifi_status().await.unwrap_or(WifiStatus::Unavailable);
-        wifi.try_set(Some(status));
-    });
+    if what != Look::Wifi {
+        loading.set(true);
+        spawn_local(async move {
+            let result = ipc::connections_snapshot().await.map_err(|_| ());
+            // `try_set`: after the page is left, the answer is dropped.
+            report.try_set(Some(result));
+            loading.try_set(false);
+        });
+    }
+    if what != Look::Connections {
+        wifi_loading.set(true);
+        spawn_local(async move {
+            let status = ipc::wifi_status().await.unwrap_or(WifiStatus::Unavailable);
+            wifi.try_set(Some(status));
+            wifi_loading.try_set(false);
+        });
+    }
 }
 
 #[component]
@@ -566,6 +601,9 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
     let advanced = crate::display::use_advanced();
     let loading = RwSignal::new(false);
     let wifi = RwSignal::new(None::<WifiStatus>);
+    let wifi_loading = RwSignal::new(false);
+    let section = RwSignal::new(Section::Connections);
+    let target = move || Look::for_view(advanced.get_untracked(), section.get_untracked());
     // Advanced filters: local only, kept when the language changes, reset when leaving.
     let search = RwSignal::new(String::new());
     let tag_filter = RwSignal::new(TagFilter::All);
@@ -577,10 +615,17 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
 
     // Nothing is read when the page opens, unless "Remember my choice" is on.
     if let Some(asked) = UserAsked::remembered(status.get_untracked().as_ref()) {
-        read_now(asked, loading, report, wifi);
+        read_now(asked, Look::Everything, loading, report, wifi, wifi_loading);
     }
     let look = move |click: leptos::ev::MouseEvent| {
-        read_now(UserAsked::clicked(&click), loading, report, wifi);
+        read_now(
+            UserAsked::clicked(&click),
+            target(),
+            loading,
+            report,
+            wifi,
+            wifi_loading,
+        );
     };
     let save_remember = move |on: bool| {
         spawn_local(async move {
@@ -606,7 +651,7 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
                     move || {
                         let still_on = auto.get_untracked() && advanced.get_untracked();
                         if let Some(asked) = UserAsked::auto_refresh(still_on) {
-                            read_now(asked, loading, report, wifi);
+                            read_now(asked, target(), loading, report, wifi, wifi_loading);
                         }
                     },
                     AUTO_REFRESH,
@@ -625,68 +670,114 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
         wifi.try_set(None);
     });
     let looked = move || report.with(Option::is_some) || loading.get();
+    let wifi_looked = move || wifi.with(Option::is_some) || wifi_loading.get();
+    // The Wi-Fi texts that differ on Linux (the platform comes from the keychain the app uses).
+    let os = move || match status.with(|s| s.as_ref().map(|s| s.keychain)) {
+        Some(vestige_ipc::Keychain::SecretService) => Os::Linux,
+        _ => Os::Windows,
+    };
+    // "What this page looks at", with the section's button (Simple: one button for all).
+    let ask_card = move |button: &'static str| {
+        view! {
+            <section class="card" aria-labelledby="conn-ask-title">
+                <h2 id="conn-ask-title">{move || tr.t("conn-ask-title")}</h2>
+                <p>{move || tr.t("conn-ask-body")}</p>
+                <div class="actions">
+                    <button type="button" class="btn btn-primary btn-main" on:click=look>
+                        {move || tr.t(if advanced.get() { button } else { "conn-ask-button" })}
+                    </button>
+                </div>
+                <label class="checkbox">
+                    <input
+                        type="checkbox"
+                        prop:checked=remember
+                        on:change=move |ev| save_remember(event_target_checked(&ev))
+                    />
+                    <span>{move || tr.t("conn-remember")}</span>
+                </label>
+                <p class="subtle">{move || tr.t("conn-remember-help")}</p>
+            </section>
+        }
+    };
+    // Refresh reads again only on a click: the section's part in Advanced, everything in Simple.
+    let refresh = move |busy: Signal<bool>| {
+        view! {
+            <div class="page-action">
+                <button
+                    type="button"
+                    class="btn btn-outline"
+                    disabled=move || busy.get()
+                    aria-describedby="conn-refresh-why"
+                    on:click=look
+                >
+                    {icon(Icon::Refresh)}
+                    <span>{move || tr.t("conn-refresh")}</span>
+                </button>
+                <span id="conn-refresh-why" class="reason">
+                    {move || busy.get().then(|| tr.t("loading"))}
+                </span>
+            </div>
+        }
+    };
 
     view! {
         <PageFrame title="simple-nav-computer" purpose="page-purpose-computer">
-            <Show when=looked>
-                <div class="page-action">
-                    <button
-                        type="button"
-                        class="btn btn-primary"
-                        disabled=move || loading.get()
-                        on:click=look
-                    >
-                        {icon(Icon::Refresh)}
-                        <span>{move || tr.t("conn-refresh")}</span>
-                    </button>
-                </div>
-            </Show>
-            <Show when=move || !looked()>
-                <section class="card" aria-labelledby="conn-ask-title">
-                    <h2 id="conn-ask-title">{move || tr.t("conn-ask-title")}</h2>
-                    <p>{move || tr.t("conn-ask-body")}</p>
-                    <div class="actions">
-                        <button type="button" class="btn btn-primary btn-main" on:click=look>
-                            {move || tr.t("conn-ask-button")}
-                        </button>
-                    </div>
-                    <label class="checkbox">
-                        <input
-                            type="checkbox"
-                            prop:checked=remember
-                            on:change=move |ev| save_remember(event_target_checked(&ev))
-                        />
-                        <span>{move || tr.t("conn-remember")}</span>
-                    </label>
-                    <p class="subtle">{move || tr.t("conn-remember-help")}</p>
-                </section>
-            </Show>
-            <Show when=looked>
-                <AdvancedOnly>
-                    <p class="subtle">{move || tr.t("conn-intro")}</p>
-                    <label class="checkbox">
-                        <input
-                            type="checkbox"
-                            prop:checked=move || auto.get()
-                            on:change=move |ev| auto.set(event_target_checked(&ev))
-                        />
-                        <span>{move || tr.t("conn-auto-refresh")}</span>
-                    </label>
-                </AdvancedOnly>
-            </Show>
-            {move || match report.get() {
-                None if loading.get() => view! { <p class="muted">{tr.t("loading")}</p> }.into_any(),
-                None => ().into_any(),
-                Some(Err(())) => {
-                    view! {
-                        <p class="banner banner-danger" role="alert">
-                            {icon(Icon::Warning)} <span>{tr.t("conn-error")}</span>
+            <SectionTabs
+                current=section
+                tabs=vec![(Section::Connections, "conn-tab-connections"), (Section::Wifi, "conn-tab-wifi")]
+                label="page-sections"
+            />
+            <Show when=move || section.get() == Section::Connections>
+                <Show when=looked fallback=move || ask_card("conn-ask-connections")>
+                    {refresh(Signal::derive(move || loading.get()))}
+                    <AdvancedOnly>
+                        <p class="subtle">{move || tr.t("conn-intro")}</p>
+                        <label class="checkbox">
+                            <input
+                                type="checkbox"
+                                prop:checked=move || auto.get()
+                                on:change=move |ev| auto.set(event_target_checked(&ev))
+                            />
+                            <span>{move || tr.t("conn-auto-refresh")}</span>
+                        </label>
+                    </AdvancedOnly>
+                </Show>
+                {move || match report.get() {
+                    None if loading.get() => view! {
+                        <p class="loading-line" role="status">
+                            <span class="spinner" aria-hidden="true"></span>
+                            {tr.t("loading")}
                         </p>
                     }
-                        .into_any()
-                }
-                Some(Ok(r)) => report_view(tr, r, advanced, wifi, search, tag_filter, reach_filter),
-            }}
+                    .into_any(),
+                    None => ().into_any(),
+                    Some(Err(())) => {
+                        view! {
+                            <p class="banner banner-danger" role="alert">
+                                {icon(Icon::Warning)} <span>{tr.t("conn-error")}</span>
+                            </p>
+                        }
+                            .into_any()
+                    }
+                    Some(Ok(r)) => report_view(tr, r, advanced, search, tag_filter, reach_filter),
+                }}
+            </Show>
+            <Show when=move || section.get() == Section::Wifi>
+                <Show when=wifi_looked fallback=move || ask_card("conn-ask-wifi")>
+                    {refresh(Signal::derive(move || wifi_loading.get()))}
+                </Show>
+                {move || match wifi.get() {
+                    None if wifi_loading.get() => view! {
+                        <p class="loading-line" role="status">
+                            <span class="spinner" aria-hidden="true"></span>
+                            {tr.t("loading")}
+                        </p>
+                    }
+                    .into_any(),
+                    None => ().into_any(),
+                    Some(w) => wifi_view(tr, w, os(), advanced).into_any(),
+                }}
+            </Show>
         </PageFrame>
     }
 }
@@ -715,7 +806,6 @@ fn report_view(
     tr: Tr,
     r: ConnectionsReport,
     advanced: Signal<bool>,
-    wifi: RwSignal<Option<WifiStatus>>,
     search: RwSignal<String>,
     tag_filter: RwSignal<TagFilter>,
     reach_filter: RwSignal<ReachFilter>,
@@ -756,8 +846,8 @@ fn report_view(
             .demo
             .then(|| {
                 view! {
-                    <p class="banner banner-info" role="note">
-                        {icon(Icon::Info)} <span>{tr.t("conn-demo")}</span>
+                    <p class="banner banner-warning" role="note">
+                        {icon(Icon::Sparkles)} <span>{tr.t("conn-demo")}</span>
                     </p>
                 }
             })}
@@ -811,7 +901,6 @@ fn report_view(
             </p>
             <p class="subtle">{tr.t("conn-attribution")}</p>
         </section>
-        {move || wifi.get().map(|w| wifi_view(tr, w, os, advanced))}
         <section class="card" aria-labelledby="conn-programs-title">
             <h2 id="conn-programs-title">{tr.t("conn-programs-title")}</h2>
             {if empty {

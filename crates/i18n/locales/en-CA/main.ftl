@@ -252,7 +252,7 @@ summary-kinds = { $count ->
        *[other] { $count } kinds of personal data were exposed, including { $examples }.
     }
 summary-email-only = Only your email address was exposed.
-summary-password-exposed = A password you checked appears { $countText } times in breach lists: change it everywhere you use it.
+summary-password-exposed = A password you checked appears { $countText } times in breach lists. Change it everywhere you use it.
 summary-password-clean = The password you checked was not found in known breach lists.
 summary-recent-under-1-year = The most recent breach, { $breach } ({ $date }), is less than a year old.
 summary-recent-1-to-2-years = The most recent breach, { $breach } ({ $date }), is 1 to 2 years old.
@@ -650,7 +650,7 @@ error-clipboard = The clipboard could not be used. Try again.
 
 ## My connections
 
-conn-intro = Which programs on this computer are connected to other computers right now. Vestige takes this snapshot only when you ask: Look at my computer or Refresh. Nothing is recorded, saved or looked up online.
+conn-intro = Which programs on this computer are connected to other computers right now. Vestige takes this snapshot only when you ask. Nothing is recorded, saved or looked up online.
 conn-refresh = Refresh
 conn-taken-at = Snapshot taken { $time }
 conn-normal-title = Is this normal?
@@ -1026,7 +1026,6 @@ conn-filter-local = Local network
 ledger-search = Search a host
 ledger-filter-purpose = Filter by purpose
 bp-search = Search
-bp-filter-category = Filter by section
 bp-filter-open-source = Open source only
 sites-search = Search a site
 simple-computer-fine = Everything looks normal.
@@ -1079,3 +1078,20 @@ home-empty-ready = Your list is ready. Press Check when you want.
 home-once-link = Check a name once, without saving it
 generator-check-title = Is my password safe?
 generator-check-button = Check this password
+generator-check-add-plan = Add to my plan
+generator-check-added = Added to your plan. The password itself is not saved.
+gauge-caption = Risk score
+gauge-low = 0 · low
+gauge-high = 100 · high
+summary-show-full = Show the full summary
+summary-show-short = Show less
+page-sections = Page sections
+conn-tab-connections = Connections
+conn-tab-wifi = Wi-Fi
+conn-ask-connections = Look at my connections
+conn-ask-wifi = Look at my Wi-Fi
+generator-tab-make = Make a password
+settings-tab-general = General
+settings-tab-privacy = Privacy and data
+settings-tab-reports = Reports
+settings-tab-about = About

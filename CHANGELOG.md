@@ -5,6 +5,16 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### Batch 3 and polish (UI v3)
+- The risk score and the report summary show in both views, labelled "Risk score" with the
+  level under the number. Simple starts with a short summary and "Show the full summary".
+- Password maker: when a checked password is in a leak, **Add to my plan** adds the step to
+  change it everywhere (only a count is saved, never the password).
+- Section tabs: My computer (Connections, Wi-Fi: in Advanced each has its own button), Password
+  maker (Make a password, Is my password safe?), Settings (General, Privacy and data, Reports,
+  About). Learn shows topic tiles in both views.
+- Cleaner states: loading, empty and error look the same everywhere; one demo notice style.
+
 ### Home, redone (UI v3)
 - One Home for both views: the result, the level, Why? and your next step, then **Your
   information**, the one place for what Vestige checks (email addresses and usernames; a phone

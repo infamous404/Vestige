@@ -20,6 +20,9 @@ use crate::report::{KeyExposure, ReportSummary};
 pub enum Subject<'a> {
     /// The report summary paragraph.
     Summary(&'a ReportSummary),
+    /// The short summary of the Simple view: at most three sentences (what was found, an
+    /// incomplete check, the password line), with "Show the full summary" for the rest.
+    SummaryShort(&'a ReportSummary),
     /// One "Key exposures" bullet.
     KeyExposure(&'a KeyExposure),
     /// My connections: the "Is this normal?" paragraph (counts only, no address or name).

@@ -7,15 +7,26 @@ use vestige_i18n::Locale;
 use vestige_ipc::Theme;
 
 use crate::app::{Errors, StatusCtx, ThemeCtx};
-use crate::components::PageFrame;
+use crate::components::{PageFrame, SectionTabs};
 use crate::display::{AdvancedOnly, AdvancedOrWhileOn, DisplaySwitch};
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon, icon_with_class};
 use crate::ipc;
 
+/// The page's sections. The same four in both views, never empty: settings that change what is
+/// sent or read sit under Privacy and data (visible in Simple while they are on).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Tab {
+    General,
+    Privacy,
+    Reports,
+    About,
+}
+
 #[component]
 pub(crate) fn Settings() -> impl IntoView {
     let tr = use_tr();
+    let tab = RwSignal::new(Tab::General);
     let ThemeCtx(theme) = expect_context::<ThemeCtx>();
     let StatusCtx(status) = expect_context::<StatusCtx>();
     let errors = Errors::get();
@@ -118,6 +129,17 @@ pub(crate) fn Settings() -> impl IntoView {
 
     view! {
         <PageFrame title="nav-settings" purpose="page-purpose-settings">
+            <SectionTabs
+                current=tab
+                tabs=vec![
+                    (Tab::General, "settings-tab-general"),
+                    (Tab::Privacy, "settings-tab-privacy"),
+                    (Tab::Reports, "settings-tab-reports"),
+                    (Tab::About, "settings-tab-about"),
+                ]
+                label="page-sections"
+            />
+            <Show when=move || tab.get() == Tab::General>
             <section class="card" aria-labelledby="appearance-title">
                 <h2 id="appearance-title">{move || tr.t("settings-appearance")}</h2>
                 <div class="settings-row">
@@ -154,7 +176,8 @@ pub(crate) fn Settings() -> impl IntoView {
                     </div>
                 </div>
             </section>
-
+            </Show>
+            <Show when=move || tab.get() == Tab::Privacy>
             <section class="card" aria-labelledby="privacy-title">
                 <h2 id="privacy-title">{move || tr.t("settings-privacy")}</h2>
                 <ul class="facts">
@@ -231,7 +254,12 @@ pub(crate) fn Settings() -> impl IntoView {
                 </p>
             </section>
             </AdvancedOrWhileOn>
-
+            <DataCard />
+            </Show>
+            <Show when=move || tab.get() == Tab::Reports>
+                <ExportCard />
+            </Show>
+            <Show when=move || tab.get() == Tab::About>
             <section class="card" aria-labelledby="sources-title">
                 <h2 id="sources-title">{move || tr.t("settings-attribution")}</h2>
                 <ul class="facts">
@@ -242,10 +270,6 @@ pub(crate) fn Settings() -> impl IntoView {
                 </ul>
                 <p class="attribution-notice">{move || tr.t("attribution-notice")}</p>
             </section>
-
-            <ExportCard />
-            <DataCard />
-
             <section class="card" aria-labelledby="about-title">
                 <h2 id="about-title">{move || tr.t("settings-about")}</h2>
                 <ul class="facts">
@@ -267,6 +291,7 @@ pub(crate) fn Settings() -> impl IntoView {
                     </li>
                 </ul>
             </section>
+            </Show>
         </PageFrame>
     }
 }

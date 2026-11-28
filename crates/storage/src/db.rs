@@ -90,6 +90,9 @@ pub enum SettingKey {
     /// "true" when My computer reads this computer as soon as its page opens ("Remember my
     /// choice"). Off by default: the page waits for a click.
     ComputerReadOnOpen,
+    /// How many times the password checked on the Password maker was seen in leaks, saved
+    /// only when the user chose "Add to my plan" (a number: never the password).
+    PlanPasswordStep,
 }
 
 impl SettingKey {
@@ -110,6 +113,7 @@ impl SettingKey {
             Self::DisplayMode => "ui.display",
             Self::BiggerText => "ui.bigger_text",
             Self::ComputerReadOnOpen => "conn.read_on_open",
+            Self::PlanPasswordStep => "plan.password_step",
         }
     }
 }

@@ -114,6 +114,7 @@ pub fn run() {
             commands_generator::generate_password,
             commands_generator::copy_password,
             commands_generator::check_password,
+            commands_generator::add_password_step,
             commands_connections::connections_snapshot,
             commands_connections::wifi_status,
             commands_practices::best_practices,

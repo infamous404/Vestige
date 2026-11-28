@@ -245,7 +245,7 @@ summary-kinds = { $count ->
        *[other] { $count } types de renseignements personnels ont été exposés, dont { $examples }.
     }
 summary-email-only = Seule votre adresse courriel a été exposée.
-summary-password-exposed = Un mot de passe que vous avez vérifié apparaît { $countText } fois dans des listes de fuites : changez-le partout où vous l’utilisez.
+summary-password-exposed = Un mot de passe que vous avez vérifié apparaît { $countText } fois dans des listes de fuites. Changez-le partout où vous l’utilisez.
 summary-password-clean = Le mot de passe que vous avez vérifié ne figure pas dans les listes de fuites connues.
 summary-recent-under-1-year = La fuite la plus récente, { $breach } ({ $date }), date de moins d’un an.
 summary-recent-1-to-2-years = La fuite la plus récente, { $breach } ({ $date }), date d’un à deux ans.
@@ -646,7 +646,7 @@ error-clipboard = Le presse-papiers n’a pas pu être utilisé. Réessayez.
 
 ## Mes connexions
 
-conn-intro = Quels programmes de cet ordinateur sont connectés à d’autres ordinateurs en ce moment. Vestige prend cet instantané seulement si vous le demandez : Regarder mon ordinateur ou Actualiser. Rien n’est enregistré, conservé ni recherché en ligne.
+conn-intro = Quels programmes de cet ordinateur sont connectés à d’autres ordinateurs en ce moment. Vestige prend cet instantané seulement si vous le demandez. Rien n’est enregistré, conservé ni recherché en ligne.
 conn-refresh = Actualiser
 conn-taken-at = Instantané pris { $time }
 conn-normal-title = Est-ce normal?
@@ -1019,7 +1019,6 @@ conn-filter-local = Réseau local
 ledger-search = Chercher un hôte
 ledger-filter-purpose = Filtrer par raison
 bp-search = Chercher
-bp-filter-category = Filtrer par section
 bp-filter-open-source = Code source ouvert seulement
 sites-search = Chercher un site
 simple-computer-fine = Tout semble normal.
@@ -1072,3 +1071,20 @@ home-empty-ready = Votre liste est prête. Appuyez sur Vérifier quand vous voul
 home-once-link = Vérifier un nom une fois, sans le garder
 generator-check-title = Mon mot de passe est-il sûr?
 generator-check-button = Vérifier ce mot de passe
+generator-check-add-plan = Ajouter à mon plan
+generator-check-added = Ajouté à votre plan. Le mot de passe lui-même n’est pas gardé.
+gauge-caption = Score de risque
+gauge-low = 0 · faible
+gauge-high = 100 · élevé
+summary-show-full = Voir le résumé complet
+summary-show-short = Voir moins
+page-sections = Sections de la page
+conn-tab-connections = Connexions
+conn-tab-wifi = Wi-Fi
+conn-ask-connections = Regarder mes connexions
+conn-ask-wifi = Regarder mon Wi-Fi
+generator-tab-make = Nouveau mot de passe
+settings-tab-general = Général
+settings-tab-privacy = Confidentialité et données
+settings-tab-reports = Rapports
+settings-tab-about = À propos

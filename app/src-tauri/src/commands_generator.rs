@@ -144,5 +144,37 @@ pub(crate) async fn check_password(
     tracing::info!("check_password");
     let client = state.client.clone().ok_or(IpcError::Internal)?;
     let pwned = state.pwned_passwords(client);
-    Ok(vestige_providers::scan::check_password(&pwned, &state.offline, &password).await)
+    let outcome = vestige_providers::scan::check_password(&pwned, &state.offline, &password).await;
+    *state
+        .last_password_seen
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = match outcome {
+        PasswordOutcome::Checked { times_seen } if times_seen > 0 => Some(times_seen),
+        _ => None,
+    };
+    Ok(outcome)
+}
+
+/// "Add to my plan": the last password the Password maker found in leaks becomes the plan step
+/// "Change this password everywhere you use it". Only its count is saved, never the password;
+/// refused when no leaked password was just checked (the window cannot invent one).
+#[tauri::command]
+pub(crate) fn add_password_step(state: State<'_, AppState>) -> CmdResult<()> {
+    let seen = state
+        .last_password_seen
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take()
+        .ok_or(IpcError::Internal)?;
+    tracing::info!("add_password_step");
+    with_db(&state, |db| {
+        save(db, SettingKey::PlanPasswordStep, &seen.to_string())?;
+        // A new step: an older "done" mark for it must not hide it.
+        db.set_step_resolved(
+            crate::commands::ADDED_PASSWORD_STEP,
+            false,
+            crate::clock::now_unix(),
+        )
+        .map_err(vestige_session::profile::storage_err)
+    })
 }

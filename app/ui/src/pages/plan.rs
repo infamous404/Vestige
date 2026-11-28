@@ -97,6 +97,11 @@ pub(crate) fn ActionPlanPage() -> impl IntoView {
     let step_filter = RwSignal::new(StepFilter::All);
     view! {
         <PageFrame title="simple-nav-plan" purpose="page-purpose-plan">
+            <Show when=move || plan.get().is_some_and(|p| p.demo)>
+                <p class="banner banner-warning" role="note">
+                    {icon(Icon::Sparkles)} <span>{move || tr.t("plan-demo")}</span>
+                </p>
+            </Show>
             // Progress (and, in Advanced, the longer intro and the filters); Simple shows the card
             // only once there are steps.
             <Show when=move || advanced.get() || plan.with(|p| p.as_ref().is_some_and(|p| !p.steps.is_empty()))>
@@ -128,22 +133,23 @@ pub(crate) fn ActionPlanPage() -> impl IntoView {
                         .map(|p| {
                             let done = p.steps.iter().filter(|s| is_resolved(&s.key)).count();
                             let key = if advanced.get() { "plan-progress" } else { "simple-plan-progress" };
+                            let total = p.steps.len();
+                            let text = tr.t_strings(
+                                key,
+                                &[("done", done.to_string()), ("total", total.to_string())],
+                            );
                             view! {
-                                <p class="plan-progress">
-                                    {tr.t_strings(
-                                        key,
-                                        &[("done", done.to_string()), ("total", p.steps.len().to_string())],
-                                    )}
-                                </p>
+                                <p class="plan-progress">{text}</p>
+                                <progress
+                                    class="progress"
+                                    max=total.to_string()
+                                    value=done.to_string()
+                                    aria-hidden="true"
+                                ></progress>
                             }
                         })
                 }}
             </section>
-            </Show>
-            <Show when=move || plan.get().is_some_and(|p| p.demo)>
-                <p class="banner banner-warning" role="note">
-                    {icon(Icon::Sparkles)} <span>{move || tr.t("plan-demo")}</span>
-                </p>
             </Show>
             {move || {
                 error

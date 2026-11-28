@@ -1,7 +1,8 @@
 //! Home, the same in both views (`docs/design/ui-v3.md`, section 12): the result sentence, the
-//! level as a word, a shape and a colour, **Why?**, the next-step card, then Your information
-//! with the one Check. Before any check, a calm empty state. Advanced adds detail (gauge, date,
-//! summary with key exposures, Why? opened), never a different layout.
+//! risk score gauge with the level as a word, a shape and a colour, **Why?**, the next-step card,
+//! the report summary, then Your information with the one Check. Before any check, a calm empty
+//! state. Simple shows a short summary (with "Show the full summary"); Advanced adds the date,
+//! the full summary and opens Why?. Never a different layout.
 //!
 //! Both views always show what both must show: the incomplete-check notices, errors, the demo
 //! and offline banners, the attributions, and the points of each finding (behind Why?).
@@ -17,7 +18,7 @@ use super::format::date_time;
 use super::info::YourInformation;
 use super::results::{Attributions, DegradedNotices, WhyPanel};
 use super::usernames::{UsernameActivity, UsernameCtl, UsernameResults};
-use crate::components::{LevelBadge, NotCheckedBadge, ScoreGauge};
+use crate::components::{NotCheckedBadge, ScoreGauge};
 use crate::display::{AdvancedOnly, use_advanced};
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon};
@@ -94,7 +95,6 @@ pub(crate) fn HomeBody(
                             <h2 id="home-headline" class="simple-headline">{move || tr.t(headline)}</h2>
                             {password_line.map(|key| view! { <p class="simple-line">{move || tr.t(key)}</p> })}
                             <div class="simple-level-row">
-                                <LevelBadge level=level />
                                 {(headline == "simple-result-incomplete").then(|| view! { <NotCheckedBadge /> })}
                                 <button
                                     type="button"
@@ -110,16 +110,12 @@ pub(crate) fn HomeBody(
                                 <p class="subtle small">{checked}</p>
                             </AdvancedOnly>
                         </div>
-                        <AdvancedOnly>
-                            <div class="home-gauge">
-                                <ScoreGauge score=Some(score) level=Some(level) />
-                            </div>
-                        </AdvancedOnly>
+                        <div class="home-gauge">
+                            <ScoreGauge score=Some(score) level=Some(level) />
+                        </div>
                     </section>
                     <NextStep />
-                    <AdvancedOnly>
-                        <Summary scan=stored />
-                    </AdvancedOnly>
+                    <Summary scan=stored />
                     <Show when=move || show_why.get()>
                         <WhyPanel scan=stored />
                     </Show>
@@ -171,20 +167,51 @@ pub(crate) fn HomeBody(
     }
 }
 
-/// Advanced: the report summary and the key exposures.
+/// The report summary and the key exposures. Simple starts short (three sentences at most and
+/// the top three exposures) with "Show the full summary"; Advanced starts full.
 #[component]
 fn Summary(scan: StoredValue<ScanResult>) -> impl IntoView {
     let tr = use_tr();
+    let advanced = use_advanced();
+    let full = RwSignal::new(advanced.get_untracked());
+    Effect::new(move |_| full.set(advanced.get()));
+    let more = move || {
+        scan.with_value(|s| {
+            s.summary.key_exposures.len() > 3
+                || tr.with(|i18n| {
+                    i18n.explain(Subject::Summary(&s.summary))
+                        != i18n.explain(Subject::SummaryShort(&s.summary))
+                })
+        })
+    };
     view! {
         <section class="card card-glow summary-card" aria-labelledby="summary-title">
             <h2 id="summary-title">{move || tr.t("card-summary-title")}</h2>
-            <p>{move || tr.with(|i18n| scan.with_value(|s| i18n.explain(Subject::Summary(&s.summary))))}</p>
+            <p id="summary-text">
+                {move || {
+                    tr.with(|i18n| {
+                        scan.with_value(|s| {
+                            i18n.explain(if full.get() {
+                                Subject::Summary(&s.summary)
+                            } else {
+                                Subject::SummaryShort(&s.summary)
+                            })
+                        })
+                    })
+                }}
+            </p>
             <p class="callout-title">{icon(Icon::Warning)} {move || tr.t("card-key-exposures")}</p>
             <div class="callout callout-warning">
                 {move || {
+                    let shown = if full.get() { usize::MAX } else { 3 };
                     let items: Vec<String> = scan.with_value(|s| {
                         tr.with(|i18n| {
-                            s.summary.key_exposures.iter().map(|k| i18n.explain(Subject::KeyExposure(k))).collect()
+                            s.summary
+                                .key_exposures
+                                .iter()
+                                .take(shown)
+                                .map(|k| i18n.explain(Subject::KeyExposure(k)))
+                                .collect()
                         })
                     });
                     if items.is_empty() {
@@ -199,6 +226,17 @@ fn Summary(scan: StoredValue<ScanResult>) -> impl IntoView {
                     }
                 }}
             </div>
+            <Show when=more>
+                <button
+                    type="button"
+                    class="link-button"
+                    aria-expanded=move || full.get().to_string()
+                    aria-controls="summary-text"
+                    on:click=move |_| full.update(|f| *f = !*f)
+                >
+                    {move || tr.t(if full.get() { "summary-show-short" } else { "summary-show-full" })}
+                </button>
+            </Show>
         </section>
     }
 }

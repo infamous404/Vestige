@@ -105,6 +105,9 @@ pub(crate) struct AppState {
     pub(crate) cards: Arc<Vec<Card>>,
     /// Resolved marks in demo mode: in memory only, never mixed with real data.
     pub(crate) demo_resolved: Mutex<std::collections::BTreeSet<String>>,
+    /// Times seen of the last leaked password the Password maker checked (a number, never the
+    /// password), so "Add to my plan" adds what was really found. In memory only.
+    pub(crate) last_password_seen: Mutex<Option<u64>>,
     /// Every request the clients send, for the Network ledger page. In memory only.
     pub(crate) ledger: Arc<Ledger>,
     /// The clipboard for copied passwords; copies are numbered so only the latest copy's
@@ -228,6 +231,7 @@ impl AppState {
                 Vec::new()
             })),
             demo_resolved: Mutex::new(std::collections::BTreeSet::new()),
+            last_password_seen: Mutex::new(None),
             ledger,
             clipboard: wiring.clipboard,
             clipboard_copies: Arc::new(AtomicU64::new(0)),
@@ -344,6 +348,10 @@ impl AppState {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clear();
+        *self
+            .last_password_seen
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = None;
         *self.username_job.error() = None;
         *self.username_job.once_result() = None;
         self.ledger.clear();
