@@ -57,6 +57,9 @@ pub struct ReportOptions {
     /// The profile's full addresses by result reference (`email_ref`), used only with
     /// `full_details`.
     pub full_emails: Vec<(String, String)>,
+    /// Facts of the user's phone numbers (masked; area, carrier and time zones only with
+    /// `full_details`, since an area can point to where someone lives).
+    pub phones: Vec<vestige_core::phone::PhoneFacts>,
 }
 
 fn iso(date: CalendarDate) -> String {
@@ -177,6 +180,42 @@ pub fn build(
             };
             out.push(Block::Bullet(line));
         }
+    }
+    if !options.phones.is_empty() {
+        out.push(Block::Heading(t("pdf-phones")));
+        if !options.full_details {
+            out.push(Block::Meta(t("pdf-phones-masked")));
+        }
+        for (i, f) in options.phones.iter().enumerate() {
+            let mut line = format!(
+                "{} ({}): {}, {}",
+                i18n.text_with_strings("home-item-phone", &[("n", (i + 1).to_string())]),
+                f.masked,
+                t(f.line_type.message_id()),
+                i18n.phone_country(f),
+            );
+            if options.full_details {
+                if let Some(area) = &f.area {
+                    line.push_str(", ");
+                    line.push_str(&i18n.localized(area));
+                }
+                if let Some(carrier) = &f.carrier {
+                    line.push_str(", ");
+                    line.push_str(
+                        &i18n.text_with_strings(
+                            "pdf-phone-carrier",
+                            &[("carrier", carrier.clone())],
+                        ),
+                    );
+                }
+                if !f.time_zones.is_empty() {
+                    line.push_str(", ");
+                    line.push_str(&f.time_zones.join(", "));
+                }
+            }
+            out.push(Block::Bullet(line));
+        }
+        out.push(Block::Meta(t("phone-no-score")));
     }
     if let Some(profiles) = &result.profiles {
         let found: Vec<_> = profiles.found().collect();

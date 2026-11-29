@@ -16,6 +16,7 @@ use vestige_ipc::{ActionPlanView, Profile};
 
 use super::format::date_time;
 use super::info::YourInformation;
+use super::phones::PhoneResults;
 use super::results::{Attributions, DegradedNotices, WhyPanel};
 use super::usernames::{UsernameActivity, UsernameCtl, UsernameResults};
 use crate::components::{NotCheckedBadge, ScoreGauge};
@@ -66,6 +67,7 @@ pub(crate) fn HomeBody(
     users: UsernameCtl,
     check: Callback<()>,
     blocker: Signal<Option<&'static str>>,
+    phones: RwSignal<Vec<vestige_ipc::PhoneResult>>,
 ) -> impl IntoView {
     let tr = use_tr();
     let Nav(page) = expect_context::<Nav>();
@@ -122,13 +124,16 @@ pub(crate) fn HomeBody(
                 }
                     .into_any()
             }
+            // Only phone numbers were checked: their cards below are the result.
+            None if !phones.with(Vec::is_empty) => ().into_any(),
             None => {
                 view! {
                     <section class="card home-empty" aria-labelledby="home-headline">
                         <h2 id="home-headline" class="simple-headline">{move || tr.t("home-empty-title")}</h2>
                         <p class="simple-line">
                             {move || {
-                                let empty = profile.with(|p| p.emails.is_empty() && p.usernames.is_empty());
+                                let empty = profile
+                                    .with(|p| p.emails.is_empty() && p.usernames.is_empty() && p.phones.is_empty());
                                 tr.t(if empty { "home-empty-body" } else { "home-empty-ready" })
                             }}
                         </p>
@@ -145,7 +150,9 @@ pub(crate) fn HomeBody(
             check=check
             blocker=blocker
             main=no_result
+            phones=phones
         />
+        <PhoneResults results=phones />
         <UsernameActivity ctl=users />
         <UsernameResults ctl=users profile=profile />
 

@@ -1,0 +1,23 @@
+[package]
+name = "vestige-phone"
+description = "Vestige phone number facts: worked out offline from Google's libphonenumber data."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+vestige-core.workspace = true
+vestige-phone-data.workspace = true
+vestige-dbip-data.workspace = true
+thiserror.workspace = true
+# Compiles out every `log` macro in the build: rlibphonenumber traces numbers through `log`.
+# Vestige installs no `log` logger anyway; this makes sure nothing can ever print them.
+log = { version = "0.4", features = ["max_level_off", "release_max_level_off"] }
+# Core metadata (validity, type, formats), libphonenumber 9.0.44. Owner approved 2026-11-28.
+rlibphonenumber = { version = "=2.2.17" }
+
+[lints]
+workspace = true

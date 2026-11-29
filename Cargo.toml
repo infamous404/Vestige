@@ -4,6 +4,8 @@ members = [
     "crates/core",
     "crates/connections",
     "crates/dbip-data",
+    "crates/phone",
+    "crates/phone-data",
     "crates/practices",
     "crates/i18n",
     "crates/providers",
@@ -35,6 +37,8 @@ vestige-clipboard = { path = "crates/clipboard" }
 vestige-connections = { path = "crates/connections" }
 vestige-core = { path = "crates/core" }
 vestige-dbip-data = { path = "crates/dbip-data" }
+vestige-phone = { path = "crates/phone" }
+vestige-phone-data = { path = "crates/phone-data" }
 vestige-practices = { path = "crates/practices" }
 vestige-i18n = { path = "crates/i18n" }
 vestige-ipc = { path = "app/ipc" }

@@ -43,6 +43,11 @@ const EMAIL_DOMAINS_OK: &[&str] = &[
 ];
 const EMAILS_OK: &[&str] = &["noreply@anthropic.com"];
 
+/// Third-party place-name data pinned by checksum (libphonenumber's geocoding files, thousands
+/// of town names). There, as in a built file, the local user name counts only inside a path: a
+/// first name is also part of many real place names. Every other check still applies.
+const PLACE_NAME_DATA: &str = "crates/phone-data/data/";
+
 /// Marks a test example in this file that the scan must skip.
 const FIXTURE_MARK: &str = concat!("// scan-", "fixture");
 
@@ -213,7 +218,11 @@ pub(crate) fn scan_text(path: &str, text: &str, identity: &LocalIdentity) -> Vec
             continue;
         }
         let mut kinds = Vec::new();
-        identity.find(line.as_bytes(), &mut kinds);
+        if path.starts_with(PLACE_NAME_DATA) {
+            identity.find_in_binary(line.as_bytes(), &mut kinds);
+        } else {
+            identity.find(line.as_bytes(), &mut kinds);
+        }
         user_paths(line, &mut kinds);
         ip_addresses(line, &mut kinds);
         mac_addresses(line, &mut kinds);
@@ -780,6 +789,26 @@ mod tests {
             .into_iter()
             .map(|f| f.kind)
             .collect()
+    }
+
+    #[test]
+    fn place_names_in_the_phone_data_are_not_the_user_name() {
+        let identity = LocalIdentity::with(&[("zzperson", "local user name")]);
+        let scan = |path: &str, line: &str| -> Vec<&'static str> {
+            scan_text(path, line, &identity)
+                .into_iter()
+                .map(|f| f.kind)
+                .collect()
+        };
+        let data = "crates/phone-data/data/geocoding/en/1.txt";
+        assert!(scan(data, "1239389|Zzperson Island, FL").is_empty());
+        assert_eq!(scan("docs/x.md", "Zzperson Island"), ["local user name"]);
+        // A path with the user name is still found there, and so is everything else.
+        assert_eq!(
+            scan(data, r"C:\Users\zzperson\x"), // scan-fixture
+            ["local user name", "absolute user path"]
+        );
+        assert_eq!(scan(data, "talked to 11.22.33.44"), ["public IP address"]); // scan-fixture
     }
 
     #[test]

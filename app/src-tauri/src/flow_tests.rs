@@ -1654,3 +1654,113 @@ async fn bigger_text_is_saved_sends_nothing_and_resets_with_delete_all() {
         "off again after Delete all my data"
     );
 }
+
+/// Phone numbers (`docs/design/phone-lookup.md`): worked out on this computer only. Nothing is
+/// sent (no request, an empty ledger), offline mode allows it, the window gets masked numbers
+/// and facts (the full formats only on request), "Add to my plan" keeps step ids only, and a
+/// one-off number is never kept.
+#[tokio::test(flavor = "multi_thread")]
+async fn phone_numbers_are_read_offline_and_never_sent() {
+    use crate::commands_phone as phone;
+    use vestige_core::phone::{LineType, PhoneStep};
+    use vestige_ipc::{PhonePayload, PhoneRef, PhoneStepPayload};
+
+    // NANPA's fiction range and Ofcom's drama range: never real lines.
+    const NUMBER: &str = "514 555 0123";
+    let flow = Flow::start().await;
+    flow.ready();
+    let add = |raw: &str| {
+        phone::add_phone(
+            flow.state(),
+            PhonePayload {
+                phone: raw.to_owned(),
+            },
+        )
+    };
+    assert_eq!(add("not a number").err(), Some(IpcError::InvalidPhone));
+    let profile = add(NUMBER).unwrap();
+    assert_eq!(profile.phones.len(), 1);
+    assert_eq!(profile.phones[0].masked, "+1 ••• ••• ••23");
+    assert!(!wire(&profile).contains("5550123"), "masked in the window");
+    assert_eq!(add("+1 514-555-0123").err(), Some(IpcError::AlreadyAdded));
+    add("+44 20 7946 0958").unwrap();
+
+    // Nothing before Check; then the facts, also in offline mode.
+    assert!(phone::phone_results(flow.state()).unwrap().is_empty());
+    cmd::set_offline(flow.state(), SetFlag { enabled: true }).unwrap();
+    let results = phone::check_phones(flow.state()).unwrap();
+    cmd::set_offline(flow.state(), SetFlag { enabled: false }).unwrap();
+    assert_eq!(results.len(), 2);
+    let quebec = &results[0].facts;
+    assert!(quebec.valid && quebec.read_as_plus_one);
+    assert_eq!(quebec.region.as_deref(), Some("CA"));
+    assert_eq!(quebec.area.as_ref().map(|a| a.fr.as_str()), Some("Québec"));
+    assert_eq!(quebec.line_type, LineType::FixedLineOrMobile);
+    assert_eq!(results[1].facts.region.as_deref(), Some("GB"));
+    assert!(!wire(&results).contains("5550123") && !wire(&results).contains("79460958"));
+    assert_eq!(phone::phone_results(flow.state()).unwrap(), results);
+    // The full number only on request.
+    let formats = phone::phone_formats(flow.state(), PhoneRef { id: results[0].id }).unwrap();
+    assert_eq!(formats.e164, "+15145550123");
+
+    // Nothing was sent and nothing is in the Network ledger.
+    assert!(flow.requests().await.is_empty());
+    assert!(data::get_ledger(flow.state()).entries.is_empty());
+    // Not in the score or the history.
+    assert_eq!(cmd::latest_scan(flow.state()).unwrap(), None);
+    assert!(data::get_history(flow.state()).unwrap().entries.is_empty());
+
+    // "Add to my plan": step ids only.
+    for step in [
+        PhoneStep::CarrierPin,
+        PhoneStep::DoNotCall,
+        PhoneStep::CarrierPin,
+    ] {
+        phone::add_phone_step(flow.state(), PhoneStepPayload { step }).unwrap();
+    }
+    let plan = cmd::get_action_plan(flow.state()).unwrap();
+    let keys: Vec<&str> = plan.steps.iter().map(|s| s.key.as_str()).collect();
+    assert_eq!(keys, ["phone:pin", "phone:dncl"]);
+    let saved = cmd::with_db(&flow.state(), |db| {
+        Ok(vestige_session::profile::read(
+            db,
+            vestige_storage::SettingKey::PlanPhoneSteps,
+        ))
+    })
+    .unwrap();
+    assert_eq!(saved.as_deref(), Some("pin,dncl"));
+
+    // One-off: answered, never kept.
+    let once = phone::check_phone_once(PhonePayload {
+        phone: "+33 6 12 34 56 78".into(),
+    })
+    .unwrap();
+    assert_eq!(once.facts.carrier.as_deref(), Some("SFR"));
+    assert_eq!(cmd::get_profile(flow.state()).unwrap().phones.len(), 2);
+
+    // The number is stored encrypted: not readable in any file of the data folder.
+    let mut read = 0;
+    for file in files_under(&flow.data_dir()) {
+        // The instance lock file is locked while the app runs (and holds nothing).
+        let Ok(bytes) = std::fs::read(&file) else {
+            continue;
+        };
+        read += 1;
+        assert!(!contains(&bytes, "5145550123"), "{}", file.display());
+    }
+    assert!(read > 0, "the database file was read");
+
+    // Removal, and the cap.
+    phone::remove_phone(flow.state(), PhoneRef { id: results[1].id }).unwrap();
+    for n in 0..9 {
+        add(&format!("514 555 01{n:02}")).unwrap_or_else(|e| panic!("{n}: {e:?}"));
+    }
+    assert_eq!(add("418 555 0150").err(), Some(IpcError::ProfileFull));
+
+    // Demo mode shows the demo number, never the saved ones.
+    cmd::set_demo(flow.state(), SetFlag { enabled: true }).unwrap();
+    let demo = phone::check_phones(flow.state()).unwrap();
+    assert_eq!(demo.len(), 1);
+    assert_eq!(demo[0].facts.masked, "+1 ••• ••• ••23");
+    assert!(flow.requests().await.is_empty());
+}

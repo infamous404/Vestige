@@ -30,6 +30,9 @@ pub struct JsonOptions {
     pub app_version: String,
     /// The day of the export (no time of day).
     pub exported_on: Option<CalendarDate>,
+    /// Facts of the user's phone numbers (masked; area, carrier and time zones only with
+    /// `full_details`).
+    pub phones: Vec<vestige_core::phone::PhoneFacts>,
 }
 
 fn calendar(d: CalendarDate) -> String {
@@ -170,6 +173,28 @@ pub fn export(scan: &ScanResult, plan: &[PlanStep], options: &JsonOptions) -> Va
         })
         .collect();
 
+    let phones: Vec<Value> = options
+        .phones
+        .iter()
+        .enumerate()
+        .map(|(i, f)| {
+            let mut v = json!({
+                "label": format!("Phone {}", i + 1),
+                "masked": f.masked,
+                "valid": f.valid,
+                "country_code": f.country_code,
+                "region": f.region,
+                "line_type": f.line_type.id(),
+            });
+            if options.full_details {
+                v["area"] = json!(f.area.as_ref().map(|a| &a.en));
+                v["original_carrier"] = json!(f.carrier);
+                v["time_zones"] = json!(f.time_zones);
+            }
+            v
+        })
+        .collect();
+
     json!({
         "format": FORMAT,
         "schema_version": SCHEMA_VERSION,
@@ -191,6 +216,7 @@ pub fn export(scan: &ScanResult, plan: &[PlanStep], options: &JsonOptions) -> Va
         "findings": findings,
         "breaches": breaches,
         "profiles": profiles,
+        "phones": phones,
         "plan": plan,
     })
 }

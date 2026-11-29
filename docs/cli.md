@@ -29,6 +29,8 @@ is `vestige`.
 | `vestige profile add-username` | Adds the username read from standard input | No |
 | `vestige profile remove-email <n>` | Removes address number `n` (and its saved lookup) | No |
 | `vestige profile remove-username <n>` | Removes username number `n` | No |
+| `vestige profile add-phone` | Adds the phone number read from standard input (without `+`, read as +1) | No |
+| `vestige profile remove-phone <n>` | Removes phone number `n` | No |
 | `vestige consent` | Shows the disclaimer; type `yes` (or `oui`) to agree | No |
 | `vestige check` | Checks your exposure now and prints the report | Yes: the same services as the app |
 | `vestige report` | The latest report | No |

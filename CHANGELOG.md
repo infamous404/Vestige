@@ -5,6 +5,16 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### Phone numbers
+- Add your own phone number to Your information: Check shows what the number itself reveals
+  (valid or not, formats, country, area, line type, original carrier, time zones, and what
+  someone can learn from it), for every country in Google's libphonenumber data, fully offline.
+  Nothing is sent; it does not change the score.
+- "Add to my plan" offers steps based on official pages (carrier PIN or port lock, sign-in codes
+  from an app, the National Do Not Call List for Canadian numbers).
+- Advanced: every field, "Show the full number", and "Check a number once, without saving it".
+- Numbers are stored encrypted and masked everywhere (Home, PDF, JSON, command-line tool).
+
 ### Rough edges fixed (UI v3)
 - Home's main action (Check, or Show me how after a result) is visible without scrolling at
   the default window size.

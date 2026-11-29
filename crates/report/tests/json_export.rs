@@ -35,6 +35,33 @@ fn options(full_details: bool) -> JsonOptions {
             month: 11,
             day: 18,
         }),
+        phones: vec![fake_phone()],
+    }
+}
+
+/// A Quebec number in NANPA's fiction range, as `vestige-phone` reads it.
+fn fake_phone() -> vestige_core::phone::PhoneFacts {
+    use vestige_core::connections::Localized;
+    let quebec = Localized {
+        en: "Quebec".into(),
+        fr: "Québec".into(),
+    };
+    vestige_core::phone::PhoneFacts {
+        masked: "+1 ••• ••• ••23".into(),
+        valid: true,
+        possible: true,
+        country_code: 1,
+        region: Some("CA".into()),
+        country: Some(Localized {
+            en: "Canada".into(),
+            fr: "Canada".into(),
+        }),
+        area: Some(quebec.clone()),
+        area_broad: Some(quebec),
+        line_type: vestige_core::phone::LineType::FixedLineOrMobile,
+        carrier: None,
+        time_zones: vec!["America/Toronto".into()],
+        read_as_plus_one: true,
     }
 }
 
@@ -52,6 +79,13 @@ fn exports_match_the_schema_with_and_without_full_details() {
         assert!(found.as_array().is_some_and(|a| !a.is_empty()));
         // Profile addresses only with full details.
         assert_eq!(found[0].get("url").is_some(), full);
+        // Phones: masked always; area, carrier and time zones only with full details.
+        let phone = &value["phones"][0];
+        assert_eq!(phone["masked"], "+1 ••• ••• ••23");
+        assert_eq!(phone["line_type"], "fixed-or-mobile");
+        assert_eq!(phone.get("area").is_some(), full);
+        assert_eq!(phone.get("time_zones").is_some(), full);
+        assert!(!value.to_string().contains("5550123"));
     }
 }
 

@@ -89,6 +89,7 @@ fn emails_are_masked_and_profile_addresses_left_out_by_default() {
             result.emails[0].email_ref.clone(),
             "sample.user@example.com".into(),
         )],
+        phones: Vec::new(),
     };
     let text = all_text(&blocks(Locale::EnCa, &full));
     assert!(text.contains("sample.user@example.com"));
@@ -124,4 +125,44 @@ fn email_addresses_are_numbered() {
     assert!(english.contains("Email 1 ("), "{english}");
     let french = all_text(&blocks(Locale::FrCa, &ReportOptions::default()));
     assert!(french.contains("Courriel 1 ("), "{french}");
+}
+
+#[test]
+fn phones_are_masked_and_their_area_only_with_full_details() {
+    use vestige_core::connections::Localized;
+    let facts = vestige_core::phone::PhoneFacts {
+        masked: "+44 ••• ••• ••58".into(),
+        valid: true,
+        possible: true,
+        country_code: 44,
+        region: Some("GB".into()),
+        country: Some(Localized {
+            en: "United Kingdom".into(),
+            fr: "Royaume-Uni".into(),
+        }),
+        area: Some(Localized {
+            en: "London".into(),
+            fr: "London".into(),
+        }),
+        area_broad: None,
+        line_type: vestige_core::phone::LineType::FixedLine,
+        carrier: None,
+        time_zones: vec!["Europe/London".into()],
+        read_as_plus_one: false,
+    };
+    let masked = ReportOptions {
+        phones: vec![facts],
+        ..ReportOptions::default()
+    };
+    let text = all_text(&blocks(Locale::EnCa, &masked));
+    assert!(text.contains("Phone 1 (+44 ••• ••• ••58): Landline, United Kingdom"));
+    assert!(!text.contains("London"), "no area without full details");
+    assert!(text.contains("do not change the score"));
+    let full = ReportOptions {
+        full_details: true,
+        ..masked
+    };
+    let text = all_text(&blocks(Locale::FrCa, &full));
+    assert!(text.contains("Téléphone 1 (+44 ••• ••• ••58)") && text.contains("Royaume-Uni"));
+    assert!(text.contains("London") && text.contains("Europe/London"));
 }

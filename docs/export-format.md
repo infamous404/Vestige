@@ -28,7 +28,8 @@ JSON file. The file is not encrypted: treat it like the PDF report.
 | `findings` | array | Every scored finding (below). |
 | `breaches` | array | Each breach once: `id`, `title`, `date` (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`, or null), `verified`, `data` (kinds of data exposed; unknown provider labels as `{"other": "…"}`). |
 | `profiles` | object or null | Latest username check: `dataset`, `checked_at`, `planned`, `checked`, `uncertain` (count of results that could not be confirmed either way), `found` (each: `site`, `category`, `sensitive`, masked `username`, and `url` only with full details). |
-| `plan` | array | Action plan steps in order: `key` (stable), `kind`, `resolved`. |
+| `phones` | array | The user's own phone numbers, worked out offline: `label` (`Phone 1`…), `masked` (`+1 ••• ••• ••23`), `valid`, `country_code`, `region` (ISO code or null), `line_type` (`fixed`, `mobile`, `fixed-or-mobile`, `toll-free`, `premium`, `shared-cost`, `voip`, `personal`, `pager`, `uan`, `voicemail`, `unknown`); with full details also `area` (English name as in the data, or null), `original_carrier` (or null) and `time_zones`. Added after the first schema; older files have none. |
+| `plan` | array | Action plan steps in order: `key` (stable), `kind` (`phone` for a phone step: key `phone:pin`, `phone:app-codes` or `phone:dncl`), `resolved`. |
 
 ## Findings, stable IDs and confidence
 

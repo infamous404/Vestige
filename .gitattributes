@@ -9,3 +9,5 @@
 # Third-party datasets: keep byte-for-byte (their SHA-256 is checked by tests).
 crates/wmn-data/data/* -text
 crates/wmn-data/LICENSE.md -text
+# Third-party datasets: libphonenumber files byte for byte (SHA-256 checked by tests).
+crates/phone-data/data/** -text

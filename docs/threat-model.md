@@ -47,6 +47,7 @@ Everything below is in the encrypted database, on your computer only.
 
 | What | Kept until |
 |---|---|
+| Your phone numbers (E.164 form, and whether you typed them without `+`) | You remove them. At most 10. Their facts (country, area, line type, original carrier, time zones) are worked out again on this computer at every Check and never stored. |
 | Your email addresses and usernames | You remove them. Removing an email address also deletes its saved lookup and rebuilds the latest result (and score) without it. |
 | The latest result, in full (masked email addresses, breach details, the addresses of public profiles found) | The next check replaces it. Only one full result exists at a time. |
 | History: one entry per check, with the score, the level, the date, and the *names* of the breaches and sites found | 24 months, then deleted automatically. You can delete an entry or the whole history at any time. An entry never holds an email address (not even masked), a username, a profile address or anything about a password beyond "found / not found". |
@@ -54,6 +55,8 @@ Everything below is in the encrypted database, on your computer only.
 | "Resolved" marks of the action plan, settings | You delete all data. |
 | A password you check | Never stored. |
 | "Add to my plan" after the Password maker found a password in leaks | Only the number of times it was seen (setting `plan.password_step`), until you delete all data. Never the password, its hash or its prefix. |
+| "Add to my plan" on a phone result | Only the step ids (setting `plan.phone_steps`, e.g. `pin,dncl`), until you delete all data. Never the number. |
+| "Check a number once, without saving it" | Never stored: the facts and formats stay on the page until you leave it. Not in the history, the score, the PDF or the export. |
 | "Check this username" (one typed username, no profile needed) | Never stored. The result (site names, outcomes, masked username, public addresses of found sites) stays in memory until the next one-off check, "Delete all my data", or closing Vestige. Not in the history, the score, the PDF or the export. The username itself is dropped when the check ends. |
 | The per-site list of a username check (site, outcome, reason, HTTP status) | Part of the latest result: replaced by the next check. Holds no username and no profile address. |
 | A generated password (password generator) | Never stored, logged, added to the history, the PDF or the Network ledger. Only the generator's options (length, character kinds) are saved, in the encrypted database. |
@@ -327,6 +330,14 @@ all 8 flags present, real data folder unchanged. This time the profile folder wa
 right after the app closed (WebView2 had not released it yet); it is deleted at the next start.
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
+
+**Measurement of 2026-11-28, after phone numbers** (`cargo xtask release --no-bundle`, then
+`cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0 connections; WebView2 0
+connections during this run; Chromium's log 0 hosts besides `tauri.localhost` /
+`ipc.localhost`. All 8 flags present, real data folder unchanged. No check was started (the
+phone check sends nothing; the flow test proves it with a mock server and the ledger). Built
+files scanned: nothing found. `vestige-app.exe` grew from 42,544 KiB to 50,258 KiB with the
+phone data and metadata.
 
 **Measurement of 2026-11-28, after the rough-edge fixes** (`cargo xtask release --no-bundle`,
 then `cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0 connections; WebView2 0
@@ -684,6 +695,33 @@ desktop, an SSH session), Vestige refuses to open its data and says why, in the 
   Vestige's, and is not in the Network ledger.
 - This is the only place in Vestige's code that starts another program; a test fails if any
   other file does (`xtask/tests/workspace_guard.rs`).
+
+## Phone numbers
+
+Your own phone numbers are read **entirely on this computer**, from data bundled in the program:
+the libphonenumber metadata inside the `rlibphonenumber` crate (validity, line type, region,
+formats) and Google's geocoding, carrier and time-zone files in `crates/phone-data`
+(libphonenumber 9.0.44, unmodified, SHA-256 checked). Nothing is sent: the phone crates have no
+network crate (guard test), the flow test checks that no request reaches the mock server and
+that the Network ledger stays empty, and offline mode does not block it.
+
+- **Stored** encrypted (E.164 only), shown masked everywhere (`+1 ••• ••• ••23`): Home, the PDF,
+  the JSON export and the command-line tool. The full number reaches the window only when you
+  type it, or after "Show the full number" (Advanced), for that one number.
+- **Not in the score or the history:** there is no leak data for numbers.
+- **Exports:** masked number, country and line type. Area, original carrier and time zones only
+  with "full details", because an area can point to where someone lives.
+- **Logs:** never the number. `rlibphonenumber` traces numbers through the `log` crate; Vestige
+  installs no `log` logger, and builds with every `log` macro compiled out
+  (`max_level_off`), both checked by a guard test.
+- **Honest limits shown in the app:** the area is where the number was given out, not where you
+  live; the original carrier may no longer be the carrier; for Canada and the US the data
+  cannot tell landline from mobile, and has no carrier data; a field the data does not have
+  says "Not in the data for this country". The data is from 2026-11-20 and refreshed before
+  each release.
+- **Plan steps** (only with "Add to my plan"): each is based on an official page read on
+  2026-11-28 and shown as text on My plan (Office of the Privacy Commissioner of Canada,
+  Canadian Centre for Cyber Security, National Do Not Call List); Vestige never opens them.
 
 ## The command-line tool
 

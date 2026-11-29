@@ -43,6 +43,10 @@ impl I18n {
                     self.text_with_strings(body, &[("service", title.clone()), ("date", date)]),
                 )
             }
+            StepKind::Phone { step } => (
+                self.text(step.message_ids().0, None),
+                self.text(step.message_ids().1, None),
+            ),
             StepKind::PublicProfile {
                 site,
                 username,

@@ -130,6 +130,26 @@
         }
       ]
     },
+    "phones": {
+      "type": "array",
+      "description": "The user's own phone numbers, worked out offline. Optional: older exports have none. Area, original carrier and time zones only with full details.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "masked", "valid", "country_code", "region", "line_type"],
+        "properties": {
+          "label": { "type": "string" },
+          "masked": { "type": "string" },
+          "valid": { "type": "boolean" },
+          "country_code": { "type": "integer", "minimum": 1 },
+          "region": { "type": ["string", "null"] },
+          "line_type": { "enum": ["fixed", "mobile", "fixed-or-mobile", "toll-free", "premium", "shared-cost", "voip", "personal", "pager", "uan", "voicemail", "unknown"] },
+          "area": { "type": ["string", "null"] },
+          "original_carrier": { "type": ["string", "null"] },
+          "time_zones": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
     "plan": {
       "type": "array",
       "items": {

@@ -720,8 +720,7 @@ fn home_has_one_check_and_says_why_it_cannot_run() {
     assert_eq!(checks, 1, "Home has exactly one button that starts a check");
     let info = read("app/ui/src/pages/dashboard/info.rs");
     assert!(
-        info.contains("Phone,")
-            && info.contains("const OFFERED: [Self; 2] = [Self::Email, Self::Username];")
+        info.contains("const OFFERED: [Self; 3] = [Self::Email, Self::Username, Self::Phone];")
     );
     let generator = read("app/ui/src/pages/generator.rs");
     for needed in [
@@ -808,6 +807,8 @@ fn every_crate_has_a_licence_and_the_notice_is_present() {
         "Inter",
         "CC BY 4.0",
         "CC BY-SA 4.0",
+        "libphonenumber",
+        "Open Government Licence",
     ] {
         assert!(notice.contains(credit), "NOTICE lacks {credit}");
     }
@@ -891,4 +892,63 @@ fn workflows_are_pinned_read_only_and_release_only_on_tags() {
         "release.yml must run only on a version tag"
     );
     assert!(release.contains("draft: true"));
+}
+
+/// Phone numbers (`docs/design/phone-lookup.md`) are worked out offline: the phone crates have
+/// no network crate, every `log` macro is compiled out (rlibphonenumber traces numbers through
+/// `log`), no `log` logger is ever installed, nothing logs a number, and the window's data
+/// version matches the bundled data.
+#[test]
+fn phone_numbers_stay_offline_and_out_of_logs() {
+    for manifest in ["crates/phone/Cargo.toml", "crates/phone-data/Cargo.toml"] {
+        let text = read(manifest);
+        for crate_name in ["reqwest", "hyper", "ureq", "vestige-providers", "tokio"] {
+            assert!(
+                !text.contains(crate_name),
+                "{manifest} depends on {crate_name}"
+            );
+        }
+    }
+    let phone = read("crates/phone/Cargo.toml");
+    assert!(phone.contains("features = [\"max_level_off\", \"release_max_level_off\"]"));
+    assert!(phone.contains("rlibphonenumber = { version = \"=2.2.17\" }"));
+    let lock = read("Cargo.lock");
+    for logger in [
+        "tracing-log",
+        "env_logger",
+        "simple_logger",
+        "log4rs",
+        "fern",
+    ] {
+        assert!(
+            !lock.contains(&format!("name = \"{logger}\"")),
+            "{logger} would print rlibphonenumber's traces"
+        );
+    }
+    for path in [
+        "crates/phone/src/lib.rs",
+        "crates/session/src/profile.rs",
+        "app/src-tauri/src/commands_phone.rs",
+    ] {
+        let src = read(path);
+        for line in src.lines().filter(|l| l.contains("tracing::")) {
+            assert!(
+                !line.contains("phone")
+                    || line.contains("(\"") && !line.contains("%") && !line.contains("?"),
+                "{path}: a log line may name a number: {line}"
+            );
+        }
+    }
+    let ui = read("app/ui/src/pages/dashboard/phones.rs");
+    let data = read("crates/phone-data/src/lib.rs");
+    for (name, value) in [("DATA_VERSION", "9.0.44"), ("DATA_DATE", "2026-11-20")] {
+        assert!(
+            ui.contains(&format!("const {name}: &str = \"{value}\";")),
+            "{name}"
+        );
+        assert!(
+            data.contains(&format!("\"{value}\"")),
+            "{name} in the data crate"
+        );
+    }
 }

@@ -5,7 +5,8 @@
 //!   blocks and the Advanced side of `if advanced.get() { … }` choices;
 //! - message ids that enums hand to the window (`message_id`, `help_message_id`, `title_id` in
 //!   `app/ipc` and `vestige-core`: errors, reasons, purposes, outcomes, categories);
-//! - the "Is this normal?" texts the `Explainer` builds for My computer.
+//! - the "Is this normal?" texts the `Explainer` builds for My computer, and the phone cards'
+//!   "What someone can learn from this number".
 //!
 //! The scan errs on the side of measuring too much (a few Advanced-only texts are measured too).
 //! Left out, each with its reason: attributions and credits (wording required by the data
@@ -228,13 +229,15 @@ fn simple_ids() -> BTreeSet<String> {
     rust_files(&root().join("crates/core/src"), &mut enums);
     for path in enums {
         let src = std::fs::read_to_string(&path).unwrap();
-        for name in ["message_id", "help_message_id", "title_id"] {
+        for name in ["message_id", "message_ids", "help_message_id", "title_id"] {
             for body in fn_bodies(&src, name) {
                 ids.extend(id_literals(&body));
             }
         }
     }
-    let explainer = std::fs::read_to_string(root().join("crates/i18n/src/summary.rs")).unwrap();
+    let mut explainer = std::fs::read_to_string(root().join("crates/i18n/src/summary.rs")).unwrap();
+    // Home's phone cards: "What someone can learn from this number" (both views).
+    explainer.push_str(&std::fs::read_to_string(root().join("crates/i18n/src/phone.rs")).unwrap());
     // Home shows the report summary and its key exposures in both views (owner, 2026-11-28).
     for name in [
         "connections_brief",
@@ -245,6 +248,7 @@ fn simple_ids() -> BTreeSet<String> {
         "connections_notes_lines",
         "key_exposure",
         "profile_sentences",
+        "phone_reveal_lines",
     ] {
         for body in fn_bodies(&explainer, name) {
             ids.extend(id_literals(&body));

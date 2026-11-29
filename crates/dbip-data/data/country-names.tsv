@@ -1,0 +1,253 @@
+# Country names derived from IP Geolocation by DB-IP (DB-IP Lite 2026-11, CC BY 4.0), by
+# crates/connections/examples/country_names.rs. Do not edit by hand.
+AD	Andorra	Andorre
+AE	United Arab Emirates	Émirats arabes unis
+AF	Afghanistan	Afghanistan
+AG	Antigua and Barbuda	Antigua-et-Barbuda
+AI	Anguilla	Anguilla
+AL	Albania	Albanie
+AM	Armenia	Arménie
+AO	Angola	Angola
+AQ	Antarctica	Antarctique
+AR	Argentina	Argentine
+AS	American Samoa	Samoa américaines
+AT	Austria	Autriche
+AU	Australia	Australie
+AW	Aruba	Aruba
+AX	Aland Islands	Åland, Îles
+AZ	Azerbaijan	Azerbaïdjan
+BA	Bosnia and Herzegovina	Bosnie-Herzégovine
+BB	Barbados	Barbade
+BD	Bangladesh	Bangladesh
+BE	Belgium	Belgique
+BF	Burkina Faso	Burkina Faso
+BG	Bulgaria	Bulgarie
+BH	Bahrain	Bahreïn
+BI	Burundi	Burundi
+BJ	Benin	Bénin
+BL	Saint Barthelemy	Saint-Barthélémy
+BM	Bermuda	Bermudes
+BN	Brunei	Brunéi Darussalam
+BO	Bolivia	Bolivie, État Plurinational de
+BQ	Bonaire, Saint Eustatius and Saba 	Bonaire, Saint-Eustache et Saba
+BR	Brazil	Brésil
+BS	Bahamas	Bahamas
+BT	Bhutan	Bhoutan
+BV	Bouvet Island	Bouvet, Île
+BW	Botswana	Botswana
+BY	Belarus	Bélarus
+BZ	Belize	Belize
+CA	Canada	Canada
+CC	Cocos Islands	Cocos (Keeling), Îles
+CD	Democratic Republic of the Congo	République démocratique du Congo
+CF	Central African Republic	Centrafricaine, République
+CG	Republic of the Congo	Congo
+CH	Switzerland	Suisse
+CI	Ivory Coast	Côte d’Ivoire
+CK	Cook Islands	Îles Cook
+CL	Chile	Chili
+CM	Cameroon	Cameroun
+CN	China	Chine
+CO	Colombia	Colombie
+CR	Costa Rica	Costa Rica
+CU	Cuba	Cuba
+CV	Cabo Verde	Cap-Vert
+CW	Curacao	Curaçao
+CX	Christmas Island	Christmas, Île
+CY	Cyprus	Chypre
+CZ	Czechia	Tchèque, République
+DE	Germany	Allemagne
+DJ	Djibouti	Djibouti
+DK	Denmark	Danemark
+DM	Dominica	Dominique
+DO	Dominican Republic	Dominicaine, République
+DZ	Algeria	Algérie
+EC	Ecuador	Équateur
+EE	Estonia	Estonie
+EG	Egypt	Égypte
+EH	Western Sahara	Sahara occidental
+ER	Eritrea	Érythrée
+ES	Spain	Espagne
+ET	Ethiopia	Éthiopie
+FI	Finland	Finlande
+FJ	Fiji	Fidji
+FK	Falkland Islands	Falkland, Îles (Malvinas)
+FM	Micronesia	Micronésie, États Fédérés de
+FO	Faroe Islands	Féroé, Îles
+FR	France	France
+GA	Gabon	Gabon
+GB	United Kingdom	Royaume-Uni
+GD	Grenada	Grenade
+GE	Georgia	Géorgie
+GF	French Guiana	Guyane Française
+GG	Guernsey	Guernesey
+GH	Ghana	Ghana
+GI	Gibraltar	Gibraltar
+GL	Greenland	Groenland
+GM	Gambia	Gambie
+GN	Guinea	Guinée
+GP	Guadeloupe	Guadeloupe
+GQ	Equatorial Guinea	Guinée équatoriale
+GR	Greece	Grèce
+GS	South Georgia and the South Sandwich Islands	Géorgie du Sud et les îles Sandwich du Sud
+GT	Guatemala	Guatemala
+GU	Guam	Guam
+GW	Guinea-Bissau	Guinée-Bissau
+GY	Guyana	Guyana
+HK	Hong Kong	R.A.S. chinoise de Hong Kong
+HM	Heard Island and McDonald Islands	Heard et MacDonald, Îles
+HN	Honduras	Honduras
+HR	Croatia	Croatie
+HT	Haiti	Haïti
+HU	Hungary	Hongrie
+ID	Indonesia	Indonésie
+IE	Ireland	Irlande
+IL	Israel	Israël
+IM	Isle of Man	Île de Man
+IN	India	Inde
+IO	British Indian Ocean Territory	Océan Indien, Territoire Britannique de L'
+IQ	Iraq	Irak
+IR	Iran	Iran, République Islamique d'
+IS	Iceland	Islande
+IT	Italy	Italie
+JE	Jersey	Jersey
+JM	Jamaica	Jamaïque
+JO	Jordan	Jordanie
+JP	Japan	Japon
+KE	Kenya	Kenya
+KG	Kyrgyzstan	Kirghizistan
+KH	Cambodia	Cambodge
+KI	Kiribati	Kiribati
+KM	Comoros	Comores
+KN	Saint Kitts and Nevis	Saint-Kitts-et-Nevis
+KP	North Korea	Corée, République Populaire Démocratique de
+KR	South Korea	Corée, République de
+KW	Kuwait	Koweït
+KY	Cayman Islands	Caïmanes, Îles
+KZ	Kazakhstan	Kazakhstan
+LA	Laos	Lao, République Démocratique Populaire
+LB	Lebanon	Liban
+LC	Saint Lucia	Sainte-Lucie
+LI	Liechtenstein	Liechtenstein
+LK	Sri Lanka	Sri Lanka
+LR	Liberia	Libéria
+LS	Lesotho	Lesotho
+LT	Lithuania	Lituanie
+LU	Luxembourg	Luxembourg
+LV	Latvia	Lettonie
+LY	Libya	Libye
+MA	Morocco	Maroc
+MC	Monaco	Monaco
+MD	Moldova	Moldavie
+ME	Montenegro	Monténégro
+MF	Saint Martin	Saint-Martin (Partie Française)
+MG	Madagascar	Madagascar
+MH	Marshall Islands	Marshall, Îles
+MK	North Macedonia	Macédoine, L'ex-république Yougoslave de
+ML	Mali	Mali
+MM	Myanmar	Myanmar
+MN	Mongolia	Mongolie
+MO	Macao	R.A.S. chinoise de Macao
+MP	Northern Mariana Islands	Mariannes du Nord, Îles
+MQ	Martinique	Martinique
+MR	Mauritania	Mauritanie
+MS	Montserrat	Montserrat
+MT	Malta	Malte
+MU	Mauritius	Maurice
+MV	Maldives	Maldives
+MW	Malawi	Malawi
+MX	Mexico	Mexique
+MY	Malaysia	Malaisie
+MZ	Mozambique	Mozambique
+NA	Namibia	Namibie
+NC	New Caledonia	Nouvelle-Calédonie
+NE	Niger	Niger
+NF	Norfolk Island	Norfolk, Île
+NG	Nigeria	Nigéria
+NI	Nicaragua	Nicaragua
+NL	The Netherlands	Pays-Bas
+NO	Norway	Norvège
+NP	Nepal	Népal
+NR	Nauru	Nauru
+NU	Niue	Niue
+NZ	New Zealand	Nouvelle-Zélande
+OM	Oman	Oman
+PA	Panama	Panama
+PE	Peru	Pérou
+PF	French Polynesia	Polynésie française
+PG	Papua New Guinea	Papouasie-Nouvelle-Guinée
+PH	Philippines	Philippines
+PK	Pakistan	Pakistan
+PL	Poland	Pologne
+PM	Saint Pierre and Miquelon	Saint-Pierre-et-Miquelon
+PN	Pitcairn	Pitcairn
+PR	Puerto Rico	Porto Rico
+PS	Palestinian Territory	État de Palestine
+PT	Portugal	Portugal
+PW	Palau	Palaos
+PY	Paraguay	Paraguay
+QA	Qatar	Qatar
+RE	Reunion	Réunion
+RO	Romania	Roumanie
+RS	Serbia	Serbie
+RU	Russia	Russie, Fédération de
+RW	Rwanda	Rwanda
+SA	Saudi Arabia	Arabie saoudite
+SB	Solomon Islands	Salomon, Îles
+SC	Seychelles	Seychelles
+SD	Sudan	Soudan
+SE	Sweden	Suède
+SG	Singapore	Singapour
+SH	Saint Helena	Sainte-Hélène
+SI	Slovenia	Slovénie
+SJ	Svalbard and Jan Mayen	Svalbard et Île Jan Mayen
+SK	Slovakia	Slovaquie
+SL	Sierra Leone	Sierra Leone
+SM	San Marino	Saint-Marin
+SN	Senegal	Sénégal
+SO	Somalia	Somalie
+SR	Suriname	Suriname
+SS	South Sudan	Soudan du Sud
+ST	Sao Tome and Principe	Sao Tomé-et-Principe
+SV	El Salvador	El Salvador
+SX	Sint Maarten	Saint-Martin (Partie Néerlandaise)
+SY	Syria	Syrienne, République Arabe
+SZ	Eswatini	Swaziland
+TC	Turks and Caicos Islands	Turks et Caïques, Îles
+TD	Chad	Tchad
+TF	French Southern Territories	Terres australes françaises
+TG	Togo	Togo
+TH	Thailand	Thaïlande
+TJ	Tajikistan	Tadjikistan
+TK	Tokelau	Tokelau
+TL	Timor Leste	Timor-Leste
+TM	Turkmenistan	Turkménistan
+TN	Tunisia	Tunisie
+TO	Tonga	Tonga
+TR	Turkey	Turquie
+TT	Trinidad and Tobago	Trinité-et-Tobago
+TV	Tuvalu	Tuvalu
+TW	Taiwan	Taïwan, Province de Chine
+TZ	Tanzania	Tanzanie, République Unie de
+UA	Ukraine	Ukraine
+UG	Uganda	Ouganda
+UM	United States Minor Outlying Islands	Îles mineures éloignées des États-Unis
+US	United States	États-Unis
+UY	Uruguay	Uruguay
+UZ	Uzbekistan	Ouzbékistan
+VA	Vatican	État de la Cité du Vatican
+VC	Saint Vincent and the Grenadines	Saint-Vincent-et-les Grenadines
+VE	Venezuela	Venezuela, République Bolivarienne du
+VG	British Virgin Islands	Îles Vierges britanniques
+VI	U.S. Virgin Islands	Îles Vierges des États-Unis
+VN	Vietnam	Viêt Nam
+VU	Vanuatu	Vanuatu
+WF	Wallis and Futuna	Wallis-et-Futuna
+WS	Samoa	Samoa
+XK	Kosovo	Kosovo
+YE	Yemen	Yémen
+YT	Mayotte	Mayotte
+ZA	South Africa	Afrique du Sud
+ZM	Zambia	Zambie
+ZW	Zimbabwe	Zimbabwe
+ZZ	Undefined	Undefined

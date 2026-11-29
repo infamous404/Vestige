@@ -20,6 +20,11 @@ pub const ASN_MMDB: &[u8] = include_bytes!("../data/dbip-asn-lite-2026-11.mmdb")
 pub const COUNTRY_SHA256: &str = "145ce5dfb812d8de28547e6289bb5c5f8b3df2f1dea21d324d5b575e0431311f";
 pub const ASN_SHA256: &str = "81565a450281c949fc83745f5ec9cfea70b035163b1152b055645884765d153d";
 
+/// ISO code → English and French country names, derived from [`COUNTRY_MMDB`] by
+/// `crates/connections/examples/country_names.rs` (`code<TAB>en<TAB>fr` lines, `#` comments).
+/// Same licence and attribution as the database.
+pub const COUNTRY_NAMES: &str = include_str!("../data/country-names.tsv");
+
 /// Edition (DB-IP releases the Lite databases monthly).
 pub const EDITION: &str = "2026-11";
 

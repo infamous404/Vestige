@@ -363,9 +363,22 @@ pub(crate) fn get_action_plan(state: State<'_, AppState>) -> CmdResult<ActionPla
             } else {
                 read(db, SettingKey::PlanPasswordStep).and_then(|v| v.parse::<u64>().ok())
             };
-            Ok((demo, scan, resolved, added))
+            let phone = if demo {
+                Vec::new()
+            } else {
+                crate::commands_phone::added_steps(read(db, SettingKey::PlanPhoneSteps))
+            };
+            Ok((demo, scan, resolved, (added, phone)))
         })?
     };
+    let (added, phone_steps) = added;
+    let phone_steps: Vec<vestige_core::plan::PlanStep> = phone_steps
+        .into_iter()
+        .map(|step| vestige_core::plan::PlanStep {
+            key: step.key(),
+            kind: StepKind::Phone { step },
+        })
+        .collect();
     let added_step = added.map(|times_seen| vestige_core::plan::PlanStep {
         key: ADDED_PASSWORD_STEP.into(),
         kind: StepKind::LeakedPassword { times_seen },
@@ -373,7 +386,7 @@ pub(crate) fn get_action_plan(state: State<'_, AppState>) -> CmdResult<ActionPla
     let Some(scan) = scan else {
         return Ok(ActionPlanView {
             demo,
-            steps: added_step.into_iter().collect(),
+            steps: added_step.into_iter().chain(phone_steps).collect(),
             resolved,
             ..ActionPlanView::default()
         });
@@ -388,6 +401,7 @@ pub(crate) fn get_action_plan(state: State<'_, AppState>) -> CmdResult<ActionPla
     {
         plan.steps.insert(0, step);
     }
+    plan.steps.extend(phone_steps);
     let used: std::collections::BTreeSet<&str> = plan
         .steps
         .iter()

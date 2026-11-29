@@ -200,6 +200,13 @@ fn numbered_email(t: &Text, n: usize, address: &str) -> String {
     )
 }
 
+fn numbered_phone(t: &Text, n: usize, masked: &str) -> String {
+    format!(
+        "{} ({masked})",
+        t.with("home-item-phone", &[("n", n.to_string())])
+    )
+}
+
 fn numbered_username(t: &Text, n: usize, username: &str) -> String {
     t.with(
         "cli-username-numbered",
@@ -287,7 +294,7 @@ fn profile(
     let t = &s.t;
     match action {
         ProfileAction::Show => {
-            let (emails, usernames) = with_db(&s.storage, |db| {
+            let (emails, usernames, phones) = with_db(&s.storage, |db| {
                 let emails: Vec<String> = if options.full {
                     db.email_entries()
                         .map_err(prof::storage_err)?
@@ -301,13 +308,26 @@ fn profile(
                         .map(|e| e.masked)
                         .collect()
                 };
-                Ok((emails, db.usernames().map_err(prof::storage_err)?))
+                let phones: Vec<String> = if options.full {
+                    db.phone_entries()
+                        .map_err(prof::storage_err)?
+                        .into_iter()
+                        .map(|(_, p, _)| p)
+                        .collect()
+                } else {
+                    prof::profile(db)?
+                        .phones
+                        .into_iter()
+                        .map(|p| p.masked)
+                        .collect()
+                };
+                Ok((emails, db.usernames().map_err(prof::storage_err)?, phones))
             })?;
             if options.full {
                 full_warning(io, t);
                 say(io.out, &format!("! {}", t.t("cli-full-warning")));
             }
-            if emails.is_empty() && usernames.is_empty() {
+            if emails.is_empty() && usernames.is_empty() && phones.is_empty() {
                 say(io.out, &t.t("cli-profile-empty"));
             }
             for (i, email) in emails.iter().enumerate() {
@@ -321,6 +341,42 @@ fn profile(
                 };
                 say(io.out, &numbered_username(t, i + 1, &shown));
             }
+            for (i, phone) in phones.iter().enumerate() {
+                say(io.out, &numbered_phone(t, i + 1, phone));
+            }
+            Ok(Exit::Ok)
+        }
+        ProfileAction::AddPhone => {
+            let Some(mut value) = read_line(io.stdin) else {
+                say(io.err, &t.t("cli-stdin-empty"));
+                return Ok(Exit::Usage);
+            };
+            let outcome = with_db(&s.storage, |db| prof::add_phone(db, &value));
+            value.zeroize();
+            let profile = outcome?;
+            let masked = profile
+                .phones
+                .last()
+                .map(|p| p.masked.clone())
+                .unwrap_or_default();
+            let line = numbered_phone(t, profile.phones.len(), &masked);
+            say(io.out, &t.with("cli-added", &[("item", line)]));
+            Ok(Exit::Ok)
+        }
+        ProfileAction::RemovePhone(n) => {
+            let profile = with_db(&s.storage, prof::profile)?;
+            let Some(entry) = profile.phones.get(n - 1) else {
+                say(io.err, &t.t("cli-error-no-such-number"));
+                return Ok(Exit::Usage);
+            };
+            with_db(&s.storage, |db| prof::remove_phone(db, entry.id))?;
+            say(
+                io.out,
+                &t.with(
+                    "cli-removed",
+                    &[("item", numbered_phone(t, n, &entry.masked))],
+                ),
+            );
             Ok(Exit::Ok)
         }
         ProfileAction::AddEmail | ProfileAction::AddUsername => {
@@ -501,7 +557,7 @@ fn emit_report(
     let t = &s.t;
     let cards = vestige_remediation::load_all().unwrap_or_default();
     let plan = build_plan(result, &cards);
-    let (resolved, full_emails) = with_db(&s.storage, |db| {
+    let (resolved, full_emails, phones) = with_db(&s.storage, |db| {
         let resolved: BTreeSet<String> = db
             .resolved_steps()
             .map_err(prof::storage_err)?
@@ -511,7 +567,16 @@ fn emit_report(
             (Some(keyer), true) => prof::full_emails(db, keyer)?,
             _ => Vec::new(),
         };
-        Ok((resolved, full))
+        // Phone facts are worked out offline from the saved numbers (none in a demo report).
+        let phones = if result.demo {
+            Vec::new()
+        } else {
+            prof::phone_results(db)?
+                .into_iter()
+                .map(|r| r.facts)
+                .collect()
+        };
+        Ok((resolved, full, phones))
     })?;
     if options.full {
         full_warning(io, t);
@@ -522,6 +587,7 @@ fn emit_report(
             resolved,
             app_version: env!("CARGO_PKG_VERSION").to_owned(),
             exported_on: Some(clock::today()),
+            phones,
         };
         let mut text = vestige_report::json::export_text(result, &plan.steps, &json);
         if !text.ends_with('\n') {
@@ -536,6 +602,7 @@ fn emit_report(
             &vestige_report::ReportOptions {
                 full_details: options.full,
                 full_emails,
+                phones,
             },
         );
         let mut text = t.render(&blocks, options.full, options.output.is_some());

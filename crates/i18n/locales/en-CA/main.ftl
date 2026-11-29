@@ -1067,8 +1067,8 @@ home-item-email = Email { $n }
 home-add-email = Add an email address
 home-add-username = Add a username
 home-add-phone = Add a phone number
-home-phone-placeholder = 555-0100
-home-why-empty = Add an email address or a username first.
+home-phone-placeholder = 514 555 0123
+home-why-empty = Add an email address, a username or a phone number first.
 home-why-running = A check is running.
 home-why-offline = Usernames cannot be checked in offline mode.
 home-what-sent = Emails go to one leak service (XposedOrNot). Usernames go to each site on the list, after a notice.
@@ -1096,3 +1096,82 @@ settings-tab-privacy = Privacy and data
 settings-tab-reports = Reports
 settings-tab-about = About
 history-axis = Risk score (higher means more risk)
+## Phone numbers (docs/design/phone-lookup.md)
+home-item-phone = Phone { $n }
+home-phone-hint = For other countries, start with + and the country code.
+home-phone-sent = Phone numbers are read on this computer. Nothing is sent.
+error-invalid-phone = This is not a phone number Vestige can read.
+phone-yes = Yes
+phone-no = No
+phone-valid = Valid number
+phone-possible = Possible length for this country
+phone-format-international = International
+phone-format-national = National
+phone-format-e164 = E.164
+phone-show-full = Show the full number
+phone-hide-full = Hide the full number
+phone-country = Country
+phone-read-as-plus-one = Read as a Canadian or US number (+1), because it has no + at the start.
+phone-area = Area
+phone-area-note = Where the number was given out, not where you live.
+phone-area-data-name = Place names are written as in the data.
+phone-type = Line type
+phone-type-fixed = Landline
+phone-type-mobile = Mobile
+phone-type-fixed-or-mobile = Landline or mobile
+phone-type-toll-free = Toll-free
+phone-type-premium = Premium rate
+phone-type-shared-cost = Shared cost
+phone-type-voip = Internet phone
+phone-type-personal = Personal number
+phone-type-pager = Pager
+phone-type-uan = One number for a company
+phone-type-voicemail = Voicemail
+phone-type-unknown = Unknown
+phone-type-fixed-or-mobile-note = The data cannot tell them apart for this country.
+phone-carrier = Original carrier
+phone-carrier-note = The number may have moved to another one.
+phone-not-in-data = Not in the data for this country
+phone-time-zones = Time zones
+phone-time-zones-many = { $count } time zones, for the whole country code
+phone-data-date = Phone data: libphonenumber { $version } ({ $date })
+phone-learn-title = What someone can learn from this number
+phone-learn-place = { $type ->
+    [mobile] This is a mobile number from { $place }.
+    [fixed] This is a landline number from { $place }.
+    [fixed-or-mobile] This is a landline or mobile number from { $place }.
+    [toll-free] This is a toll-free number from { $place }.
+    [premium] This is a premium rate number from { $place }.
+    [shared-cost] This is a shared cost number from { $place }.
+    [voip] This is an internet phone number from { $place }.
+    [personal] This is a personal number from { $place }.
+    [pager] This is a pager number from { $place }.
+    [uan] This is a company number from { $place }.
+    [voicemail] This is a voicemail number from { $place }.
+   *[unknown] This is a number from { $place }.
+}
+phone-learn-no-name = The number itself does not show your name or address.
+phone-learn-lists = But many sites and lists link numbers to names. Anyone who has it can call or text you.
+phone-learn-codes = A mobile number also gets sign-in codes. Protect it at your carrier.
+phone-learn-not-valid = This number is not in use in Vestige’s data. It shows nothing more.
+phone-show-more = Show more
+phone-show-less = Show less
+phone-no-score = Phone numbers do not change the score. There is no leak data for them.
+phone-add-plan = Add to my plan
+phone-added = Added to your plan.
+phone-once-link = Check a number once, without saving it
+phone-once-help = The number stays on this page only. It is not saved, not added to your history and does not change your score. Nothing is sent.
+phone-once-label = Phone number
+phone-once-button = Check this number
+phone-source = Official page: { $url }
+step-phone-pin-title = Protect your phone number at your carrier
+step-phone-pin-body = Ask your carrier to add a PIN or a passcode to your account, and to lock your number against transfers. Then nobody can move your number to another SIM card or carrier without it.
+step-phone-app-codes-title = Get sign-in codes from an app, not by text message
+step-phone-app-codes-body = Where a site allows it, use an authenticator app or a security key. Text message codes can be stolen if someone takes over your number.
+step-phone-dncl-title = Register on the National Do Not Call List
+step-phone-dncl-body = It is free, and it reduces calls from telemarketers. Register only on the official site, or by phone from the number itself.
+pdf-phones = Phone numbers
+pdf-phones-masked = Numbers are masked. Area, original carrier and time zones are left out.
+pdf-phone-carrier = original carrier { $carrier }
+cli-help-profile-add-phone = Add a phone number (read from standard input; without +, read as +1)
+cli-help-profile-remove-phone = Remove phone number n

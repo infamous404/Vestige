@@ -109,11 +109,13 @@ impl Text {
             ("profile", "cli-help-profile"),
             ("profile add-email", "cli-help-profile-add-email"),
             ("profile add-username", "cli-help-profile-add-username"),
+            ("profile add-phone", "cli-help-profile-add-phone"),
             ("profile remove-email <n>", "cli-help-profile-remove-email"),
             (
                 "profile remove-username <n>",
                 "cli-help-profile-remove-username",
             ),
+            ("profile remove-phone <n>", "cli-help-profile-remove-phone"),
             ("consent", "cli-help-consent"),
             ("check", "cli-help-check"),
             ("report", "cli-help-report"),

@@ -16,6 +16,7 @@ serde_json.workspace = true
 tracing.workspace = true
 vestige-core.workspace = true
 vestige-ipc.workspace = true
+vestige-phone.workspace = true
 vestige-providers.workspace = true
 vestige-storage.workspace = true
 

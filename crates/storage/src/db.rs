@@ -27,7 +27,7 @@ pub const DB_FILE: &str = "vestige.db";
 pub const LOCK_FILE: &str = "vestige.lock";
 
 /// Latest schema version (SQLite `user_version`).
-const SCHEMA_VERSION: i64 = 4;
+const SCHEMA_VERSION: i64 = 5;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StorageError {
@@ -93,6 +93,9 @@ pub enum SettingKey {
     /// How many times the password checked on the Password maker was seen in leaks, saved
     /// only when the user chose "Add to my plan" (a number: never the password).
     PlanPasswordStep,
+    /// Phone steps the user added with "Add to my plan": step ids only (`pin,dncl`), never a
+    /// number.
+    PlanPhoneSteps,
 }
 
 impl SettingKey {
@@ -114,6 +117,7 @@ impl SettingKey {
             Self::BiggerText => "ui.bigger_text",
             Self::ComputerReadOnOpen => "conn.read_on_open",
             Self::PlanPasswordStep => "plan.password_step",
+            Self::PlanPhoneSteps => "plan.phone_steps",
         }
     }
 }
@@ -417,6 +421,19 @@ fn migrate(conn: &Connection) -> Result<(), StorageError> {
              INSERT INTO latest_result (id, result_json)
                  SELECT 1, result_json FROM scans ORDER BY scanned_at DESC, id DESC LIMIT 1;
              PRAGMA user_version = 4;
+             COMMIT;",
+        )?;
+    }
+    if version < 5 {
+        // The user's own phone numbers (E.164 only), checked offline.
+        conn.execute_batch(
+            "BEGIN;
+             CREATE TABLE profile_phones (
+                 phone            TEXT PRIMARY KEY,
+                 read_as_plus_one INTEGER NOT NULL,
+                 added_at         INTEGER NOT NULL
+             ) STRICT;
+             PRAGMA user_version = 5;
              COMMIT;",
         )?;
     }

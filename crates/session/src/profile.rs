@@ -4,8 +4,8 @@
 use vestige_core::EmailAddress;
 use vestige_core::scan::EmailKey;
 use vestige_ipc::{
-    CONSENT_VERSION, IpcError, MAX_PROFILE_EMAILS, MAX_PROFILE_USERNAMES, Profile, ProfileEmail,
-    USERNAME_NOTICE_VERSION, normalize_username,
+    CONSENT_VERSION, IpcError, MAX_PROFILE_EMAILS, MAX_PROFILE_PHONES, MAX_PROFILE_USERNAMES,
+    PhoneResult, Profile, ProfileEmail, ProfilePhone, USERNAME_NOTICE_VERSION, normalize_username,
 };
 use vestige_providers::cache::{CacheKeyer, RefKind};
 use vestige_storage::{Database, SettingKey};
@@ -115,10 +115,76 @@ pub fn profile(db: &Database) -> Result<Profile, IpcError> {
             Some(ProfileEmail { id, masked })
         })
         .collect();
+    let phones = db
+        .phone_entries()
+        .map_err(storage_err)?
+        .into_iter()
+        .filter_map(|(id, e164, _)| {
+            Some(ProfilePhone {
+                id,
+                masked: vestige_phone::masked(&e164)?,
+            })
+        })
+        .collect();
     Ok(Profile {
         emails,
         usernames: db.usernames().map_err(storage_err)?,
+        phones,
     })
+}
+
+/// Adds a phone number to the profile (at most [`MAX_PROFILE_PHONES`]). Stored as E.164 only.
+pub fn add_phone(db: &Database, raw: &str) -> Result<Profile, IpcError> {
+    let parsed = vestige_phone::parse(raw).map_err(|_| IpcError::InvalidPhone)?;
+    tracing::debug!("add_phone");
+    let stored = db.phone_entries().map_err(storage_err)?;
+    if stored.iter().any(|(_, p, _)| *p == parsed.e164) {
+        return Err(IpcError::AlreadyAdded);
+    }
+    if stored.len() >= MAX_PROFILE_PHONES {
+        return Err(IpcError::ProfileFull);
+    }
+    if !db
+        .add_phone(&parsed.e164, parsed.read_as_plus_one, now_unix())
+        .map_err(storage_err)?
+    {
+        return Err(IpcError::AlreadyAdded);
+    }
+    profile(db)
+}
+
+pub fn remove_phone(db: &Database, id: i64) -> Result<Profile, IpcError> {
+    tracing::debug!("remove_phone");
+    db.remove_phone_by_id(id).map_err(storage_err)?;
+    profile(db)
+}
+
+/// The facts of every saved number, worked out offline (nothing is sent or saved).
+pub fn phone_results(db: &Database) -> Result<Vec<PhoneResult>, IpcError> {
+    Ok(db
+        .phone_entries()
+        .map_err(storage_err)?
+        .into_iter()
+        .filter_map(|(id, e164, plus_one)| {
+            Some(PhoneResult {
+                id,
+                facts: vestige_phone::facts(&e164, plus_one)?,
+            })
+        })
+        .collect())
+}
+
+/// The full formats of one saved number (only after "Show the full number").
+pub fn phone_formats(
+    db: &Database,
+    id: i64,
+) -> Result<vestige_core::phone::PhoneFormats, IpcError> {
+    db.phone_entries()
+        .map_err(storage_err)?
+        .into_iter()
+        .find(|(i, _, _)| *i == id)
+        .and_then(|(_, e164, _)| vestige_phone::formats(&e164))
+        .ok_or(IpcError::Internal)
 }
 
 /// Adds an address to the profile (at most [`MAX_PROFILE_EMAILS`]).

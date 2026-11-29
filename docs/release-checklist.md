@@ -12,6 +12,24 @@ word; the release workflow only makes a **draft**.
       `crates/dbip-data/README.md`, `docs/data-sources.md`, and the edition in the
       `attribution-dbip` / `conn-attribution` messages (fr and en; a test checks they match).
       Re-measure the installer size.
+- [ ] **Phone data (libphonenumber).** Check crates.io for a newer `rlibphonenumber`; if there
+      is one, read its change log, run `cargo deny check` and `cargo audit`, and bump the exact
+      pin in `crates/phone/Cargo.toml`. Note the libphonenumber version its README names
+      ("Used metadata version"). Download that tag of `google/libphonenumber` from GitHub
+      (developer step; the app never downloads it), copy `resources/geocoding/en`,
+      `resources/geocoding/fr`, `resources/carrier/en`, `resources/timezones/map_data.txt` and
+      `LICENSE` unmodified into `crates/phone-data/data/`, regenerate `data/SHA256SUMS`
+      (`sha256sum` with two spaces, sorted paths), update `LIBPHONENUMBER_VERSION` and
+      `RELEASE_DATE` in `crates/phone-data/src/lib.rs`, `DATA_VERSION` and `DATA_DATE` in
+      `app/ui/src/pages/dashboard/phones.rs` (a guard test checks they match), the version in
+      `crates/phone/tests/countries.rs`, `crates/phone-data/README.md` and
+      `docs/data-sources.md`. Run `cargo test -p vestige-phone -p vestige-phone-data` (Google's
+      example numbers for every region must still read back). If the crate did not change,
+      keep the data at the same tag (crate and data must match).
+- [ ] **Country names** (phone results): after a DB-IP refresh, run
+      `cargo run --release -p vestige-connections --example country_names > crates/dbip-data/data/country-names.tsv`.
+- [ ] **French names of Canada's provinces and territories** (`CANADA_FR` in
+      `crates/phone/src/lib.rs`): still as in the Government of Canada's reference data.
 - [ ] WhatsMyName: still the pinned final dataset (`crates/wmn-data`), or a reviewed fork per
       the to-do in CLAUDE.md.
 - [ ] Remediation cards: sources re-checked, `last_verified` updated where menus changed.

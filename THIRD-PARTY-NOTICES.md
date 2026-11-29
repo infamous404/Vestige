@@ -16,6 +16,24 @@ checked by `cargo deny` (see `deny.toml`) and listed in the SBOM attached to eac
   ships next to the font in the app. The font may be bundled with software; it may not be sold
   on its own.
 
+## libphonenumber data
+
+- **What:** Google's libphonenumber geocoding, carrier and time-zone files
+  (`crates/phone-data/data/`), bundled in the app, read offline.
+- **Version:** release v9.0.44 (2026-11-20) of <https://github.com/google/libphonenumber>,
+  unmodified; SHA-256 of every file in `crates/phone-data/data/SHA256SUMS`.
+- **Copyright:** The Libphonenumber Authors.
+- **License:** Apache License 2.0 (`crates/phone-data/data/LICENSE`).
+- The phone metadata itself is compiled in from the `rlibphonenumber` crate (Apache-2.0).
+
+## French names of Canada's provinces and territories
+
+- **What:** 13 English and French names (`CANADA_FR` in `crates/phone/src/lib.rs`).
+- **Source:** Government of Canada, "Reference data on Canadian Provinces and Territories",
+  Treasury Board of Canada Secretariat (open.canada.ca).
+- **License:** Contains information licensed under the Open Government Licence – Canada
+  (<https://open.canada.ca/en/open-government-licence-canada>).
+
 ## WhatsMyName site list
 
 - **What:** `crates/wmn-data/data/wmn-data.json` (and its schema), the list of websites used by

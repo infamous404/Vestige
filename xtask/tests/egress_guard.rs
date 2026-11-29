@@ -215,7 +215,7 @@ fn the_production_csp_allows_no_remote_origin() {
 
 /// Hosts that may appear as literals in production code. Only the first group is ever contacted
 /// (and only through the runtime allowlist); the rest are shown as text or are local.
-const LITERAL_HOSTS: [&str; 11] = [
+const LITERAL_HOSTS: [&str; 14] = [
     // Contacted: the lookup APIs and the optional HIBP API (user's own key only).
     "api.xposedornot.com",
     "api.pwnedpasswords.com",
@@ -224,6 +224,11 @@ const LITERAL_HOSTS: [&str; 11] = [
     "xposedornot.com",
     "github.com",
     "creativecommons.org",
+    // Official pages behind the phone plan steps (`PhoneStep::sources`), shown as text on My
+    // plan, never fetched or opened by Vestige.
+    "www.priv.gc.ca",
+    "cyber.gc.ca",
+    "lnnte-dncl.gc.ca",
     // Tauri's in-process schemes.
     "ipc.localhost",
     "tauri.localhost",

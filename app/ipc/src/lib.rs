@@ -23,6 +23,18 @@ pub mod cmd {
     pub const GET_PROFILE: &str = "get_profile";
     pub const ADD_EMAIL: &str = "add_email";
     pub const REMOVE_EMAIL: &str = "remove_email";
+    pub const ADD_PHONE: &str = "add_phone";
+    pub const REMOVE_PHONE: &str = "remove_phone";
+    /// Works out the facts of every saved number (offline) and remembers that Home checked them.
+    pub const CHECK_PHONES: &str = "check_phones";
+    /// The facts of the saved numbers, if Home checked them in this session (else empty).
+    pub const PHONE_RESULTS: &str = "phone_results";
+    /// The three full formats of one saved number ("Show the full number").
+    pub const PHONE_FORMATS: &str = "phone_formats";
+    /// One number, not saved, not in history, no score change.
+    pub const CHECK_PHONE_ONCE: &str = "check_phone_once";
+    /// Adds a phone step ("Add to my plan"); the setting keeps the step key only.
+    pub const ADD_PHONE_STEP: &str = "add_phone_step";
     pub const ADD_USERNAME: &str = "add_username";
     pub const REMOVE_USERNAME: &str = "remove_username";
     pub const RUN_SCAN: &str = "run_scan";
@@ -77,6 +89,7 @@ pub const PASSWORD_HIDE_SECS: u32 = 300;
 /// look up.
 pub const MAX_PROFILE_EMAILS: usize = 10;
 pub const MAX_PROFILE_USERNAMES: usize = 10;
+pub const MAX_PROFILE_PHONES: usize = 10;
 
 /// Version of the username-check notice. Bump to show it again after a meaningful change.
 pub const USERNAME_NOTICE_VERSION: u32 = 1;
@@ -410,6 +423,57 @@ mod tests {
 pub struct Profile {
     pub emails: Vec<ProfileEmail>,
     pub usernames: Vec<String>,
+    /// Phone numbers, masked (`+1 ••• ••• ••23`), named by row id.
+    #[serde(default)]
+    pub phones: Vec<ProfilePhone>,
+}
+
+/// One phone number of the profile, masked; the full number stays in the backend.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfilePhone {
+    pub id: i64,
+    pub masked: String,
+}
+
+/// Payload of [`cmd::ADD_PHONE`] and [`cmd::CHECK_PHONE_ONCE`]: the only time a full number
+/// crosses, when the user types it. Redacted in `Debug`.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhonePayload {
+    pub phone: String,
+}
+
+impl std::fmt::Debug for PhonePayload {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PhonePayload")
+            .field("phone", &"<redacted>")
+            .finish()
+    }
+}
+
+/// Payload of [`cmd::REMOVE_PHONE`] / [`cmd::PHONE_FORMATS`]: the id from [`ProfilePhone`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhoneRef {
+    pub id: i64,
+}
+
+/// One saved number's facts (masked inside).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhoneResult {
+    pub id: i64,
+    pub facts: vestige_core::phone::PhoneFacts,
+}
+
+/// Answer of [`cmd::CHECK_PHONE_ONCE`]: the facts and the formats of the number just typed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhoneOnce {
+    pub facts: vestige_core::phone::PhoneFacts,
+    pub formats: vestige_core::phone::PhoneFormats,
+}
+
+/// Payload of [`cmd::ADD_PHONE_STEP`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhoneStepPayload {
+    pub step: vestige_core::phone::PhoneStep,
 }
 
 /// One email address of the profile, masked (`j•••@e•••.com`).
@@ -516,6 +580,7 @@ pub struct SetFlag {
 pub enum IpcError {
     InvalidEmail,
     InvalidUsername,
+    InvalidPhone,
     AlreadyAdded,
     /// The profile already holds the most addresses or usernames it can.
     ProfileFull,
@@ -546,6 +611,7 @@ impl IpcError {
         match self {
             Self::InvalidEmail => "error-invalid-email",
             Self::InvalidUsername => "error-invalid-username",
+            Self::InvalidPhone => "error-invalid-phone",
             Self::AlreadyAdded => "error-already-added",
             Self::ProfileFull => "error-profile-full",
             Self::NoEmails => "error-no-emails",

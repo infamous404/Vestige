@@ -31,6 +31,8 @@ trousseau) : l’application et l’outil voient les mêmes résultats. Construi
 | `vestige profile add-username` | Ajoute le nom d’utilisateur lu sur l’entrée standard | Non |
 | `vestige profile remove-email <n>` | Retire l’adresse numéro `n` (et sa recherche enregistrée) | Non |
 | `vestige profile remove-username <n>` | Retire le nom d’utilisateur numéro `n` | Non |
+| `vestige profile add-phone` | Ajoute le numéro de téléphone lu sur l’entrée standard (sans `+`, lu comme +1) | Non |
+| `vestige profile remove-phone <n>` | Retire le numéro de téléphone `n` | Non |
 | `vestige consent` | Affiche l’avertissement; tapez `oui` (ou `yes`) pour accepter | Non |
 | `vestige check` | Vérifie votre exposition maintenant et affiche le rapport | Oui : les mêmes services que l’application |
 | `vestige report` | Le dernier rapport | Non |

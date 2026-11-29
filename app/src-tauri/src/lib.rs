@@ -7,6 +7,7 @@ mod commands;
 mod commands_connections;
 mod commands_data;
 mod commands_generator;
+mod commands_phone;
 mod commands_practices;
 mod datadir;
 mod export;
@@ -115,6 +116,13 @@ pub fn run() {
             commands_generator::copy_password,
             commands_generator::check_password,
             commands_generator::add_password_step,
+            commands_phone::add_phone,
+            commands_phone::remove_phone,
+            commands_phone::check_phones,
+            commands_phone::phone_results,
+            commands_phone::phone_formats,
+            commands_phone::check_phone_once,
+            commands_phone::add_phone_step,
             commands_connections::connections_snapshot,
             commands_connections::wifi_status,
             commands_practices::best_practices,

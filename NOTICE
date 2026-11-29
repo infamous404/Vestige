@@ -17,6 +17,16 @@ kept apart from Vestige's code:
   Attribution-ShareAlike 4.0 International (CC BY-SA 4.0), final dataset of 2026-11-09,
   bundled unmodified.
 
+- libphonenumber geocoding, carrier and time-zone files (crates/phone-data), Copyright The
+  Libphonenumber Authors (https://github.com/google/libphonenumber), Apache License 2.0
+  (crates/phone-data/data/LICENSE), release 9.0.44 of 2026-11-20, bundled unmodified. The
+  phone metadata itself comes from the rlibphonenumber crate (Apache-2.0).
+
+- Official French names of Canada's provinces and territories (crates/phone/src/lib.rs), from
+  the Government of Canada's "Reference data on Canadian Provinces and Territories" (Treasury
+  Board of Canada Secretariat). Contains information licensed under the
+  Open Government Licence - Canada (https://open.canada.ca/en/open-government-licence-canada).
+
 - Inter typeface 4.1 (app/ui/fonts), Copyright 2016 The Inter Project Authors
   (https://github.com/rsms/inter), SIL Open Font License 1.1 (app/ui/fonts/LICENSE-Inter.txt).
 

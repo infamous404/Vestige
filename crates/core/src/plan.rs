@@ -38,6 +38,8 @@ pub enum StepKind {
         /// Id of the platform's card, if Vestige has one.
         card: Option<String>,
     },
+    /// A step for the user's phone number, added from Home ("Add to my plan").
+    Phone { step: crate::phone::PhoneStep },
     /// A confirmed public profile under one of the user's usernames.
     PublicProfile {
         site: String,
@@ -244,6 +246,7 @@ mod tests {
                 StepKind::TwoFactor => "two-factor",
                 StepKind::BreachedAccount { .. } => "breach",
                 StepKind::PublicProfile { .. } => "profile",
+                StepKind::Phone { .. } => "phone",
             })
             .collect()
     }

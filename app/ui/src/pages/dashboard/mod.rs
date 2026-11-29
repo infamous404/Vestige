@@ -1,10 +1,12 @@
 //! Home, the same page in both views (`docs/design/ui-v3.md`, section 12): the shared banners,
 //! the latest result with Why? and the next step, then "Your information" with the one Check
-//! (emails, then saved usernames after the one-time notice), and the username results in place.
+//! (phone numbers, read offline; emails; then saved usernames after the one-time notice), and the
+//! username and phone results in place.
 
 pub(crate) mod format;
 mod home;
 mod info;
+mod phones;
 mod results;
 mod usernames;
 
@@ -34,8 +36,12 @@ pub(crate) fn Dashboard() -> impl IntoView {
     let error = RwSignal::new(None::<IpcError>);
     let errors = Errors::get();
     let users = UsernameCtl::new(scan);
+    let phones = RwSignal::new(Vec::<vestige_ipc::PhoneResult>::new());
 
     spawn_local(async move {
+        if let Some(list) = errors.loaded(ipc::phone_results().await) {
+            phones.set(list);
+        }
         if let Some(p) = errors.loaded(ipc::get_profile().await) {
             profile.set(p);
         }
@@ -54,13 +60,25 @@ pub(crate) fn Dashboard() -> impl IntoView {
             .with(|p| info::check_blocker(p, scanning.get() || users.running(), demo(), offline()))
     });
 
-    // Home's one Check: the email addresses (or the demo example), then the saved usernames
-    // (after the one-time notice). Usernames need the network: not in demo or offline mode.
+    // Home's one Check: the phone numbers (read on this computer), the email addresses (or the
+    // demo example), then the saved usernames (after the one-time notice). Usernames need the
+    // network: not in demo or offline mode.
     let check = Callback::new(move |()| {
         if blocker.get_untracked().is_some() {
             return;
         }
         let p = profile.get_untracked();
+        if is_phone_check(&p, demo()) {
+            spawn_local(async move {
+                match ipc::check_phones().await {
+                    Ok(list) => phones.set(list),
+                    Err(err) => error.set(Some(err)),
+                }
+            });
+        }
+        if p.emails.is_empty() && p.usernames.is_empty() && !demo() {
+            return;
+        }
         let is_demo = demo();
         let with_users = !p.usernames.is_empty() && !is_demo && !offline();
         if !is_demo && p.emails.is_empty() {
@@ -117,8 +135,13 @@ pub(crate) fn Dashboard() -> impl IntoView {
                         {move || error.get().map(|e| tr.t(e.message_id())).unwrap_or_default()}
                     </p>
                 </Show>
-                <HomeBody profile=profile scan=scan users=users check=check blocker=blocker />
+                <HomeBody profile=profile scan=scan users=users check=check blocker=blocker phones=phones />
             </div>
         </PageFrame>
     }
+}
+
+/// Check reads the phone numbers when there are some (demo: the demo number).
+fn is_phone_check(profile: &Profile, demo: bool) -> bool {
+    demo || !profile.phones.is_empty()
 }

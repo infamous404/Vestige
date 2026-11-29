@@ -125,6 +125,7 @@ thread_local! {
                 masked: "s•••@e•••.com".to_owned(),
             }],
             usernames: vec!["sample_user".to_owned()],
+            phones: Vec::new(),
         },
         scan: preview_scan(),
         check: (preview_value("check").as_deref() == Some("running")).then_some(260),
@@ -1035,6 +1036,140 @@ pub(crate) async fn check_password(password: String) -> IpcResult<PasswordOutcom
         // Browser preview: no lookup.
         drop(payload);
         Ok(PasswordOutcome::Checked { times_seen: 0 })
+    }
+}
+
+/// Fake facts for the browser preview (no libphonenumber in the window): a Quebec number in
+/// NANPA's fiction range, the same facts the app shows for its demo number.
+fn preview_phone_facts(masked: String) -> vestige_core::phone::PhoneFacts {
+    use vestige_core::connections::Localized;
+    let quebec = Localized {
+        en: "Quebec".to_owned(),
+        fr: "Québec".to_owned(),
+    };
+    vestige_core::phone::PhoneFacts {
+        masked,
+        valid: true,
+        possible: true,
+        country_code: 1,
+        region: Some("CA".to_owned()),
+        country: Some(Localized {
+            en: "Canada".to_owned(),
+            fr: "Canada".to_owned(),
+        }),
+        area: Some(quebec.clone()),
+        area_broad: Some(quebec),
+        line_type: vestige_core::phone::LineType::FixedLineOrMobile,
+        carrier: None,
+        time_zones: vec!["America/Toronto".to_owned()],
+        read_as_plus_one: true,
+    }
+}
+
+pub(crate) async fn add_phone(phone: String) -> IpcResult<Profile> {
+    if in_tauri() {
+        call(cmd::ADD_PHONE, Some(vestige_ipc::PhonePayload { phone })).await
+    } else {
+        let digits: String = phone.chars().filter(char::is_ascii_digit).collect();
+        if digits.len() < 7 {
+            return Err(IpcError::InvalidPhone);
+        }
+        preview(|p| {
+            let id = p.profile.phones.iter().map(|e| e.id).max().unwrap_or(0) + 1;
+            p.profile.phones.push(vestige_ipc::ProfilePhone {
+                id,
+                masked: vestige_core::phone::mask(&format!("+1{digits}"), 1),
+            });
+            Ok(p.profile.clone())
+        })
+    }
+}
+
+pub(crate) async fn remove_phone(id: i64) -> IpcResult<Profile> {
+    if in_tauri() {
+        call(cmd::REMOVE_PHONE, Some(vestige_ipc::PhoneRef { id })).await
+    } else {
+        Ok(preview(|p| {
+            p.profile.phones.retain(|e| e.id != id);
+            p.profile.clone()
+        }))
+    }
+}
+
+fn preview_phone_results() -> Vec<vestige_ipc::PhoneResult> {
+    preview(|p| {
+        p.profile
+            .phones
+            .iter()
+            .map(|ph| vestige_ipc::PhoneResult {
+                id: ph.id,
+                facts: preview_phone_facts(ph.masked.clone()),
+            })
+            .collect()
+    })
+}
+
+/// Part of Home's Check: facts of every saved number, worked out offline in the backend.
+pub(crate) async fn check_phones() -> IpcResult<Vec<vestige_ipc::PhoneResult>> {
+    if in_tauri() {
+        call(cmd::CHECK_PHONES, None::<()>).await
+    } else {
+        Ok(preview_phone_results())
+    }
+}
+
+/// The facts again when Home reopens (empty until Home checked them in this session).
+pub(crate) async fn phone_results() -> IpcResult<Vec<vestige_ipc::PhoneResult>> {
+    if in_tauri() {
+        call(cmd::PHONE_RESULTS, None::<()>).await
+    } else {
+        Ok(Vec::new())
+    }
+}
+
+/// "Show the full number": the three formats of one saved number.
+pub(crate) async fn phone_formats(id: i64) -> IpcResult<vestige_core::phone::PhoneFormats> {
+    if in_tauri() {
+        call(cmd::PHONE_FORMATS, Some(vestige_ipc::PhoneRef { id })).await
+    } else {
+        Ok(vestige_core::phone::PhoneFormats {
+            international: "+1 514-555-0123".to_owned(),
+            national: "(514) 555-0123".to_owned(),
+            e164: "+15145550123".to_owned(),
+        })
+    }
+}
+
+/// "Check a number once, without saving it".
+pub(crate) async fn check_phone_once(phone: String) -> IpcResult<vestige_ipc::PhoneOnce> {
+    if in_tauri() {
+        call(
+            cmd::CHECK_PHONE_ONCE,
+            Some(vestige_ipc::PhonePayload { phone }),
+        )
+        .await
+    } else {
+        let digits: String = phone.chars().filter(char::is_ascii_digit).collect();
+        if digits.len() < 7 {
+            return Err(IpcError::InvalidPhone);
+        }
+        Ok(vestige_ipc::PhoneOnce {
+            facts: preview_phone_facts(vestige_core::phone::mask("+15145550123", 1)),
+            formats: phone_formats(0).await?,
+        })
+    }
+}
+
+/// "Add to my plan" on a phone result.
+pub(crate) async fn add_phone_step(step: vestige_core::phone::PhoneStep) -> IpcResult<()> {
+    if in_tauri() {
+        call(
+            cmd::ADD_PHONE_STEP,
+            Some(vestige_ipc::PhoneStepPayload { step }),
+        )
+        .await
+    } else {
+        Ok(())
     }
 }
 

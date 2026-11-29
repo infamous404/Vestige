@@ -96,6 +96,20 @@ pub(crate) fn export_pdf(
     export_to(&state, &payload, &dir)
 }
 
+/// Facts of the saved phone numbers for an export (none for a demo export).
+fn export_phones(
+    state: &State<'_, AppState>,
+    demo: bool,
+) -> CmdResult<Vec<vestige_core::phone::PhoneFacts>> {
+    if demo {
+        return Ok(Vec::new());
+    }
+    Ok(with_db(state, vestige_session::profile::phone_results)?
+        .into_iter()
+        .map(|r| r.facts)
+        .collect())
+}
+
 /// Builds the report and writes it in `dir`.
 pub(crate) fn export_to(
     state: &State<'_, AppState>,
@@ -109,6 +123,7 @@ pub(crate) fn export_to(
     let mut options = ReportOptions {
         full_details: payload.full_details,
         full_emails: Vec::new(),
+        phones: export_phones(state, scan.demo)?,
     };
     if payload.full_details && !scan.demo {
         let keyer = state.keyer()?;
@@ -192,6 +207,7 @@ pub(crate) fn export_json_to(
         resolved,
         app_version: env!("CARGO_PKG_VERSION").to_owned(),
         exported_on: Some(crate::clock::today()),
+        phones: export_phones(state, scan.demo)?,
     };
     let text = vestige_report::json::export_text(&scan, &plan.steps, &options);
     let path =

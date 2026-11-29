@@ -72,6 +72,38 @@ impl Database {
         )? == 1)
     }
 
+    /// Phone numbers (E.164) with their row ids and whether they were typed without `+`, in
+    /// the order they were added. The window names a number by its id (it sees the masked form).
+    pub fn phone_entries(&self) -> Result<Vec<(i64, String, bool)>, StorageError> {
+        let conn = self.conn();
+        let mut statement = conn.prepare(
+            "SELECT rowid, phone, read_as_plus_one FROM profile_phones ORDER BY added_at, phone",
+        )?;
+        let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Adds a number (already parsed to E.164 by the caller). Returns false if it was already
+    /// there.
+    pub fn add_phone(
+        &self,
+        e164: &str,
+        read_as_plus_one: bool,
+        now: i64,
+    ) -> Result<bool, StorageError> {
+        Ok(self.conn().execute(
+            "INSERT OR IGNORE INTO profile_phones (phone, read_as_plus_one, added_at) VALUES (?1, ?2, ?3)",
+            params![e164, read_as_plus_one, now],
+        )? == 1)
+    }
+
+    pub fn remove_phone_by_id(&self, id: i64) -> Result<bool, StorageError> {
+        Ok(self
+            .conn()
+            .execute("DELETE FROM profile_phones WHERE rowid = ?1", params![id])?
+            == 1)
+    }
+
     pub fn usernames(&self) -> Result<Vec<String>, StorageError> {
         self.list("SELECT username FROM profile_usernames ORDER BY added_at, username")
     }
@@ -396,7 +428,7 @@ mod tests {
             let db = Database::open(&path, &[4; 32]).unwrap();
             db.conn()
                 .execute_batch(
-                    "DROP TABLE latest_result; DROP TABLE history;
+                    "DROP TABLE latest_result; DROP TABLE history; DROP TABLE profile_phones;
                      INSERT INTO scans (scanned_at, score, level, weights_version, result_json)
                          VALUES (100, 20, 'low', 3, '{\"n\":1}'), (200, 82, 'high', 3, '{\"n\":2}');
                      PRAGMA user_version = 3;",
@@ -482,6 +514,29 @@ mod tests {
     }
 
     #[test]
+    fn profile_phones_are_encrypted_on_disk_and_removable() {
+        let (dir, db) = db();
+        assert!(db.add_phone("+15145550123", true, 1).unwrap());
+        assert!(
+            !db.add_phone("+15145550123", false, 2).unwrap(),
+            "no duplicates"
+        );
+        let entries = db.phone_entries().unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(
+            (entries[0].1.as_str(), entries[0].2),
+            ("+15145550123", true)
+        );
+        assert!(db.add_phone("+33612345678", false, 3).unwrap());
+        assert!(db.remove_phone_by_id(entries[0].0).unwrap());
+        assert_eq!(db.phone_entries().unwrap().len(), 1);
+        drop(db);
+        let bytes = std::fs::read(dir.path().join(DB_FILE)).unwrap();
+        let marker = b"33612345678";
+        assert!(!bytes.windows(marker.len()).any(|w| w == marker));
+    }
+
+    #[test]
     fn version_1_databases_are_migrated() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(DB_FILE);
@@ -491,7 +546,7 @@ mod tests {
                 .execute_batch(
                     "DROP TABLE profile_emails; DROP TABLE profile_usernames;
                      DROP TABLE scans; DROP TABLE provider_cache; DROP TABLE plan_resolved;
-                     DROP TABLE latest_result; DROP TABLE history;
+                     DROP TABLE latest_result; DROP TABLE history; DROP TABLE profile_phones;
                      PRAGMA user_version = 1;",
                 )
                 .unwrap();
@@ -502,6 +557,7 @@ mod tests {
             .conn()
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .unwrap();
-        assert_eq!(version, 4);
+        assert_eq!(version, 5);
+        assert!(db.phone_entries().unwrap().is_empty());
     }
 }

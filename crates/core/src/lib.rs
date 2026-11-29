@@ -13,6 +13,7 @@ pub mod generator;
 pub mod history;
 pub mod ledger;
 pub mod password;
+pub mod phone;
 pub mod plan;
 pub mod practices;
 pub mod profile;

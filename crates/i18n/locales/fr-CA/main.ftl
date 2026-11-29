@@ -1060,8 +1060,8 @@ home-item-email = Courriel { $n }
 home-add-email = Ajouter une adresse courriel
 home-add-username = Ajouter un nom d’utilisateur
 home-add-phone = Ajouter un numéro de téléphone
-home-phone-placeholder = 555-0100
-home-why-empty = Ajoutez d’abord une adresse courriel ou un nom d’utilisateur.
+home-phone-placeholder = 514 555 0123
+home-why-empty = Ajoutez d’abord une adresse courriel, un nom d’utilisateur ou un numéro de téléphone.
 home-why-running = Une vérification est en cours.
 home-why-offline = Les noms d’utilisateur ne se vérifient pas en mode hors ligne.
 home-what-sent = Les courriels vont à un service de fuites (XposedOrNot). Les noms vont à chaque site de la liste, après un avis.
@@ -1089,3 +1089,82 @@ settings-tab-privacy = Confidentialité et données
 settings-tab-reports = Rapports
 settings-tab-about = À propos
 history-axis = Score de risque (plus haut, plus de risque)
+## Numéros de téléphone (docs/design/phone-lookup.md)
+home-item-phone = Téléphone { $n }
+home-phone-hint = Pour un autre pays, commencez par + et l’indicatif du pays.
+home-phone-sent = Les numéros de téléphone sont lus sur cet ordinateur. Rien n’est envoyé.
+error-invalid-phone = Vestige ne peut pas lire ce numéro de téléphone.
+phone-yes = Oui
+phone-no = Non
+phone-valid = Numéro valide
+phone-possible = Longueur possible pour ce pays
+phone-format-international = International
+phone-format-national = National
+phone-format-e164 = E.164
+phone-show-full = Afficher le numéro complet
+phone-hide-full = Masquer le numéro complet
+phone-country = Pays
+phone-read-as-plus-one = Lu comme un numéro canadien ou américain (+1), car il ne commence pas par +.
+phone-area = Région
+phone-area-note = Là où le numéro a été attribué, pas là où vous vivez.
+phone-area-data-name = Les noms de lieux sont écrits comme dans les données.
+phone-type = Type de ligne
+phone-type-fixed = Ligne fixe
+phone-type-mobile = Cellulaire
+phone-type-fixed-or-mobile = Ligne fixe ou cellulaire
+phone-type-toll-free = Sans frais
+phone-type-premium = Tarif majoré
+phone-type-shared-cost = Coût partagé
+phone-type-voip = Téléphone par Internet
+phone-type-personal = Numéro personnel
+phone-type-pager = Téléavertisseur
+phone-type-uan = Numéro unique d’entreprise
+phone-type-voicemail = Messagerie vocale
+phone-type-unknown = Inconnu
+phone-type-fixed-or-mobile-note = Les données ne font pas la différence pour ce pays.
+phone-carrier = Fournisseur d’origine
+phone-carrier-note = Le numéro a peut-être changé de fournisseur.
+phone-not-in-data = Absent des données pour ce pays
+phone-time-zones = Fuseaux horaires
+phone-time-zones-many = { $count } fuseaux horaires, pour tout l’indicatif du pays
+phone-data-date = Données téléphoniques : libphonenumber { $version } ({ $date })
+phone-learn-title = Ce qu’on peut apprendre avec ce numéro
+phone-learn-place = { $type ->
+    [mobile] C’est un numéro cellulaire. Lieu : { $place }.
+    [fixed] C’est un numéro de ligne fixe. Lieu : { $place }.
+    [fixed-or-mobile] C’est un numéro fixe ou cellulaire. Lieu : { $place }.
+    [toll-free] C’est un numéro sans frais. Lieu : { $place }.
+    [premium] C’est un numéro à tarif majoré. Lieu : { $place }.
+    [shared-cost] C’est un numéro à coût partagé. Lieu : { $place }.
+    [voip] C’est un numéro de téléphone par Internet. Lieu : { $place }.
+    [personal] C’est un numéro personnel. Lieu : { $place }.
+    [pager] C’est un numéro de téléavertisseur. Lieu : { $place }.
+    [uan] C’est un numéro d’entreprise. Lieu : { $place }.
+    [voicemail] C’est un numéro de messagerie vocale. Lieu : { $place }.
+   *[unknown] C’est un numéro de téléphone. Lieu : { $place }.
+}
+phone-learn-no-name = Le numéro seul ne montre pas votre nom ni votre adresse.
+phone-learn-lists = Mais beaucoup de sites et de listes relient les numéros aux noms. Qui l’a peut vous appeler ou vous écrire.
+phone-learn-codes = Un numéro cellulaire reçoit aussi des codes de connexion. Protégez-le chez votre fournisseur.
+phone-learn-not-valid = Ce numéro n’est pas en service selon les données de Vestige. Il ne montre rien de plus.
+phone-show-more = Afficher plus
+phone-show-less = Afficher moins
+phone-no-score = Les numéros de téléphone ne changent pas le score. Il n’y a pas de données de fuite pour eux.
+phone-add-plan = Ajouter à mon plan
+phone-added = Ajouté à votre plan.
+phone-once-link = Vérifier un numéro une fois, sans le garder
+phone-once-help = Le numéro reste sur cette page seulement. Il n’est pas gardé, pas ajouté à votre historique et ne change pas votre score. Rien n’est envoyé.
+phone-once-label = Numéro de téléphone
+phone-once-button = Vérifier ce numéro
+phone-source = Page officielle : { $url }
+step-phone-pin-title = Protégez votre numéro chez votre fournisseur
+step-phone-pin-body = Demandez à votre fournisseur un NIP, un code d’accès ou un verrouillage de transfert sur votre compte. Ainsi, personne ne peut déplacer votre numéro vers une autre carte SIM ou un autre fournisseur sans lui.
+step-phone-app-codes-title = Recevez les codes de connexion par une application, pas par texto
+step-phone-app-codes-body = Quand un site le permet, utilisez une application d’authentification ou une clé de sécurité. Les codes par texto peuvent être volés si quelqu’un prend votre numéro.
+step-phone-dncl-title = Inscrivez-vous à la Liste nationale de numéros de télécommunication exclus
+step-phone-dncl-body = C’est gratuit et cela réduit les appels de télévendeurs. Inscrivez-vous seulement sur le site officiel, ou par téléphone à partir du numéro lui-même.
+pdf-phones = Numéros de téléphone
+pdf-phones-masked = Les numéros sont masqués. La région, le fournisseur d’origine et les fuseaux horaires sont omis.
+pdf-phone-carrier = fournisseur d’origine { $carrier }
+cli-help-profile-add-phone = Ajouter un numéro de téléphone (lu sur l’entrée standard; sans +, lu comme +1)
+cli-help-profile-remove-phone = Retirer le numéro de téléphone n

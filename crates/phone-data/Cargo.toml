@@ -1,0 +1,21 @@
+[package]
+name = "vestige-phone-data"
+description = "Google libphonenumber geocoding, carrier and time-zone files (unmodified), bundled for Vestige's phone check."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+# This crate only carries a third-party dataset, under its own license (Apache-2.0, like
+# Vestige's code). Kept as data only so it can be refreshed as a whole: see README.md.
+license.workspace = true
+authors = ["The Libphonenumber Authors"]
+readme = "README.md"
+
+[dependencies]
+
+[dev-dependencies]
+sha2.workspace = true
+hex.workspace = true
+
+[lints]
+workspace = true

@@ -47,9 +47,11 @@ pub enum ProfileAction {
     Show,
     AddEmail,
     AddUsername,
+    AddPhone,
     /// 1-based number as listed by `vestige profile`.
     RemoveEmail(usize),
     RemoveUsername(usize),
+    RemovePhone(usize),
 }
 
 /// Flags. Each command accepts only some of them (see [`allowed`]).
@@ -222,6 +224,8 @@ pub fn parse(args: &[String]) -> Result<(Command, Options), UsageError> {
             None => ProfileAction::Show,
             Some("add-email") => ProfileAction::AddEmail,
             Some("add-username") => ProfileAction::AddUsername,
+            Some("add-phone") => ProfileAction::AddPhone,
+            Some("remove-phone") => ProfileAction::RemovePhone(number(words.next())?),
             Some("remove-email") => ProfileAction::RemoveEmail(number(words.next())?),
             Some("remove-username") => ProfileAction::RemoveUsername(number(words.next())?),
             Some(_) => return Err(UsageError::UnknownCommand),
@@ -346,6 +350,14 @@ mod tests {
         assert_eq!(
             p("profile remove-email 2").unwrap().0,
             Command::Profile(ProfileAction::RemoveEmail(2))
+        );
+        assert_eq!(
+            p("profile add-phone").unwrap().0,
+            Command::Profile(ProfileAction::AddPhone)
+        );
+        assert_eq!(
+            p("profile remove-phone 1").unwrap().0,
+            Command::Profile(ProfileAction::RemovePhone(1))
         );
         assert_eq!(
             p("profile remove-username 1").unwrap().0,

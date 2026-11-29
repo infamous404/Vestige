@@ -495,6 +495,24 @@ fake data only (`test@example.com`, demo mode for a result). Design: `docs/desig
       reads nothing before it), Password maker, Settings (four tabs; offline, demo and Delete
       all my data under Privacy and data).
 
+### A30. Phone numbers (added 2026-11-28; Windows, then the Ubuntu VM)
+
+Fake numbers only: `514 555 0123` (NANPA fiction range), `+44 20 7946 0958` (Ofcom drama
+range), `+33 6 12 34 56 78` (libphonenumber's example).
+
+- [ ] Your information → **Phone**: the hint "For other countries, start with + and the country
+      code" shows; the number is added masked (`+1 ••• ••• ••23`) with ×.
+- [ ] **Check** (also in offline mode) shows one card per number: type, country and area;
+      "What someone can learn" (Simple: two lines and Show more); "Phone numbers do not change
+      the score". Requests sent stays at 0.
+- [ ] Advanced: every field; a missing one says "Not in the data for this country" (France has
+      no area, Canada no carrier); "Show the full number" shows the three formats and hides
+      them again; "Check a number once, without saving it" shows a card and adds nothing.
+- [ ] French: Canadian provinces in French (« Québec »), other names as in the data.
+- [ ] **Add to my plan**, then My plan: the phone steps with their official page as text.
+- [ ] Remove the number: its card leaves Home; PDF and JSON exports show it masked (area only
+      with full details); `vestige profile` lists it masked.
+
 ## Part B: development build (restart checks)
 
 ```powershell

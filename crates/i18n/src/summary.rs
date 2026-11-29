@@ -21,6 +21,7 @@ impl Explainer for I18n {
             Subject::ConnectionsNotes(overview) => self.connections_notes(overview),
             Subject::ConnectionsStatus(overview) => self.connections_status(overview),
             Subject::Destinations(d) => self.destinations(d),
+            Subject::PhoneReveals(facts) => self.phone_reveal_lines(facts).join(" "),
         }
     }
 
@@ -29,6 +30,7 @@ impl Explainer for I18n {
             Subject::Summary(summary) => self.summary_lines(summary),
             Subject::SummaryShort(summary) => self.summary_short_lines(summary),
             Subject::ConnectionsNotes(overview) => self.connections_notes_lines(overview),
+            Subject::PhoneReveals(facts) => self.phone_reveal_lines(facts),
             other => vec![self.explain(other)],
         }
     }

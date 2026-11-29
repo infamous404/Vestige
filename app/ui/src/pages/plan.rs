@@ -326,6 +326,21 @@ fn details(tr: Tr, step: &PlanStep, cards: StoredValue<Vec<Card>>) -> AnyView {
             }
             .into_any()
         }
+        StepKind::Phone { step } => {
+            // The official page the step is based on, as text (links open only from Learn).
+            let (en, fr) = step.sources();
+            let url = if tr.locale.get_untracked() == vestige_i18n::Locale::FrCa {
+                fr
+            } else {
+                en
+            };
+            view! {
+                <p class="note small source-url">
+                    {tr.t_strings("phone-source", &[("url", url.to_owned())])}
+                </p>
+            }
+            .into_any()
+        }
         _ => ().into_any(),
     }
 }

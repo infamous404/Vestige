@@ -12,6 +12,7 @@ use unic_langid::LanguageIdentifier;
 use vestige_core::BreachDate;
 use vestige_core::scoring::{BreachRef, Factor, Level, Points, Reason, ReasonArg};
 
+mod phone;
 mod plan;
 mod summary;
 

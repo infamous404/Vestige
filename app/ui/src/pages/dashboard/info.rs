@@ -3,9 +3,9 @@
 //! add field with a type choice, and Home's one **Check** with the reason next to it when it
 //! cannot run.
 //!
-//! The window is treated as untrusted: once added, an email address is only shown masked (the
-//! full address stays in the backend). Usernames stay in full (public, and you must recognise
-//! them; decided 2026-11-16).
+//! The window is treated as untrusted: once added, an email address or a phone number is only
+//! shown masked (the full value stays in the backend). Usernames stay in full (public, and you
+//! must recognise them; decided 2026-11-16).
 
 use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
@@ -13,6 +13,7 @@ use leptos::task::spawn_local;
 use vestige_core::scan::ScanResult;
 use vestige_ipc::{IpcError, Profile};
 
+use super::phones::PhoneOnceCheck;
 use super::usernames::{OnceCheck, UsernameCtl, UsernameListFacts};
 use crate::app::{Errors, StatusCtx};
 use crate::display::AdvancedOnly;
@@ -25,18 +26,13 @@ use crate::ipc;
 pub(crate) enum InfoKind {
     Email,
     Username,
-    /// Reserved for the phone module (roadmap step 2): handled by the list and the layout, not
-    /// offered until that module (and its storage) exists.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "reserved for the phone module (roadmap step 2)")
-    )]
+    /// The user's own phone number, read offline (`docs/design/phone-lookup.md`).
     Phone,
 }
 
 impl InfoKind {
     /// The kinds the type choice offers today.
-    const OFFERED: [Self; 2] = [Self::Email, Self::Username];
+    const OFFERED: [Self; 3] = [Self::Email, Self::Username, Self::Phone];
 
     fn name_key(self) -> &'static str {
         match self {
@@ -60,11 +56,11 @@ impl InfoKind {
 #[derive(Clone, PartialEq, Eq)]
 struct Item {
     kind: InfoKind,
-    /// The email's row id, or the username itself.
+    /// The email's or phone's row id, or the username itself.
     id: String,
-    /// "Email 1" / "Username".
+    /// "Email 1" / "Username" / "Phone 1".
     tag: String,
-    /// The masked address, or the username.
+    /// The masked address or number, or the username.
     shown: String,
 }
 
@@ -84,7 +80,8 @@ pub(crate) fn check_blocker(
 ) -> Option<&'static str> {
     if running {
         Some("home-why-running")
-    } else if demo || !profile.emails.is_empty() {
+    } else if demo || !profile.emails.is_empty() || !profile.phones.is_empty() {
+        // Phone numbers are read on this computer: they can be checked offline too.
         None
     } else if profile.usernames.is_empty() {
         Some("home-why-empty")
@@ -107,6 +104,8 @@ pub(crate) fn YourInformation(
     blocker: Signal<Option<&'static str>>,
     /// Check is the page's main action until there is a result (then "Show me how" is).
     main: Signal<bool>,
+    /// Phone results on the page (a removed number's result leaves with it).
+    phones: RwSignal<Vec<vestige_ipc::PhoneResult>>,
 ) -> impl IntoView {
     let tr = use_tr();
     let StatusCtx(status) = expect_context::<StatusCtx>();
@@ -126,7 +125,7 @@ pub(crate) fn YourInformation(
             let result = match what {
                 InfoKind::Email => ipc::add_email(value).await,
                 InfoKind::Username => ipc::add_username(value).await,
-                InfoKind::Phone => return, // not offered until the phone module exists
+                InfoKind::Phone => ipc::add_phone(value).await,
             };
             match result {
                 Ok(updated) => {
@@ -146,7 +145,16 @@ pub(crate) fn YourInformation(
                     Err(_) => return,
                 },
                 InfoKind::Username => ipc::remove_username(item.id).await,
-                InfoKind::Phone => return,
+                InfoKind::Phone => match item.id.parse() {
+                    Ok(id) => {
+                        let removed = ipc::remove_phone(id).await;
+                        if removed.is_ok() {
+                            phones.update(|list| list.retain(|r| r.id != id));
+                        }
+                        removed
+                    }
+                    Err(_) => return,
+                },
             };
             match result {
                 Ok(updated) => {
@@ -174,7 +182,13 @@ pub(crate) fn YourInformation(
             tag: tr.t("home-type-username"),
             shown: name,
         });
-        emails.chain(usernames).collect()
+        let numbers = p.phones.into_iter().enumerate().map(|(i, ph)| Item {
+            kind: InfoKind::Phone,
+            id: ph.id.to_string(),
+            tag: tr.t_strings("home-item-phone", &[("n", (i + 1).to_string())]),
+            shown: ph.masked,
+        });
+        emails.chain(usernames).chain(numbers).collect()
     };
     let field = move || kind.get().field();
 
@@ -184,7 +198,9 @@ pub(crate) fn YourInformation(
             <p class="subtle">{move || tr.t("home-info-intro")}</p>
 
             <Show
-                when=move || profile.with(|p| !p.emails.is_empty() || !p.usernames.is_empty())
+                when=move || {
+                    profile.with(|p| !p.emails.is_empty() || !p.usernames.is_empty() || !p.phones.is_empty())
+                }
                 fallback=move || view! { <p class="info-empty">{move || tr.t("home-info-empty")}</p> }
             >
                 <ul class="info-list">
@@ -235,6 +251,9 @@ pub(crate) fn YourInformation(
                 </p>
             </div>
             <p class="note small">{move || tr.t("home-what-sent")}</p>
+            <Show when=move || kind.get() == InfoKind::Phone || profile.with(|p| !p.phones.is_empty())>
+                <p class="note small">{move || tr.t("home-phone-sent")}</p>
+            </Show>
 
             <form class="info-add" on:submit=add>
                 <div class="segmented" role="group" aria-label=move || tr.t("home-type")>
@@ -268,6 +287,7 @@ pub(crate) fn YourInformation(
                         spellcheck="false"
                         placeholder=move || tr.t(field().1)
                         aria-invalid=move || error.get().is_some().to_string()
+                        aria-describedby="info-hint"
                         prop:value=move || draft.get()
                         on:input=move |ev| draft.set(event_target_value(&ev))
                     />
@@ -275,6 +295,9 @@ pub(crate) fn YourInformation(
                         {move || tr.t("profile-add")}
                     </button>
                 </div>
+                <p id="info-hint" class="subtle small">
+                    {move || (kind.get() == InfoKind::Phone).then(|| tr.t("home-phone-hint"))}
+                </p>
                 <Show when=move || error.get().is_some()>
                     <p class="error small" role="alert">
                         {move || error.get().map(|e| tr.t(e.message_id())).unwrap_or_default()}
@@ -294,6 +317,7 @@ pub(crate) fn YourInformation(
             <AdvancedOnly>
                 <div class="info-advanced">
                     <OnceCheck ctl=users />
+                    <PhoneOnceCheck />
                     <UsernameListFacts ctl=users />
                 </div>
             </AdvancedOnly>
@@ -315,6 +339,7 @@ mod tests {
                 })
                 .collect(),
             usernames: (0..usernames).map(|i| format!("sample_{i}")).collect(),
+            phones: Vec::new(),
         }
     }
 
@@ -336,11 +361,18 @@ mod tests {
         assert_eq!(check_blocker(&with(1, 1), false, false, true), None);
         assert_eq!(check_blocker(&with(0, 0), false, true, false), None);
         assert_eq!(check_blocker(&with(0, 1), false, false, false), None);
+        // A phone number alone can be checked, offline too (nothing is sent).
+        let mut phone_only = with(0, 0);
+        phone_only.phones.push(vestige_ipc::ProfilePhone {
+            id: 1,
+            masked: "+1 ••• ••• ••23".into(),
+        });
+        assert_eq!(check_blocker(&phone_only, false, false, true), None);
     }
 
     #[test]
-    fn phone_is_reserved_not_offered() {
-        assert!(!InfoKind::OFFERED.contains(&InfoKind::Phone));
+    fn phone_is_offered_with_a_phone_field() {
+        assert!(InfoKind::OFFERED.contains(&InfoKind::Phone));
         assert_eq!(InfoKind::Phone.field().2, "tel");
     }
 }

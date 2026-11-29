@@ -36,6 +36,20 @@ services Vestige contacts are listed in `docs/egress.md`.
   bytes to the program (`vestige-app.exe` 23,472 KiB → 41,484 KiB) and the Windows installer
   grows from 7,705,759 to 13,851,625 bytes (+6,145,866 bytes, about +5.9 MiB).
 
+## libphonenumber (phone numbers)
+
+- **Metadata** (validity, line type, region, formats): built into the `rlibphonenumber` crate
+  2.2.17 (Apache-2.0), libphonenumber metadata v9.0.44.
+- **Geocoding, carrier and time-zone files:** `crates/phone-data` (see its README), Google's
+  libphonenumber v9.0.44 of 2026-11-20, unmodified, Apache-2.0, SHA-256 checked.
+- **Country names:** `crates/dbip-data/data/country-names.tsv`, derived from the bundled DB-IP
+  country database (same licence and attribution), by
+  `crates/connections/examples/country_names.rs`.
+- **French names of Canada's provinces and territories:** Government of Canada, "Reference
+  data on Canadian Provinces and Territories" (Treasury Board of Canada Secretariat,
+  open.canada.ca, read 2026-11-28), Open Government Licence – Canada.
+- Read offline only; never downloaded by the app. Refresh: `docs/release-checklist.md`.
+
 ## WhatsMyName
 
 See `crates/wmn-data/README.md` (CC BY-SA 4.0, final dataset of 2026-11-09, unmodified).

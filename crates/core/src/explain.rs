@@ -38,6 +38,9 @@ pub enum Subject<'a> {
     ConnectionsStatus(&'a Overview),
     /// My connections: "Where does it go?" (country and network counts, neutral).
     Destinations(&'a Destinations),
+    /// A phone result: "What someone can learn from this number" (facts of the user's own
+    /// number, masked; no full number). Simple shows the first two lines.
+    PhoneReveals(&'a crate::phone::PhoneFacts),
 }
 
 /// Turns a [`Subject`] into text in the implementation's language.
