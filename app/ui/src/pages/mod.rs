@@ -1,5 +1,6 @@
 //! Screens.
 
+mod clean;
 mod connections;
 mod consent;
 mod dashboard;

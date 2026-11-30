@@ -1175,3 +1175,81 @@ pdf-phones-masked = Numbers are masked. Area, original carrier and time zones ar
 pdf-phone-carrier = original carrier { $carrier }
 cli-help-profile-add-phone = Add a phone number (read from standard input; without +, read as +1)
 cli-help-profile-remove-phone = Remove phone number n
+## Clean a file (docs/design/metadata.md)
+simple-nav-clean = Clean a file
+page-purpose-clean = See what a file hides, then remove it. All on this computer.
+clean-demo = Demo: three sample files made by Vestige, with fake details. Nothing is written.
+clean-drop = Drop photos or documents here, or a folder.
+clean-formats = JPEG, PNG, WebP, PDF, Word, Excel, PowerPoint, OpenDocument
+clean-choose = Choose files
+clean-nothing-sent = Files are read on this computer. Nothing is sent.
+clean-truncated = Vestige shows the first 200 files only.
+clean-button = { $count ->
+    [one] Clean 1 file
+   *[other] Clean { $count } files
+}
+clean-button-one = Clean this file
+clean-busy = Cleaning…
+clean-nothing-to-do = Nothing left to remove in these files.
+clean-copy-note = A clean copy is saved next to each file. The original is not changed.
+clean-clear = Clear the list
+clean-remove-file = Remove { $name } from the list
+clean-group-place = This photo says where it was taken.
+clean-group-place-doc = It holds a place: a GPS position or a city.
+clean-group-dates = It says when it was made and changed.
+clean-group-device = It names the camera, phone or computer.
+clean-group-people = { $count ->
+    [one] It contains a name.
+   *[other] It contains names: { $count } found.
+}
+clean-group-software = It says which programs edited it.
+clean-group-thumbnail = It holds a small hidden copy of the image.
+clean-group-comments = It has comments or notes.
+clean-group-changes = It has tracked changes. Accept or reject them in the program first.
+clean-group-versions = It keeps older versions of itself.
+clean-group-extras = It contains other hidden content.
+clean-group-download = Windows remembers where you downloaded it.
+clean-group-colour = It has a colour profile. Vestige keeps it.
+clean-nothing-found = Nothing personal found in this file.
+clean-place-text = Where: { $place } (text only, no map)
+clean-col-group = What
+clean-col-field = Field
+clean-col-value = Value
+clean-col-where = In the file
+clean-col-copy = In the clean copy
+clean-will-remove = Will be removed
+clean-removed = Removed
+clean-kept = Kept
+clean-not-removable = Not removed
+clean-done = Clean copy saved: { $name }
+clean-done-demo = Clean copy made (demo: nothing written).
+clean-verified = Checked again: nothing left that Vestige can remove.
+clean-kept-count = { $count ->
+    [one] 1 detail kept or not removed (see the table).
+   *[other] { $count } details kept or not removed (see the table).
+}
+clean-name-place = Place
+clean-name-dates = Dates
+clean-name-device = Device
+clean-name-people = Names
+clean-name-software = Programs
+clean-name-thumbnail = Hidden copy
+clean-name-comments = Comments
+clean-name-changes = Tracked changes
+clean-name-versions = Older versions
+clean-name-extras = Other content
+clean-name-download = Downloaded from
+clean-name-colour = Colour profile
+clean-unsupported = Vestige cannot read this kind of file yet.
+clean-too-big = This file is too big for Vestige to clean.
+clean-unreadable = Vestige could not read this file. It may be damaged.
+clean-encrypted = This file is protected by a password. Vestige does not clean it.
+clean-not-writable = Vestige cannot write next to this file.
+clean-failed = Could not clean this file safely. No copy was saved.
+clean-limits-title = What Vestige cannot remove
+clean-limit-visible = What you can see: faces, places, text in the picture, watermarks.
+clean-limit-colour = Colour profiles are kept, so colours stay right.
+clean-limit-copies = Other copies (cloud, email, backups) and the file name do not change.
+clean-limit-pdf = PDF pages, notes, forms and attached files stay as they are.
+clean-limit-office = Tracked changes are not accepted or rejected for you.
+clean-limit-download = Windows still warns that the copy came from the internet. The web addresses are removed.

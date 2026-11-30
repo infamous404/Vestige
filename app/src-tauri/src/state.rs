@@ -111,6 +111,8 @@ pub(crate) struct AppState {
     /// Home checked the phone numbers in this session (their facts show until the app closes;
     /// they are worked out again from the saved numbers, never saved themselves).
     pub(crate) phones_checked: std::sync::atomic::AtomicBool,
+    /// Clean a file: the page's files (in memory only, cleared when the page closes).
+    pub(crate) clean: crate::commands_clean::Session,
     /// Every request the clients send, for the Network ledger page. In memory only.
     pub(crate) ledger: Arc<Ledger>,
     /// The clipboard for copied passwords; copies are numbered so only the latest copy's
@@ -236,6 +238,7 @@ impl AppState {
             demo_resolved: Mutex::new(std::collections::BTreeSet::new()),
             last_password_seen: Mutex::new(None),
             phones_checked: std::sync::atomic::AtomicBool::new(false),
+            clean: crate::commands_clean::Session::default(),
             ledger,
             clipboard: wiring.clipboard,
             clipboard_copies: Arc::new(AtomicU64::new(0)),
@@ -358,6 +361,7 @@ impl AppState {
             .unwrap_or_else(PoisonError::into_inner) = None;
         self.phones_checked
             .store(false, std::sync::atomic::Ordering::SeqCst);
+        *self.clean.lock().unwrap_or_else(PoisonError::into_inner) = Default::default();
         *self.username_job.error() = None;
         *self.username_job.once_result() = None;
         self.ledger.clear();

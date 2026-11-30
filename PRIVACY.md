@@ -14,7 +14,8 @@ Only when you press a button that starts a check, and never in offline mode:
 | Password maker, "Is my password safe?" (or first run), optional | Pwned Passwords | A 5-character part of the password's SHA-1 fingerprint, and your IP address. Never the password |
 | Username checks (optional) | Each website of the WhatsMyName list, directly | A request for that username's public page, and your IP address |
 
-Phone numbers are never sent anywhere: Vestige reads them on this computer, from data bundled in
+Files you clean (Clean a file) are never sent anywhere: Vestige reads them on this computer and
+writes the clean copy next to the original. Phone numbers are never sent anywhere: Vestige reads them on this computer, from data bundled in
 the program.
 
 Every request is listed in the Network ledger (in memory, cleared when you close Vestige). Hosts

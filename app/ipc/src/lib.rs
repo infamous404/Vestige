@@ -35,6 +35,16 @@ pub mod cmd {
     pub const CHECK_PHONE_ONCE: &str = "check_phone_once";
     /// Adds a phone step ("Add to my plan"); the setting keeps the step key only.
     pub const ADD_PHONE_STEP: &str = "add_phone_step";
+    /// Clean a file: the page tells the backend it is open (drops count only then).
+    pub const CLEAN_PAGE: &str = "clean_page";
+    /// The files on the Clean a file page (dropped or chosen), with their findings.
+    pub const CLEAN_LIST: &str = "clean_list";
+    /// "Choose files": the system dialog, opened from Rust; the paths stay in Rust.
+    pub const CLEAN_CHOOSE: &str = "clean_choose";
+    /// Writes the clean copies (all files, or the given ids) and checks them.
+    pub const CLEAN_RUN: &str = "clean_run";
+    pub const CLEAN_REMOVE: &str = "clean_remove";
+    pub const CLEAN_CLEAR: &str = "clean_clear";
     pub const ADD_USERNAME: &str = "add_username";
     pub const REMOVE_USERNAME: &str = "remove_username";
     pub const RUN_SCAN: &str = "run_scan";
@@ -805,4 +815,54 @@ mod keychain_tests {
             "storage-error-too-new"
         );
     }
+}
+
+/// One file on the Clean a file page, as the window sees it: its name (never its path), what
+/// it reveals, and the result of cleaning it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CleanFile {
+    pub id: u32,
+    /// File name only.
+    pub name: String,
+    pub format: Option<vestige_core::clean::Format>,
+    pub size: u64,
+    pub findings: Vec<vestige_core::clean::Finding>,
+    /// Could not be read (unsupported, too big, broken, protected).
+    pub problem: Option<vestige_core::clean::CleanProblem>,
+    pub result: Option<CleanResult>,
+}
+
+/// The clean copy of one file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CleanResult {
+    /// The copy's file name (in the same folder as the original).
+    pub name: Option<String>,
+    pub size: u64,
+    /// The copy read again (nothing removable is left).
+    pub after: Vec<vestige_core::clean::Finding>,
+    pub problem: Option<vestige_core::clean::CleanProblem>,
+}
+
+/// The page's list.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CleanList {
+    pub files: Vec<CleanFile>,
+    /// Demo mode: built-in sample files, nothing written.
+    pub demo: bool,
+    /// More files were dropped than the page takes.
+    pub truncated: bool,
+}
+
+/// Payload of [`cmd::CLEAN_RUN`]: which files (`None` = all), and the language of the copy's
+/// name (`-clean` / `-nettoye`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CleanRun {
+    pub ids: Option<Vec<u32>>,
+    pub locale: String,
+}
+
+/// Payload of [`cmd::CLEAN_REMOVE`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CleanRef {
+    pub id: u32,
 }

@@ -1168,3 +1168,81 @@ pdf-phones-masked = Les numéros sont masqués. La région, le fournisseur d’o
 pdf-phone-carrier = fournisseur d’origine { $carrier }
 cli-help-profile-add-phone = Ajouter un numéro de téléphone (lu sur l’entrée standard; sans +, lu comme +1)
 cli-help-profile-remove-phone = Retirer le numéro de téléphone n
+## Nettoyer un fichier (docs/design/metadata.md)
+simple-nav-clean = Nettoyer
+page-purpose-clean = Voyez ce qu’un fichier cache, puis enlevez-le. Tout se fait sur cet ordinateur.
+clean-demo = Démo : trois fichiers d’exemple faits par Vestige, avec de faux détails. Rien n’est écrit.
+clean-drop = Déposez des photos ou des documents ici, ou un dossier.
+clean-formats = JPEG, PNG, WebP, PDF, Word, Excel, PowerPoint, OpenDocument
+clean-choose = Choisir des fichiers
+clean-nothing-sent = Les fichiers sont lus sur cet ordinateur. Rien n’est envoyé.
+clean-truncated = Vestige montre seulement les 200 premiers fichiers.
+clean-button = { $count ->
+    [one] Nettoyer 1 fichier
+   *[other] Nettoyer { $count } fichiers
+}
+clean-button-one = Nettoyer ce fichier
+clean-busy = Nettoyage…
+clean-nothing-to-do = Il ne reste rien à enlever dans ces fichiers.
+clean-copy-note = Une copie propre est enregistrée à côté de chaque fichier. L’original ne change pas.
+clean-clear = Vider la liste
+clean-remove-file = Retirer { $name } de la liste
+clean-group-place = Cette photo dit où elle a été prise.
+clean-group-place-doc = Il contient un lieu : une position GPS ou une ville.
+clean-group-dates = Il dit quand il a été créé et modifié.
+clean-group-device = Il nomme l’appareil photo, le téléphone ou l’ordinateur.
+clean-group-people = { $count ->
+    [one] Il contient un nom.
+   *[other] Il contient des noms : { $count } trouvés.
+}
+clean-group-software = Il dit quels programmes l’ont modifié.
+clean-group-thumbnail = Il contient une petite copie cachée de l’image.
+clean-group-comments = Il contient des commentaires ou des notes.
+clean-group-changes = Il contient des modifications suivies. Acceptez-les ou refusez-les d’abord dans le programme.
+clean-group-versions = Il garde d’anciennes versions de lui-même.
+clean-group-extras = Il contient d’autre contenu caché.
+clean-group-download = Windows se souvient d’où vous l’avez téléchargé.
+clean-group-colour = Il a un profil de couleur. Vestige le garde.
+clean-nothing-found = Rien de personnel dans ce fichier.
+clean-place-text = Lieu : { $place } (texte seulement, pas de carte)
+clean-col-group = Quoi
+clean-col-field = Champ
+clean-col-value = Valeur
+clean-col-where = Dans le fichier
+clean-col-copy = Dans la copie propre
+clean-will-remove = Sera enlevé
+clean-removed = Enlevé
+clean-kept = Gardé
+clean-not-removable = Pas enlevé
+clean-done = Copie propre enregistrée : { $name }
+clean-done-demo = Copie propre faite (démo : rien n’est écrit).
+clean-verified = Vérifié de nouveau : il ne reste rien que Vestige peut enlever.
+clean-kept-count = { $count ->
+    [one] 1 détail gardé ou pas enlevé (voir le tableau).
+   *[other] { $count } détails gardés ou pas enlevés (voir le tableau).
+}
+clean-name-place = Lieu
+clean-name-dates = Dates
+clean-name-device = Appareil
+clean-name-people = Noms
+clean-name-software = Programmes
+clean-name-thumbnail = Copie cachée
+clean-name-comments = Commentaires
+clean-name-changes = Modifications suivies
+clean-name-versions = Anciennes versions
+clean-name-extras = Autre contenu
+clean-name-download = Téléchargé depuis
+clean-name-colour = Profil de couleur
+clean-unsupported = Vestige ne peut pas encore lire ce genre de fichier.
+clean-too-big = Ce fichier est trop gros pour que Vestige le nettoie.
+clean-unreadable = Vestige n’a pas pu lire ce fichier. Il est peut-être abîmé.
+clean-encrypted = Ce fichier est protégé par un mot de passe. Vestige ne le nettoie pas.
+clean-not-writable = Vestige ne peut pas écrire à côté de ce fichier.
+clean-failed = Impossible de nettoyer ce fichier sans risque. Aucune copie n’a été enregistrée.
+clean-limits-title = Ce que Vestige ne peut pas enlever
+clean-limit-visible = Ce qu’on voit : visages, lieux, texte dans l’image, filigranes.
+clean-limit-colour = Les profils de couleur sont gardés, pour que les couleurs restent justes.
+clean-limit-copies = Les autres copies (nuage, courriel, sauvegardes) et le nom du fichier ne changent pas.
+clean-limit-pdf = Les pages, notes, formulaires et fichiers joints d’un PDF restent tels quels.
+clean-limit-office = Les modifications suivies ne sont ni acceptées ni refusées à votre place.
+clean-limit-download = Windows avertit encore que la copie vient d’Internet. Les adresses Web sont enlevées.

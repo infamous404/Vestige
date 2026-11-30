@@ -513,6 +513,23 @@ range), `+33 6 12 34 56 78` (libphonenumber's example).
 - [ ] Remove the number: its card leaves Home; PDF and JSON exports show it masked (area only
       with full details); `vestige profile` lists it masked.
 
+### A31. Clean a file (added 2026-11-30; Windows, then the Ubuntu VM)
+
+Generated sample files only: turn on demo mode for the built-in samples, or save the samples
+from a test run (`cargo test -p vestige-clean`) and use those. No real photos.
+
+- [ ] Sidebar → **Clean a file**. Drag a photo, a document and a folder from Explorer (Linux: the
+      file manager); they appear with their names. **Choose files** works with the keyboard
+      (Tab, Enter) and a screen reader names the button.
+- [ ] Simple: plain sentences and the place as text, no map. Advanced: every field, and the
+      "In the clean copy" column.
+- [ ] **Clean**: `name-clean.ext` (French: `name-nettoye.ext`) appears next to each file; the
+      originals are unchanged; cleaning again makes `-2`. "Checked again" shows.
+- [ ] The clean copies open in the usual programs (photo viewer, PDF reader, Word or LibreOffice).
+- [ ] Windows: a file downloaded with a browser shows "Downloaded from" with the address; its
+      clean copy still gets Windows' "this file came from the internet" warning.
+- [ ] Requests sent stays at 0. Leaving the page clears the list.
+
 ## Part B: development build (restart checks)
 
 ```powershell

@@ -1330,3 +1330,59 @@ pub(crate) async fn set_computer_read_on_open(enabled: bool) -> IpcResult<AppSta
         }))
     }
 }
+
+// ----- Clean a file -----
+// The browser preview has no files: it shows an empty list (layout work only).
+
+/// The page is open (`true`) or left (`false`, the list is cleared).
+pub(crate) async fn clean_page(open: bool) -> IpcResult<vestige_ipc::CleanList> {
+    if in_tauri() {
+        call(cmd::CLEAN_PAGE, Some(SetFlag { enabled: open })).await
+    } else {
+        Ok(vestige_ipc::CleanList::default())
+    }
+}
+
+pub(crate) async fn clean_list() -> IpcResult<vestige_ipc::CleanList> {
+    if in_tauri() {
+        call(cmd::CLEAN_LIST, None::<()>).await
+    } else {
+        Ok(vestige_ipc::CleanList::default())
+    }
+}
+
+/// "Choose files": the system dialog, opened by the backend (the paths stay there).
+pub(crate) async fn clean_choose() -> IpcResult<vestige_ipc::CleanList> {
+    if in_tauri() {
+        call(cmd::CLEAN_CHOOSE, None::<()>).await
+    } else {
+        Ok(vestige_ipc::CleanList::default())
+    }
+}
+
+pub(crate) async fn clean_run(
+    ids: Option<Vec<u32>>,
+    locale: String,
+) -> IpcResult<vestige_ipc::CleanList> {
+    if in_tauri() {
+        call(cmd::CLEAN_RUN, Some(vestige_ipc::CleanRun { ids, locale })).await
+    } else {
+        Ok(vestige_ipc::CleanList::default())
+    }
+}
+
+pub(crate) async fn clean_remove(id: u32) -> IpcResult<vestige_ipc::CleanList> {
+    if in_tauri() {
+        call(cmd::CLEAN_REMOVE, Some(vestige_ipc::CleanRef { id })).await
+    } else {
+        Ok(vestige_ipc::CleanList::default())
+    }
+}
+
+pub(crate) async fn clean_clear() -> IpcResult<vestige_ipc::CleanList> {
+    if in_tauri() {
+        call(cmd::CLEAN_CLEAR, None::<()>).await
+    } else {
+        Ok(vestige_ipc::CleanList::default())
+    }
+}

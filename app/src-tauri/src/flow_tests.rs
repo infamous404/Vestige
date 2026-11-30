@@ -1764,3 +1764,119 @@ async fn phone_numbers_are_read_offline_and_never_sent() {
     assert_eq!(demo[0].facts.masked, "+1 ••• ••• ••23");
     assert!(flow.requests().await.is_empty());
 }
+
+/// Clean a file (`docs/design/metadata.md`): drops count only while the page is open; the window
+/// gets names, never paths; copies go next to the originals; nothing is sent or kept; demo mode
+/// uses built-in samples and writes nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn clean_a_file_works_on_drops_and_never_sends_or_exposes_paths() {
+    use crate::commands_clean as clean;
+    use vestige_ipc::{CleanRef, CleanRun};
+
+    let flow = Flow::start().await;
+    flow.ready();
+    let files = tempfile::tempdir().unwrap();
+    let photo = files.path().join("holiday.jpg");
+    let doc = files.path().join("report.docx");
+    std::fs::write(&photo, vestige_clean::samples::jpeg()).unwrap();
+    std::fs::write(&doc, vestige_clean::samples::docx()).unwrap();
+    let folder = files.path().join("more");
+    std::fs::create_dir(&folder).unwrap();
+    std::fs::write(folder.join("scan.pdf"), vestige_clean::samples::pdf()).unwrap();
+
+    // A drop while the page is closed is ignored.
+    clean::dropped(&flow.state(), vec![photo.clone()]);
+    assert!(clean::clean_list(flow.state()).files.is_empty());
+
+    clean::clean_page(flow.state(), SetFlag { enabled: true });
+    clean::dropped(
+        &flow.state(),
+        vec![photo.clone(), doc.clone(), folder.clone()],
+    );
+    let list = clean::clean_list(flow.state());
+    let names: Vec<&str> = list.files.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(names, ["holiday.jpg", "report.docx", "scan.pdf"]);
+    let wire_list = wire(&list);
+    let temp_name = files
+        .path()
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    assert!(
+        !wire_list.contains(&temp_name),
+        "no path reaches the window"
+    );
+    assert!(!wire_list.contains("more"), "not even the folder name");
+    assert!(list.files.iter().all(|f| {
+        f.findings
+            .iter()
+            .any(|x| x.action == vestige_clean::Action::Remove)
+    }));
+
+    let done = clean::clean_run(
+        flow.state(),
+        CleanRun {
+            ids: None,
+            locale: "fr-CA".into(),
+        },
+    )
+    .await
+    .unwrap();
+    assert!(
+        done.files
+            .iter()
+            .all(|f| f.result.as_ref().is_some_and(|r| r.problem.is_none()))
+    );
+    assert!(files.path().join("holiday-nettoye.jpg").exists());
+    assert!(files.path().join("report-nettoye.docx").exists());
+    assert!(folder.join("scan-nettoye.pdf").exists());
+    assert_eq!(
+        std::fs::read(&photo).unwrap(),
+        vestige_clean::samples::jpeg(),
+        "original unchanged"
+    );
+
+    // Nothing was sent, nothing is in the ledger, nothing was saved.
+    assert!(flow.requests().await.is_empty());
+    assert!(data::get_ledger(flow.state()).entries.is_empty());
+    assert_eq!(cmd::latest_scan(flow.state()).unwrap(), None);
+
+    let after_remove = clean::clean_remove(
+        flow.state(),
+        CleanRef {
+            id: done.files[0].id,
+        },
+    );
+    assert_eq!(after_remove.files.len(), 2);
+    // Leaving the page clears the list.
+    clean::clean_page(flow.state(), SetFlag { enabled: false });
+    assert!(clean::clean_list(flow.state()).files.is_empty());
+
+    // Demo: three built-in samples, cleaned in memory, nothing written, drops ignored.
+    cmd::set_demo(flow.state(), SetFlag { enabled: true }).unwrap();
+    let demo = clean::clean_page(flow.state(), SetFlag { enabled: true });
+    assert!(demo.demo && demo.files.len() == 3);
+    clean::dropped(&flow.state(), vec![photo.clone()]);
+    assert_eq!(clean::clean_list(flow.state()).files.len(), 3);
+    let before: usize = std::fs::read_dir(files.path()).unwrap().count();
+    let demo_done = clean::clean_run(
+        flow.state(),
+        CleanRun {
+            ids: None,
+            locale: "en-CA".into(),
+        },
+    )
+    .await
+    .unwrap();
+    assert!(demo_done.files.iter().all(|f| {
+        f.result
+            .as_ref()
+            .is_some_and(|r| r.problem.is_none() && r.name.is_none())
+    }));
+    assert_eq!(
+        std::fs::read_dir(files.path()).unwrap().count(),
+        before,
+        "demo writes nothing"
+    );
+}

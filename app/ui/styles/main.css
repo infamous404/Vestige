@@ -3125,3 +3125,94 @@ details > summary {
 .source-url {
   overflow-wrap: anywhere;
 }
+
+/* Clean a file (docs/design/metadata.md) */
+.drop-zone {
+  border-style: dashed;
+  border-width: 2px;
+  border-color: var(--border-strong);
+  text-align: center;
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+}
+
+.drop-zone > * {
+  margin: 0;
+}
+
+.clean-file {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.clean-file > * {
+  margin: 0;
+}
+
+.clean-file-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.clean-file-head h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.clean-file-head .info-remove {
+  margin-left: auto;
+}
+
+.clean-table-wrap,
+.clean-file .table-wrap {
+  overflow-x: auto;
+}
+
+.clean-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.clean-table th,
+.clean-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--divider);
+  vertical-align: top;
+}
+
+.clean-table th {
+  color: var(--text-3);
+  font-weight: 600;
+}
+
+.clean-table .clean-value {
+  overflow-wrap: anywhere;
+  max-width: 28rem;
+}
+
+.clean-table tr.kept td {
+  color: var(--text-2);
+}
+
+.clean-place {
+  font-weight: 600;
+}
+
+.clean-result {
+  border-left: 3px solid var(--accent);
+  padding-left: var(--space-3);
+}
+
+.clean-result p {
+  margin: 0;
+}
+
+.clean-limits ul {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.2em;
+}

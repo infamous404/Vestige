@@ -1,0 +1,25 @@
+[package]
+name = "vestige-clean"
+description = "Vestige Clean a file: shows and removes the metadata of photos and documents, offline."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+vestige-core.workspace = true
+# Inflate/deflate for PNG text and ZIP entries; already shipped in the app (through krilla).
+flate2 = "1.1.11"
+# XML parts of Office and ODF files. 0.41+ is patched for RUSTSEC-2026-0194/0195.
+quick-xml = { version = "=0.42.0", default-features = false }
+# PDF: load, drop metadata, write a fresh file. Owner approved 2026-11-30.
+lopdf = { version = "=0.47.0", default-features = false }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

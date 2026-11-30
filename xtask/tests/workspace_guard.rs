@@ -952,3 +952,67 @@ fn phone_numbers_stay_offline_and_out_of_logs() {
         );
     }
 }
+
+/// Clean a file (`docs/design/metadata.md`) is local only: the cleaner has no network crate,
+/// the window has no Tauri permission (the dialog is opened from Rust), the commands never log
+/// a name or a path, and copies are written only through `write_new` (temporary file, then a
+/// link or rename that never replaces an existing file).
+#[test]
+fn clean_a_file_stays_local_and_private() {
+    let manifest = read("crates/clean/Cargo.toml");
+    for crate_name in [
+        "reqwest",
+        "hyper",
+        "ureq",
+        "vestige-providers",
+        "tokio",
+        "\nzip",
+    ] {
+        assert!(
+            !manifest.contains(crate_name),
+            "the cleaner depends on {crate_name}"
+        );
+    }
+    assert!(manifest.contains("lopdf = { version = \"=0.47.0\", default-features = false }"));
+    assert!(manifest.contains("quick-xml = { version = \"=0.42.0\", default-features = false }"));
+    let capability = read("app/src-tauri/capabilities/default.json");
+    assert!(
+        capability.contains("\"permissions\": []"),
+        "the window gets no Tauri permission"
+    );
+    let app = read("app/src-tauri/Cargo.toml");
+    assert!(app.contains("tauri-plugin-dialog = \"=2.8.4\""));
+    let commands = read("app/src-tauri/src/commands_clean.rs");
+    for line in commands.lines().filter(|l| l.contains("tracing::")) {
+        assert!(
+            !line.contains("path")
+                && !line.contains("name")
+                && !line.contains('%')
+                && !line.contains('?'),
+            "a log line may name a file: {line}"
+        );
+    }
+    let lib = read("crates/clean/src/lib.rs");
+    assert_eq!(
+        lib.matches("create_new(true)").count(),
+        1,
+        "one place creates files"
+    );
+    assert!(lib.contains("std::fs::hard_link(&temp, target)"));
+    for file in [
+        "jpeg.rs",
+        "png.rs",
+        "webp.rs",
+        "pdf.rs",
+        "office.rs",
+        "zip.rs",
+        "tiff.rs",
+        "xmp.rs",
+    ] {
+        let src = read(&format!("crates/clean/src/{file}"));
+        assert!(
+            !src.contains("std::fs::write") && !src.contains("File::create"),
+            "{file} writes files"
+        );
+    }
+}

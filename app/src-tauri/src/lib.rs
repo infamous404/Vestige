@@ -4,6 +4,7 @@
 mod clipboard;
 mod clock;
 mod commands;
+mod commands_clean;
 mod commands_connections;
 mod commands_data;
 mod commands_generator;
@@ -51,6 +52,16 @@ pub fn run() {
         .init();
 
     let result = tauri::Builder::default()
+        // "Choose files" on Clean a file: opened from Rust only; the window has no permission.
+        .plugin(tauri_plugin_dialog::init())
+        // Files dropped on the window reach Rust as paths; only Clean a file uses them.
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event
+                && let Some(state) = window.try_state::<state::AppState>()
+            {
+                commands_clean::dropped(&state, paths.clone());
+            }
+        })
         .setup(|app| {
             // Local (not roaming) app data: the database never follows a roaming profile.
             // Development builds and throwaway runs never get the real folder (see `datadir`).
@@ -116,6 +127,12 @@ pub fn run() {
             commands_generator::copy_password,
             commands_generator::check_password,
             commands_generator::add_password_step,
+            commands_clean::clean_page,
+            commands_clean::clean_list,
+            commands_clean::clean_choose,
+            commands_clean::clean_run,
+            commands_clean::clean_remove,
+            commands_clean::clean_clear,
             commands_phone::add_phone,
             commands_phone::remove_phone,
             commands_phone::check_phones,

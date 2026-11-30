@@ -12,6 +12,7 @@ members = [
     "crates/session",
     "crates/storage",
     "crates/cli",
+    "crates/clean",
     "crates/clipboard",
     "crates/remediation",
     "crates/report",
@@ -33,6 +34,7 @@ publish = false
 
 [workspace.dependencies]
 # Internal crates
+vestige-clean = { path = "crates/clean" }
 vestige-clipboard = { path = "crates/clipboard" }
 vestige-connections = { path = "crates/connections" }
 vestige-core = { path = "crates/core" }

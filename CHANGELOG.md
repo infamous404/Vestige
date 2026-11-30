@@ -5,6 +5,14 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### Clean a file
+- New page: drop photos or documents (or a folder), or choose them, and see what they reveal:
+  place, dates, camera, names, programs, hidden thumbnails, comments, older versions, and where
+  Windows says you downloaded them. Simple shows plain sentences; Advanced every field.
+- "Clean" writes a new copy next to each file (`-clean` / `-nettoye`), losslessly, and checks it
+  again. JPEG, PNG, WebP, PDF, Word, Excel, PowerPoint and OpenDocument. Nothing is sent.
+- Honest limits on the page: what the picture shows, PDF pages and attachments, tracked changes.
+
 ### Phone numbers
 - Add your own phone number to Your information: Check shows what the number itself reveals
   (valid or not, formats, country, area, line type, original carrier, time zones, and what

@@ -26,6 +26,8 @@ pub(crate) enum Page {
     Connections,
     /// Random password generator (nothing saved).
     Generator,
+    /// Clean a file: what a photo or document reveals, and a clean copy (nothing saved).
+    Clean,
     /// Trusted tools, habits and official sources (text only).
     Practices,
     /// What Vestige sent over the network this session.
@@ -46,7 +48,7 @@ type NavItem = (Page, &'static str, Icon);
 /// views. Groups have headings in Advanced only. Records (Past checks, Requests sent) are in
 /// Advanced's sidebar only; Simple reaches them from Home ("See past checks") and the top-bar
 /// request line. Planned modules get their row here when they are built, never a placeholder:
-/// "Check me" (Check), "Check something I received" (Check), "Clean a file" (Tools).
+/// "Check me" (Check), "Check something I received" (Check).
 const NAV_TOP: [NavItem; 2] = [
     (Page::Dashboard, "simple-nav-home", Icon::Dashboard),
     (Page::ActionPlan, "simple-nav-plan", Icon::ActionPlan),
@@ -63,6 +65,7 @@ const NAV_GROUPS: [(&str, &[NavItem], bool); 3] = [
         "nav-group-tools",
         &[
             (Page::Generator, "simple-nav-generator", Icon::Key),
+            (Page::Clean, "simple-nav-clean", Icon::Sparkles),
             (Page::Practices, "simple-nav-learn", Icon::Shield),
         ],
         false,
@@ -155,6 +158,7 @@ pub(crate) fn MainShell() -> impl IntoView {
         Some("plan") => Page::ActionPlan,
         Some("history") => Page::History,
         Some("generator") => Page::Generator,
+        Some("clean") => Page::Clean,
         Some("connections") => Page::Connections,
         Some("practices") => Page::Practices,
         Some("ledger") => Page::Ledger,
@@ -285,6 +289,7 @@ pub(crate) fn MainShell() -> impl IntoView {
                     Page::ActionPlan => view! { <ActionPlanPage /> }.into_any(),
                     Page::History => view! { <HistoryPage /> }.into_any(),
                     Page::Generator => view! { <GeneratorPage /> }.into_any(),
+                    Page::Clean => view! { <super::clean::CleanPage /> }.into_any(),
                     Page::Connections => view! { <ConnectionsPage /> }.into_any(),
                     Page::Practices => view! { <PracticesPage /> }.into_any(),
                     Page::Ledger => view! { <LedgerPage /> }.into_any(),

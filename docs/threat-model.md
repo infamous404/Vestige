@@ -331,6 +331,16 @@ right after the app closed (WebView2 had not released it yet); it is deleted at 
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
 
+**Measurements of 2026-11-30, after Clean a file** (`cargo xtask release --no-bundle`, then
+`cargo xtask netcheck` twice, 120 s each, throwaway data folder, no file opened): Vestige 0
+connections both times; Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost` both
+times; all 8 flags present; real data folder unchanged. WebView2's own processes: first run 3
+connections, to Microsoft addresses in `20.190.0.0/16`, `52.110.0.0/16` and `52.96.0.0/12`,
+at about 75 s; second run 1 connection, to the Microsoft front door in `52.96.0.0/12` already
+documented above. They do not appear in Chromium's network log, so they come from the WebView2
+runtime itself (outside Vestige's control, see "The window's web engine"); earlier runs showed
+0 or 1. Built files scanned: nothing found. `vestige-app.exe`: 51,714 KiB.
+
 **Measurement of 2026-11-28, after phone numbers** (`cargo xtask release --no-bundle`, then
 `cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0 connections; WebView2 0
 connections during this run; Chromium's log 0 hosts besides `tauri.localhost` /
@@ -722,6 +732,25 @@ that the Network ledger stays empty, and offline mode does not block it.
 - **Plan steps** (only with "Add to my plan"): each is based on an official page read on
   2026-11-28 and shown as text on My plan (Office of the Privacy Commissioner of Canada,
   Canadian Centre for Cyber Security, National Do Not Call List); Vestige never opens them.
+
+## Clean a file
+
+Photos and documents are read **on this computer**: `crates/clean` has no network crate (guard
+test), the flow test checks that no request is made and the Network ledger stays empty. Files
+are opened read-only; the only write is the clean copy, in the original's folder, created as a
+temporary file and then linked (or, on file systems without links, renamed) under a name that
+does not exist yet, so an existing file is never replaced. The copy is read again; if anything
+removable is left, it is deleted and the page says so.
+
+- Paths stay in Rust: drops arrive through Tauri's window event, "Choose files" opens the system
+  dialog from Rust. The window gets names and findings only, and has no Tauri permission.
+- Nothing is stored: the list lives in memory and is cleared when the page closes. Not in the
+  history, the score, the plan, exports or logs (logs give counts only).
+- Every reader is bounded (sizes, counts, depth, ZIP limits) and tested on broken files.
+- What is not removed, and the page says so: what the picture shows, colour profiles, PDF pages,
+  notes, forms and attachments, tracked changes, other copies of the file and its name.
+- Windows' "downloaded from" mark: the copy keeps the internet zone (so Windows still warns)
+  but not the web addresses.
 
 ## The command-line tool
 
