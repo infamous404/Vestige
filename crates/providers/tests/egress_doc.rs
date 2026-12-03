@@ -67,7 +67,7 @@ fn generate() -> String {
         "Vestige's own process sends requests through one client (`PoliteClient`), which refuses \
          any host that is not listed here before anything leaves the computer. Requests are only \
          made when the user starts a check, never in offline mode, and each one is shown in the \
-         app's **Network ledger** page (host, time, purpose, kind of data, sizes)."
+         app's **Requests sent** page (host, time, purpose, kind of data, sizes)."
     );
     let _ = writeln!(s);
     let _ = writeln!(

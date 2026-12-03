@@ -3,7 +3,7 @@
 <!-- GENERATED from the allowlists in the code by crates/providers/tests/egress_doc.rs.
      Do not edit by hand: the test fails if this file and the code differ. -->
 
-Vestige's own process sends requests through one client (`PoliteClient`), which refuses any host that is not listed here before anything leaves the computer. Requests are only made when the user starts a check, never in offline mode, and each one is shown in the app's **Network ledger** page (host, time, purpose, kind of data, sizes).
+Vestige's own process sends requests through one client (`PoliteClient`), which refuses any host that is not listed here before anything leaves the computer. Requests are only made when the user starts a check, never in offline mode, and each one is shown in the app's **Requests sent** page (host, time, purpose, kind of data, sizes).
 
 Not covered: the window is drawn by Microsoft Edge WebView2, which can make connections of its own. Those are not Vestige's requests and are outside this list; see `docs/threat-model.md` for what was measured.
 

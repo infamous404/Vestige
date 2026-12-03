@@ -25,7 +25,7 @@ encrypted. French (Canada) and English (Canada).
 - **Start here** checklist for new users, and a top-bar count of the requests Vestige sent this
   session.
 - **Password generator**, **best practices** (trusted tools and official Canadian sources) and a
-  **Network ledger** of every request Vestige sends.
+  **Requests sent** page listing every request Vestige sends.
 - **Simple and Advanced views**: plain language by default, technical detail on request.
 
 Vestige is a self-check tool only. It is not for looking up other people.
@@ -33,7 +33,7 @@ Vestige is a self-check tool only. It is not for looking up other people.
 ## Privacy
 
 - Nothing leaves your computer until you press a button that starts a check, and never in
-  offline mode. Every request is listed in the Network ledger.
+  offline mode. Every request is listed on the Requests sent page.
 - What leaves, to whom, and what each service can learn: [docs/threat-model.md](docs/threat-model.md)
   and [docs/egress.md](docs/egress.md). Summary: [PRIVACY.md](PRIVACY.md).
 - Local data is in an SQLCipher-encrypted database; its key is in the operating system's

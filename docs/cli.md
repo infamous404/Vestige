@@ -80,7 +80,7 @@ If both 3 and 4 apply, the CLI exits with 3.
   …, "report": …}`, where `report` is the My connections view of the app. Without `--full`,
   each program's network addresses, ports, process numbers and folder are left empty.
 - **Standard error** gets progress lines and, after a check, a summary of the requests sent (host
-  and purpose, like the app's Network ledger). `--quiet` turns them off.
+  and purpose, like the app's Requests sent page). `--quiet` turns them off.
 
 ## Examples
 

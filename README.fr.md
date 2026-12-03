@@ -28,7 +28,7 @@ conservé sur votre ordinateur, chiffré. Français (Canada) et anglais (Canada)
 - **Commencez ici**, une liste de départ pour les nouveaux utilisateurs, et un compteur dans la
   barre du haut des demandes envoyées par Vestige pendant la session.
 - **Générateur de mots de passe**, **bonnes pratiques** (outils fiables et sources canadiennes
-  officielles) et un **registre réseau** de chaque demande envoyée par Vestige.
+  officielles) et une page **Demandes envoyées** avec chaque demande envoyée par Vestige.
 - **Vues Simple et Avancée** : un langage clair par défaut, les détails techniques sur demande.
 
 Vestige sert uniquement à se vérifier soi-même. Elle ne sert pas à chercher d’autres personnes.
@@ -36,7 +36,7 @@ Vestige sert uniquement à se vérifier soi-même. Elle ne sert pas à chercher 
 ## Confidentialité
 
 - Rien ne quitte votre ordinateur avant que vous appuyiez sur un bouton qui lance une
-  vérification, et jamais en mode hors ligne. Chaque demande figure dans le registre réseau.
+  vérification, et jamais en mode hors ligne. Chaque demande figure dans la page Demandes envoyées.
 - Ce qui part, vers qui, et ce que chaque service peut apprendre :
   [docs/threat-model.md](docs/threat-model.md) et [docs/egress.md](docs/egress.md) (en anglais).
   Résumé : [PRIVACY.md](PRIVACY.md).

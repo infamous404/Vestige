@@ -84,7 +84,7 @@ Si 3 et 4 s’appliquent tous les deux, l’outil quitte avec 3.
   …, "report": …}`, où `report` est la vue Mes connexions de l’application. Sans `--full`, les
   adresses réseau, ports, numéros de processus et dossiers de chaque programme restent vides.
 - **La sortie d’erreur** reçoit les lignes de progression et, après une vérification, un résumé
-  des requêtes envoyées (hôte et but, comme le journal réseau de l’application). `--quiet` les
+  des requêtes envoyées (hôte et but, comme la page Demandes envoyées de l’application). `--quiet` les
   désactive.
 
 ## Exemples

@@ -163,7 +163,7 @@ nav-group-tools = Tools
 ## Dashboard
 
 dashboard-new-scan = Check my exposure
-card-score-title = Privacy risk score
+card-score-title = Risk score
 card-score-empty = No score yet
 card-summary-title = Report summary
 card-key-exposures = Key exposures
@@ -187,7 +187,7 @@ storage-error-help = Nothing has been deleted.
 level-badge-low = Low risk
 level-badge-medium = Medium risk
 level-badge-high = High risk
-gauge-label = Privacy risk score: { $score } out of 100, { $level }.
+gauge-label = Risk score: { $score } out of 100, { $level }.
 
 ## Dashboard, empty states
 
@@ -550,6 +550,7 @@ settings-data-history = One history entry per check (score, date, names of breac
 settings-data-lookups = Saved breach lookups, used when the service cannot be reached, for 30 days.
 settings-data-password = A password you check is never saved.
 settings-delete-all-note = The window’s own cache (WebView2) is deleted every time Vestige closes, and again before it starts. Vestige then starts again as on first use, with a new, empty database. PDF files you exported are yours to delete.
+settings-delete-all-note-linux = Vestige then starts again as on first use, with a new, empty database. PDF files you exported are yours to delete.
 settings-delete-all-confirm = I understand that this deletes everything Vestige stored and cannot be undone.
 error-no-results = There are no results yet. Run a check first.
 error-export = The PDF file could not be saved to your Downloads folder.
@@ -560,6 +561,7 @@ ledger-intro-title = What Vestige sent over the network
 ledger-intro = Every request Vestige itself sent since you opened it: which host, when, why, what kind of data it carried, and how big it was. Vestige only contacts a service when you start a check.
 ledger-session-only = Kept in memory for this session only: closing Vestige erases it. No address, username, password or web address is recorded here, only host names, times, purposes and sizes.
 ledger-webview-note = This list shows only the requests Vestige makes. The window is drawn by Microsoft Edge WebView2, a part of Windows. What WebView2 sends on its own is outside Vestige’s reach and is not listed here. Vestige gives WebView2 nothing to send.
+ledger-webview-note-linux = This list shows only the requests Vestige makes. The window is drawn by WebKitGTK, a part of your Linux system. What it sends on its own is outside Vestige’s reach and is not listed here. Vestige gives it nothing to send.
 ledger-requests-title = Requests this session
 ledger-empty = No request has left this computer since you opened Vestige.
 ledger-refresh = Refresh
@@ -842,7 +844,7 @@ bp-cancel = Cancel
 bp-opened = Sent to your web browser.
 settings-export-json-button = Export as JSON
 settings-export-json-note = The JSON file follows a documented format (vestige-export, version 1) so other tools can read it. It always masks email addresses and usernames, never contains a password, and adds profile addresses only when the box above is ticked.
-trust-help = Every request Vestige itself sends is listed in the Network ledger. Click to open it.
+trust-help = Every request Vestige itself sends is listed in Requests sent. Click to open it.
 ## Command-line tool (vestige)
 cli-version = vestige { $version }
 cli-hint-help = Run `vestige help` to see the commands.
@@ -928,7 +930,7 @@ cli-help-exit-2 = Invalid command line or value
 cli-help-exit-3 = Score at or above --fail-on
 cli-help-exit-4 = Incomplete: some lookups could not run, or nothing checked yet
 cli-help-exit-5 = Data unavailable (app open, key missing) or agreement needed
-cli-help-privacy = Only your own profile is used (at most 10 addresses and 10 usernames). Output is masked unless you add --full. Lookups go only to the services listed in Vestige’s Network ledger.
+cli-help-privacy = Only your own profile is used (at most 10 addresses and 10 usernames). Output is masked unless you add --full. Lookups go only to the services listed in Vestige’s Requests sent page.
 
 ## Simple mode v2 (docs/design/simple-mode-v2.md): first run, Home, Why?, My plan
 how-it-works-title = How Vestige works
@@ -951,8 +953,8 @@ simple-result-incomplete = We could not check everything. Try again later. This 
 simple-status-unknown = Not checked
 simple-why = Why?
 simple-why-score = Your score: { $score } out of 100
-simple-password-leaked = This password was in a leak. Change it everywhere you use it.
-simple-password-fine = This password was not found in known leaks.
+simple-password-leaked = The password you checked was in a leak. Change it everywhere you use it.
+simple-password-fine = The password you checked was not found in known leaks.
 simple-next-step = Your next step
 simple-show-me = Show me how
 simple-all-done = You did every step. Check again in a few months.

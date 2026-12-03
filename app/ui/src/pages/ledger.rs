@@ -13,7 +13,7 @@ use vestige_core::ledger::{LedgerEntry, Purpose};
 use vestige_ipc::LedgerView;
 
 use super::dashboard::format::date_time;
-use crate::app::Errors;
+use crate::app::{Errors, StatusCtx};
 use crate::components::PageFrame;
 use crate::display::{AdvancedOnly, SimpleOnly};
 use crate::i18n::{Tr, use_tr};
@@ -177,6 +177,11 @@ fn host_list(hosts: Vec<String>) -> impl IntoView {
 #[component]
 pub(crate) fn LedgerPage() -> impl IntoView {
     let tr = use_tr();
+    let webview_note = use_context::<StatusCtx>()
+        .and_then(|StatusCtx(s)| s.get_untracked())
+        .map(|s| s.keychain)
+        .unwrap_or_default()
+        .message_id("ledger-webview-note");
     let errors = Errors::get();
     let view_data = RwSignal::new(None::<LedgerView>);
     let show_all = RwSignal::new(false);
@@ -233,7 +238,7 @@ pub(crate) fn LedgerPage() -> impl IntoView {
                 </AdvancedOnly>
                 <p class="subtle">{move || tr.t("ledger-session-only")}</p>
                 <p class="banner banner-info" role="note">
-                    {icon(Icon::Info)} <span>{move || tr.t("ledger-webview-note")}</span>
+                    {icon(Icon::Info)} <span>{move || tr.t(webview_note)}</span>
                 </p>
             </section>
 

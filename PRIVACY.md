@@ -18,7 +18,7 @@ Files you clean (Clean a file) are never sent anywhere: Vestige reads them on th
 writes the clean copy next to the original. Phone numbers are never sent anywhere: Vestige reads them on this computer, from data bundled in
 the program.
 
-Every request is listed in the Network ledger (in memory, cleared when you close Vestige). Hosts
+Every request is listed on the Requests sent page (in memory, cleared when you close Vestige). Hosts
 outside the allowlist are refused in code. My connections, the password generator, the best
 practices page, the PDF and JSON exports make no request.
 

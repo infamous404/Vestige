@@ -434,7 +434,7 @@ fn DataCard() -> impl IntoView {
             </ul>
             <h3>{move || tr.t("settings-delete-all")}</h3>
             <p>{move || tr.t(keychain_message(status, "settings-delete-all-body"))}</p>
-            <p class="note">{move || tr.t("settings-delete-all-note")}</p>
+            <p class="note">{move || tr.t(keychain_message(status, "settings-delete-all-note"))}</p>
             <label class="checkbox">
                 <input
                     type="checkbox"
