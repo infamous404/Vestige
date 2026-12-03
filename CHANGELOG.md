@@ -5,6 +5,20 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### Polish and quality pass
+- Sizes in the local units everywhere: o, ko, Mo, Go in French; B, kB, MB, GB in English.
+- Simple: no text under 16 px any more (top bar, gauge, tags, credits). The gauge caption
+  stays inside the ring in French. Past checks shows the first and last dates.
+- One name per thing: "Requests sent" everywhere (no "Network ledger" left), "Risk score".
+  Home says "The password you checked" instead of "This password".
+- French: a count of 0 is no longer shown as 1 ("Nettoyer 1 fichier" on an empty list).
+- Linux: Requests sent and Delete all no longer name WebView2; Clean a file no longer shows
+  the Windows-only download note.
+- Clean a file: the window no longer freezes while many or big files are read or cleaned;
+  files appear one by one; the page fetches the list only when it changed.
+- A PDF or JSON export that fails half-way (disk full) leaves no partial file.
+- pin-project-lite 0.2.19 (0.2.17 was yanked).
+
 ### Clean a file
 - Videos and iPhone photos: MP4, MOV and HEIC. Place, camera, software, names and dates are
   removed in place; the video and image data are not touched (the copy has the same size).

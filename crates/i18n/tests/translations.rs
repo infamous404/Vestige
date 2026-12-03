@@ -806,6 +806,12 @@ fn french_one_forms_never_print_a_fixed_1() {
         .collect();
     assert!(fixed.is_empty(), "{fixed:#?}");
     let fr = I18n::new(Locale::FrCa).unwrap();
-    assert_eq!(fr.text_with_counts("clean-button", &[("count", 0)]), "Rien à nettoyer");
-    assert_eq!(fr.text_with_counts("simple-requests-count", &[("count", 0)]), "0 demande");
+    assert_eq!(
+        fr.text_with_counts("clean-button", &[("count", 0)]),
+        "Rien à nettoyer"
+    );
+    assert_eq!(
+        fr.text_with_counts("simple-requests-count", &[("count", 0)]),
+        "0 demande"
+    );
 }
