@@ -331,6 +331,13 @@ right after the app closed (WebView2 had not released it yet); it is deleted at 
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
 
+**Measurement of 2026-12-02, after Clean a file phase 3** (`cargo xtask release --no-bundle`,
+then `cargo xtask netcheck`, 120 s, throwaway data folder, no file opened): Vestige 0
+connections; Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 1
+connection, to a Microsoft address in `40.96.0.0/12` (the Office front door, as in earlier
+runs), about 23 seconds after start. All 8 flags present, profile deleted at exit, real data
+folder unchanged. Built files scanned: nothing found. `vestige-app.exe`: 51,793 KiB.
+
 **Measurements of 2026-11-30, after Clean a file** (`cargo xtask release --no-bundle`, then
 `cargo xtask netcheck` twice, 120 s each, throwaway data folder, no file opened): Vestige 0
 connections both times; Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost` both
@@ -748,7 +755,11 @@ removable is left, it is deleted and the page says so.
   history, the score, the plan, exports or logs (logs give counts only).
 - Every reader is bounded (sizes, counts, depth, ZIP limits) and tested on broken files.
 - What is not removed, and the page says so: what the picture shows, colour profiles, PDF pages,
-  notes, forms and attachments, tracked changes, other copies of the file and its name.
+  notes, forms and attachments, tracked changes (kept, with a neutral "Author" and no date),
+  a video's timed metadata track, other copies of the file and its name.
+- Videos and HEIC photos are never read whole: only their boxes (the movie header and HEIC
+  `meta` up to 64 MiB, items up to 16 MiB); the copy is the original copied byte for byte,
+  then patched in place.
 - Windows' "downloaded from" mark: the copy keeps the internet zone (so Windows still warns)
   but not the web addresses.
 

@@ -21,6 +21,9 @@ fn main() {
         ("sample-sheet.xlsx", samples::xlsx()),
         ("sample-slides.pptx", samples::pptx()),
         ("sample-text.odt", samples::odt()),
+        ("sample-video.mp4", samples::mp4()),
+        ("sample-video.mov", samples::mov()),
+        ("sample-photo.heic", samples::heic()),
     ] {
         std::fs::write(dir.join(name), bytes).unwrap();
         println!("{name}");

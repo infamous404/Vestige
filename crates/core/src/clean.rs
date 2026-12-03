@@ -108,6 +108,9 @@ pub enum Format {
     Odt,
     Ods,
     Odp,
+    Heic,
+    Mp4,
+    Mov,
 }
 
 impl Format {
@@ -125,13 +128,22 @@ impl Format {
             Self::Odt => "OpenDocument (odt)",
             Self::Ods => "OpenDocument (ods)",
             Self::Odp => "OpenDocument (odp)",
+            Self::Heic => "HEIC",
+            Self::Mp4 => "MP4",
+            Self::Mov => "MOV (QuickTime)",
         }
     }
 
     /// Photos (the "where it was taken" wording) versus documents.
     #[must_use]
     pub fn is_image(self) -> bool {
-        matches!(self, Self::Jpeg | Self::Png | Self::Webp)
+        matches!(self, Self::Jpeg | Self::Png | Self::Webp | Self::Heic)
+    }
+
+    /// Videos (the "where it was filmed" wording).
+    #[must_use]
+    pub fn is_video(self) -> bool {
+        matches!(self, Self::Mp4 | Self::Mov)
     }
 }
 

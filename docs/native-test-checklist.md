@@ -526,6 +526,10 @@ from a test run (`cargo test -p vestige-clean`) and use those. No real photos.
 - [ ] **Clean**: `name-clean.ext` (French: `name-nettoye.ext`) appears next to each file; the
       originals are unchanged; cleaning again makes `-2`. "Checked again" shows.
 - [ ] The clean copies open in the usual programs (photo viewer, PDF reader, Word or LibreOffice).
+- [ ] Videos and HEIC (added 2026-12-02): the clean `.mp4` and `.mov` play to the end; the clean
+      `.heic` opens in Photos (Windows) and in the image viewer (Ubuntu, `libheif`).
+- [ ] Tracked changes: in the clean `.docx` (Word) and `.odt` (LibreOffice) the changes are
+      still there, signed "Author" (French: « Auteur »), with no real date.
 - [ ] Windows: a file downloaded with a browser shows "Downloaded from" with the address; its
       clean copy still gets Windows' "this file came from the internet" warning.
 - [ ] Requests sent stays at 0. Leaving the page clears the list.

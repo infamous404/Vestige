@@ -283,5 +283,11 @@ pub fn webp() -> Vec<u8> {
     out
 }
 
+/// The Exif block (from the TIFF header) used by every sample, with the made-up GPS.
+pub(crate) fn exif_block(lat: (u32, u32, u32)) -> Vec<u8> {
+    exif(lat, None)
+}
+
+pub use crate::bmff::samples::{MEDIA_DATA, SAMPLE_ISO6709, heic, mov, mp4};
 pub use crate::office::samples::{docx, odt, pptx, xlsx};
 pub use crate::pdf::samples::{OLD_AUTHOR, pdf};

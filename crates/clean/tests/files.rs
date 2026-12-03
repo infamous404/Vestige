@@ -3,7 +3,7 @@
 //! "from the internet" zone but not the web addresses.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use vestige_clean::{Action, Group, Suffix, clean, inspect, samples};
+use vestige_clean::{Action, Group, Lang, clean, inspect, samples};
 
 fn sha(bytes: &[u8]) -> Vec<u8> {
     // A cheap stand-in: the bytes themselves are compared (files are small).
@@ -17,15 +17,15 @@ fn copies_go_next_to_the_original_with_translated_names() {
     std::fs::write(&original, samples::jpeg()).unwrap();
     let before = sha(&std::fs::read(&original).unwrap());
 
-    let first = clean(&original, Suffix::En).unwrap();
+    let first = clean(&original, Lang::En).unwrap();
     assert_eq!(first.path, dir.path().join("photo-clean.jpg"));
-    let second = clean(&original, Suffix::En).unwrap();
+    let second = clean(&original, Lang::En).unwrap();
     assert_eq!(
         second.path,
         dir.path().join("photo-clean-2.jpg"),
         "an existing copy is never replaced"
     );
-    let french = clean(&original, Suffix::Fr).unwrap();
+    let french = clean(&original, Lang::Fr).unwrap();
     assert_eq!(french.path, dir.path().join("photo-nettoye.jpg"));
 
     assert_eq!(
@@ -60,6 +60,10 @@ fn every_format_cleans_on_disk() {
         ("e.xlsx", samples::xlsx()),
         ("f.pptx", samples::pptx()),
         ("g.odt", samples::odt()),
+        // Read box by box and copied, then patched in place.
+        ("h.mp4", samples::mp4()),
+        ("i.mov", samples::mov()),
+        ("j.heic", samples::heic()),
     ] {
         let path = dir.path().join(name);
         std::fs::write(&path, &bytes).unwrap();
@@ -68,8 +72,16 @@ fn every_format_cleans_on_disk() {
             report.findings.iter().any(|f| f.action == Action::Remove),
             "{name}"
         );
-        let done = clean(&path, Suffix::En).unwrap();
+        let done = clean(&path, Lang::En).unwrap();
         assert!(done.path.exists(), "{name}");
+        if name.ends_with("mp4") || name.ends_with("mov") || name.ends_with("heic") {
+            let copy = std::fs::read(&done.path).unwrap();
+            assert_eq!(
+                copy,
+                vestige_clean::clean_bytes(&bytes, Lang::En).unwrap(),
+                "{name}"
+            );
+        }
         assert_eq!(
             std::fs::read(&path).unwrap(),
             bytes,
@@ -83,7 +95,7 @@ fn unreadable_or_odd_inputs_are_refused_without_writing() {
     let dir = tempfile::tempdir().unwrap();
     let text = dir.path().join("notes.txt");
     std::fs::write(&text, "hello").unwrap();
-    assert!(clean(&text, Suffix::En).is_err());
+    assert!(clean(&text, Lang::En).is_err());
     assert!(inspect(dir.path()).is_err(), "a folder is not a file");
     assert!(inspect(&dir.path().join("missing.jpg")).is_err());
     assert_eq!(
@@ -140,7 +152,7 @@ fn the_copy_keeps_the_internet_zone_but_not_the_addresses() {
             .any(|f| f.field == "ZoneId" && f.action == Action::Keep)
     );
 
-    let done = clean(&original, Suffix::En).unwrap();
+    let done = clean(&original, Lang::En).unwrap();
     let mut copy_stream = done.path.as_os_str().to_owned();
     copy_stream.push(":Zone.Identifier");
     let copied = std::fs::read_to_string(&copy_stream).unwrap();

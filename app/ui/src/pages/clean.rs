@@ -21,9 +21,10 @@ use crate::ipc;
 const POLL: Duration = Duration::from_millis(800);
 
 /// The Simple sentence of a group (with the count where it matters).
-fn sentence(tr: Tr, group: Group, count: usize, image: bool) -> String {
+fn sentence(tr: Tr, group: Group, count: usize, image: bool, video: bool) -> String {
     let n = count as u64;
     match group {
+        Group::Place if video => tr.t("clean-group-place-video"),
         Group::Place if image => tr.t("clean-group-place"),
         Group::Place => tr.t("clean-group-place-doc"),
         Group::Dates => tr.t("clean-group-dates"),
@@ -200,6 +201,7 @@ pub(crate) fn CleanPage() -> impl IntoView {
                         <li>{move || tr.t("clean-limit-copies")}</li>
                         <li>{move || tr.t("clean-limit-pdf")}</li>
                         <li>{move || tr.t("clean-limit-office")}</li>
+                        <li>{move || tr.t("clean-limit-video")}</li>
                         <li>{move || tr.t("clean-limit-download")}</li>
                     </ul>
                 </details>
@@ -222,6 +224,7 @@ fn FileCard(
     let title_id = format!("clean-file-{id}");
     let labelled = title_id.clone();
     let image = file.with_value(|f| f.format.is_some_and(|x| x.is_image()));
+    let video = file.with_value(|f| f.format.is_some_and(|x| x.is_video()));
     let cleaned = file.with_value(|f| f.result.as_ref().is_some_and(|r| r.problem.is_none()));
     let remove = move |_| {
         spawn_local(async move {
@@ -234,7 +237,9 @@ fn FileCard(
     let header = move || {
         file.with_value(|f| {
             let format = f.format.map(|x| x.label()).unwrap_or("");
-            let size = if f.size > 0 {
+            let size = if f.size >= 1024 * 1024 {
+                format!(" · {:.1} MB", f.size as f64 / (1024.0 * 1024.0))
+            } else if f.size > 0 {
                 format!(" · {:.1} kB", f.size as f64 / 1024.0)
             } else {
                 String::new()
@@ -281,7 +286,7 @@ fn FileCard(
                         let lines: Vec<String> = gs
                             .iter()
                             .filter(|(g, _)| *g != Group::Colour)
-                            .map(|(g, n)| sentence(tr, *g, if *g == Group::People { people } else { *n }, image))
+                            .map(|(g, n)| sentence(tr, *g, if *g == Group::People { people } else { *n }, image, video))
                             .collect();
                         let where_ = place(&f.findings).map(|p| tr.t_strings("clean-place-text", &[("place", p)]));
                         view! {

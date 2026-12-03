@@ -1,8 +1,26 @@
 # Clean a file (metadata): design
 
-Status: **phases 1 and 2 built** (2026-11-30): JPEG, PNG, WebP, PDF, docx, xlsx, pptx, odt,
-ods, odp. Phase 3 (HEIC, MP4/MOV) later. Owner's decisions, which replace the questions in
+Status: **phases 1, 2 and 3 built** (2026-11-30, 2026-12-02): JPEG, PNG, WebP, PDF, docx,
+xlsx, pptx, odt, ods, odp, HEIC, MP4, MOV. Owner's decisions, which replace the questions in
 section 10:
+
+- **Phase 3** (2026-12-02): MP4 and MOV are read box by box (never whole; up to 32 GiB) and
+  cleaned in place: `udta` and `meta` (GPS `©xyz` and Apple's location key, make, model,
+  software, names) and XMP become `free` boxes of the same size, all zeros; creation and
+  modification times in `mvhd`, `tkhd` and `mdhd` become zero ("unknown"); extra top-level
+  `uuid` blocks are shown and removed (Windows' own video encoder writes its version number in
+  one). Timed metadata tracks (`meta`, `camm` handlers: some cameras record their path there)
+  sit in the video data: shown, not removed. **HEIC**: the Exif and XMP items are blanked in
+  place (an empty TIFF block; an empty XMP packet padded with spaces); every box, item and
+  offset stays. Tested before enabling it: a HEIC made by Windows' own HEIF encoder (made-up
+  pixels and details), cleaned by Vestige, decodes with identical pixels through Windows'
+  imaging (the decoder Photos, Paint and Explorer use) and opens in the Photos app; an MP4
+  and a MOV made by Windows' own video encoder (2 s of one colour) play to the end in Photos
+  after cleaning and decode with the same duration and frame size. **Not verified**: Linux
+  viewers (`libheif`, GStreamer), native checklist A31.
+- **Tracked changes** (2026-12-02): kept, but every author becomes "Author" / « Auteur » (the
+  copy's language) and every date is removed (Word: `w:date`, `w16du:dateUtc`; ODF requires a
+  date, so it gets a fixed `1970-01-01T00:00:00`). The page says so.
 
 - `lopdf` =0.47.0 (default features off), `quick-xml` =0.42.0 (0.41+ is patched for
   RUSTSEC-2026-0194/0195) and `tauri-plugin-dialog` =2.8.4 approved; `cargo deny` and `cargo

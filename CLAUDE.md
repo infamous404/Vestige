@@ -104,6 +104,12 @@ Linux for v1.0** (see "Cross-platform"); macOS later. Bilingual **fr-CA and en-C
   only (`app/src-tauri/src/datadir.rs`). Start the app from tooling only through
   `xtask/src/sandbox.rs` (`cargo xtask netcheck`, `cargo xtask demo`); never run a build against
   the real folder to test or measure something. Guard: `xtask/tests/workspace_guard.rs`.
+- **Automation never browses the owner's folders (owner, 2026-12-02).** Tests, screenshots and
+  any scripted run never open, list or read the owner's own folders (pictures, documents,
+  downloads, desktop...). A file dialog opened by automation starts in the throwaway sample
+  folder (`VESTIGE_DIALOG_DIR`, honoured only outside the real data folder), and files are
+  picked by typing their names there. Never inspect a dialog's file list, and never print,
+  log or store a file name from the owner's folders.
 - **The window is untrusted.** Full email addresses, raw breach data and secrets stay in Rust;
   the webview gets masked, minimal display data. A password exists in the page only inside its
   input field, until the scan starts. The window is built in `app/src-tauri/src/window.rs`
@@ -156,7 +162,7 @@ documented in `docs/providers.md`.
 vestige/
 ├─ Cargo.toml              # workspace
 ├─ crates/
-│  ├─ clean/               # vestige-clean: Clean a file (JPEG, PNG, WebP, PDF, Office, ODF), own ZIP code, offline
+│  ├─ clean/               # vestige-clean: Clean a file (JPEG, PNG, WebP, HEIC, MP4/MOV, PDF, Office, ODF), own ZIP and box code, offline
 │  ├─ cli/                 # vestige-cli: the `vestige` command (own profile only, masked by default), docs/cli.md
 │  ├─ clipboard/           # vestige-clipboard: generated-password copy and clear (Windows WinRT, Linux arboard)
 │  ├─ core/                # vestige-core: models, scoring, report rules. NO I/O. Must compile to wasm32.
@@ -379,6 +385,12 @@ open source only; zero-cost rule).
 - Best practices: review the 5 drafts (`draft: true`) for the Browser and Phone & family sections (firefox, chrome-safety-check, cyber-centre-mobile, apple-parental-controls, google-family-link) and add more.
 - First CI run after the push (fix what fails on both systems).
 - SignPath free plan application once the repository is public.
+- **WebView2 connections, to investigate in the final pass** (owner, 2026-12-02): the runtime's
+  own processes (not the page, not Vestige) made 0 to 3 connections per 120 s netcheck run.
+  Seen so far: the Office front door (`52.96.0.0/14`, `40.96.0.0/12`; most runs);
+  `20.190.128.0/18` (2026-11-21, once); `20.190.0.0/16`, `52.110.0.0/16` and `52.96.0.0/12`
+  (2026-11-30, 3 in one run). Find which WebView2 service makes each one and whether a
+  documented setting stops it; details in `docs/threat-model.md`.
 
 - **"My PC" family (later, not v1.0):** read-only "My PC" pages next to My connections: listening
   ports, startup programs and scheduled tasks, a firewall rules viewer, Wi-Fi basics. Show only;
@@ -596,6 +608,7 @@ open source only; zero-cost rule).
 | 2026-11-28 | **UI v3 batch 3 and polish** (owner; design `docs/design/ui-v3.md` section 13). `cookie` 0.18.3 (owner's OK; RUSTSEC-2026-0594): cargo deny and audit pass. Usernames stay in full. Password maker check stays out of the score; "Add to my plan" (command `add_password_step`, setting `plan.password_step` = a count only; only right after a leaked check, from a count kept in memory; step key `password:added`, first in the plan unless a full check already found a leaked password). Risk score gauge ("Risk score" caption, level badge with shape under the number) and report summary in both views; Simple short summary (`Subject::SummaryShort`) with "Show the full summary"; the summary texts are now in the readability test. Section tabs (`components/tabs.rs`): My computer Connections · Wi-Fi (Advanced: one button per tab via `Look`; `read_now` still the only read), Password maker, Settings (4 tabs, never empty). Learn tiles in both views. Plan progress bar, loading lines, one demo notice style. |
 | 2026-11-28 | **UI v3 rough edges fixed** (owner): fr « Mot de passe », « Historique », « Voir l’historique »; chart axis title `history-axis`; Requests sent says nothing-sent once; Learn and Past checks intros moved to end notes; Learn tiles first, folds below (both views); `Explainer::explain_lines` (default: the paragraph as one line; I18n: summary, short summary and the connections notes as sentences), summary and "Is this normal?" as short lines, notes folded under Why? in both views; Home tighter, Check after the list, next-step button beside its title: main action measured visible at the default window and 200 % scaling (Simple and Advanced, en and fr). Push only when the owner says the final version is ready. |
 | 2026-11-30 | **Clean a file, phases 1 and 2** (owner; design `docs/design/metadata.md`). New crate `vestige-clean`: JPEG (segments; Exif/XMP/IPTC/COM/APP3–15/trailer dropped, ICC and APP14 kept), PNG (ancillary chunks except colour/animation dropped, CRCs checked), WebP (EXIF/XMP chunks, VP8X flags, RIFF size), own Exif/TIFF reader (bounded, thumbnail with its own Exif read too), XMP reader; PDF with **`lopdf` =0.47.0** (Info, every Metadata stream, PieceInfo, ID removed, pruned, a fresh file so older versions go; attachments, annotations, forms, scripts reported; encrypted refused); docx/xlsx/pptx and odt/ods/odp with **our own ZIP reader/writer** (no `zip` crate; limits and hostile-archive tests) and **`quick-xml` =0.42.0** (properties emptied, custom props, thumbnails, comments with their markers, people lists, `rsid`s, attached template removed; tracked changes reported only; images inside cleaned). `flate2` direct (already shipped). Copies `-clean` / `-nettoye`, then `-2`; temporary file + hard link (never replaces) or rename; re-read, deleted if not clean. Windows Mark of the Web: addresses shown and dropped, `ZoneId` kept on the copy (NTFS test). Page Tools → Clean a file (French sidebar « Nettoyer », one line): drag and drop (Tauri window event, Rust only, while the page is open) and **"Choose files"** (`tauri-plugin-dialog` =2.8.4, opened from Rust; window still has no permission); names only to the window; memory only; demo samples. cargo deny and audit pass. Tests: generated samples for every format (GPS, thumbnail with its own GPS, XMP, IPTC, PDF with XMP in three places and an older version, docx with comments, tracked changes and an inner photo), broken files, ZIP attacks, files on disk, flow test, guard. Native item A31. |
+| 2026-12-02 | **Clean a file, phase 3, and fixes** (owner). Testing rule (Hard rules): automation never browses the owner's folders; "Choose files" starts in `VESTIGE_DIALOG_DIR` outside real data. Tracked changes (docx, ODF): kept, authors become "Author" / « Auteur », dates removed (ODF: fixed 1970 date, required by the format); the page says so. **MP4/MOV**: own ISO box reader (`crates/clean/src/bmff.rs`), never reads the video data, up to 32 GiB; `udta`, `meta`, XMP and extra top-level `uuid` blocks become zeroed `free` boxes, header dates zero; timed metadata tracks reported. **HEIC**: Exif and XMP items blanked in place; enabled after a Windows-made HEIC cleaned by Vestige decoded with identical pixels and opened in Photos (Linux viewers not verified, A31). No new dependency. WebView2 connections item added under "Still open before going public". |
 | 2026-11-28 | **Phone numbers** (owner; design `docs/design/phone-lookup.md`). `phonenumber` 0.3.10 rejected (heapless 0.7 "unsound" advisories and atomic-polyfill "unmaintained" via postcard; cargo deny failed); **`rlibphonenumber` =2.2.17** approved (deny and audit pass; its build code read: bundled protos compiled with pure-Rust protox, bundled Unicode tables, no download). Google's geocoding, carrier and time-zone files **v9.0.44** unmodified in the data-only crate `vestige-phone-data` (SHA256SUMS test); lookup in `vestige-phone` (std only, libphonenumber's own rules: longest prefix, area only for geographical numbers, carrier only for mobile-capable types). Every `log` macro compiled out (`log` feature `max_level_off`: rlibphonenumber traces numbers), no `log` logger (guard). Country names from a table derived from DB-IP (`country-names.tsv`, example `country_names`); Canada's 13 provinces and territories in French from Government of Canada reference data (OGL – Canada). Stored encrypted (schema v5 `profile_phones`, E.164, cap 10), masked everywhere, never sent (no ledger entry; flow test), not in the score or the history. Without `+`: read as +1 with a hint. "Add to my plan" (setting `plan.phone_steps`, step ids only): carrier PIN (OPC), app codes (Cyber Centre ITSAP.00.105), Do Not Call List (Canadian numbers); "unlisted number" dropped (no readable official page). Advanced: every field, "Show the full number", "Check a number once, without saving it". Exports: masked, area/carrier/time zones only with full details; CLI `profile add-phone/remove-phone`. Display-only source hosts added to the egress guard's text list. Privacy scan: inside `crates/phone-data/data/` the local user name counts only inside a path (it is part of real place names there); every other check unchanged (unit test). Tests: Google's example numbers for every region (1,128), six countries with fake or example numbers, storage, flow, guards, readability. Native item A30. |
 
 ## Commands
@@ -663,7 +676,7 @@ done are never cut.
 
 ## Status
 
-Short form; details are in the decisions log. Updated 2026-11-28.
+Short form; details are in the decisions log. Updated 2026-12-02.
 
 - [x] Repository: branch `main` pushed to the private GitHub repository (2026-11-19); author
       and committer `infamous404` with the GitHub noreply address. Private, not public.
@@ -698,6 +711,8 @@ Short form; details are in the decisions log. Updated 2026-11-28.
 - [x] Phone numbers (offline, every country in libphonenumber's data), 2026-11-28, committed
       locally; fresh backup bundle made.
 - [x] Clean a file, phases 1 and 2 (JPEG, PNG, WebP, PDF, Office, ODF), 2026-11-30, committed
-      locally; fresh backup bundle made. Phase 3 (HEIC, MP4/MOV) later.
+      locally; fresh backup bundle made.
+- [x] Clean a file, phase 3 (HEIC, MP4, MOV), neutral tracked-change authors, testing rule,
+      2026-12-02, committed locally; fresh backup bundle made.
 - [ ] **Now: waiting for the owner.** No push until the owner says the final version is ready.
       Then roadmap step 2.

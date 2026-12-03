@@ -1,17 +1,18 @@
 //! Office Open XML (docx, xlsx, pptx; ECMA-376) and OpenDocument (odt, ods, odp; OASIS ODF 1.3):
 //! ZIP packages of XML parts. Shows the document properties, comments and their authors,
 //! tracked changes, thumbnails, editing ids and the images inside; writes a new package
-//! without them (tracked changes are only reported: accepting or rejecting them changes the
-//! text). Images inside are cleaned with the image cleaners.
+//! without them. Tracked changes are kept (accepting or rejecting them changes the text), but
+//! their authors become a neutral "Author" / "Auteur" and their dates are removed (ODF, which
+//! requires a date, gets a fixed 1970 one). Images inside are cleaned with the image cleaners.
 
 use std::collections::BTreeSet;
 
-use quick_xml::events::{BytesStart, Event};
+use quick_xml::events::{BytesStart, BytesText, Event};
 use quick_xml::{Reader, Writer};
 use vestige_core::clean::{Action, CleanProblem, Finding, Format, Group};
 
-use crate::push;
 use crate::zip::{self, Entry};
+use crate::{Lang, NEUTRAL_AUTHORS, push};
 
 const MAX_DEPTH: usize = 256;
 
@@ -84,9 +85,10 @@ fn is_media(name: &str) -> bool {
         || name.starts_with("Pictures/")
 }
 
-/// Leaf elements (name, text) and every attribute (element name, attribute name, value).
+/// Leaf elements (name, text, parent element) and every attribute (element name, attribute
+/// name, value).
 struct Xml {
-    leaves: Vec<(String, String)>,
+    leaves: Vec<(String, String, String)>,
     attrs: Vec<(String, String, String)>,
     counts: std::collections::HashMap<String, usize>,
 }
@@ -133,7 +135,8 @@ fn parse(xml: &[u8]) -> Xml {
             Ok(Event::End(_)) => {
                 let Some(name) = stack.pop() else { break };
                 if !text.trim().is_empty() && out.leaves.len() < 20_000 {
-                    out.leaves.push((name, std::mem::take(&mut text)));
+                    let parent = stack.last().cloned().unwrap_or_default();
+                    out.leaves.push((name, std::mem::take(&mut text), parent));
                 }
                 text.clear();
             }
@@ -220,7 +223,7 @@ pub(crate) fn inspect(bytes: &[u8], format: Format) -> Result<Vec<Finding>, Clea
 }
 
 fn properties(xml: &Xml, part: &str, out: &mut Vec<Finding>) {
-    for (name, value) in &xml.leaves {
+    for (name, value, _) in &xml.leaves {
         let group = match local(name) {
             "creator" | "lastModifiedBy" | "initial-creator" | "printed-by" | "Manager"
             | "Company" => Group::People,
@@ -284,7 +287,7 @@ fn comments_part(xml: &Xml, part: &str, out: &mut Vec<Finding>) {
             authors.insert(value.clone());
         }
     }
-    for (name, value) in &xml.leaves {
+    for (name, value, _) in &xml.leaves {
         if matches!(local(name), "author" | "creator") {
             authors.insert(value.clone());
         }
@@ -378,6 +381,20 @@ fn body_part(xml: &Xml, part: &str, format: Format, out: &mut Vec<Finding>) {
                 Action::Report,
             );
         }
+        let mut authors = BTreeSet::new();
+        let mut dates = 0usize;
+        for (name, value, parent) in &xml.leaves {
+            if parent == "office:change-info" {
+                match name.as_str() {
+                    "dc:creator" if !NEUTRAL_AUTHORS.contains(&value.trim()) => {
+                        authors.insert(value.clone());
+                    }
+                    "dc:date" if value.trim() != NEUTRAL_DATE => dates += 1,
+                    _ => {}
+                }
+            }
+        }
+        change_people(out, part, authors, dates);
     } else {
         let changes = count("w:ins") + count("w:del") + count("w:moveFrom") + count("w:moveTo");
         if changes > 0 {
@@ -389,27 +406,19 @@ fn body_part(xml: &Xml, part: &str, format: Format, out: &mut Vec<Finding>) {
                 part,
                 Action::Report,
             );
-            let mut authors = BTreeSet::new();
-            for (element, attr, value) in &xml.attrs {
-                if matches!(
-                    element.as_str(),
-                    "w:ins" | "w:del" | "w:moveFrom" | "w:moveTo"
-                ) && attr == "w:author"
-                {
-                    authors.insert(value.clone());
-                }
-            }
-            for a in authors {
-                push(
-                    out,
-                    Group::Changes,
-                    "tracked change author",
-                    &a,
-                    part,
-                    Action::Report,
-                );
+        }
+        // Every revision element (insertions, deletions, moves, format changes...) names
+        // its author and usually a date.
+        let mut authors = BTreeSet::new();
+        let mut dates = 0usize;
+        for (_, attr, value) in &xml.attrs {
+            if attr == "w:author" && !NEUTRAL_AUTHORS.contains(&value.as_str()) {
+                authors.insert(value.clone());
+            } else if is_revision_date(attr) {
+                dates += 1;
             }
         }
+        change_people(out, part, authors, dates);
         let markers = count("w:commentReference");
         if markers > 0 {
             push(
@@ -434,18 +443,59 @@ fn body_part(xml: &Xml, part: &str, format: Format, out: &mut Vec<Finding>) {
     }
 }
 
+/// Put on ODF tracked changes in place of their date: the format requires one.
+const NEUTRAL_DATE: &str = "1970-01-01T00:00:00";
+
+/// `w:date` and Word 2021's `w16du:dateUtc` on revision elements (comments are removed).
+fn is_revision_date(attr: &str) -> bool {
+    attr == "w:date" || local(attr) == "dateUtc"
+}
+
+/// Tracked-change authors and dates: replaced by a neutral name and no date in the copy.
+fn change_people(out: &mut Vec<Finding>, part: &str, authors: BTreeSet<String>, dates: usize) {
+    for a in authors {
+        push(
+            out,
+            Group::People,
+            "tracked change author",
+            &a,
+            part,
+            Action::Remove,
+        );
+    }
+    if dates > 0 {
+        push(
+            out,
+            Group::Dates,
+            "tracked change dates",
+            &dates.to_string(),
+            part,
+            Action::Remove,
+        );
+    }
+}
+
 /// What to do with an element while rewriting a part.
 enum Verdict {
     Keep,
     DropSubtree,
+    /// Kept with its attributes, its content replaced by this text.
+    Text(&'static str),
+}
+
+/// What to do with an attribute while rewriting a part.
+enum Attr {
+    Keep,
+    Drop,
+    Set(&'static str),
 }
 
 /// Rewrites an XML part: elements for which `element` says so are left out with everything
-/// inside them, and attributes for which `attr` returns true are removed.
+/// inside them (or get new text), and attributes are kept, removed or given a new value.
 fn rewrite(
     xml: &[u8],
     element: &dyn Fn(&str, &BytesStart<'_>) -> Verdict,
-    attr: &dyn Fn(&str) -> bool,
+    attr: &dyn Fn(&str) -> Attr,
 ) -> Result<Vec<u8>, CleanProblem> {
     let mut reader = Reader::from_reader(xml);
     let mut writer = Writer::new(Vec::with_capacity(xml.len()));
@@ -456,8 +506,10 @@ fn rewrite(
         let name = e.name().as_ref().to_owned();
         let mut out = BytesStart::new(name);
         for a in e.attributes().flatten() {
-            if !attr(a.key.as_ref()) {
-                out.push_attribute(a);
+            match attr(a.key.as_ref()) {
+                Attr::Keep => out.push_attribute(a),
+                Attr::Drop => {}
+                Attr::Set(v) => out.push_attribute((a.key.as_ref(), v)),
             }
         }
         out.into_owned()
@@ -482,6 +534,18 @@ fn rewrite(
                         Verdict::Keep => writer
                             .write_event(Event::Start(filtered(&e)))
                             .map_err(|_| CleanProblem::Unreadable)?,
+                        Verdict::Text(t) => {
+                            // Write the element and its new text now; skip the old content,
+                            // and its end tag closes it.
+                            writer
+                                .write_event(Event::Start(filtered(&e)))
+                                .and_then(|()| writer.write_event(Event::Text(BytesText::new(t))))
+                                .and_then(|()| {
+                                    writer.write_event(Event::End(e.to_end().into_owned()))
+                                })
+                                .map_err(|_| CleanProblem::Unreadable)?;
+                            skipping = 1;
+                        }
                     }
                 }
             }
@@ -498,7 +562,7 @@ fn rewrite(
             Event::Empty(e) => {
                 if skipping == 0 {
                     let name = e.name().as_ref().to_owned();
-                    if matches!(element(&name, &e), Verdict::Keep) {
+                    if !matches!(element(&name, &e), Verdict::DropSubtree) {
                         writer
                             .write_event(Event::Empty(filtered(&e)))
                             .map_err(|_| CleanProblem::Unreadable)?;
@@ -552,7 +616,7 @@ const EMPTY_APP: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"
 const EMPTY_META: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" office:version="1.3"><office:meta/></office:document-meta>"#;
 
-pub(crate) fn clean(bytes: &[u8], format: Format) -> Result<Vec<u8>, CleanProblem> {
+pub(crate) fn clean(bytes: &[u8], format: Format, lang: Lang) -> Result<Vec<u8>, CleanProblem> {
     let archive = open(bytes, format)?;
     let gone: BTreeSet<String> = archive
         .entries
@@ -560,7 +624,7 @@ pub(crate) fn clean(bytes: &[u8], format: Format) -> Result<Vec<u8>, CleanProble
         .filter(|e| removed_part(&e.name, format))
         .map(|e| e.name.clone())
         .collect();
-    let no_attr = |_: &str| false;
+    let no_attr = |_: &str| Attr::Keep;
     let mut out = Vec::with_capacity(archive.entries.len());
     for e in &archive.entries {
         let name = e.name.as_str();
@@ -624,18 +688,29 @@ pub(crate) fn clean(bytes: &[u8], format: Format) -> Result<Vec<u8>, CleanProble
                     | "w:attachedTemplate" => Verdict::DropSubtree,
                     _ => Verdict::Keep,
                 },
-                &|a| a.starts_with("w:rsid"),
+                &|a| {
+                    if a.starts_with("w:rsid") || is_revision_date(a) {
+                        Attr::Drop
+                    } else if a == "w:author" {
+                        Attr::Set(lang.author())
+                    } else {
+                        Attr::Keep
+                    }
+                },
             )?,
             "content.xml" | "styles.xml" if odf(format) => rewrite(
                 &e.data,
                 &|el_name, _| match el_name {
                     "office:annotation" | "office:annotation-end" => Verdict::DropSubtree,
+                    // Outside annotations (dropped above), these sit only in tracked changes.
+                    "dc:creator" => Verdict::Text(lang.author()),
+                    "dc:date" => Verdict::Text(NEUTRAL_DATE),
                     _ => Verdict::Keep,
                 },
                 &no_attr,
             )?,
             n if is_media(n) && crate::detect(&e.data).is_some_and(Format::is_image) => {
-                crate::clean_bytes(&e.data)?
+                crate::clean_bytes(&e.data, lang)?
             }
             _ => e.data.clone(),
         };

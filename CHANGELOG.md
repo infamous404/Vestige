@@ -6,6 +6,10 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
 ### Clean a file
+- Videos and iPhone photos: MP4, MOV and HEIC. Place, camera, software, names and dates are
+  removed in place; the video and image data are not touched (the copy has the same size).
+- Tracked changes in Word and OpenDocument files are kept, but their names become "Author"
+  and their dates are removed.
 - New page: drop photos or documents (or a folder), or choose them, and see what they reveal:
   place, dates, camera, names, programs, hidden thumbnails, comments, older versions, and where
   Windows says you downloaded them. Simple shows plain sentences; Advanced every field.

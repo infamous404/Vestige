@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use vestige_clean::samples::{self, SAMPLE_AUTHOR, SAMPLE_SERIAL};
-use vestige_clean::{Action, Format, Group, clean_bytes, inspect_bytes};
+use vestige_clean::{Action, Format, Group, Lang, clean_bytes, inspect_bytes};
 
 /// Searches the bytes, or every inflated part of a ZIP-based document.
 fn has(bytes: &[u8], needle: &str) -> bool {
@@ -29,7 +29,7 @@ fn groups(
 
 /// Cleans, then reads the copy: nothing removable may be left, and no made-up personal string.
 fn clean_and_check(original: &[u8], format: Format, gone: &[&str]) -> Vec<u8> {
-    let copy = clean_bytes(original).unwrap();
+    let copy = clean_bytes(original, Lang::En).unwrap();
     let after = inspect_bytes(&copy).unwrap();
     assert_eq!(after.format, format);
     let left: Vec<_> = after
@@ -286,6 +286,9 @@ fn docx_properties_comments_people_rsids_template_thumbnail_and_inner_photo() {
         &original,
         Format::Docx,
         &[
+            SAMPLE_AUTHOR,
+            "Second Sample",
+            "2001-02-03T04:05:06",
             "Sample Company",
             "Sample Manager",
             "Sample Client",
@@ -325,6 +328,81 @@ fn docx_properties_comments_people_rsids_template_thumbnail_and_inner_photo() {
     assert!(has(&copy, "https://example.com/"), "external link kept");
     assert!(has(&copy, "Sample text."), "the text itself is unchanged");
     assert!(has(&copy, "settings.xml"), "settings kept");
+}
+
+/// Owner's rule: tracked changes stay, but every author becomes "Author" / "Auteur" and every
+/// date goes (ODF requires one: a fixed 1970 date).
+#[test]
+fn tracked_changes_keep_their_text_with_a_neutral_author_and_no_date() {
+    let docx = samples::docx();
+    let f = inspect_bytes(&docx).unwrap().findings;
+    for who in [SAMPLE_AUTHOR, "Second Sample"] {
+        assert!(f.iter().any(|x| x.field == "tracked change author"
+            && x.value == who
+            && x.action == Action::Remove));
+    }
+    assert!(
+        f.iter()
+            .any(|x| x.field == "tracked change dates" && x.value == "2")
+    );
+    for (lang, name) in [(Lang::En, "Author"), (Lang::Fr, "Auteur")] {
+        let copy = clean_bytes(&docx, lang).unwrap();
+        let parts = vestige_clean::package_parts(&copy).unwrap();
+        let body = parts
+            .iter()
+            .find(|(n, _)| n == "word/document.xml")
+            .unwrap();
+        let body = String::from_utf8_lossy(&body.1);
+        assert_eq!(
+            body.matches(&format!(r#"w:author="{name}""#)).count(),
+            2,
+            "{body}"
+        );
+        assert!(!body.contains("w:date") && !body.contains("2001"), "{body}");
+        assert!(
+            body.contains("<w:ins ") && body.contains("<w:del "),
+            "changes kept"
+        );
+        assert!(
+            body.contains(" Added.") && body.contains(" Removed."),
+            "their text kept"
+        );
+        let after = inspect_bytes(&copy).unwrap().findings;
+        assert!(
+            !after.iter().any(|x| x.action == Action::Remove),
+            "{after:#?}"
+        );
+        assert!(after.iter().any(|x| x.field == "tracked changes"));
+    }
+
+    let odt = samples::odt();
+    let f = inspect_bytes(&odt).unwrap().findings;
+    assert!(
+        f.iter()
+            .any(|x| x.field == "tracked change author" && x.value == SAMPLE_AUTHOR)
+    );
+    assert!(
+        f.iter()
+            .any(|x| x.field == "tracked change dates" && x.value == "1")
+    );
+    for (lang, name) in [(Lang::En, "Author"), (Lang::Fr, "Auteur")] {
+        let copy = clean_bytes(&odt, lang).unwrap();
+        let parts = vestige_clean::package_parts(&copy).unwrap();
+        let body = parts.iter().find(|(n, _)| n == "content.xml").unwrap();
+        let body = String::from_utf8_lossy(&body.1);
+        assert!(
+            body.contains(&format!(
+                "<office:change-info><dc:creator>{name}</dc:creator><dc:date>1970-01-01T00:00:00</dc:date></office:change-info>"
+            )),
+            "{body}"
+        );
+        assert!(body.contains("<text:insertion>"), "change kept");
+        let after = inspect_bytes(&copy).unwrap().findings;
+        assert!(
+            !after.iter().any(|x| x.action == Action::Remove),
+            "{after:#?}"
+        );
+    }
 }
 
 #[test]
@@ -375,6 +453,8 @@ fn xlsx_pptx_and_odt() {
         &odt,
         Format::Odt,
         &[
+            SAMPLE_AUTHOR,
+            "2001-02-03T04:05:06",
             "Please check this",
             "ExampleOffice",
             "Sample Client",
@@ -397,21 +477,83 @@ fn broken_and_truncated_files_never_panic() {
         ("pdf", samples::pdf()),
         ("docx", samples::docx()),
         ("odt", samples::odt()),
+        ("mp4", samples::mp4()),
+        ("mov", samples::mov()),
+        ("heic", samples::heic()),
     ] {
         for cut in (0..bytes.len()).step_by((bytes.len() / 97).max(1)) {
             let _ = inspect_bytes(&bytes[..cut]);
-            let _ = clean_bytes(&bytes[..cut]);
+            let _ = clean_bytes(&bytes[..cut], Lang::En);
         }
         let mut flipped = bytes.clone();
         for i in (20..flipped.len()).step_by(37) {
             flipped[i] ^= 0x5A;
         }
         let _ = inspect_bytes(&flipped);
-        let _ = clean_bytes(&flipped);
+        let _ = clean_bytes(&flipped, Lang::En);
         assert!(inspect_bytes(&bytes).is_ok(), "{name}");
     }
     assert_eq!(
         inspect_bytes(b"hello").err(),
         Some(vestige_clean::CleanProblem::Unsupported)
     );
+}
+
+/// Videos and HEIC: cleaned in place, so the copy has the same size, the media data is
+/// untouched, and only the personal boxes and dates change.
+#[test]
+fn mp4_mov_and_heic_are_cleaned_in_place() {
+    use vestige_clean::samples::{MEDIA_DATA, heic, mov, mp4};
+    for (bytes, format) in [
+        (mp4(), Format::Mp4),
+        (mov(), Format::Mov),
+        (heic(), Format::Heic),
+    ] {
+        let r = inspect_bytes(&bytes).unwrap();
+        assert_eq!(r.format, format);
+        let f = &r.findings;
+        assert!(
+            f.iter()
+                .any(|x| x.field == "GPS position" && x.value.starts_with("30.25")),
+            "{format:?}: {f:#?}"
+        );
+        assert!(
+            f.iter()
+                .any(|x| x.group == Group::Device && x.value.contains("ExampleCam")),
+            "{format:?}"
+        );
+        assert!(
+            f.iter().any(|x| x.value.contains(SAMPLE_AUTHOR)),
+            "{format:?}"
+        );
+        assert!(f.iter().any(|x| x.group == Group::Dates), "{format:?}");
+        let copy = clean_and_check(
+            &bytes,
+            format,
+            &[
+                SAMPLE_AUTHOR,
+                "ExampleCam",
+                "ExampleEdit",
+                "+30.2550",
+                "Sample City",
+            ],
+        );
+        assert_eq!(copy.len(), bytes.len(), "{format:?}: same size");
+        let at = |b: &[u8]| b.windows(MEDIA_DATA.len()).position(|w| w == MEDIA_DATA);
+        assert_eq!(at(&copy), at(&bytes), "{format:?}: media data in place");
+        assert_ne!(copy, bytes, "{format:?}");
+    }
+    // The timed metadata track is reported, not removed (it lives in the video data).
+    let after = inspect_bytes(&clean_bytes(&mp4(), Lang::En).unwrap()).unwrap();
+    assert!(
+        after
+            .findings
+            .iter()
+            .any(|x| x.field == "timed metadata track" && x.action == Action::Report)
+    );
+    // The HEIC keeps its structure: every box and item, the Exif item now an empty TIFF.
+    let copy = clean_bytes(&heic(), Lang::En).unwrap();
+    assert!(has(&copy, "MM\0*\0\0\0\x08"));
+    assert!(has(&copy, "<?xpacket end=\"w\"?>"));
+    assert!(has(&copy, "infe") && has(&copy, "iloc") && has(&copy, "Exif"));
 }

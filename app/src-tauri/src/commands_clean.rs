@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use tauri::State;
-use vestige_clean::{CleanProblem, Suffix};
+use vestige_clean::{CleanProblem, Lang};
 use vestige_ipc::{CleanFile, CleanList, CleanRef, CleanResult, CleanRun, IpcError, SetFlag};
 use vestige_storage::SettingKey;
 
@@ -175,11 +175,11 @@ pub(crate) async fn clean_choose(
     if demo(&state) {
         return Ok(session(&state).list());
     }
-    let picked = app
-        .dialog()
-        .file()
-        .blocking_pick_files()
-        .unwrap_or_default();
+    let mut dialog = app.dialog().file();
+    if let Some(dir) = dialog_dir(state.mode) {
+        dialog = dialog.set_directory(dir);
+    }
+    let picked = dialog.blocking_pick_files().unwrap_or_default();
     let paths: Vec<PathBuf> = picked
         .into_iter()
         .filter_map(|p| p.into_path().ok())
@@ -191,16 +191,26 @@ pub(crate) async fn clean_choose(
     Ok(s.list())
 }
 
+/// Testing rule (CLAUDE.md): automation opens the dialog in its throwaway sample folder,
+/// never in the owner's folders. Ignored on real data.
+fn dialog_dir(mode: crate::datadir::DataMode) -> Option<PathBuf> {
+    if mode == crate::datadir::DataMode::Real {
+        return None;
+    }
+    let dir = PathBuf::from(std::env::var_os("VESTIGE_DIALOG_DIR")?);
+    (dir.is_absolute() && dir.is_dir()).then_some(dir)
+}
+
 /// Writes the clean copies next to the originals (demo: in memory only) and checks them.
 #[tauri::command]
 pub(crate) async fn clean_run(
     state: State<'_, AppState>,
     payload: CleanRun,
 ) -> CmdResult<CleanList> {
-    let suffix = if payload.locale.starts_with("fr") {
-        Suffix::Fr
+    let lang = if payload.locale.starts_with("fr") {
+        Lang::Fr
     } else {
-        Suffix::En
+        Lang::En
     };
     let mut s = session(&state);
     let mut done = 0usize;
@@ -213,7 +223,7 @@ pub(crate) async fn clean_run(
             continue;
         }
         let result = match &item.source {
-            Source::Path(p) => match vestige_clean::clean(p, suffix) {
+            Source::Path(p) => match vestige_clean::clean(p, lang) {
                 Ok(c) => CleanResult {
                     name: c.path.file_name().map(|n| n.to_string_lossy().into_owned()),
                     size: c.size,
@@ -222,7 +232,7 @@ pub(crate) async fn clean_run(
                 },
                 Err(problem) => failed(problem),
             },
-            Source::Sample(bytes) => match vestige_clean::clean_bytes(bytes)
+            Source::Sample(bytes) => match vestige_clean::clean_bytes(bytes, lang)
                 .and_then(|b| vestige_clean::inspect_bytes(&b).map(|r| (b.len(), r)))
             {
                 Ok((size, r)) => CleanResult {
