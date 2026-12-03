@@ -707,11 +707,11 @@ conn-not-on-list-description = Absent de la liste de Vestige.
 conn-note-unusual-folder = Le nom est sur la liste de Vestige, mais cette copie tourne depuis un autre dossier que d’habitude. Ce peut être sans danger (une copie portable). Ce peut aussi être un programme qui prend un nom connu.
 conn-note-name-only = Son dossier n’a pas pu être lu sans droits d’administrateur ou root, alors seul le nom a été vérifié.
 conn-row-internet = { $count ->
-        [one] 1 connexion
+        [one] { $count } connexion
        *[other] { $count } connexions
     } vers Internet
 conn-row-local = { $count ->
-        [one] 1 connexion
+        [one] { $count } connexion
        *[other] { $count } connexions
     } sur le réseau local
 conn-row-listening = Accepte des connexions d’autres appareils
@@ -741,10 +741,10 @@ conn-where-countries = Par pays
 conn-where-networks = Par opérateur de réseau
 conn-where-unknown = Absent de la base de données
 conn-where-row = { $connections ->
-        [one] 1 connexion
+        [one] { $connections } connexion
        *[other] { $connections } connexions
     } vers { $addresses ->
-        [one] 1 adresse
+        [one] { $addresses } adresse
        *[other] { $addresses } adresses
     }
 conn-where-none = Aucune connexion vers Internet en ce moment, donc rien à situer.
@@ -971,11 +971,11 @@ simple-nav-learn = Apprendre
 simple-nav-ledger = Demandes envoyées
 simple-trust-requests = { $count ->
     [0] Vestige n’a encore rien envoyé.
-    [one] Vestige a envoyé 1 demande depuis son ouverture.
+    [one] Vestige a envoyé { $count } demande depuis son ouverture.
    *[other] Vestige a envoyé { $count } demandes depuis son ouverture.
 }
 simple-requests-count = { $count ->
-    [one] 1 demande
+    [one] { $count } demande
    *[other] { $count } demandes
 }
 simple-trend-better = Mieux que la dernière fois.
@@ -998,7 +998,7 @@ simple-topic-count = { $count ->
 simple-all-topics = Tous les sujets
 simple-username-found = { $count ->
     [0] Trouvé sur aucun site.
-    [one] Trouvé sur 1 site. Est-ce vous?
+    [one] Trouvé sur { $count } site. Est-ce vous?
    *[other] Trouvé sur { $count } sites. Est-ce vous?
 }
 simple-username-not-checked = { $count ->
@@ -1182,7 +1182,8 @@ clean-choose = Choisir des fichiers
 clean-nothing-sent = Les fichiers sont lus sur cet ordinateur. Rien n’est envoyé.
 clean-truncated = Vestige montre seulement les 200 premiers fichiers.
 clean-button = { $count ->
-    [one] Nettoyer 1 fichier
+    [0] Rien à nettoyer
+    [one] Nettoyer { $count } fichier
    *[other] Nettoyer { $count } fichiers
 }
 clean-button-one = Nettoyer ce fichier
@@ -1223,7 +1224,7 @@ clean-done = Copie propre enregistrée : { $name }
 clean-done-demo = Copie propre faite (démo : rien n’est écrit).
 clean-verified = Vérifié de nouveau : il ne reste rien que Vestige peut enlever.
 clean-kept-count = { $count ->
-    [one] 1 détail gardé ou pas enlevé (voir le tableau).
+    [one] { $count } détail gardé ou pas enlevé (voir le tableau).
    *[other] { $count } détails gardés ou pas enlevés (voir le tableau).
 }
 clean-name-place = Lieu

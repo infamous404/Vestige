@@ -1189,6 +1189,7 @@ clean-choose = Choose files
 clean-nothing-sent = Files are read on this computer. Nothing is sent.
 clean-truncated = Vestige shows the first 200 files only.
 clean-button = { $count ->
+    [0] Nothing to clean
     [one] Clean 1 file
    *[other] Clean { $count } files
 }

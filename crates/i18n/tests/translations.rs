@@ -788,3 +788,24 @@ fn clean_values_show_sizes_in_local_units() {
     assert_eq!(fr.sizes_in("many bytes"), "many bytes");
     assert_eq!(fr.sizes_in(""), "");
 }
+
+/// French puts 0 in the "one" form: a "one" text that prints a fixed 1 is wrong for 0.
+#[test]
+fn french_one_forms_never_print_a_fixed_1() {
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/locales/fr-CA/main.ftl"
+    ))
+    .unwrap();
+    let fixed: Vec<&str> = text
+        .lines()
+        .filter(|l| {
+            l.trim_start().starts_with("[one]")
+                && l.split(|c: char| !c.is_ascii_digit()).any(|w| w == "1")
+        })
+        .collect();
+    assert!(fixed.is_empty(), "{fixed:#?}");
+    let fr = I18n::new(Locale::FrCa).unwrap();
+    assert_eq!(fr.text_with_counts("clean-button", &[("count", 0)]), "Rien à nettoyer");
+    assert_eq!(fr.text_with_counts("simple-requests-count", &[("count", 0)]), "0 demande");
+}
