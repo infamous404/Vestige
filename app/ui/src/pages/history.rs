@@ -8,7 +8,7 @@ use vestige_core::history::{Changes, HistoryEntry, changes};
 use vestige_core::scoring::Level;
 use vestige_ipc::{HistoryItem, HistoryView};
 
-use super::dashboard::format::date_time;
+use super::dashboard::format::{date_only, date_time};
 use crate::app::Errors;
 use crate::components::{LevelBadge, PageFrame};
 use crate::display::{AdvancedOnly, SimpleOnly, use_advanced};
@@ -116,8 +116,30 @@ fn trend(tr: Tr, entries: &[HistoryEntry]) -> impl IntoView {
             </text>
         }
     });
+    // The first and last dates under the line, so it reads as time.
+    let locale = tr.locale.get_untracked();
+    let dates = [
+        entries.first().map(|e| (e.scanned_at, PAD_X, "start")),
+        entries
+            .last()
+            .filter(|_| n > 1)
+            .map(|e| (e.scanned_at, W - PAD_X, "end")),
+    ]
+    .into_iter()
+    .flatten()
+    .map(|(at, x, anchor)| {
+        let x = if n < 2 { W / 2.0 } else { x };
+        let anchor = if n < 2 { "middle" } else { anchor };
+        view! {
+            <text class="trend-axis" x=x y={H - 4.0} text-anchor=anchor>
+                {date_only(at, locale)}
+            </text>
+        }
+    })
+    .collect_view();
     view! {
         <svg class="trend" viewBox=format!("0 0 {W} {H}") role="img" aria-label=label>
+            {dates}
             <text class="trend-axis trend-axis-title" x=PAD_X y="11">{axis}</text>
             {grid}
             <polyline class="trend-line" points=line />

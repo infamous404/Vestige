@@ -890,11 +890,14 @@ h2:focus {
 }
 
 /* "Risk score" above the number: a high number is a high risk, not a good grade. */
+/* Sentence case and at most 56 % of the gauge, so a long caption (French) stays inside the
+   ring; it wraps rather than touch the arc. */
 .gauge-caption {
+  max-width: 56%;
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  line-height: 1.15;
+  text-align: center;
   color: var(--text-2);
 }
 
@@ -2820,6 +2823,31 @@ details > summary {
 :root[data-display="simple"] .settings-row .label span {
   /* 16 px at the 18 px base, 18 px with Bigger text. */
   font-size: 0.9em;
+}
+
+/* Simple: no text under 16 px (18 px with Bigger text), also where a component (top bar,
+   gauge, tags, credits) sets a smaller size; headings are never smaller than the body text. */
+:root[data-display="simple"] {
+  --simple-min: 16px;
+}
+
+:root[data-display="simple"][data-text="bigger"] {
+  --simple-min: 18px;
+}
+
+:root[data-display="simple"] :is(.wordmark, .trust-chip span, .segmented .seg-btn, .gauge-caption,
+  .status span, .gauge-labels span, .next-step-label, .who span, .tag, .section-label,
+  .profile-url, .attribution, .attribution span, .attribution-notice) {
+  font-size: var(--simple-min);
+}
+
+/* The larger gauge text needs a larger gauge. */
+:root[data-display="simple"] .home-gauge {
+  width: 220px;
+}
+
+:root[data-display="simple"] .content h3 {
+  font-size: max(1em, var(--simple-min));
 }
 
 /* The page's main action, first after the purpose line (docs/design/ui-v3.md, section 5). */
