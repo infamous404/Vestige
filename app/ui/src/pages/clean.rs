@@ -10,7 +10,7 @@ use leptos::task::spawn_local;
 use vestige_core::clean::{Action, Finding, Group, groups};
 use vestige_ipc::{CleanFile, CleanList};
 
-use crate::app::Errors;
+use crate::app::{Errors, StatusCtx};
 use crate::components::PageFrame;
 use crate::display::{AdvancedOnly, SimpleOnly, use_advanced};
 use crate::i18n::{Tr, use_tr};
@@ -78,6 +78,9 @@ pub(crate) fn CleanPage() -> impl IntoView {
     let errors = Errors::get();
     let list = RwSignal::new(CleanList::default());
     let busy = RwSignal::new(false);
+    let windows = use_context::<StatusCtx>()
+        .and_then(|StatusCtx(s)| s.get_untracked())
+        .is_none_or(|s| s.keychain == vestige_ipc::Keychain::WindowsCredentialManager);
 
     spawn_local(async move {
         if let Some(l) = errors.loaded(ipc::clean_page(true).await) {
@@ -86,8 +89,11 @@ pub(crate) fn CleanPage() -> impl IntoView {
     });
     let poll = move || {
         spawn_local(async move {
-            if let Ok(l) = ipc::clean_list().await
-                && l != list.get_untracked()
+            // The list can be large: fetch it only when the backend says it changed.
+            if ipc::clean_revision()
+                .await
+                .is_ok_and(|r| r != list.with_untracked(|l| l.revision))
+                && let Ok(l) = ipc::clean_list().await
             {
                 list.set(l);
             }
@@ -202,7 +208,8 @@ pub(crate) fn CleanPage() -> impl IntoView {
                         <li>{move || tr.t("clean-limit-pdf")}</li>
                         <li>{move || tr.t("clean-limit-office")}</li>
                         <li>{move || tr.t("clean-limit-video")}</li>
-                        <li>{move || tr.t("clean-limit-download")}</li>
+                        // Windows only: Linux has no "downloaded from the internet" mark.
+                        {windows.then(|| view! { <li>{move || tr.t("clean-limit-download")}</li> })}
                     </ul>
                 </details>
             </div>

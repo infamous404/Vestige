@@ -1343,6 +1343,14 @@ pub(crate) async fn clean_page(open: bool) -> IpcResult<vestige_ipc::CleanList> 
     }
 }
 
+pub(crate) async fn clean_revision() -> IpcResult<u64> {
+    if in_tauri() {
+        call(cmd::CLEAN_REVISION, None::<()>).await
+    } else {
+        Ok(0)
+    }
+}
+
 pub(crate) async fn clean_list() -> IpcResult<vestige_ipc::CleanList> {
     if in_tauri() {
         call(cmd::CLEAN_LIST, None::<()>).await

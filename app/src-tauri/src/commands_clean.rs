@@ -21,7 +21,7 @@ type CmdResult<T> = Result<T, IpcError>;
 pub(crate) const MAX_FILES: usize = 200;
 
 /// Where a file's bytes come from.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 enum Source {
     Path(PathBuf),
     /// Demo mode: a built-in sample, cleaned in memory only.
@@ -42,18 +42,50 @@ pub(crate) struct CleanSession {
     items: Vec<Item>,
     truncated: bool,
     demo: bool,
+    /// A clean run is going on (a second one waits for nothing and changes nothing).
+    cleaning: bool,
+    /// Goes up with every change, so the page fetches the list only when it changed.
+    revision: u64,
+}
+
+/// Reads a file. Called without the page's lock: a big file takes time, and the page keeps
+/// asking for the list meanwhile.
+fn read(source: &Source) -> Result<vestige_clean::Report, CleanProblem> {
+    match source {
+        Source::Path(p) => vestige_clean::inspect(p),
+        Source::Sample(b) => vestige_clean::inspect_bytes(b),
+    }
 }
 
 impl CleanSession {
-    fn push(&mut self, name: String, source: Source) {
+    /// Empties the list. Ids keep counting and a running clean stays known, so a run that
+    /// started before never writes its result onto a file added after.
+    fn reset(&mut self, open: bool) {
+        *self = CleanSession {
+            open,
+            next_id: self.next_id,
+            cleaning: self.cleaning,
+            revision: self.revision + 1,
+            ..CleanSession::default()
+        };
+    }
+
+    fn full(&mut self) -> bool {
         if self.items.len() >= MAX_FILES {
             self.truncated = true;
+        }
+        self.truncated
+    }
+
+    fn push(
+        &mut self,
+        name: String,
+        source: Source,
+        read: Result<vestige_clean::Report, CleanProblem>,
+    ) {
+        if self.full() {
             return;
         }
-        let read = match &source {
-            Source::Path(p) => vestige_clean::inspect(p),
-            Source::Sample(b) => vestige_clean::inspect_bytes(b),
-        };
         self.next_id += 1;
         let view = match read {
             Ok(r) => CleanFile {
@@ -76,23 +108,7 @@ impl CleanSession {
             },
         };
         self.items.push(Item { source, view });
-    }
-
-    fn add_paths(&mut self, paths: Vec<PathBuf>) {
-        for path in paths {
-            let files = if path.is_dir() {
-                vestige_clean::folder_files(&path, MAX_FILES)
-            } else {
-                vec![path]
-            };
-            for file in files {
-                let name = file
-                    .file_name()
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_default();
-                self.push(name, Source::Path(file));
-            }
-        }
+        self.revision += 1;
     }
 
     fn list(&self) -> CleanList {
@@ -100,19 +116,23 @@ impl CleanSession {
             files: self.items.iter().map(|i| i.view.clone()).collect(),
             demo: self.demo,
             truncated: self.truncated,
+            revision: self.revision,
         }
     }
 
     /// Demo mode: three built-in samples, made by Vestige with fake details.
     fn demo_samples(&mut self) {
         self.items.clear();
+        self.revision += 1;
         self.demo = true;
         for (name, bytes) in [
             ("sample-photo.jpg", vestige_clean::samples::jpeg()),
             ("sample-report.docx", vestige_clean::samples::docx()),
             ("sample-report.pdf", vestige_clean::samples::pdf()),
         ] {
-            self.push(name.to_owned(), Source::Sample(bytes));
+            let source = Source::Sample(bytes);
+            let report = read(&source);
+            self.push(name.to_owned(), source, report);
         }
     }
 }
@@ -122,6 +142,37 @@ fn session(state: &AppState) -> std::sync::MutexGuard<'_, CleanSession> {
         .clean
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Adds files (a folder gives its top-level files), each read without the lock and listed as
+/// soon as it is read. Stops when the page is closed or full.
+fn add_paths(state: &AppState, paths: Vec<PathBuf>) {
+    for path in paths {
+        let files = if path.is_dir() {
+            vestige_clean::folder_files(&path, MAX_FILES)
+        } else {
+            vec![path]
+        };
+        for file in files {
+            {
+                let mut s = session(state);
+                if !s.open || s.full() {
+                    return;
+                }
+            }
+            let name = file
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let source = Source::Path(file);
+            let report = read(&source);
+            let mut s = session(state);
+            if !s.open {
+                return;
+            }
+            s.push(name, source, report);
+        }
+    }
 }
 
 fn demo(state: &AppState) -> bool {
@@ -135,16 +186,19 @@ pub(crate) fn clean_page(state: State<'_, AppState>, payload: SetFlag) -> CleanL
     let mut s = session(&state);
     s.open = payload.enabled;
     if !payload.enabled {
-        *s = CleanSession::default();
+        s.reset(false);
     } else if demo {
         s.demo_samples();
     } else if s.demo {
-        *s = CleanSession {
-            open: true,
-            ..CleanSession::default()
-        };
+        s.reset(true);
     }
     s.list()
+}
+
+/// The list's change counter (cheap to poll; the list itself can be large).
+#[tauri::command]
+pub(crate) fn clean_revision(state: State<'_, AppState>) -> u64 {
+    session(&state).revision
 }
 
 #[tauri::command]
@@ -152,17 +206,14 @@ pub(crate) fn clean_list(state: State<'_, AppState>) -> CleanList {
     session(&state).list()
 }
 
-/// Files dropped on the window (called from the window event handler, in Rust).
+/// Files dropped on the window (the window event handler calls this on its own thread).
 pub(crate) fn dropped(state: &AppState, paths: Vec<PathBuf>) {
-    if demo(state) {
+    if demo(state) || !session(state).open {
         return;
     }
-    let mut s = session(state);
-    if s.open {
-        let count = paths.len();
-        tracing::info!(count, "clean: files dropped");
-        s.add_paths(paths);
-    }
+    let count = paths.len();
+    tracing::info!(count, "clean: files dropped");
+    add_paths(state, paths);
 }
 
 /// "Choose files": the system's file dialog, from Rust. Not in demo mode.
@@ -186,9 +237,8 @@ pub(crate) async fn clean_choose(
         .collect();
     let count = paths.len();
     tracing::info!(count, "clean: files chosen");
-    let mut s = session(&state);
-    s.add_paths(paths);
-    Ok(s.list())
+    add_paths(&state, paths);
+    Ok(session(&state).list())
 }
 
 /// Testing rule (CLAUDE.md): automation opens the dialog in its throwaway sample folder,
@@ -212,43 +262,69 @@ pub(crate) async fn clean_run(
     } else {
         Lang::En
     };
-    let mut s = session(&state);
-    let mut done = 0usize;
-    for item in s.items.iter_mut() {
-        let wanted = payload
-            .ids
-            .as_ref()
-            .is_none_or(|ids| ids.contains(&item.view.id));
-        if !wanted || item.view.problem.is_some() || item.view.result.is_some() {
-            continue;
+    // Which files, taken under the lock; the cleaning itself runs without it.
+    let work: Vec<(u32, Source)> = {
+        let mut s = session(&state);
+        if s.cleaning {
+            return Ok(s.list());
         }
-        let result = match &item.source {
-            Source::Path(p) => match vestige_clean::clean(p, lang) {
-                Ok(c) => CleanResult {
-                    name: c.path.file_name().map(|n| n.to_string_lossy().into_owned()),
-                    size: c.size,
-                    after: c.after,
-                    problem: None,
-                },
-                Err(problem) => failed(problem),
-            },
-            Source::Sample(bytes) => match vestige_clean::clean_bytes(bytes, lang)
-                .and_then(|b| vestige_clean::inspect_bytes(&b).map(|r| (b.len(), r)))
-            {
-                Ok((size, r)) => CleanResult {
-                    name: None,
-                    size: size as u64,
-                    after: r.findings,
-                    problem: None,
-                },
-                Err(problem) => failed(problem),
-            },
-        };
-        item.view.result = Some(result);
-        done += 1;
+        s.cleaning = true;
+        s.items
+            .iter()
+            .filter(|i| {
+                payload
+                    .ids
+                    .as_ref()
+                    .is_none_or(|ids| ids.contains(&i.view.id))
+                    && i.view.problem.is_none()
+                    && i.view.result.is_none()
+            })
+            .map(|i| (i.view.id, i.source.clone()))
+            .collect()
+    };
+    let mut done = 0usize;
+    for (id, source) in work {
+        let result = clean_one(&source, lang);
+        let mut s = session(&state);
+        if !s.open {
+            break;
+        }
+        // The file may have been removed from the list meanwhile.
+        if let Some(item) = s.items.iter_mut().find(|i| i.view.id == id) {
+            item.view.result = Some(result);
+            s.revision += 1;
+            done += 1;
+        }
     }
     tracing::info!(count = done, "clean: copies written");
+    let mut s = session(&state);
+    s.cleaning = false;
     Ok(s.list())
+}
+
+fn clean_one(source: &Source, lang: Lang) -> CleanResult {
+    match source {
+        Source::Path(p) => match vestige_clean::clean(p, lang) {
+            Ok(c) => CleanResult {
+                name: c.path.file_name().map(|n| n.to_string_lossy().into_owned()),
+                size: c.size,
+                after: c.after,
+                problem: None,
+            },
+            Err(problem) => failed(problem),
+        },
+        Source::Sample(bytes) => match vestige_clean::clean_bytes(bytes, lang)
+            .and_then(|b| vestige_clean::inspect_bytes(&b).map(|r| (b.len(), r)))
+        {
+            Ok((size, r)) => CleanResult {
+                name: None,
+                size: size as u64,
+                after: r.findings,
+                problem: None,
+            },
+            Err(problem) => failed(problem),
+        },
+    }
 }
 
 fn failed(problem: CleanProblem) -> CleanResult {
@@ -264,6 +340,7 @@ fn failed(problem: CleanProblem) -> CleanResult {
 pub(crate) fn clean_remove(state: State<'_, AppState>, payload: CleanRef) -> CleanList {
     let mut s = session(&state);
     s.items.retain(|i| i.view.id != payload.id);
+    s.revision += 1;
     s.list()
 }
 
@@ -271,10 +348,7 @@ pub(crate) fn clean_remove(state: State<'_, AppState>, payload: CleanRef) -> Cle
 pub(crate) fn clean_clear(state: State<'_, AppState>) -> CleanList {
     let mut s = session(&state);
     let (open, demo) = (s.open, s.demo);
-    *s = CleanSession {
-        open,
-        ..CleanSession::default()
-    };
+    s.reset(open);
     if demo {
         s.demo_samples();
     }
@@ -283,3 +357,30 @@ pub(crate) fn clean_clear(state: State<'_, AppState>) -> CleanList {
 
 /// The session type, for `AppState`.
 pub(crate) type Session = Mutex<CleanSession>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ids_keep_counting_after_the_list_is_emptied() {
+        let mut s = CleanSession::default();
+        s.push(
+            "a".into(),
+            Source::Sample(Vec::new()),
+            Err(CleanProblem::Unreadable),
+        );
+        s.cleaning = true;
+        s.reset(true);
+        assert!(s.items.is_empty() && s.open && s.cleaning);
+        s.push(
+            "b".into(),
+            Source::Sample(Vec::new()),
+            Err(CleanProblem::Unreadable),
+        );
+        // A run started before the reset looks for id 1 and finds nothing.
+        assert_eq!(s.items[0].view.id, 2);
+        // Every change moves the counter the page polls.
+        assert_eq!(s.list().revision, 3);
+    }
+}

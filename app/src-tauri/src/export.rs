@@ -30,8 +30,12 @@ pub(crate) fn write_new(
         let path = dir.join(name);
         match OpenOptions::new().write(true).create_new(true).open(&path) {
             Ok(mut file) => {
-                file.write_all(pdf)?;
-                file.flush()?;
+                // A disk that fills up must not leave half a report behind.
+                if let Err(err) = file.write_all(pdf).and_then(|()| file.sync_all()) {
+                    drop(file);
+                    let _ = std::fs::remove_file(&path);
+                    return Err(err);
+                }
                 return Ok(path);
             }
             Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {}

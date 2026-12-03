@@ -321,7 +321,8 @@ fn write_new(
         .file_name()
         .ok_or(CleanProblem::NotWritable)?
         .to_string_lossy();
-    let temp = dir.join(format!(".{name}.vestige-tmp"));
+    // The process number keeps a temporary file left by a crash from blocking every later copy.
+    let temp = dir.join(format!(".{name}.{}.vestige-tmp", std::process::id()));
     let mut file = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)

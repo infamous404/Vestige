@@ -56,10 +56,15 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         // Files dropped on the window reach Rust as paths; only Clean a file uses them.
         .on_window_event(|window, event| {
-            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event
-                && let Some(state) = window.try_state::<state::AppState>()
-            {
-                commands_clean::dropped(&state, paths.clone());
+            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+                // Reading big files takes time: never on the window's thread.
+                let app = window.app_handle().clone();
+                let paths = paths.clone();
+                std::thread::spawn(move || {
+                    if let Some(state) = app.try_state::<state::AppState>() {
+                        commands_clean::dropped(&state, paths);
+                    }
+                });
             }
         })
         .setup(|app| {
@@ -129,6 +134,7 @@ pub fn run() {
             commands_generator::add_password_step,
             commands_clean::clean_page,
             commands_clean::clean_list,
+            commands_clean::clean_revision,
             commands_clean::clean_choose,
             commands_clean::clean_run,
             commands_clean::clean_remove,

@@ -39,6 +39,8 @@ pub mod cmd {
     pub const CLEAN_PAGE: &str = "clean_page";
     /// The files on the Clean a file page (dropped or chosen), with their findings.
     pub const CLEAN_LIST: &str = "clean_list";
+    /// The Clean a file list's change counter, polled by the page.
+    pub const CLEAN_REVISION: &str = "clean_revision";
     /// "Choose files": the system dialog, opened from Rust; the paths stay in Rust.
     pub const CLEAN_CHOOSE: &str = "clean_choose";
     /// Writes the clean copies (all files, or the given ids) and checks them.
@@ -285,6 +287,8 @@ impl Keychain {
             (Self::SecretService, "storage-error-keychain") => "storage-error-keychain-linux",
             (Self::SecretService, "settings-key-location") => "settings-key-location-linux",
             (Self::SecretService, "settings-delete-all-body") => "settings-delete-all-body-linux",
+            (Self::SecretService, "settings-delete-all-note") => "settings-delete-all-note-linux",
+            (Self::SecretService, "ledger-webview-note") => "ledger-webview-note-linux",
             (Self::SecretService, "generator-privacy-clipboard") => {
                 "generator-privacy-clipboard-linux"
             }
@@ -851,6 +855,9 @@ pub struct CleanList {
     pub demo: bool,
     /// More files were dropped than the page takes.
     pub truncated: bool,
+    /// Change counter ([`cmd::CLEAN_REVISION`]).
+    #[serde(default)]
+    pub revision: u64,
 }
 
 /// Payload of [`cmd::CLEAN_RUN`]: which files (`None` = all), and the language of the copy's
