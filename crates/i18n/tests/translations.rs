@@ -751,3 +751,40 @@ mod connections {
         }
     }
 }
+
+#[test]
+fn sizes_use_the_local_units() {
+    let en = I18n::new(Locale::EnCa).unwrap();
+    let fr = I18n::new(Locale::FrCa).unwrap();
+    let nb = '\u{a0}';
+    for (bytes, e, f) in [
+        (0, "0 B", "0 o"),
+        (999, "999 B", "999 o"),
+        (1_449, "1.4 kB", "1,4 ko"),
+        (999_949, "999.9 kB", "999,9 ko"),
+        (999_950, "1.0 MB", "1,0 Mo"),
+        (25_300_000, "25.3 MB", "25,3 Mo"),
+        (32 * (1 << 30), "34.4 GB", "34,4 Go"),
+        (12_345_000_000_000, "12,345.0 GB", "12 345,0 Go"),
+    ] {
+        assert_eq!(en.size(bytes), e.replace(' ', &nb.to_string()), "{bytes}");
+        let fr_sep = fr.size(bytes);
+        assert_eq!(fr_sep.replace(['\u{202f}', nb], " "), f, "{bytes}");
+        assert!(fr_sep.ends_with(&format!("{nb}{}", f.rsplit(' ').next().unwrap())));
+    }
+}
+
+#[test]
+fn clean_values_show_sizes_in_local_units() {
+    let fr = I18n::new(Locale::FrCa).unwrap();
+    let plain = |s: String| s.replace(['\u{a0}', '\u{202f}'], " ");
+    assert_eq!(plain(fr.sizes_in("XMP, 1449 bytes")), "XMP, 1,4 ko");
+    assert_eq!(
+        plain(fr.sizes_in("colour profile (3144 bytes, class mntr)")),
+        "colour profile (3,1 ko, class mntr)"
+    );
+    assert_eq!(plain(fr.sizes_in("12 bytes")), "12 o");
+    assert_eq!(fr.sizes_in("Canon EOS"), "Canon EOS");
+    assert_eq!(fr.sizes_in("many bytes"), "many bytes");
+    assert_eq!(fr.sizes_in(""), "");
+}

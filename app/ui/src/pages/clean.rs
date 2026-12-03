@@ -237,10 +237,8 @@ fn FileCard(
     let header = move || {
         file.with_value(|f| {
             let format = f.format.map(|x| x.label()).unwrap_or("");
-            let size = if f.size >= 1024 * 1024 {
-                format!(" · {:.1} MB", f.size as f64 / (1024.0 * 1024.0))
-            } else if f.size > 0 {
-                format!(" · {:.1} kB", f.size as f64 / 1024.0)
+            let size = if f.size > 0 {
+                format!(" · {}", tr.with(|i18n| i18n.size(f.size)))
             } else {
                 String::new()
             };
@@ -324,7 +322,7 @@ fn FileCard(
                                                 <tr class:kept=act != Action::Remove>
                                                     <td>{tr.t(g.message_id())}</td>
                                                     <td class="mono">{field}</td>
-                                                    <td class="clean-value">{value}</td>
+                                                    <td class="clean-value">{tr.with(|i18n| i18n.sizes_in(&value))}</td>
                                                     <td class="subtle">{loc}</td>
                                                     <td>{tr.t(action_key(act, cleaned))}</td>
                                                 </tr>

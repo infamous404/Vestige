@@ -250,6 +250,60 @@ impl I18n {
         out
     }
 
+    /// File or transfer size in decimal units, one decimal from 1 kB up:
+    /// `512 B`, `1.4 kB`, `2.0 MB` / `512 o`, `1,4 ko`, `2,0 Mo` (non-breaking space).
+    #[must_use]
+    pub fn size(&self, bytes: u64) -> String {
+        let mut args = FluentArgs::new();
+        if bytes < 1000 {
+            args.set("n", bytes.to_string());
+            return self.text("size-b", Some(&args));
+        }
+        // 999,950 bytes rounds to "1.0 MB", never "1000.0 kB".
+        let (id, unit) = if bytes < 999_950 {
+            ("size-kb", 1_000)
+        } else if bytes < 999_950_000 {
+            ("size-mb", 1_000_000)
+        } else {
+            ("size-gb", 1_000_000_000)
+        };
+        let tenths = (u128::from(bytes) * 10 + unit / 2) / unit;
+        let sep = match self.locale {
+            Locale::FrCa => ',',
+            Locale::EnCa => '.',
+        };
+        let whole = self.number(u64::try_from(tenths / 10).unwrap_or(u64::MAX));
+        args.set("n", format!("{whole}{sep}{}", tenths % 10));
+        self.text(id, Some(&args))
+    }
+
+    /// The sizes Clean a file writes into a value ("XMP, 1234 bytes") in local units
+    /// ("XMP, 1,2 ko").
+    /// shortcut: a value read from the file that itself says "N bytes" changes too; it is
+    /// display only (Advanced table).
+    #[must_use]
+    pub fn sizes_in(&self, value: &str) -> String {
+        const WORD: &str = " bytes";
+        let mut out = String::new();
+        let mut rest = value;
+        while let Some(i) = rest.find(WORD) {
+            let head = &rest[..i];
+            let start = head
+                .rfind(|c: char| !c.is_ascii_digit())
+                .map_or(0, |j| j + 1);
+            match head[start..].parse::<u64>() {
+                Ok(n) => {
+                    out.push_str(&head[..start]);
+                    out.push_str(&self.size(n));
+                }
+                Err(_) => out.push_str(&rest[..i + WORD.len()]),
+            }
+            rest = &rest[i + WORD.len()..];
+        }
+        out.push_str(rest);
+        out
+    }
+
     /// ISO-style breach date (`2025-03-14`, `2025-03`, `2025`) or "date unknown".
     #[must_use]
     pub fn date(&self, date: Option<BreachDate>) -> String {

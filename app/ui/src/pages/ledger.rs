@@ -10,7 +10,6 @@ use std::collections::BTreeMap;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use vestige_core::ledger::{LedgerEntry, Purpose};
-use vestige_i18n::Locale;
 use vestige_ipc::LedgerView;
 
 use super::dashboard::format::date_time;
@@ -24,21 +23,8 @@ use crate::ipc;
 /// Rows shown before "Show all".
 const FIRST_ROWS: usize = 25;
 
-/// "512 B" / "1.4 kB" (fr-CA: "512 o" / "1,4 ko").
 fn size(tr: Tr, bytes: u64) -> String {
-    if bytes < 1000 {
-        return tr.t_strings("ledger-size-bytes", &[("n", bytes.to_string())]);
-    }
-    let tenths = (bytes + 50) / 100;
-    let separator = match tr.locale.get() {
-        Locale::FrCa => ",",
-        Locale::EnCa => ".",
-    };
-    let whole = tr.with(|i18n| i18n.number(tenths / 10));
-    tr.t_strings(
-        "ledger-size-kb",
-        &[("n", format!("{whole}{separator}{}", tenths % 10))],
-    )
+    tr.with(|i18n| i18n.size(bytes))
 }
 
 /// Requests to one host for one purpose, added up.
