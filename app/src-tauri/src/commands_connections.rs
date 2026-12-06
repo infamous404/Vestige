@@ -49,6 +49,25 @@ pub(crate) async fn connections_snapshot(
     .map_err(|_| IpcError::Internal)?
 }
 
+/// The firewall's settings, read-only (`docs/design/traffic.md`, section 12). Nothing saved,
+/// sent or logged; Vestige never changes a rule.
+#[tauri::command]
+pub(crate) async fn firewall_status(
+    state: State<'_, AppState>,
+) -> CmdResult<vestige_core::firewall::FirewallReport> {
+    tracing::info!("firewall_status");
+    let os = vestige_connections::current_os().ok_or(IpcError::Connections)?;
+    let demo = with_db(&state, |db| Ok(flag(db, SettingKey::DemoMode))).unwrap_or(false);
+    if demo {
+        return Ok(vestige_core::firewall::demo_report(os));
+    }
+    let read = state.firewall.clone();
+    tauri::async_runtime::spawn_blocking(move || read())
+        .await
+        .map_err(|_| IpcError::Internal)?
+        .ok_or(IpcError::Connections)
+}
+
 /// The minimal Wi-Fi card: protection, encryption, signal bars. Never the network name.
 #[tauri::command]
 pub(crate) async fn wifi_status(state: State<'_, AppState>) -> CmdResult<WifiStatus> {

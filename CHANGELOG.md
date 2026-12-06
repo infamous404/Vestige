@@ -5,6 +5,20 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### Traffic and Firewall on My computer
+- New **Traffic** tab: after "Start watching", which programs use the internet, to which
+  servers and countries, and how busy they are, every 2 seconds. A "Watching" indicator on the
+  page and in the top bar; Stop, leaving My computer, demo mode or 60 minutes end it ("Start
+  again"). Memory only; no request is sent.
+- Simple: one sentence on what is happening, the computer's total with a bar chart, the
+  programs in use and the ones worth a look. Advanced: search, filters, sort, each program's
+  servers (country, network, first and last seen) and its activity over the last 2 minutes.
+- Windows shows activity (open and new connections); bytes per program need admin rights.
+  Linux counts bytes per program (TCP), not yet confirmed on a real Linux machine.
+- New **Firewall** tab, read-only: the firewall's state and rules in plain words. Linux: ufw,
+  firewalld and nftables settings; what needs admin rights is said. Windows: waiting for the
+  approval of the registry reader.
+
 ### Owner's decisions after the polish pass
 - English says "leak" everywhere ("Number of leaks", "Leak data: XposedOrNot").
 - Clean a file: the labels Vestige writes (GPS position, thumbnail, end of file, parts...)

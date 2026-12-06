@@ -331,6 +331,14 @@ right after the app closed (WebView2 had not released it yet); it is deleted at 
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
 
+**Measurement of 2026-12-06, after Traffic and Firewall phases 1 to 4**
+(`cargo xtask release --no-bundle`, then `cargo xtask netcheck`, 120 s, throwaway data folder,
+nothing watched): Vestige 0 connections; Chromium's log 0 hosts besides `tauri.localhost` /
+`ipc.localhost`; WebView2 0 connections in this run. All 8 flags present, profile deleted at
+exit, real data folder unchanged. Built files scanned: nothing found. `vestige-app.exe`:
+52,166 KiB. Watching itself sends nothing: Requests sent stayed at "nothing yet" through the
+window test, and the flow test `traffic_reads_only_while_watching_and_sends_nothing` proves it.
+
 **Measurement of 2026-12-05, after the owner's decisions** (leak wording, Clean a file
 labels, full usernames on found profiles, Menu button; `cargo xtask release --no-bundle`,
 then `cargo xtask netcheck`, 120 s, throwaway data folder, no file opened): Vestige 0
@@ -711,6 +719,48 @@ desktop, an SSH session), Vestige refuses to open its data and says why, in the 
   sent, and never closes or blocks a program.
 - **Demo mode and tests** use made-up connections with documentation addresses only; tests
   never read the real table (a live check exists as an ignored test that prints counts only).
+
+### Traffic (My computer, 2026-12-05)
+
+Design: `docs/design/traffic.md`. What it reads, and what it never does:
+
+- **Nothing before "Start watching"** (a click only; guard test
+  `traffic_reads_nothing_before_start_watching`, flow test
+  `traffic_reads_only_while_watching_and_sends_nothing`, which counts reads). Then one reading
+  every 2 seconds: the same connection table as My connections, plus byte counters. Watching
+  stops on Stop, when My computer is left, when demo mode is turned on, on "Delete all my
+  data", and after 60 minutes.
+- **Windows**: the network adapters' total counters (`sysinfo`'s `network` feature, no new
+  crate). No bytes per program: Windows gives them only to administrators (TCP extended
+  statistics), and its per-app usage call (`GetAttributedNetworkUsageAsync`) did not split
+  desktop programs on the test computer (spike, design section 1.1). Activity comes from open
+  and new connections.
+- **Linux**: bytes per TCP connection from the kernel's `sock_diag` interface (`tcp_info`: bytes
+  sent, received), through `netlink-sys` =0.8.8, `netlink-packet-core` =0.7.0 and
+  `netlink-packet-sock-diag` =0.4.2 (owner's approval, 2026-12-05; already in `Cargo.lock`); the
+  adapters' totals from `/proc/net/dev`. Without root, other users' connections give no counters.
+  **Not yet confirmed on a real Linux machine** (the owner's Linux VM session).
+- **Memory only.** The watch lives in the backend's memory (bounded: 200 programs, 2,000
+  servers, one hour of readings) and is dropped at stop; the window keeps only what it shows.
+  Nothing is saved, exported, put in history or logged (logs: the start, the stop, counts).
+- **No network request.** No HTTP client is involved (guard test); Requests sent does not
+  change (flow test). No reverse DNS: servers show by address and the bundled DB-IP data only.
+- **The computer's total** is the busiest adapter's count, so a VPN's tunnel and the real
+  adapter are not added together; it is "about", like every byte figure (connections that
+  open and close between two readings are missed, UDP is not counted per program).
+
+### Firewall (My computer, read-only, 2026-12-05)
+
+- Nothing is read before "Look at my firewall" (a click; guard test
+  `firewall_reads_only_after_a_click_and_never_writes`); nothing is ever changed, no program is
+  started, no file is written.
+- **Linux**: configuration files only (`/etc/ufw/ufw.conf`, `/etc/firewalld/firewalld.conf` and
+  the default zone's file, whether `/etc/nftables.conf` exists and starts with the system).
+  ufw's rules and nftables' live rules need admin rights; the page says so.
+- **Windows**: the Windows Firewall settings are in the registry and readable without admin
+  rights, but reading the registry needs the `windows-registry` crate (already compiled into
+  Vestige through `reqwest`, waiting for the owner's approval as a direct dependency) or
+  `unsafe` calls (forbidden). Until then the page says it cannot read the Windows firewall yet.
 
 ## The best-practices page
 

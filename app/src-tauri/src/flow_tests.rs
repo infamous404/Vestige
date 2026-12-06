@@ -146,6 +146,39 @@ impl Flow {
                     ))
                 })
             },
+            // Never the real firewall in tests (each read counted).
+            firewall: {
+                let reads = computer_reads.clone();
+                Arc::new(move || {
+                    reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    Some(vestige_core::firewall::demo_report(
+                        vestige_core::connections::Os::Linux,
+                    ))
+                })
+            },
+            // Never the real system in tests: made-up Linux readings (bytes included), counted
+            // like the other reads, every 20 ms, stopping by itself after 1.5 s.
+            traffic: {
+                let reads = computer_reads.clone();
+                crate::commands_traffic::TrafficWiring {
+                    source: Arc::new(move || {
+                        let reads = reads.clone();
+                        let mut tick = 0;
+                        Ok(Box::new(move |now| {
+                            reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                            tick += 1;
+                            Ok(vestige_core::traffic::demo_sample(
+                                vestige_core::connections::Os::Linux,
+                                tick - 1,
+                                now,
+                            ))
+                        })
+                            as crate::commands_traffic::Reader)
+                    }),
+                    every: Duration::from_millis(20),
+                    limit: Duration::from_millis(1_500),
+                }
+            },
         };
         let location = DataLocation {
             dir: tmp.path().join("data"),
@@ -1365,12 +1398,18 @@ async fn my_computer_reads_nothing_until_asked() {
         .unwrap();
     assert_eq!(reads(), 3);
 
+    // The firewall is read once per click, and only then.
+    crate::commands_connections::firewall_status(flow.state())
+        .await
+        .unwrap();
+    assert_eq!(reads(), 4);
+
     data::delete_all_data(flow.state(), DeleteAll { confirmed: true }).unwrap();
     assert!(
         !cmd::app_status(flow.state()).computer_read_on_open,
         "off again after Delete all my data"
     );
-    assert_eq!(reads(), 3);
+    assert_eq!(reads(), 4);
 }
 
 #[tokio::test]
@@ -1884,4 +1923,75 @@ async fn clean_a_file_works_on_drops_and_never_sends_or_exposes_paths() {
         before,
         "demo writes nothing"
     );
+}
+
+/// Traffic (`docs/design/traffic.md`): nothing is read before "Start watching", readings come
+/// in while watching, nothing is sent anywhere, and Stop, demo mode, Delete all and the time
+/// limit end it and drop what was watched.
+#[tokio::test]
+async fn traffic_reads_only_while_watching_and_sends_nothing() {
+    use crate::commands_traffic::{traffic_start, traffic_status, traffic_stop};
+    use vestige_ipc::{TrafficSince, TrafficStop};
+
+    let flow = Flow::start().await;
+    let reads = || {
+        flow.computer_reads
+            .load(std::sync::atomic::Ordering::SeqCst)
+    };
+    let ledger_before = data::get_ledger(flow.state()).entries.len();
+    let status = |since| traffic_status(flow.state(), TrafficSince { revision: since }).unwrap();
+
+    // Opening the tab asks for the state only: nothing is read.
+    let idle = status(0);
+    assert!(!idle.watching && idle.view.is_none());
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(reads(), 0, "nothing is read before Start watching");
+
+    traffic_start(flow.state()).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let live = status(0);
+    assert!(live.watching);
+    let view = live.view.expect("a view while watching");
+    assert!(view.overview.readings >= 3);
+    assert!(view.bytes_per_program, "Linux readings carry bytes");
+    assert!(!view.demo);
+    assert!(reads() >= 3);
+    // The same revision again: no view sent (the page polls cheaply). Readings keep coming every
+    // 20 ms here, so a newer revision may answer with a view.
+    let again = status(live.revision);
+    assert!(again.view.is_none() || again.revision != live.revision);
+
+    // Stop drops everything and reading stops.
+    traffic_stop(flow.state()).unwrap();
+    let stopped = status(0);
+    assert!(!stopped.watching && stopped.view.is_none() && stopped.stopped.is_none());
+    let after_stop = reads();
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert_eq!(reads(), after_stop, "no reading after Stop");
+
+    // Demo mode stops watching; watching in demo mode reads nothing real.
+    traffic_start(flow.state()).unwrap();
+    cmd::set_demo(flow.state(), SetFlag { enabled: true }).unwrap();
+    assert!(!status(0).watching);
+    let before_demo = reads();
+    traffic_start(flow.state()).unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(reads(), before_demo, "demo mode never reads the system");
+    assert!(status(0).view.is_some_and(|v| v.demo));
+    cmd::set_demo(flow.state(), SetFlag { enabled: false }).unwrap();
+
+    // Delete all my data stops it too.
+    traffic_start(flow.state()).unwrap();
+    data::delete_all_data(flow.state(), DeleteAll { confirmed: true }).unwrap();
+    assert!(!status(0).watching);
+
+    // The time limit stops it by itself and says so.
+    traffic_start(flow.state()).unwrap();
+    tokio::time::sleep(Duration::from_millis(1_800)).await;
+    let limit = status(0);
+    assert!(!limit.watching && limit.view.is_none());
+    assert_eq!(limit.stopped, Some(TrafficStop::TimeLimit));
+
+    // This feature never sends a request.
+    assert_eq!(data::get_ledger(flow.state()).entries.len(), ledger_before);
 }

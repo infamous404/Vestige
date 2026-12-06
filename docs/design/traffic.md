@@ -1,6 +1,9 @@
 # Traffic (My computer): design
 
-Status: **design only, waiting for the owner's review.** No code yet.
+Status: **approved by the owner on 2026-12-05, with additions** (sections 0, 1.1, 4.1, 12, 13
+and the answers in section 11). **Phases 1 to 4 built on 2026-12-05** (the Windows firewall
+reader waits for the `windows-registry` approval, section 2); phase 5 and expert mode wait for
+the owner's review.
 
 Goal: show in plain words **which programs talk to the internet, to where, and how much**,
 live, **without packet capture**, without admin rights and without a new system driver.
@@ -8,6 +11,51 @@ live, **without packet capture**, without admin rights and without a new system 
 Clean-room: Vestige's own design and code. Sniffnet and GlassWire were looked at as ideas only
 (a live list per program, a small graph, "first time on the internet"); no code, layout, text,
 icons or names are taken from them.
+
+Goal (owner, 2026-12-05): the best possible, easy-to-understand network monitor in Vestige's
+style: calm for beginners, detailed for experts, cleaner and clearer than Sniffnet or GlassWire.
+
+## 0. Clean-room research: what users praise and complain about
+
+Read on 2026-12-05 from public pages only (product sites, README, help pages, the public issue
+list sorted by votes, public reviews). **No source code of either project was opened or
+copied.** Sources: sniffnet.app, the Sniffnet README and its most-upvoted GitHub issues;
+glasswire.com (home, features, help and user guide pages) and two public reviews on
+SourceForge.
+
+Sniffnet (open source, packet capture through Npcap / libpcap, needs capture rights):
+- Praised: easy to use compared with classic packet analysers, free and open source, many
+  languages, a security-first stance, real-time charts, country and network owner per host,
+  thumbnail (mini window) mode, custom notifications.
+- Most requested: a web or remote interface, packaging, a container image, a performance
+  benchmark, keyboard shortcuts, **a way to turn off the update check**, TLS fingerprinting,
+  **blocking traffic (firewall)**. Several requests ask for less friction (packaging) and more
+  control (update check off).
+- It works at the packet level, so it needs elevated capture rights on most systems.
+
+GlassWire (closed source, Windows service):
+- Praised: shows clearly what the computer talks to and when, a graph where clicking a spike
+  shows the apps and hosts behind it, "first network activity" alerts for new apps, local-only
+  history, a light and easy look.
+- Complained about: the move to a subscription, account and sign-in friction, network map
+  accuracy. Its own help pages say "first network activity" alerts are frequent at first and
+  offer snooze and off switches, which suggests alert noise is a known issue.
+- Its blocking works by driving the built-in Windows Firewall rather than its own driver.
+
+Takeaways for Vestige (best practices we adopt):
+1. **No account, no subscription, no update ping, ever** (already Vestige's rules); say so on
+   the page's end note.
+2. **Calm by default**: no pop-up alerts; "first time on the internet" is a quiet line in the
+   list, session-only by default (owner's answer 5), never a notification storm.
+3. **A graph you can question**: every chart has a text equivalent, and selecting a moment
+   shows which programs were active then (Advanced).
+4. **Honest about what the system gives**: no packet capture in the default mode, so we say what
+   is counted (TCP on Linux, activity on Windows) and what is not (UDP), in plain words.
+5. **Country and network operator per server, offline only**, with "approximate, never proof".
+6. **Read-only firewall view**: users of both tools ask about blocking; Vestige shows the
+   firewall's state and rules in plain words but never changes them.
+7. **Keyboard reachable**, with visible focus; a requested gap in Sniffnet.
+8. **Low CPU**, measured and published (section 4), since performance is a recurring question.
 
 Where it lives: a third tab on My computer, **Connections · Wi-Fi · Traffic**. It reuses what
 My computer already has: the connection snapshot (`vestige-connections`), the known-programs
@@ -54,6 +102,28 @@ connection. Per-program totals for a period are possible only if the WinRT spike
 computer's live total. UDP traffic (video calls, games, some VPNs, QUIC in browsers) is counted
 in the computer's total only.
 
+### 1.1 Spike results (phase 1, 2026-12-05)
+
+**Windows, `ConnectionProfile.GetAttributedNetworkUsageAsync`** (throwaway program, outside the
+repository, not merged):
+- It **works unpackaged and without administrator rights** (the capability listed in the
+  documentation was not needed).
+- It is **fresh**: the last-2-minutes window changed between runs 90 seconds apart.
+- The usage is recorded on the connection profile of the network adapter, not always on the
+  profile Windows reports as "the internet connection"; all profiles must be asked.
+- **But it does not give usage per program here**: on the test computer, every byte of the
+  last hours fell into one or two entries (one with a short identifier and no name, one with
+  no identifier at all). Desktop programs were not listed one by one. Whether another setup
+  (other adapters, other Windows editions) attributes per program was not tested.
+- **Decision (per the build order):** phase 4 on Windows is the **activity timeline**
+  (connections over time), not per-program byte totals. The attributed-usage call is not used.
+
+**Linux, `sock_diag`:** not run yet (no Linux machine in this session). The spike command is
+`cargo run -p vestige-connections --example sock_diag_probe` (Linux only); it prints counts
+only (TCP sockets seen, how many came with byte counters, how many belong to another user)
+and goes in the owner's Linux VM session (CLAUDE.md). Until then the Linux byte counters are
+marked "not yet confirmed on a real Linux machine" in this design and in the decisions log.
+
 ### What both lose, and how we say it
 
 - **QUIC / HTTP/3** (browsers, video) runs over UDP: shown as a connection where the system
@@ -68,9 +138,11 @@ No `unsafe` in Vestige code. No new system driver, no capture library.
 
 | Need | Option | Status |
 |---|---|---|
-| Linux TCP bytes | `netlink-packet-sock-diag` =0.4.2, `netlink-sys` =0.8.8, `netlink-packet-core` =0.7.0, `netlink-packet-utils` =0.5.2 | **Ask the owner.** Already in `Cargo.lock` at these exact versions (they come with `netstat2` for Linux, which Vestige builds only on Windows), so `cargo deny` and `cargo audit` already cover them. Using them directly makes them part of the Linux build. `netlink-packet-sock-diag` decodes `tcp_info` (bytes fields checked in its source) and has no `unsafe`; `netlink-sys` holds the socket calls (its `unsafe` stays inside it, like `netstat2` on Windows). Alternative: build `netstat2` on Linux too, but it does not return the byte counters. |
-| Computer total, Windows | `sysinfo` `network` feature (same =0.40.1) | **Ask the owner.** Feature only, no new crate expected; confirm with `cargo tree` before. Alternative: WinRT `GetNetworkUsageAsync` (by period, not live). |
-| Per-program "used today", Windows | `windows` 0.62, features already enabled | **Spike first**, no new dependency. |
+| Linux TCP bytes | `netlink-packet-sock-diag` =0.4.2, `netlink-sys` =0.8.8, `netlink-packet-core` =0.7.0, `netlink-packet-utils` =0.5.2 | **Approved (owner, 2026-12-05).** Already in `Cargo.lock` at these exact versions (they come with `netstat2` for Linux, which Vestige builds only on Windows), so `cargo deny` and `cargo audit` already cover them. Using them directly makes them part of the Linux build. `netlink-packet-sock-diag` decodes `tcp_info` (bytes fields checked in its source) and has no `unsafe`; `netlink-sys` holds the socket calls (its `unsafe` stays inside it, like `netstat2` on Windows). Alternative: build `netstat2` on Linux too, but it does not return the byte counters. |
+| Computer total, Windows | `sysinfo` `network` feature (same =0.40.1) | **Approved (owner, 2026-12-05)**, on condition that `cargo tree` shows no new crate. |
+| Per-program "used today", Windows | `windows` 0.62, features already enabled | **Spike done: not usable** (section 1.1). |
+| Firewall state and rules, Windows | registry, read-only (`windows-registry` =0.6.1) | **Needs the owner's approval.** Already compiled into Vestige (through `reqwest` → `hyper-util`), so zero new crates; safe API, MIT OR Apache-2.0. Without it, reading the registry needs `unsafe` Win32 calls, which Vestige forbids. Until approved, the Windows firewall tab says it cannot read the firewall yet. |
+| Firewall state, Linux | configuration files, standard library only | No dependency. |
 | Timeline graph | inline SVG in Leptos, like the Past checks chart | No dependency. |
 
 ## 3. Behaviour and privacy rules
@@ -109,6 +181,21 @@ No `unsafe` in Vestige code. No new system driver, no capture library.
 
 ## 4. Performance
 
+### 4.1 Dashboard design principles (owner, 2026-12-05)
+
+- One quiet look, one accent colour (the app's `--accent`), the same design system, tokens and
+  components as the rest of Vestige (cards, tabs, badges with a shape, pill filters).
+- Honest numbers: always a unit (kB, MB, "connections"), "about" wherever a number is an
+  estimate, "TCP only" wherever UDP is missing.
+- Charts where they help more than text (the computer's activity over time, one small chart
+  per program in Advanced), each with a text equivalent.
+- Clear empty and loading states: "Waiting for the first reading…", "No program is using the
+  internet right now.", never a blank card.
+- Screenshot check at a small window (under 720 px, Menu button), the default window and full
+  screen, in both themes.
+
+### 4.2 Speed and memory
+
 - One sample every **2 s** (1 s in Advanced if the user chooses it); a sample is one connection
   table read, one byte-counter read (Linux netlink dump; Windows adapter counters) and DB-IP
   lookups only for addresses not seen yet (cached for the session).
@@ -118,6 +205,21 @@ No `unsafe` in Vestige code. No new system driver, no capture library.
   **2,000** distinct servers per session, oldest dropped first; a note says when a cap is hit.
 - Target: under **1 % of one CPU core** on average while watching, measured on both systems
   (phase 1 exit check).
+- **Measured on Windows (2026-12-06)**, release build, throwaway data folder, real watching
+  (never screenshotted), 60 s per run, as % of one core:
+  - Vestige's own process: **0.4 to 0.8 %** (Simple 0.42 / 0.70, Advanced 0.57 / 0.83 over
+    two runs). Before two fixes it was 1.2 %: one reading took about 25 ms, of which 0.6 ms
+    for the connection table, about 9.5 ms for the process list and about 14 ms for the
+    adapter counters. Now the process list is refreshed only for programs not seen yet, and
+    fully every 30 s (a reused process number is caught then; sysinfo compares start times).
+    The adapter counters stay: sysinfo also re-reads every adapter's addresses
+    (`GetAdaptersAddresses`) and has no option to skip it; doing better needs `unsafe` IP
+    Helper calls, which Vestige does not make.
+  - The window (WebView2, 6 processes) adds **about 2 to 4.5 %** while it redraws the live
+    view (0.36 % with the tab open and not watching). Down from 6.5 %: the page is now built
+    once, each part redraws only when its own data changed, and program rows are keyed.
+  - Numbers move with the computer's real activity. Linux: not measured yet (Linux VM
+    session).
 
 ## 5. Views
 
@@ -274,29 +376,24 @@ and the French typography test. Activity words always come with a shape, never c
   Ubuntu VM; `cargo xtask netcheck` (no new connection); native checklist items for both
   systems.
 
-## 10. Build phases (after approval, one at a time with a review after each)
+## 10. Build phases (owner's order, 2026-12-05)
 
-1. **Spikes (throwaway code, not merged):** Linux `sock_diag` as an ordinary user in the
-   Ubuntu VM (do other users' sockets come with `tcp_info`?); Windows
-   `GetAttributedNetworkUsageAsync` unpackaged, no admin, and its freshness. Report findings;
-   the design is updated before phase 2.
-2. **Live list without bytes, both systems:** Start/Stop, indicator, sampling, per-program
-   list with servers, countries, operators, new connections; Simple summary and "worth a
-   look"; Advanced table and per-server detail; computer total (needs the `sysinfo` feature on
-   Windows).
-3. **Bytes on Linux:** `sock_diag` TCP counters per connection and program, rates, timeline;
-   the honest notes.
-4. **Windows per-program totals** only if the phase 1 spike works ("used today"), otherwise
-   the activity timeline only.
-5. **Opt-ins:** daily summary saving with retention, "first time on the internet" memory.
-6. **Later, design only, never bundled:** packet-level detail through a **user-installed**
-   Npcap (Windows) or libpcap (Linux): Vestige would detect it, never install or ship it
-   (Npcap's licence forbids redistribution), and use it only after a separate opt-in that
-   explains capture needs admin rights and sees packet contents. It would give live bytes per
-   program on Windows, UDP bytes, and DNS names seen on the wire (instead of reverse DNS).
-   Needs its own design, dependency review and the owner's approval.
+1. **Spikes.** Windows attributed usage: done, not usable (section 1.1). Linux `sock_diag`:
+   a spike command for the owner's VM session, not waited for.
+2. **Live list, both systems:** Start/Stop, the Watching indicator, sampling every 2 s, the
+   per-program list with servers, countries and operators, the Simple summary and "worth a
+   look", the Advanced table with search, sort and filter and the per-server detail, the
+   computer's total (busiest network adapter).
+3. **Linux bytes** through `sock_diag`, fully tested on fake data, marked "not yet confirmed on
+   a real Linux machine" until the owner's VM session.
+4. **Windows activity timeline** (the spike ruled out per-program totals) and the **read-only
+   firewall view** (section 12).
+   **Stop for the owner's review.**
+5. **Opt-ins** (after review): daily summary saving with retention, "first time on the
+   internet" memory.
+6. **Expert mode** (after review, own dependency review and the owner's approval): section 13.
 
-## 11. Questions for the owner
+## 11. Questions for the owner (answered 2026-12-05)
 
 1. Use the netlink crates already in `Cargo.lock` (exact versions above) directly on Linux for
    TCP byte counters?
@@ -308,9 +405,64 @@ and the French typography test. Activity words always come with a shape, never c
    opt-in, as above?
 6. Reverse DNS: leave it out entirely for now (recommended), or design the opt-in later?
 
+Answers: 1) yes, at those exact versions, Linux only; 2) yes, if `cargo tree` shows no new
+crate; 3) yes, "activity" on Windows, never ask for admin rights; 4) 60 minutes, with
+"start again"; 5) session-only by default, saving program names as an opt-in (phase 5);
+6) no reverse DNS.
+
 Sources read for section 1 (2026-12-05): Microsoft Learn pages for `SetPerTcpConnectionEStats`,
 `GetPerTcpConnectionEStats`, `TCP_ESTATS_DATA_ROD_v0` and
 `ConnectionProfile.GetAttributedNetworkUsageAsync`; Microsoft's "Old New Thing" post on
 attributed network usage (2021-05-21); the `sock_diag(7)` manual page; the kernel commit that
 added `tcpi_bytes_acked` / `tcpi_bytes_received`; the source of `netlink-packet-sock-diag`
 0.4.2 and `netstat2` 0.11.2 in the local Cargo registry.
+
+## 12. Firewall view (read-only)
+
+A fourth tab on My computer: **Connections · Wi-Fi · Traffic · Firewall**. Same rule as the
+rest of the page: nothing is read before the person clicks "Look at my firewall". Nothing is
+ever changed: no rule is added, removed, turned on or off, and the page says so.
+
+What each system gives without admin rights:
+
+| | Source | Without admin? | Shown |
+|---|---|---|---|
+| Windows: on/off per network type (domain, private, public), default for incoming and outgoing | registry `…\SharedAccess\Parameters\FirewallPolicy\{Domain,Standard,Public}Profile` | **Yes** (checked on 2026-12-05: readable by a standard user) | "Your firewall is on for every type of network." |
+| Windows: rules | registry `…\FirewallPolicy\FirewallRules` (one text value per rule: action, direction, protocol, ports, program, profiles, active) | **Yes** (checked: readable) | Programs allowed to receive connections from other devices, ports, network types. Group-policy rules (`HKLM\SOFTWARE\Policies\…`) are added when present. Rule names that point into system files (`@…dll,-123`) cannot be resolved without `unsafe`, so the program's file name is shown instead. |
+| Linux: ufw | `/etc/ufw/ufw.conf` (`ENABLED=`) | **Yes** | On or off. Its rules (`/etc/ufw/user.rules`) are readable only by root: the page says so. |
+| Linux: firewalld | `/etc/firewalld/firewalld.conf` (default zone), zone files | **Mostly** | Default zone and the services and ports it allows, when the files are readable. |
+| Linux: nftables | `/etc/nftables.conf`, the service's start link | **Partly** | Whether a configuration exists and starts with the system. The live rules need admin rights: the page says so. |
+
+The Windows reader needs the `windows-registry` approval (section 2). Simple view: one sentence
+on the state ("Your firewall is on." / "Your firewall is off for public networks.") and, when
+some programs may receive connections from other devices, "N programs may receive connections
+from other devices." with the list folded. Advanced: the profiles table, the rule list with
+search and filters (direction, action, network type, active), and the honest limits.
+
+Wording: "The firewall decides which connections are allowed. Vestige only reads its settings;
+it never changes them." / « Le pare-feu décide quelles connexions sont permises. Vestige lit
+seulement ses réglages ; il ne les change jamais. »
+
+## 13. Expert mode: packet-level detail (design only; built after phase 4, after review)
+
+- **Never bundled, never installed by Vestige.** Vestige only detects a capture library that the
+  person installed: Npcap on Windows (its licence forbids redistribution), libpcap on Linux.
+  Detection reads whether the library file exists in the system folders; nothing is loaded
+  until the opt-in.
+- **A separate opt-in**, off by default, in Advanced settings, with a plain notice: "Packet
+  capture sees every packet that passes through this computer's network adapter, including
+  the names of the sites you visit. Vestige reads only sizes, addresses, ports and DNS names,
+  keeps them in memory, and never saves or sends them." Capture usually needs admin rights
+  (Npcap's admin-only mode, or capture rights on Linux); Vestige never asks for them itself
+  and says how the person can grant them.
+- **What it unlocks:** live bytes per program on Windows (by matching packets to the connection
+  table), UDP bytes on both systems (video calls, QUIC), and DNS names seen on the wire (from
+  the answers the computer already receives, so no new lookup) in place of reverse DNS.
+- **What it never does:** no packet contents beyond headers and DNS answers, no saving of
+  packets, no export of captures, no capture of other devices' traffic on purpose.
+- **Dependencies:** a Rust binding to the capture library (for example the `pcap` crate) would be
+  a new dependency, loaded at run time only when present; reviewed with licence, maintenance,
+  advisories and `unsafe` use before anything is built, and only with the owner's approval.
+- **Tests planned:** detection with fake library folders; packet parsing on recorded fake
+  packets built in the tests; the opt-in gate (no capture without it); memory-only.
+

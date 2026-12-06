@@ -689,7 +689,8 @@ h2:focus {
 .shell {
   display: grid;
   grid-template-columns: 236px 1fr;
-  grid-template-rows: 64px 1fr;
+  /* The top bar grows to two lines when its items do not fit (e.g. "Watching traffic"). */
+  grid-template-rows: minmax(64px, auto) 1fr;
   min-height: 100vh;
 }
 
@@ -705,8 +706,11 @@ h2:focus {
 
 .topbar-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
+  padding-block: 8px;
 }
 
 .sidebar {
@@ -3270,3 +3274,96 @@ details > summary {
   margin: var(--space-2) 0 0;
   padding-left: 1.2em;
 }
+
+/* Traffic on My computer: the Watching indicator (a dot that is a ring, plus the word: never
+   colour alone), the activity bars (0 to 3 filled, plus the word) and the data chart. */
+.watching {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.watching-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-text);
+  background: var(--accent);
+  flex: none;
+}
+
+.activity {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+.activity-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.activity-bars i {
+  display: block;
+  width: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 1px;
+}
+
+.activity-bars i:nth-child(1) { height: 5px; }
+.activity-bars i:nth-child(2) { height: 8px; }
+.activity-bars i:nth-child(3) { height: 12px; }
+
+.activity-bars i.on {
+  background: var(--accent-text);
+  border-color: var(--accent-text);
+}
+
+.traffic-chart {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  margin-top: 8px;
+}
+
+.traffic-bar {
+  fill: var(--accent);
+}
+
+.traffic-servers li {
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+
+.small-heading {
+  font-size: 1rem;
+  margin: 12px 0 6px;
+}
+
+/* Traffic: one program's activity over the last readings (bar height = level). */
+.activity-strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 18px;
+  margin: 4px 0 8px;
+  max-width: 360px;
+}
+
+.activity-strip i {
+  flex: 1 1 0;
+  min-width: 2px;
+  height: 2px;
+  background: var(--border-strong);
+}
+
+.activity-strip i[data-level="1"] { height: 6px; background: var(--accent-text); }
+.activity-strip i[data-level="2"] { height: 12px; background: var(--accent-text); }
+.activity-strip i[data-level="3"] { height: 18px; background: var(--accent-text); }

@@ -7306,6 +7306,9 @@ name = "vestige-connections"
 version = "0.1.0"
 dependencies = [
  "maxminddb",
+ "netlink-packet-core",
+ "netlink-packet-sock-diag",
+ "netlink-sys",
  "netstat2",
  "serde",
  "serde-saphyr",

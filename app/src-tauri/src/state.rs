@@ -40,12 +40,20 @@ pub(crate) struct Wiring {
     pub(crate) connections: ConnectionSource,
     /// Where the Wi-Fi card's state comes from (the system in production).
     pub(crate) wifi: WifiSource,
+    /// Where Traffic readings come from, and how often.
+    pub(crate) traffic: crate::commands_traffic::TrafficWiring,
+    /// Where the Firewall tab's settings come from (the system in production).
+    pub(crate) firewall: FirewallSource,
     /// Hands a best-practices link to the default browser (a stand-in in tests).
     pub(crate) open_link: LinkOpener,
 }
 
 /// Opens a (validated) link in the default browser.
 pub(crate) type LinkOpener = Arc<dyn Fn(&str) -> Result<(), ()> + Send + Sync>;
+
+/// Reads the firewall's settings (never changes them).
+pub(crate) type FirewallSource =
+    Arc<dyn Fn() -> Option<vestige_core::firewall::FirewallReport> + Send + Sync>;
 
 /// Reads the Wi-Fi card's state.
 pub(crate) type WifiSource = Arc<dyn Fn() -> vestige_core::connections::WifiStatus + Send + Sync>;
@@ -70,6 +78,8 @@ impl Wiring {
             )),
             connections: Arc::new(vestige_connections::snapshot),
             wifi: Arc::new(vestige_connections::wifi::status),
+            traffic: crate::commands_traffic::TrafficWiring::production(),
+            firewall: Arc::new(vestige_connections::firewall::read),
             open_link: Arc::new(|url| crate::open_link::open_in_browser(url).map_err(|_| ())),
         }
     }
@@ -123,6 +133,10 @@ pub(crate) struct AppState {
     /// My connections: the snapshot source and the reviewed list of known programs.
     pub(crate) connections: ConnectionSource,
     pub(crate) wifi: WifiSource,
+    /// Traffic: the watch (memory only) and where its readings come from.
+    pub(crate) traffic: crate::commands_traffic::Session,
+    pub(crate) traffic_wiring: crate::commands_traffic::TrafficWiring,
+    pub(crate) firewall: FirewallSource,
     pub(crate) open_link: LinkOpener,
     /// The best-practices entries (bundled data file, validated by tests).
     pub(crate) practices: Arc<Vec<vestige_core::practices::Practice>>,
@@ -245,6 +259,9 @@ impl AppState {
             clipboard_clear_after: wiring.clipboard_clear_after,
             connections: wiring.connections,
             wifi: wiring.wifi,
+            traffic: Default::default(),
+            traffic_wiring: wiring.traffic,
+            firewall: wiring.firewall,
             open_link: wiring.open_link,
             practices: Arc::new(vestige_practices::published().unwrap_or_else(|_| {
                 tracing::warn!("best-practices file could not be read");
@@ -362,6 +379,7 @@ impl AppState {
         self.phones_checked
             .store(false, std::sync::atomic::Ordering::SeqCst);
         *self.clean.lock().unwrap_or_else(PoisonError::into_inner) = Default::default();
+        crate::commands_traffic::stop(&self.traffic);
         *self.username_job.error() = None;
         *self.username_job.once_result() = None;
         self.ledger.clear();

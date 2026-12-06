@@ -41,6 +41,12 @@ pub enum Subject<'a> {
     /// A phone result: "What someone can learn from this number" (facts of the user's own
     /// number, masked; no full number). Simple shows the first two lines.
     PhoneReveals(&'a crate::phone::PhoneFacts),
+    /// Traffic on My computer: what is happening now (first line) and since watching started
+    /// (counts only, no name or address).
+    Traffic(&'a crate::traffic::TrafficOverview),
+    /// The firewall view: its state, then what other devices may reach, then what could not be
+    /// read (counts only).
+    Firewall(&'a crate::firewall::Summary),
 }
 
 /// Turns a [`Subject`] into text in the implementation's language.

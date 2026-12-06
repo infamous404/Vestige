@@ -10,6 +10,7 @@ mod commands_data;
 mod commands_generator;
 mod commands_phone;
 mod commands_practices;
+mod commands_traffic;
 mod datadir;
 mod export;
 #[cfg(test)]
@@ -147,6 +148,10 @@ pub fn run() {
             commands_phone::check_phone_once,
             commands_phone::add_phone_step,
             commands_connections::connections_snapshot,
+            commands_connections::firewall_status,
+            commands_traffic::traffic_start,
+            commands_traffic::traffic_stop,
+            commands_traffic::traffic_status,
             commands_connections::wifi_status,
             commands_practices::best_practices,
             commands_practices::open_practice_link,

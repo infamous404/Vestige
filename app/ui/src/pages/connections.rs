@@ -24,7 +24,7 @@ use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
 use crate::ipc;
 
-fn tag_view(tr: Tr, tag: Tag, os: Os) -> impl IntoView {
+pub(super) fn tag_view(tr: Tr, tag: Tag, os: Os) -> impl IntoView {
     // Green for programs on the list, neutral grey for "not on the list yet", amber only for a
     // real anomaly. Never "dangerous".
     let (key, class, check) = match tag {
@@ -113,7 +113,7 @@ impl ReachFilter {
 }
 
 /// A row of filter pills (Advanced), the same look as the username results.
-fn pills<F: Copy + PartialEq + Send + Sync + 'static>(
+pub(super) fn pills<F: Copy + PartialEq + Send + Sync + 'static>(
     tr: Tr,
     label: &'static str,
     all: &[F],
@@ -162,7 +162,7 @@ fn simple_wifi_key(status: WifiStatus) -> Option<&'static str> {
     }
 }
 
-fn country_name(tr: Tr, c: &Country) -> String {
+pub(super) fn country_name(tr: Tr, c: &Country) -> String {
     match tr.locale.get_untracked() {
         Locale::FrCa => c.name.fr.clone(),
         Locale::EnCa => c.name.en.clone(),
@@ -179,7 +179,7 @@ fn network_text(tr: Tr, n: &Network) -> String {
 }
 
 /// "Canada · Example Cloud Inc. (AS64500)", or "Country unknown".
-fn place_text(tr: Tr, place: Option<&Place>) -> String {
+pub(super) fn place_text(tr: Tr, place: Option<&Place>) -> String {
     let country = place
         .and_then(|p| p.country.as_ref())
         .map_or_else(|| tr.t("conn-place-unknown"), |c| country_name(tr, c));
@@ -187,6 +187,19 @@ fn place_text(tr: Tr, place: Option<&Place>) -> String {
         Some(n) => format!("{country} · {}", network_text(tr, n)),
         None => country,
     }
+}
+
+/// The calm sentence that explains a program's tag.
+pub(super) fn tag_note_text(tr: Tr, note: TagNote) -> String {
+    tr.t(match note {
+        TagNote::NotOnList => "conn-note-not-on-list",
+        TagNote::UnusualFolder => "conn-note-unusual-folder",
+        TagNote::NameOnly => "conn-note-name-only",
+        TagNote::NameMatchOnly => "conn-note-name-match-only",
+        TagNote::ImitatesSystem => "conn-note-imitates-system",
+        TagNote::TemporaryFolder => "conn-note-temporary-folder",
+        TagNote::WindowsSystem => "conn-note-windows-system",
+    })
 }
 
 fn row_view(tr: Tr, row: ProgramRow, os: Os, advanced: Signal<bool>) -> impl IntoView {
@@ -223,15 +236,7 @@ fn row_view(tr: Tr, row: ProgramRow, os: Os, advanced: Signal<bool>) -> impl Int
         }
         parts.join(" · ")
     };
-    let note = row.note.map(|n| match n {
-        TagNote::NotOnList => tr.t("conn-note-not-on-list"),
-        TagNote::UnusualFolder => tr.t("conn-note-unusual-folder"),
-        TagNote::NameOnly => tr.t("conn-note-name-only"),
-        TagNote::NameMatchOnly => tr.t("conn-note-name-match-only"),
-        TagNote::ImitatesSystem => tr.t("conn-note-imitates-system"),
-        TagNote::TemporaryFolder => tr.t("conn-note-temporary-folder"),
-        TagNote::WindowsSystem => tr.t("conn-note-windows-system"),
-    });
+    let note = row.note.map(|n| tag_note_text(tr, n));
     let known = row.known.clone();
     // Distinct places of this program's internet addresses (approximate).
     let places: Vec<String> = {
@@ -535,11 +540,13 @@ impl UserAsked {
 /// How often the Advanced auto-refresh looks again (only while it is turned on).
 const AUTO_REFRESH: std::time::Duration = std::time::Duration::from_secs(30);
 
-/// The page's sections (`docs/design/ui-v3.md`: tabs Connections · Wi-Fi; Traffic later).
+/// The page's sections (`docs/design/ui-v3.md`, `docs/design/traffic.md`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Section {
     Connections,
     Wifi,
+    Traffic,
+    Firewall,
 }
 
 /// What one look reads. Simple has one button for everything; in Advanced each section's
@@ -557,6 +564,8 @@ impl Look {
             (false, _) => Self::Everything,
             (true, Section::Connections) => Self::Connections,
             (true, Section::Wifi) => Self::Wifi,
+            // Traffic and Firewall read only through their own buttons (never through a look).
+            (true, Section::Traffic | Section::Firewall) => Self::Connections,
         }
     }
 }
@@ -603,6 +612,8 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
     let wifi = RwSignal::new(None::<WifiStatus>);
     let wifi_loading = RwSignal::new(false);
     let section = RwSignal::new(Section::Connections);
+    // Traffic: watching goes on across the tabs and stops when the page is left.
+    let traffic = super::traffic::TrafficState::new();
     let target = move || Look::for_view(advanced.get_untracked(), section.get_untracked());
     // Advanced filters: local only, kept when the language changes, reset when leaving.
     let search = RwSignal::new(String::new());
@@ -724,7 +735,12 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
         <PageFrame title="simple-nav-computer" purpose="page-purpose-computer">
             <SectionTabs
                 current=section
-                tabs=vec![(Section::Connections, "conn-tab-connections"), (Section::Wifi, "conn-tab-wifi")]
+                tabs=vec![
+                    (Section::Connections, "conn-tab-connections"),
+                    (Section::Wifi, "conn-tab-wifi"),
+                    (Section::Traffic, "conn-tab-traffic"),
+                    (Section::Firewall, "conn-tab-firewall"),
+                ]
                 label="page-sections"
             />
             <Show when=move || section.get() == Section::Connections>
@@ -777,6 +793,16 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
                     None => ().into_any(),
                     Some(w) => wifi_view(tr, w, os(), advanced).into_any(),
                 }}
+            </Show>
+            <Show when=move || section.get() == Section::Traffic>
+                <super::traffic::TrafficSection
+                    state=traffic
+                    os=Signal::derive(os)
+                    advanced=advanced
+                />
+            </Show>
+            <Show when=move || section.get() == Section::Firewall>
+                <super::firewall::FirewallSection />
             </Show>
         </PageFrame>
     }

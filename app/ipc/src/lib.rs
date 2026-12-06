@@ -86,6 +86,14 @@ pub mod cmd {
     pub const ADD_PASSWORD_STEP: &str = "add_password_step";
     pub const CONNECTIONS_SNAPSHOT: &str = "connections_snapshot";
     pub const WIFI_STATUS: &str = "wifi_status";
+    /// Traffic: "Start watching" (a click only). Reads every two seconds until stopped.
+    pub const TRAFFIC_START: &str = "traffic_start";
+    /// Traffic: "Stop", leaving My computer or closing; drops everything watched.
+    pub const TRAFFIC_STOP: &str = "traffic_stop";
+    /// Traffic: the state, and the view when it changed. Payload [`super::TrafficSince`].
+    pub const TRAFFIC_STATUS: &str = "traffic_status";
+    /// Firewall tab: reads the firewall's settings once, after a click (never changes them).
+    pub const FIREWALL_STATUS: &str = "firewall_status";
     pub const BEST_PRACTICES: &str = "best_practices";
     pub const OPEN_PRACTICE_LINK: &str = "open_practice_link";
 }
@@ -845,6 +853,32 @@ pub struct CleanResult {
     /// The copy read again (nothing removable is left).
     pub after: Vec<vestige_core::clean::Finding>,
     pub problem: Option<vestige_core::clean::CleanProblem>,
+}
+
+/// Payload of [`cmd::TRAFFIC_STATUS`]: the revision the page already shows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrafficSince {
+    pub revision: u64,
+}
+
+/// Why watching stopped by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TrafficStop {
+    /// After [`vestige_core::traffic::MAX_MINUTES`] minutes ("Start again").
+    TimeLimit,
+    /// The connection table could not be read.
+    Unavailable,
+}
+
+/// Answer of [`cmd::TRAFFIC_STATUS`].
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrafficStatus {
+    pub watching: bool,
+    pub stopped: Option<TrafficStop>,
+    /// Goes up with every reading.
+    pub revision: u64,
+    /// Only when `revision` differs from the one the page sent.
+    pub view: Option<vestige_core::traffic::TrafficView>,
 }
 
 /// The page's list.

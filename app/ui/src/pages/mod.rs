@@ -6,6 +6,7 @@ mod consent;
 mod dashboard;
 #[cfg(debug_assertions)]
 mod design_preview;
+mod firewall;
 mod first_check;
 mod generator;
 mod history;
@@ -15,6 +16,7 @@ mod practices;
 mod settings;
 mod shell;
 mod storage_error;
+pub(crate) mod traffic;
 mod walkthrough;
 
 pub(crate) use consent::ConsentScreen;

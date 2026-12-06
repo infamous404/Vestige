@@ -168,6 +168,9 @@ pub(crate) fn MainShell() -> impl IntoView {
     };
     let page = RwSignal::new(start);
     provide_context(Nav(page));
+    // "Watching traffic" in the top bar while the Traffic tab watches (My computer only).
+    let watching = RwSignal::new(false);
+    provide_context(super::traffic::TrafficWatching(watching));
     // Narrow windows (under 720 px, CSS) fold the sidebar behind a "Menu" button.
     let menu_open = RwSignal::new(false);
     let menu_button = NodeRef::<leptos::html::Button>::new();
@@ -203,6 +206,16 @@ pub(crate) fn MainShell() -> impl IntoView {
             <header class="topbar">
                 <Wordmark />
                 <div class="topbar-actions">
+                    <Show when=move || watching.get()>
+                        <button
+                            type="button"
+                            class="trust-chip watching"
+                            on:click=move |_| page.set(Page::Connections)
+                        >
+                            <span class="watching-dot" aria-hidden="true"></span>
+                            <span>{move || tr.t("traffic-topbar")}</span>
+                        </button>
+                    </Show>
                     <TrustIndicator page=page />
                     <DisplaySwitch />
                     <LanguageSwitch />

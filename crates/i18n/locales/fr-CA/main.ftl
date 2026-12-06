@@ -1309,3 +1309,140 @@ clean-limit-pdf = Les pages, notes, formulaires et fichiers joints d’un PDF re
 clean-limit-office = Les modifications suivies sont gardées, ni acceptées ni refusées à votre place. Leurs noms deviennent « Auteur » et leurs dates sont enlevées.
 clean-limit-video = Vidéos : une piste de données minutées reste. Certaines caméras y notent leur trajet.
 clean-limit-download = Windows avertit encore que la copie vient d’Internet. Les adresses Web sont enlevées.
+
+## Trafic sur Mon ordinateur (docs/design/traffic.md)
+conn-tab-traffic = Trafic
+traffic-ask-title = Voir ce que font vos programmes
+traffic-ask-body = Vestige regarde toutes les 2 secondes quels programmes vont sur Internet. Il arrête quand vous cliquez sur Arrêter. Il arrête aussi si vous quittez la page, ou après 60 minutes.
+traffic-ask-private = Rien n’est gardé ni envoyé. Vestige ne fait aucune demande pour ça.
+traffic-ask-windows = Sur Windows, Vestige montre l’activité de chaque programme, pas la quantité de données. Il faudrait des droits d’administrateur.
+traffic-ask-linux = Sur Linux, Vestige compte aussi les données de chaque programme. Ce n’est pas encore vérifié sur un vrai ordinateur Linux.
+traffic-start = Commencer à regarder
+traffic-stop = Arrêter
+traffic-again = Recommencer
+traffic-watching = En cours, { $minutes } min
+traffic-topbar = Trafic surveillé
+traffic-waiting = En attente de la première lecture…
+traffic-stopped-limit = La surveillance s’est arrêtée après 60 minutes.
+traffic-error = Vestige n’a pas pu lire les connexions.
+traffic-summary-title = Ce qui se passe
+traffic-now-look = { $count ->
+    [one] { $count } programme mérite un coup d’œil. Cela ne veut pas dire qu’il est dangereux.
+   *[other] { $count } programmes méritent un coup d’œil. Cela ne veut pas dire qu’ils sont dangereux.
+}
+traffic-now-none = Aucun programme n’utilise Internet en ce moment.
+traffic-now-active = { $count ->
+    [one] { $count } programme utilise Internet en ce moment.
+   *[other] { $count } programmes utilisent Internet en ce moment.
+}
+traffic-seen-programs = { $count ->
+    [one] Depuis le début, { $count } programme est allé sur Internet.
+   *[other] Depuis le début, { $count } programmes sont allés sur Internet.
+}
+traffic-seen-servers = { $count ->
+    [one] Ils ont parlé à { $count } serveur.
+   *[other] Ils ont parlé à { $countText } serveurs.
+}
+traffic-seen-countries = { $count ->
+    [one] Ces serveurs sont dans { $count } pays.
+   *[other] Ces serveurs sont dans { $count } pays.
+}
+traffic-first-time = { $count ->
+    [one] { $count } programme est allé sur Internet pour la première fois depuis le début.
+   *[other] { $count } programmes sont allés sur Internet pour la première fois depuis le début.
+}
+traffic-busy-help = Un programme très actif, c’est souvent une vidéo, une mise à jour ou une sauvegarde.
+traffic-computer-title = Cet ordinateur
+traffic-total = Environ { $received } reçus et { $sent } envoyés depuis le début.
+traffic-total-wait = Le total s’affiche après la deuxième lecture.
+traffic-total-note = Compté sur la connexion réseau la plus active : un VPN n’est pas compté deux fois.
+traffic-chart-label = Données utilisées dans le temps. Barre la plus haute : { $max }.
+traffic-chart-caption = Chaque barre dure { $secs } secondes.
+traffic-programs-title = Programmes
+traffic-empty = Aucun programme n’a encore utilisé Internet.
+traffic-activity-idle = Inactif
+traffic-activity-quiet = Calme
+traffic-activity-active = Actif
+traffic-activity-busy = Très actif
+traffic-first-time-tag = Première fois
+traffic-first-time-help = Première fois sur Internet depuis le début de la surveillance.
+traffic-data = Environ { $received } reçus, { $sent } envoyés
+traffic-connections = Connexions ouvertes : { $open } · Nouvelles : { $new }
+traffic-countries = Pays : { $names }
+traffic-servers-title = Serveurs
+traffic-servers-more = { $count } de plus, non affichés.
+traffic-server-times = Vu pour la première fois à { $first }, la dernière fois à { $last }
+traffic-server-open = Ouverte maintenant
+traffic-large-upload = A envoyé plus de 50 Mo depuis le début. Une sauvegarde ou un appel vidéo peut faire ça.
+traffic-filter = Afficher
+traffic-filter-all = Tous
+traffic-filter-now = En cours
+traffic-filter-look = À regarder
+traffic-filter-first = Première fois
+traffic-sort = Trier par
+traffic-sort-activity = Activité
+traffic-sort-data = Données
+traffic-sort-name = Nom
+traffic-limits-linux = Compté : les connexions TCP et la connexion réseau. Pas compté : l’UDP, utilisé par certains appels vidéo, et les connexions de moins de 2 secondes.
+traffic-limits-windows = Sur Windows, l’activité vient des connexions : celles qui sont ouvertes et les nouvelles. Les données par programme ne s’affichent pas sans droits d’administrateur.
+traffic-capped = La liste est pleine. Vestige n’ajoute plus de programmes ni de serveurs.
+traffic-memory = Gardé en mémoire seulement. Arrêter ou quitter cette page l’efface.
+traffic-strip-label = Activité des { $seconds } dernières secondes : très actif { $busy } fois, actif { $active } fois, calme { $quiet } fois.
+
+## Pare-feu sur Mon ordinateur (lecture seulement, docs/design/traffic.md section 12)
+conn-tab-firewall = Pare-feu
+firewall-ask-title = Voir votre pare-feu
+firewall-ask-body = Le pare-feu décide quelles connexions sont permises. Vestige lit seulement ses réglages. Il ne les change jamais.
+firewall-ask-button = Regarder mon pare-feu
+firewall-refresh = Regarder encore
+firewall-error = Vestige n’a pas pu lire les réglages du pare-feu.
+firewall-title = Votre pare-feu
+firewall-reader-missing = Vestige ne peut pas encore lire le pare-feu de Windows. Il faut une pièce de plus, en attente d’approbation.
+firewall-state-on = Votre pare-feu est activé.
+firewall-state-partly = Votre pare-feu est désactivé pour certains types de réseau.
+firewall-state-off-public = Votre pare-feu est désactivé pour les réseaux publics, comme un café ou un aéroport.
+firewall-state-off = Votre pare-feu semble désactivé.
+firewall-state-unknown = Vestige ne peut pas savoir si votre pare-feu est activé.
+firewall-inbound = { $count ->
+    [one] { $count } règle permet à d’autres appareils de se connecter à cet ordinateur.
+   *[other] { $countText } règles permettent à d’autres appareils de se connecter à cet ordinateur.
+}
+firewall-inbound-help = Les jeux, le clavardage et le partage de fichiers en ont souvent besoin. Enlevez une règle seulement si vous savez à quoi elle sert.
+firewall-needs-admin = Certains réglages se lisent seulement avec des droits d’administrateur. Vestige ne les demande pas.
+firewall-never-changes = Vestige ne change jamais une règle du pare-feu.
+firewall-profiles-title = Types de réseau
+firewall-profile-state = { $network } : { $state }
+firewall-network-domain = Réseau de travail (domaine)
+firewall-network-private = Réseau privé
+firewall-network-public = Réseau public
+firewall-on = Activé
+firewall-off = Désactivé
+firewall-unknown = Inconnu
+firewall-blocks-inbound = Bloque les connexions entrantes qu’aucune règle ne permet
+firewall-allows-inbound = Permet les connexions entrantes qu’aucune règle ne bloque
+firewall-blocks-outbound = Bloque les connexions sortantes qu’aucune règle ne permet
+firewall-rules-title = Règles
+firewall-rules-none = Aucune règle n’a pu être lue.
+firewall-rule-allow = Permet
+firewall-rule-block = Bloque
+firewall-rule-in = entrant
+firewall-rule-out = sortant
+firewall-rule-off = désactivée
+firewall-rule-any-program = tout programme
+firewall-rule-any-port = tout port
+firewall-rule-networks-all = tous les réseaux
+firewall-filter-direction = Sens
+firewall-filter-all = Toutes
+firewall-filter-in = Entrantes
+firewall-filter-out = Sortantes
+firewall-tools-title = Ce que Vestige a trouvé
+firewall-tool-windows = Pare-feu Windows
+firewall-tool-ufw-on = ufw : activé
+firewall-tool-ufw-off = ufw : désactivé
+firewall-tool-ufw-unknown = ufw : installé
+firewall-tool-firewalld = firewalld, zone par défaut : { $zone }
+firewall-tool-nftables = nftables : { $state }
+firewall-nft-starts = une configuration démarre avec l’ordinateur
+firewall-nft-config = une configuration existe, mais ne démarre pas avec l’ordinateur
+firewall-nft-starts-only = réglé pour démarrer avec l’ordinateur
+firewall-tools-none = Aucun outil de pare-feu n’a été trouvé aux endroits habituels.

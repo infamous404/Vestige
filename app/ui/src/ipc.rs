@@ -1394,3 +1394,83 @@ pub(crate) async fn clean_clear() -> IpcResult<vestige_ipc::CleanList> {
         Ok(vestige_ipc::CleanList::default())
     }
 }
+
+thread_local! {
+    /// Browser preview of Traffic: a made-up watch, lost on reload (fake data only).
+    static PREVIEW_TRAFFIC: RefCell<Option<(vestige_core::traffic::Watch, u64)>> =
+        const { RefCell::new(None) };
+}
+
+/// Browser preview: Linux readings when the `#linux` shortcut is on, else Windows.
+fn preview_os() -> vestige_core::connections::Os {
+    if preview_tokens().iter().any(|t| t == "linux") {
+        vestige_core::connections::Os::Linux
+    } else {
+        vestige_core::connections::Os::Windows
+    }
+}
+
+/// Traffic: "Start watching". The page calls it only from a click (guard test).
+pub(crate) async fn traffic_start() -> IpcResult<vestige_ipc::TrafficStatus> {
+    if in_tauri() {
+        call(cmd::TRAFFIC_START, None::<()>).await
+    } else {
+        let now = (js_sys::Date::now() / 1000.0) as u64;
+        PREVIEW_TRAFFIC.with(|t| {
+            *t.borrow_mut() = Some((vestige_core::traffic::Watch::new(preview_os(), now), 0));
+        });
+        traffic_status(u64::MAX).await
+    }
+}
+
+/// Traffic: Stop (also when the page closes). Drops everything watched.
+pub(crate) async fn traffic_stop() -> IpcResult<vestige_ipc::TrafficStatus> {
+    if in_tauri() {
+        call(cmd::TRAFFIC_STOP, None::<()>).await
+    } else {
+        PREVIEW_TRAFFIC.with(|t| *t.borrow_mut() = None);
+        Ok(vestige_ipc::TrafficStatus::default())
+    }
+}
+
+/// Traffic: the state, and the view when it changed since `revision`.
+pub(crate) async fn traffic_status(revision: u64) -> IpcResult<vestige_ipc::TrafficStatus> {
+    if in_tauri() {
+        call(
+            cmd::TRAFFIC_STATUS,
+            Some(vestige_ipc::TrafficSince { revision }),
+        )
+        .await
+    } else {
+        // One made-up reading per call (the page asks every two seconds).
+        Ok(PREVIEW_TRAFFIC.with(|t| {
+            let mut t = t.borrow_mut();
+            let Some((watch, tick)) = t.as_mut() else {
+                return vestige_ipc::TrafficStatus::default();
+            };
+            let at = watch.started_at() + *tick * vestige_core::traffic::SAMPLE_SECS;
+            let os = preview_os();
+            watch.add(
+                &vestige_core::traffic::demo_sample(os, *tick, at),
+                &vestige_core::connections::demo_place,
+            );
+            *tick += 1;
+            vestige_ipc::TrafficStatus {
+                watching: true,
+                stopped: None,
+                revision: *tick,
+                view: Some(watch.view(&[], true)),
+            }
+        }))
+    }
+}
+
+/// Firewall tab: the firewall's settings, read once after a click (made-up data in demo mode and
+/// in the browser preview).
+pub(crate) async fn firewall_status() -> IpcResult<vestige_core::firewall::FirewallReport> {
+    if in_tauri() {
+        call(cmd::FIREWALL_STATUS, None::<()>).await
+    } else {
+        Ok(vestige_core::firewall::demo_report(preview_os()))
+    }
+}

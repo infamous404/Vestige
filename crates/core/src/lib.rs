@@ -10,6 +10,7 @@ pub mod date;
 pub mod email;
 pub mod explain;
 pub mod findings;
+pub mod firewall;
 pub mod generator;
 pub mod history;
 pub mod ledger;
@@ -23,6 +24,7 @@ pub mod remediation;
 pub mod report;
 pub mod scan;
 pub mod scoring;
+pub mod traffic;
 
 pub use breach::{Breach, BreachDate, DataCategory, DataClass, PasswordRisk};
 pub use date::CalendarDate;

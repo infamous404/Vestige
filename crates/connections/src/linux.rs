@@ -108,6 +108,7 @@ pub(crate) fn snapshot(taken_at: u64) -> Result<Snapshot, SnapshotError> {
                     process: proc_of(row.inode),
                     remote: row.remote,
                     remote_port: row.remote_port,
+                    socket: row.inode,
                 });
             }
             State::Other(_) => {

@@ -550,6 +550,107 @@ fn my_computer_reads_nothing_until_asked() {
     assert!(state.contains("geo: Arc::new(std::sync::OnceLock::new())"));
 }
 
+/// Traffic reads nothing before "Start watching" (`docs/design/traffic.md`, section 3). In the
+/// window: `ipc::traffic_start` is called once, in `start_watching`, which needs a `WatchClick`
+/// made only from a click. In the backend: only `traffic_start` makes a reader, the sampler is
+/// never built at start, and the feature has no HTTP client (no network request). The flow test
+/// `traffic_reads_only_while_watching_and_sends_nothing` proves it by counting reads.
+#[test]
+fn traffic_reads_nothing_before_start_watching() {
+    for (rel, src) in ui_files() {
+        let n = src.matches("ipc::traffic_start").count();
+        if rel == "pages/traffic.rs" {
+            assert_eq!(n, 1, "traffic_start is called once, in start_watching");
+        } else {
+            assert_eq!(n, 0, "{rel} must not start watching");
+        }
+        if rel != "ipc.rs" {
+            assert!(
+                !src.contains("TRAFFIC_START"),
+                "{rel} calls TRAFFIC_START directly"
+            );
+        }
+    }
+    let page = read("app/ui/src/pages/traffic.rs");
+    assert!(fn_body(&page, "start_watching").contains("ipc::traffic_start"));
+    assert!(page.contains("fn start_watching(_click: WatchClick,"));
+    assert!(page.contains("fn clicked(_click: &leptos::ev::MouseEvent) -> Self"));
+    assert_eq!(
+        page.matches("Self(())").count(),
+        1,
+        "WatchClick is made only from a click"
+    );
+    assert_eq!(
+        page.matches("start_watching(").count(),
+        2,
+        "start_watching: its definition and one click handler"
+    );
+    assert!(page.contains("start_watching(WatchClick::clicked(&click), s)"));
+
+    let backend = read("app/src-tauri/src/commands_traffic.rs");
+    assert_eq!(
+        backend.matches("(state.traffic_wiring.source)()").count(),
+        1,
+        "only traffic_start makes a reader"
+    );
+    assert!(fn_body(&backend, "traffic_start").contains("(state.traffic_wiring.source)()"));
+    for forbidden in ["reqwest", "PoliteClient", "providers", "ledger"] {
+        assert!(
+            !backend.contains(forbidden),
+            "Traffic must not send anything ({forbidden})"
+        );
+    }
+    for file in ["state.rs", "lib.rs", "main.rs", "commands.rs"] {
+        let src = read(&format!("app/src-tauri/src/{file}"));
+        assert!(
+            !src.contains("Sampler::new") && !src.contains("traffic_wiring.source"),
+            "{file} starts reading traffic"
+        );
+    }
+    let sampler = read("crates/connections/src/traffic.rs");
+    assert!(!sampler.contains("reqwest") && !sampler.contains("tracing::"));
+}
+
+/// The Firewall tab reads nothing until asked and never changes anything: `ipc::firewall_status`
+/// is called once, in `look`, which needs a `FirewallClick` made only from a click; the reader
+/// only reads files or settings (no command is run, nothing is written).
+#[test]
+fn firewall_reads_only_after_a_click_and_never_writes() {
+    for (rel, src) in ui_files() {
+        let n = src.matches("ipc::firewall_status").count();
+        if rel == "pages/firewall.rs" {
+            assert_eq!(n, 1, "firewall_status is called once, in look");
+        } else {
+            assert_eq!(n, 0, "{rel} must not read the firewall");
+        }
+    }
+    let page = read("app/ui/src/pages/firewall.rs");
+    assert!(fn_body(&page, "look").contains("ipc::firewall_status"));
+    assert!(page.contains(
+        "fn look(
+    _click: FirewallClick,"
+    ));
+    assert_eq!(
+        page.matches("Self(())").count(),
+        1,
+        "FirewallClick is made only from a click"
+    );
+    assert!(page.contains("look(FirewallClick::clicked(&ev), report, loading)"));
+    let reader = read("crates/connections/src/firewall.rs");
+    for forbidden in [
+        "Command::new",
+        "fs::write",
+        "File::create",
+        "OpenOptions",
+        "remove_file",
+    ] {
+        assert!(
+            !reader.contains(forbidden),
+            "the firewall reader must not {forbidden}"
+        );
+    }
+}
+
 /// Test 3 of the Simple/Advanced design (`docs/design/simple-advanced.md`): what Simple must
 /// never hide is never inside an `<AdvancedOnly>` block: warnings, notices and confirmations,
 /// "approximate, never proof", "unverified" labels, incomplete-check banners, errors and their

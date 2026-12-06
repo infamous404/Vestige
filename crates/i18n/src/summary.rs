@@ -22,6 +22,8 @@ impl Explainer for I18n {
             Subject::ConnectionsStatus(overview) => self.connections_status(overview),
             Subject::Destinations(d) => self.destinations(d),
             Subject::PhoneReveals(facts) => self.phone_reveal_lines(facts).join(" "),
+            Subject::Traffic(o) => self.traffic_lines(o).join(" "),
+            Subject::Firewall(s) => self.firewall_lines(s).join(" "),
         }
     }
 
@@ -31,6 +33,8 @@ impl Explainer for I18n {
             Subject::SummaryShort(summary) => self.summary_short_lines(summary),
             Subject::ConnectionsNotes(overview) => self.connections_notes_lines(overview),
             Subject::PhoneReveals(facts) => self.phone_reveal_lines(facts),
+            Subject::Traffic(o) => self.traffic_lines(o),
+            Subject::Firewall(s) => self.firewall_lines(s),
             other => vec![self.explain(other)],
         }
     }
@@ -285,6 +289,58 @@ impl I18n {
         } else {
             self.with_count("simple-computer-look", u64::from(o.to_check), &[])
         }
+    }
+
+    /// Traffic: the state now (always the first line), then what happened since watching
+    /// started, then a calm note when a program is busy.
+    pub(crate) fn traffic_lines(&self, o: &vestige_core::traffic::TrafficOverview) -> Vec<String> {
+        let mut lines = vec![if o.worth_a_look > 0 {
+            self.with_count("traffic-now-look", u64::from(o.worth_a_look), &[])
+        } else if o.active_now == 0 {
+            self.text("traffic-now-none", None)
+        } else {
+            self.with_count("traffic-now-active", u64::from(o.active_now), &[])
+        }];
+        if o.programs > 0 {
+            lines.push(self.with_count("traffic-seen-programs", u64::from(o.programs), &[]));
+            lines.push(self.with_count("traffic-seen-servers", u64::from(o.servers), &[]));
+            if o.countries > 0 {
+                lines.push(self.with_count("traffic-seen-countries", u64::from(o.countries), &[]));
+            }
+        }
+        if o.first_time > 0 {
+            lines.push(self.with_count("traffic-first-time", u64::from(o.first_time), &[]));
+        }
+        if o.busy > 0 {
+            lines.push(self.text("traffic-busy-help", None));
+        }
+        lines
+    }
+
+    /// The firewall: its state first, then what other devices may reach, then the limits.
+    pub(crate) fn firewall_lines(&self, s: &vestige_core::firewall::Summary) -> Vec<String> {
+        use vestige_core::firewall::State;
+        if s.reader_missing {
+            return vec![self.text("firewall-reader-missing", None)];
+        }
+        let mut lines = vec![self.text(
+            match (s.state, s.off_on_public) {
+                (State::On, _) => "firewall-state-on",
+                (State::Partly, true) => "firewall-state-off-public",
+                (State::Partly, false) => "firewall-state-partly",
+                (State::Off, _) => "firewall-state-off",
+                (State::Unknown, _) => "firewall-state-unknown",
+            },
+            None,
+        )];
+        if s.inbound_allowed > 0 {
+            lines.push(self.with_count("firewall-inbound", u64::from(s.inbound_allowed), &[]));
+            lines.push(self.text("firewall-inbound-help", None));
+        }
+        if s.rules_need_admin {
+            lines.push(self.text("firewall-needs-admin", None));
+        }
+        lines
     }
 
     /// "Is this normal?", second part: the calm explanations (empty when there is nothing to

@@ -52,6 +52,10 @@ pub struct Connection {
     pub process: ProcessRef,
     pub remote: IpAddr,
     pub remote_port: u16,
+    /// Identifies this connection between two readings of the table (the socket's inode on
+    /// Linux, a hash of both ends on Windows). Kept in memory only; 0 when unknown.
+    #[serde(default)]
+    pub socket: u64,
 }
 
 /// A program waiting for incoming connections (TCP) or datagrams (UDP).
@@ -457,7 +461,7 @@ fn imitates_system(lower: &str, os: Os, list: &[KnownProgram]) -> bool {
 ///   list documents no folder, only the name is matched ("name match only"), never a folder.
 /// - Not on the list: "Not on Vestige's list yet" (neutral: most programs are normal), unless
 ///   its name imitates a system program or it runs from a temporary or Downloads folder.
-fn classify<'a>(
+pub(crate) fn classify<'a>(
     name: Option<&str>,
     path: Option<&str>,
     os: Os,
@@ -491,6 +495,16 @@ fn classify<'a>(
         Some(p) if folder_matches(p, &entry.folders) => (tag, None, Some(entry)),
         Some(_) => (Tag::TakeALook, Some(TagNote::UnusualFolder), Some(entry)),
         None => (tag, Some(TagNote::NameOnly), Some(entry)),
+    }
+}
+
+pub(crate) fn known_summary(k: &KnownProgram) -> KnownSummary {
+    KnownSummary {
+        id: k.id.clone(),
+        publisher: k.publisher.clone(),
+        description: k.description.clone(),
+        source: k.source.clone(),
+        name_undocumented: !k.name_documented,
     }
 }
 
@@ -616,13 +630,7 @@ pub fn analyze_with(
             {
                 row.note = Some(TagNote::WindowsSystem);
             }
-            row.known = entry.map(|k| KnownSummary {
-                id: k.id.clone(),
-                publisher: k.publisher.clone(),
-                description: k.description.clone(),
-                source: k.source.clone(),
-                name_undocumented: !k.name_documented,
-            });
+            row.known = entry.map(known_summary);
             row.endpoints.sort();
             row.listening.sort();
             row.pids.sort_unstable();
@@ -853,10 +861,15 @@ pub fn demo_snapshot(os: Os, taken_at: u64) -> Snapshot {
             None,
         ),
     };
-    let tcp = |p: &ProcessRef, remote: &str, port: u16| Connection {
-        process: p.clone(),
-        remote: ip(remote),
-        remote_port: port,
+    let socket = std::cell::Cell::new(0_u64);
+    let tcp = |p: &ProcessRef, remote: &str, port: u16| {
+        socket.set(socket.get() + 1);
+        Connection {
+            process: p.clone(),
+            remote: ip(remote),
+            remote_port: port,
+            socket: socket.get(),
+        }
     };
     let firefox = process(4120, browser, Some(browser_path));
     let unknown = process(6604, updater, Some(updater_path));
@@ -878,6 +891,7 @@ pub fn demo_snapshot(os: Os, taken_at: u64) -> Snapshot {
                 process: firefox.clone(),
                 remote: IpAddr::from([192, 168, 1, 20]),
                 remote_port: 8009,
+                socket: 100,
             },
         ],
         listeners: vec![

@@ -15,8 +15,11 @@
 
 use vestige_core::connections::{Os, Snapshot};
 
+pub mod firewall;
 pub mod geo;
 pub mod known;
+pub mod sockdiag;
+pub mod traffic;
 pub mod wifi;
 // Compiled everywhere so its parser is tested on every system; used only on Linux.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]

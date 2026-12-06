@@ -22,9 +22,17 @@ vestige-dbip-data.workspace = true
 # crates keep that code inside them. Same pinned versions as xtask (already reviewed).
 [target.'cfg(windows)'.dependencies]
 netstat2 = "=0.11.2"
-sysinfo = { version = "=0.40.1", default-features = false, features = ["system"] }
+sysinfo = { version = "=0.40.1", default-features = false, features = ["system", "network"] }
 # Wi-Fi card: WinRT NetworkInformation (safe calls). Same 0.62 as app/webview2 and Tauri.
 windows = { version = "0.62", features = ["Networking_Connectivity", "Foundation", "Foundation_Collections"] }
+
+# Linux: bytes per TCP connection for Traffic (sock_diag). Already in Cargo.lock at these exact
+# versions (they come with netstat2); approved by the owner on 2026-12-05. No `unsafe` in
+# Vestige: the socket calls stay inside netlink-sys.
+[target.'cfg(target_os = "linux")'.dependencies]
+netlink-packet-core = "=0.7.0"
+netlink-packet-sock-diag = "=0.4.2"
+netlink-sys = "=0.8.8"
 
 [lints]
 workspace = true

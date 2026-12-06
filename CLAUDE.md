@@ -166,7 +166,7 @@ vestige/
 │  ├─ cli/                 # vestige-cli: the `vestige` command (own profile only, masked by default), docs/cli.md
 │  ├─ clipboard/           # vestige-clipboard: generated-password copy and clear (Windows WinRT, Linux arboard)
 │  ├─ core/                # vestige-core: models, scoring, report rules. NO I/O. Must compile to wasm32.
-│  ├─ connections/         # vestige-connections: My connections snapshot (Windows, Linux) + known-programs.yaml
+│  ├─ connections/         # vestige-connections: My connections snapshot, Traffic sampler, firewall reader (Windows, Linux) + known-programs.yaml
 │  ├─ dbip-data/           # vestige-dbip-data: DB-IP Lite country + ASN MMDB, unmodified (CC BY 4.0, data only)
 │  ├─ i18n/                # vestige-i18n: Fluent (fluent-bundle) fr-CA / en-CA. wasm-safe.
 │  ├─ phone/               # vestige-phone: phone number facts, offline (rlibphonenumber + the data below)
@@ -398,6 +398,19 @@ open source only; zero-cost rule).
   (2026-11-30, 3 in one run). Find which WebView2 service makes each one and whether a
   documented setting stops it; details in `docs/threat-model.md`.
 
+**Linux VM session** (owner, 2026-12-05): everything that needs the Ubuntu VM, done in one
+sitting at the end. Throwaway data folder only (`VESTIGE_DATA_DIR`), fake data only.
+1. `cargo run -p vestige-connections --example sock_diag_probe`: does `sock_diag` give byte
+   counters for the user's own TCP connections without root, and do they move (counts only).
+   Write the result in `docs/design/traffic.md` section 1.1, then remove "not yet confirmed on
+   a real Linux machine" from the Traffic texts and docs if it worked.
+2. Traffic checks: native checklist A32 (Start/Stop, Watching, bytes per program, computer
+   total, firewall tab with ufw / firewalld / nftables as installed, CPU while watching).
+3. Native checklist A26 (Linux keyring and clipboard).
+4. Native checklist A30 (phone numbers) and A31 (Clean a file: HEIC in Linux viewers too).
+5. The window cache measurement above (what WebKitGTK keeps on disk).
+6. `cargo xtask ci` in the VM, then the `.deb` and AppImage install test (see above).
+
 - **"My PC" family (later, not v1.0):** read-only "My PC" pages next to My connections: listening
   ports, startup programs and scheduled tasks, a firewall rules viewer, Wi-Fi basics. Show only;
   never change a setting.
@@ -618,6 +631,7 @@ open source only; zero-cost rule).
 | 2026-12-02 | **Polish and quality pass** (owner). pin-project-lite 0.2.19 (0.2.17 yanked; lock file only). One size formatter (`I18n::size`: o/ko/Mo/Go, B/kB/MB/GB; sizes inside Clean a file values too). Simple: nothing under 16 px; gauge caption fits in French; Past checks chart dates. Words: "Requests sent" everywhere, "Risk score", "The password you checked"; French singular texts never print a fixed 1 (test); Linux wording for WebView2 texts. Clean a file: reading and cleaning outside the page lock, drops on their own thread, change counter polled instead of the full list, ids kept across resets, temp name per process; exports delete a partial file. Bigger items listed for the owner, not built. |
 | 2026-12-05 | **Owner's decisions after the polish pass**. English says "leak" everywhere (texts, `docs/scoring.md` generated block, design preview; message ids unchanged). Clean a file: `I18n::clean_text` translates the labels the reader writes in English (whole phrases and a few patterns: thumbnail, custom property, parts, colour profile...); raw field names and values read from the file are unchanged (test). Found profiles: `with_full_usernames` (vestige-session) puts the profile's own usernames back in full for the window only, matched by opaque reference (`latest_scan`, `run_scan`); saved results, exports and the CLI stay masked; the one-time "Check a name once" result stays masked (the name is not kept). Under 720 px the sidebar folds behind a "Menu" button (`aria-expanded`, Escape returns focus, closes on page change). Docs refresh and the Linux window-cache measurement recorded for the final pass. Traffic view design written: `docs/design/traffic.md` (no code). |
 | 2026-11-28 | **Phone numbers** (owner; design `docs/design/phone-lookup.md`). `phonenumber` 0.3.10 rejected (heapless 0.7 "unsound" advisories and atomic-polyfill "unmaintained" via postcard; cargo deny failed); **`rlibphonenumber` =2.2.17** approved (deny and audit pass; its build code read: bundled protos compiled with pure-Rust protox, bundled Unicode tables, no download). Google's geocoding, carrier and time-zone files **v9.0.44** unmodified in the data-only crate `vestige-phone-data` (SHA256SUMS test); lookup in `vestige-phone` (std only, libphonenumber's own rules: longest prefix, area only for geographical numbers, carrier only for mobile-capable types). Every `log` macro compiled out (`log` feature `max_level_off`: rlibphonenumber traces numbers), no `log` logger (guard). Country names from a table derived from DB-IP (`country-names.tsv`, example `country_names`); Canada's 13 provinces and territories in French from Government of Canada reference data (OGL – Canada). Stored encrypted (schema v5 `profile_phones`, E.164, cap 10), masked everywhere, never sent (no ledger entry; flow test), not in the score or the history. Without `+`: read as +1 with a hint. "Add to my plan" (setting `plan.phone_steps`, step ids only): carrier PIN (OPC), app codes (Cyber Centre ITSAP.00.105), Do Not Call List (Canadian numbers); "unlisted number" dropped (no readable official page). Advanced: every field, "Show the full number", "Check a number once, without saving it". Exports: masked, area/carrier/time zones only with full details; CLI `profile add-phone/remove-phone`. Display-only source hosts added to the egress guard's text list. Privacy scan: inside `crates/phone-data/data/` the local user name counts only inside a path (it is part of real place names there); every other check unchanged (unit test). Tests: Google's example numbers for every region (1,128), six countries with fake or example numbers, storage, flow, guards, readability. Native item A30. |
+| 2026-12-05 | **Traffic and Firewall, phases 1 to 4** (owner approved `docs/design/traffic.md` with additions; answers: netlink crates at their exact versions on Linux, sysinfo `network` feature, "activity" on Windows, 60-minute auto-stop, first time session-only, no reverse DNS). Clean-room research (public pages only, no source code) written in the design. **Windows spike**: `GetAttributedNetworkUsageAsync` works unpackaged without admin but put all traffic in one or two entries on the test computer, so Windows shows activity (open and new connections), not bytes per program. **Linux**: `sock_diag` byte counters through `netlink-sys` =0.8.8, `netlink-packet-core` =0.7.0, `netlink-packet-sock-diag` =0.4.2 (already in `Cargo.lock`; Linux target only; the two `tcp_info` fields read by Vestige itself so older kernels work); spike command `sock_diag_probe` for the Linux VM session; marked "not yet confirmed on a real Linux machine". sysinfo `network`: `cargo tree` identical, no new crate. Core `vestige_core::traffic` (`Watch`: per-program activity, bytes, servers with country, first time, worth a look = Take a look or >50 MB sent on Linux; caps 200 programs, 2,000 servers, one hour; computer total from the busiest adapter so a VPN is not counted twice), sampler `vestige_connections::traffic::Sampler` (keeps one process list on Windows), app watcher thread (`commands_traffic.rs`: start from a click only, stop on Stop, leaving My computer, demo mode, Delete all, 60 minutes; memory only; no HTTP client), Traffic tab (Simple summary through the Explainer `Subject::Traffic`, bar chart, programs in use; Advanced search, filters, sort, servers, activity timeline), top-bar "Watching traffic". **Firewall** (read-only): core parsers (Windows rule strings, ufw, firewalld), Linux reader (configuration files, std only), Firewall tab (`Subject::Firewall`); the Windows reader needs `windows-registry` =0.6.1 as a direct dependency (already compiled via `reqwest`): **asked, not added**. Top bar wraps instead of overflowing. Guard tests `traffic_reads_nothing_before_start_watching`, `firewall_reads_only_after_a_click_and_never_writes`; flow test `traffic_reads_only_while_watching_and_sends_nothing`. Native item A32; "Linux VM session" checklist added. No `unsafe` in Vestige code. **Measured 2026-12-06** (Windows, release, throwaway folder, real watching never screenshotted): Vestige 0.4 to 0.8 % of one core (was 1.2 %: the process list is now refreshed only for new programs, fully every 30 s); the window adds about 2 to 4.5 % (was 6.5 %: the Traffic view is built once and redraws only what changed, rows keyed, which also keeps the search focus, the Stop button and open folds across readings); netcheck 0 connections. |
 
 ## Commands
 
@@ -684,7 +698,7 @@ done are never cut.
 
 ## Status
 
-Short form; details are in the decisions log. Updated 2026-12-02.
+Short form; details are in the decisions log. Updated 2026-12-06.
 
 - [x] Repository: branch `main` pushed to the private GitHub repository (2026-11-19); author
       and committer `infamous404` with the GitHub noreply address. Private, not public.
@@ -726,5 +740,7 @@ Short form; details are in the decisions log. Updated 2026-12-02.
       responsiveness), 2026-12-02, committed locally; fresh backup bundle made.
 - [x] Owner's decisions after the polish pass (leak, Clean a file labels, full usernames on
       found profiles, Menu button) and the traffic design, 2026-12-05, committed locally.
-- [ ] **Now: waiting for the owner.** No push until the owner says the final version is ready.
-      Then roadmap step 2.
+- [x] Traffic and Firewall on My computer, phases 1 to 4 (Windows spike, live list, Linux
+      bytes, activity timeline, read-only firewall), 2026-12-05, committed locally.
+- [ ] **Now: waiting for the owner's review of Traffic** (and the `windows-registry` question).
+      Phase 5 (opt-ins) and expert mode after it. No push until the owner says so.

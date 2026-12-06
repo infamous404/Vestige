@@ -774,6 +774,8 @@ pub(crate) fn set_demo(state: State<'_, AppState>, payload: SetFlag) -> CmdResul
     with_db(&state, |db| {
         save(db, SettingKey::DemoMode, &payload.enabled.to_string())
     })?;
+    // Real and made-up readings never mix: watching stops.
+    crate::commands_traffic::stop(&state.traffic);
     Ok(status(&state))
 }
 

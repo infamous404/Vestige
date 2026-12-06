@@ -1316,3 +1316,140 @@ clean-limit-pdf = PDF pages, notes, forms and attached files stay as they are.
 clean-limit-office = Tracked changes are kept, not accepted or rejected for you. Their names become “Author” and their dates are removed.
 clean-limit-video = Videos: a track of timed data stays. Some cameras record their path there.
 clean-limit-download = Windows still warns that the copy came from the internet. The web addresses are removed.
+
+## Traffic on My computer (docs/design/traffic.md)
+conn-tab-traffic = Traffic
+traffic-ask-title = Watch what your programs do
+traffic-ask-body = While you watch, Vestige looks every 2 seconds at which programs use the internet. It stops when you click Stop, leave this page, or after 60 minutes.
+traffic-ask-private = Nothing is saved or sent. Vestige makes no request for this.
+traffic-ask-windows = On Windows, Vestige shows how busy each program is, not how much data it uses. That would need admin rights.
+traffic-ask-linux = On Linux, Vestige also counts the data of each program. This is not yet confirmed on a real Linux computer.
+traffic-start = Start watching
+traffic-stop = Stop
+traffic-again = Start again
+traffic-watching = Watching, { $minutes } min
+traffic-topbar = Watching traffic
+traffic-waiting = Waiting for the first reading…
+traffic-stopped-limit = Watching stopped after 60 minutes.
+traffic-error = Vestige could not read the connections.
+traffic-summary-title = What is happening
+traffic-now-look = { $count ->
+    [one] { $count } program is worth a look. This does not mean it is bad.
+   *[other] { $count } programs are worth a look. This does not mean they are bad.
+}
+traffic-now-none = No program is using the internet right now.
+traffic-now-active = { $count ->
+    [one] { $count } program is using the internet right now.
+   *[other] { $count } programs are using the internet right now.
+}
+traffic-seen-programs = { $count ->
+    [one] Since you started, { $count } program went on the internet.
+   *[other] Since you started, { $count } programs went on the internet.
+}
+traffic-seen-servers = { $count ->
+    [one] They talked to { $count } server.
+   *[other] They talked to { $countText } servers.
+}
+traffic-seen-countries = { $count ->
+    [one] These servers are in { $count } country.
+   *[other] These servers are in { $count } countries.
+}
+traffic-first-time = { $count ->
+    [one] { $count } program went on the internet for the first time since you started.
+   *[other] { $count } programs went on the internet for the first time since you started.
+}
+traffic-busy-help = A busy program is often a video, an update or a backup.
+traffic-computer-title = This computer
+traffic-total = About { $received } received and { $sent } sent since you started.
+traffic-total-wait = The total shows after the second reading.
+traffic-total-note = Counted on the busiest network connection, so a VPN is not counted twice.
+traffic-chart-label = Data used over time. Highest bar: { $max }.
+traffic-chart-caption = Each bar is { $secs } seconds.
+traffic-programs-title = Programs
+traffic-empty = No program has used the internet yet.
+traffic-activity-idle = Idle
+traffic-activity-quiet = Quiet
+traffic-activity-active = Active
+traffic-activity-busy = Busy
+traffic-first-time-tag = First time
+traffic-first-time-help = First time on the internet since you started watching.
+traffic-data = About { $received } received, { $sent } sent
+traffic-connections = Open connections: { $open } · New: { $new }
+traffic-countries = Countries: { $names }
+traffic-servers-title = Servers
+traffic-servers-more = { $count } more not shown.
+traffic-server-times = First seen { $first }, last seen { $last }
+traffic-server-open = Open now
+traffic-large-upload = Sent more than 50 MB since you started. A backup or a video call can do this.
+traffic-filter = Show
+traffic-filter-all = All
+traffic-filter-now = In use now
+traffic-filter-look = Worth a look
+traffic-filter-first = First time
+traffic-sort = Sort by
+traffic-sort-activity = Activity
+traffic-sort-data = Data
+traffic-sort-name = Name
+traffic-limits-linux = Counted: TCP connections and the network connection. Not counted: UDP, which some video calls use, and connections shorter than 2 seconds.
+traffic-limits-windows = On Windows, activity comes from connections: the open ones and the new ones. Data per program is not shown without admin rights.
+traffic-capped = The list is full. Vestige stopped adding programs or servers.
+traffic-memory = Kept in memory only. Stop or leaving this page erases it.
+traffic-strip-label = Activity in the last { $seconds } seconds: busy { $busy } times, active { $active } times, quiet { $quiet } times.
+
+## Firewall on My computer (read-only, docs/design/traffic.md section 12)
+conn-tab-firewall = Firewall
+firewall-ask-title = Look at your firewall
+firewall-ask-body = The firewall decides which connections are allowed. Vestige only reads its settings. It never changes them.
+firewall-ask-button = Look at my firewall
+firewall-refresh = Look again
+firewall-error = Vestige could not read the firewall settings.
+firewall-title = Your firewall
+firewall-reader-missing = Vestige cannot read the Windows firewall yet. This needs one more part that is waiting for approval.
+firewall-state-on = Your firewall is on.
+firewall-state-partly = Your firewall is off for some types of network.
+firewall-state-off-public = Your firewall is off for public networks, like a café or an airport.
+firewall-state-off = Your firewall seems to be off.
+firewall-state-unknown = Vestige cannot tell if your firewall is on.
+firewall-inbound = { $count ->
+    [one] { $count } rule lets other devices connect to this computer.
+   *[other] { $countText } rules let other devices connect to this computer.
+}
+firewall-inbound-help = Games, chat and file sharing often need this. Remove a rule only if you know what it is for.
+firewall-needs-admin = Some settings can only be read by an administrator. Vestige does not ask for that.
+firewall-never-changes = Vestige never changes a firewall rule.
+firewall-profiles-title = Network types
+firewall-profile-state = { $network }: { $state }
+firewall-network-domain = Work network (domain)
+firewall-network-private = Private network
+firewall-network-public = Public network
+firewall-on = On
+firewall-off = Off
+firewall-unknown = Unknown
+firewall-blocks-inbound = Blocks incoming connections that no rule allows
+firewall-allows-inbound = Allows incoming connections that no rule blocks
+firewall-blocks-outbound = Blocks outgoing connections that no rule allows
+firewall-rules-title = Rules
+firewall-rules-none = No rule could be read.
+firewall-rule-allow = Allows
+firewall-rule-block = Blocks
+firewall-rule-in = incoming
+firewall-rule-out = outgoing
+firewall-rule-off = turned off
+firewall-rule-any-program = any program
+firewall-rule-any-port = any port
+firewall-rule-networks-all = all networks
+firewall-filter-direction = Direction
+firewall-filter-all = All
+firewall-filter-in = Incoming
+firewall-filter-out = Outgoing
+firewall-tools-title = What Vestige found
+firewall-tool-windows = Windows Firewall
+firewall-tool-ufw-on = ufw: turned on
+firewall-tool-ufw-off = ufw: turned off
+firewall-tool-ufw-unknown = ufw: installed
+firewall-tool-firewalld = firewalld, default zone: { $zone }
+firewall-tool-nftables = nftables: { $state }
+firewall-nft-starts = a configuration starts with the computer
+firewall-nft-config = a configuration exists, not set to start with the computer
+firewall-nft-starts-only = set to start with the computer
+firewall-tools-none = No firewall tool was found in the usual places.

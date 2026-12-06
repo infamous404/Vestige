@@ -91,6 +91,30 @@ pub(crate) fn socket_inode(link: &str) -> Option<u64> {
         .ok()
 }
 
+/// Adapters in `/proc/net/dev` (bytes since start); the loopback adapter is left out.
+pub(crate) fn parse_dev(text: &str) -> Vec<vestige_core::traffic::Adapter> {
+    text.lines()
+        .filter_map(|line| {
+            let (name, rest) = line.split_once(':')?;
+            let name = name.trim();
+            if name == "lo" || name.contains('|') {
+                return None;
+            }
+            let f: Vec<u64> = rest
+                .split_whitespace()
+                .map(str::parse)
+                .collect::<Result<_, _>>()
+                .ok()?;
+            // Receive: bytes packets errs drop fifo frame compressed multicast; then transmit.
+            Some(vestige_core::traffic::Adapter {
+                name: name.to_owned(),
+                received: *f.first()?,
+                sent: *f.get(8)?,
+            })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
@@ -146,5 +170,21 @@ mod tests {
         assert_eq!(socket_inode("socket:[31337]"), Some(31337));
         assert_eq!(socket_inode("pipe:[5]"), None);
         assert_eq!(socket_inode("/dev/null"), None);
+    }
+
+    #[test]
+    fn adapters() {
+        let dev = "Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:  5000      50    0    0    0     0          0         0     5000      50    0    0    0     0       0          0
+  eth0: 123456   900    0    0    0     0          0         0    65432     400    0    0    0     0       0          0
+ wlan0: broken
+";
+        let a = parse_dev(dev);
+        assert_eq!(a.len(), 1);
+        assert_eq!(
+            (a[0].name.as_str(), a[0].received, a[0].sent),
+            ("eth0", 123_456, 65_432)
+        );
     }
 }

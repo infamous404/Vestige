@@ -80,9 +80,13 @@ const NOT_MEASURED_PREFIXES: [&str; 6] = [
 ];
 
 /// Shown only in Advanced, through code the scan cannot follow: process numbers sit in a
-/// `<Show when=advanced>` block, and the HTTP status is built outside the `<AdvancedOnly>` block
-/// that shows it.
-const ADVANCED_BY_CODE: [&str; 2] = ["conn-details-pids", "sites-http-status"];
+/// `<Show when=advanced>` block, and the HTTP status and a firewall rule's line are built
+/// outside the `<AdvancedOnly>` block that shows them.
+const ADVANCED_BY_CODE: [&str; 3] = [
+    "conn-details-pids",
+    "sites-http-status",
+    "firewall-rule-any-port",
+];
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")

@@ -534,6 +534,27 @@ from a test run (`cargo test -p vestige-clean`) and use those. No real photos.
       clean copy still gets Windows' "this file came from the internet" warning.
 - [ ] Requests sent stays at 0. Leaving the page clears the list.
 
+### A32. Traffic and Firewall on My computer (added 2026-12-05; Windows, then the Ubuntu VM)
+
+Throwaway data folder only (`cargo xtask demo`). Real connections are read, but nothing is saved.
+
+- [ ] My computer → **Traffic**: nothing happens until **Start watching**. Then "Watching, 0 min"
+      shows (a ring and the word) and the top bar says **Watching traffic**.
+- [ ] Simple: one sentence on what is happening, the computer's total (about how much was
+      received and sent) with a bar chart, the programs in use now. Advanced: search, filters,
+      sort, each program's servers with country and network, and its activity bars.
+- [ ] Windows: programs show "Open connections · New", not data. Linux: programs show data
+      (about how much received and sent); compare with `ss -ti` for one connection.
+- [ ] Changing to Connections or Wi-Fi keeps watching; leaving My computer stops it (the top
+      bar indicator goes away); **Stop** clears the picture. Turning on demo mode stops it.
+- [ ] Leave it watching: after 60 minutes it stops by itself and offers **Start again**.
+- [ ] While watching, Vestige's CPU use stays under 1% of one core (Task Manager details, or
+      `top -p` on Linux). Requests sent does not change.
+- [ ] **Firewall**: nothing is read until **Look at my firewall**. Windows: the page says it
+      cannot read the Windows firewall yet (until the registry reader is approved). Linux: ufw,
+      firewalld or nftables as installed, and the note that some settings need admin rights.
+- [ ] Keyboard only: every button, filter and program row is reachable, with a visible focus.
+
 ## Part B: development build (restart checks)
 
 ```powershell
