@@ -331,6 +331,13 @@ right after the app closed (WebView2 had not released it yet); it is deleted at 
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
 
+**Measurement of 2026-12-05, after the owner's decisions** (leak wording, Clean a file
+labels, full usernames on found profiles, Menu button; `cargo xtask release --no-bundle`,
+then `cargo xtask netcheck`, 120 s, throwaway data folder, no file opened): Vestige 0
+connections; Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 0
+connections in this run. All 8 flags present, profile deleted at exit, real data folder
+unchanged. Built files scanned: nothing found. `vestige-app.exe`: 51,829 KiB.
+
 **Measurement of 2026-12-02, after the polish pass** (`cargo xtask release --no-bundle`, then
 `cargo xtask netcheck`, 120 s, throwaway data folder, no file opened): Vestige 0 connections;
 Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`; WebView2 1 connection, to a

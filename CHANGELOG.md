@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 
 ## [Unreleased] — 0.1.0 (first release, in preparation)
 
+### Owner's decisions after the polish pass
+- English says "leak" everywhere ("Number of leaks", "Leak data: XposedOrNot").
+- Clean a file: the labels Vestige writes (GPS position, thumbnail, end of file, parts...)
+  are translated; raw field names read from the file stay as they are.
+- Found profiles show the username in full, like the profile list (exports stay masked).
+- Narrow windows (under 720 px): the menu folds behind a "Menu" button.
+
 ### Polish and quality pass
 - Sizes in the local units everywhere: o, ko, Mo, Go in French; B, kB, MB, GB in English.
 - Simple: no text under 16 px any more (top bar, gauge, tags, credits). The gauge caption
