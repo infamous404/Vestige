@@ -119,9 +119,12 @@ pub struct ServerTraffic {
     pub first_seen: u64,
     pub last_seen: u64,
     pub open_now: bool,
-    /// Linux only.
+    /// Linux, or packet capture (expert mode).
     pub sent: Option<u64>,
     pub received: Option<u64>,
+    /// The name a DNS answer gave this address while capturing (expert mode). Memory only.
+    #[serde(default)]
+    pub name: Option<String>,
 }
 
 /// One program in the view.
@@ -195,6 +198,39 @@ pub struct TrafficView {
     pub overview: TrafficOverview,
     /// A limit was reached; later programs or servers were not added.
     pub capped: bool,
+    /// Packet capture (expert mode), while it is on.
+    #[serde(default)]
+    pub capture: Option<CaptureView>,
+}
+
+/// Expert mode: where packet capture stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CaptureState {
+    Starting,
+    Running,
+    /// The library could not be loaded.
+    NotLoaded,
+    /// The library lists no network adapter it can open.
+    NoAdapter,
+    /// The adapter could not be opened: usually missing admin (root) rights.
+    NeedsRights,
+    /// Reading stopped with an error.
+    Failed,
+}
+
+/// Expert mode: what packet capture adds, as counts. Packet contents are never kept or shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CaptureView {
+    pub state: CaptureState,
+    /// Packets read since capture started.
+    pub packets: u64,
+    /// Bytes sent and received by every program, UDP included (IP headers included).
+    pub sent: u64,
+    pub received: u64,
+    /// Server addresses that got a name from a DNS answer.
+    pub names: u32,
+    /// Made-up packets (demo mode), not the real network.
+    pub recorded: bool,
 }
 
 /// One program's summary for one day, saved only with the opt-in (design, section 3). Never
@@ -632,6 +668,7 @@ impl Watch {
                         open_now: s.open_now,
                         sent: self.has_bytes.then_some(s.sent),
                         received: self.has_bytes.then_some(s.received),
+                        name: None,
                     })
                     .collect();
                 servers.sort_by(|a, b| {
@@ -694,6 +731,7 @@ impl Watch {
             programs,
             overview,
             capped: self.capped,
+            capture: None,
         }
     }
 }
@@ -779,6 +817,7 @@ pub fn demo_sample(os: Os, tick: u64, taken_at: u64) -> Sample {
     {
         snapshot.connections.push(crate::connections::Connection {
             remote: IpAddr::from([203, 0, 113, 99]),
+            local_port: u16::try_from(200 + tick).map_or(0, |t| 50_000 + t),
             socket: 200 + tick,
             ..c
         });
@@ -796,6 +835,7 @@ pub fn demo_sample(os: Os, tick: u64, taken_at: u64) -> Sample {
             },
             remote: IpAddr::from([198, 51, 100, 140]),
             remote_port: 443,
+            local_port: 50_300,
             socket: 300,
         });
     }
@@ -835,6 +875,7 @@ mod tests {
             },
             remote: IpAddr::from(remote),
             remote_port: 443,
+            local_port: 0,
             socket,
         }
     }

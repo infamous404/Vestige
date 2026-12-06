@@ -114,8 +114,30 @@ fn the_app_resolves_its_data_folder_through_the_guard() {
     }
 }
 
+/// The two crates allowed `unsafe` code (owner's approvals, 2026-11-16 and 2026-12-06), the one
+/// file in each that may hold it, and how many unsafe blocks that file may have at most.
+const UNSAFE_ALLOWED: [(&str, &str, usize); 2] = [
+    ("app/webview2", "app/webview2/src/lib.rs", 4),
+    ("crates/capture", "crates/capture/src/pcap.rs", 8),
+];
+
+/// Every `.rs` file of Vestige's own code (build output left out).
+fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    for entry in fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        if path.is_dir() {
+            if !matches!(name.as_str(), "target" | "dist" | "node_modules" | "gen") {
+                rust_files(&path, out);
+            }
+        } else if name.ends_with(".rs") {
+            out.push(path);
+        }
+    }
+}
+
 #[test]
-fn unsafe_code_is_forbidden_everywhere_but_the_webview2_crate() {
+fn unsafe_code_is_forbidden_everywhere_but_the_two_approved_files() {
     let workspace = read("Cargo.toml");
     assert!(workspace.contains("unsafe_code = \"forbid\""));
 
@@ -131,31 +153,83 @@ fn unsafe_code_is_forbidden_everywhere_but_the_webview2_crate() {
         .filter(|m| !m.is_empty())
         .collect();
     assert!(members.len() >= 12, "{members:?}");
-    for member in members {
+    // Built in pieces so this test does not find itself.
+    let kw = concat!("un", "safe");
+    let allow = format!("#[allow({kw}_code)]");
+    for member in &members {
         let manifest = read(&format!("{member}/Cargo.toml"));
-        if member == "app/webview2" {
+        if let Some((_, file, max)) = UNSAFE_ALLOWED.iter().find(|(m, _, _)| m == member) {
             assert!(
-                manifest.contains("unsafe_code = \"deny\"")
-                    && manifest.contains("undocumented_unsafe_blocks = \"deny\""),
-                "app/webview2 must keep unsafe denied by default and documented"
+                manifest.contains(&format!("{kw}_code = \"deny\""))
+                    && manifest.contains(&format!("{kw}_op_in_{kw}_fn = \"deny\""))
+                    && manifest.contains(&format!("undocumented_{kw}_blocks = \"deny\"")),
+                "{member} must keep unsafe denied by default and documented"
             );
-            let source = read("app/webview2/src/lib.rs");
+            let source = read(file);
+            let blocks = source.matches(&allow).count();
             assert_eq!(
-                source.matches("#[allow(unsafe_code)]").count(),
+                blocks,
                 source.matches("// SAFETY:").count(),
-                "every unsafe block in app/webview2 needs a SAFETY comment"
+                "every unsafe block in {file} needs a SAFETY comment"
             );
             assert!(
-                source.matches("#[allow(unsafe_code)]").count() <= 4,
-                "app/webview2 grew: new unsafe code needs the owner's approval"
+                blocks <= *max,
+                "{file} grew: new unsafe code needs the owner's approval"
             );
         } else {
             assert!(
-                manifest.contains("[lints]\nworkspace = true")
-                    || manifest.contains("[lints]\r\nworkspace = true"),
+                manifest.contains(
+                    "[lints]
+workspace = true"
+                ) || manifest.contains(
+                    "[lints]
+workspace = true"
+                ),
                 "{member}/Cargo.toml must use the workspace lints (unsafe_code = forbid)"
             );
         }
+    }
+
+    // A text check on every source file, so a module-level `allow` cannot slip in either.
+    let patterns = [
+        format!("{kw} {{"),
+        format!("{kw} fn"),
+        format!("{kw} impl"),
+        format!("{kw} extern"),
+        format!("#[{kw}("),
+        format!("allow({kw}_code)"),
+        format!("{kw}_code = \"allow\""),
+    ];
+    let mut files = Vec::new();
+    for dir in ["crates", "app", "xtask"] {
+        rust_files(&root().join(dir), &mut files);
+    }
+    assert!(files.len() > 100, "{} files", files.len());
+    let allowed: Vec<PathBuf> = UNSAFE_ALLOWED
+        .iter()
+        .map(|(_, f, _)| root().join(f))
+        .collect();
+    for file in &files {
+        if allowed.contains(file) {
+            continue;
+        }
+        let text = fs::read_to_string(file).unwrap();
+        for p in &patterns {
+            assert!(
+                !text.contains(p.as_str()),
+                "{} contains `{p}`: unsafe code is allowed only in {:?}",
+                file.display(),
+                UNSAFE_ALLOWED.map(|(_, f, _)| f)
+            );
+        }
+    }
+    // The capture crate's other files forbid unsafe code outright.
+    for file in ["packet", "dns", "tally", "recorded"] {
+        let source = read(&format!("crates/capture/src/{file}.rs"));
+        assert!(
+            source.contains(&format!("#![forbid({kw}_code)]")),
+            "crates/capture/src/{file}.rs must forbid unsafe code"
+        );
     }
 }
 
@@ -609,6 +683,73 @@ fn traffic_reads_nothing_before_start_watching() {
     }
     let sampler = read("crates/connections/src/traffic.rs");
     assert!(!sampler.contains("reqwest") && !sampler.contains("tracing::"));
+}
+
+/// Expert mode: the capture library is loaded only by `vestige_capture::run`, which only the
+/// production wiring calls, with the path from the standard-install check; the capture thread
+/// starts only in `traffic_start` (a click), only with the opt-in on and never in demo mode,
+/// and is told to stop whenever watching ends.
+#[test]
+fn capture_loads_the_library_only_after_the_opt_in_while_watching() {
+    let backend = read("app/src-tauri/src/commands_traffic.rs");
+    assert_eq!(backend.matches("vestige_capture::run(").count(), 1);
+    // The path comes from the standard-install check only (whitespace ignored: rustfmt).
+    let compact: String = backend.split_whitespace().collect();
+    assert!(compact.contains(
+        "matchvestige_connections::capture::library(){Some((_,path))=>vestige_capture::run(&path,stop,tally),"
+    ));
+    let start = fn_body(&backend, "traffic_start");
+    assert!(start.contains(
+        "!demo && with_db(&state, |db| Ok(flag(db, SettingKey::TrafficCapture))).unwrap_or(false)"
+    ));
+    assert!(start.contains(".filter(|_| capture_on)"));
+    assert_eq!(backend.matches("traffic_wiring.capture").count(), 1);
+    assert!(start.contains("traffic_wiring.capture"));
+    // Every way watching ends drops the session, which tells capture to stop.
+    assert!(backend.contains("impl Drop for TrafficSession"));
+    assert_eq!(
+        backend
+            .matches("s.capture_stop.store(true, Ordering::Relaxed);")
+            .count(),
+        2,
+        "the time limit and a failed reading stop capture too"
+    );
+    for dir in ["app/src-tauri/src", "crates/cli/src", "crates/session/src"] {
+        for entry in fs::read_dir(root().join(dir)).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            if name == "commands_traffic.rs" || name == "flow_tests.rs" {
+                continue;
+            }
+            let text = fs::read_to_string(&path).unwrap_or_default();
+            assert!(
+                !text.contains("vestige_capture::run") && !text.contains("libloading"),
+                "{dir}/{name} must not load the capture library"
+            );
+        }
+    }
+    // The library path: absolute, from the fixed install locations only.
+    let lib = read("crates/capture/src/lib.rs");
+    assert!(lib.contains("path.is_absolute()") && lib.contains("if !loadable(library)"));
+    let detect = read("crates/connections/src/capture.rs");
+    assert!(!detect.contains("env::var") && !detect.contains("current_dir"));
+    // Metadata only: no file is written and nothing logs packet data.
+    for file in [
+        "lib.rs",
+        "pcap.rs",
+        "packet.rs",
+        "dns.rs",
+        "tally.rs",
+        "recorded.rs",
+    ] {
+        let whole = read(&format!("crates/capture/src/{file}"));
+        let src = whole.split("#[cfg(test)]").next().unwrap_or_default();
+        for forbidden in [
+            "std::fs", "File::", "tracing", "println", "eprintln", "log::",
+        ] {
+            assert!(!src.contains(forbidden), "capture/{file} uses {forbidden}");
+        }
+    }
 }
 
 /// The Firewall tab reads nothing until asked and never changes anything: `ipc::firewall_status`
@@ -1114,6 +1255,29 @@ fn clean_a_file_stays_local_and_private() {
         assert!(
             !src.contains("std::fs::write") && !src.contains("File::create"),
             "{file} writes files"
+        );
+    }
+}
+
+/// Screenshots happen in demo mode only (owner, 2026-12-06): the screenshot script refuses to
+/// take one unless the window shows this marker, which the top bar renders in demo mode only.
+#[test]
+fn demo_mode_shows_the_marker_the_screenshot_script_checks() {
+    let shell = read("app/ui/src/pages/shell.rs");
+    let marker = concat!(
+        "<Show when=move || status.get().is_some_and(|s| s.demo)>\n",
+        "                        <span class=\"trust-chip demo-chip\" id=\"demo-mode-chip\""
+    );
+    assert!(
+        shell.contains(marker),
+        "the marker shows exactly when demo mode is on"
+    );
+    for (rel, src) in ui_files() {
+        let n = src.matches("demo-mode-chip").count();
+        assert_eq!(
+            n,
+            usize::from(rel == "pages/shell.rs"),
+            "{rel}: one marker only"
         );
     }
 }

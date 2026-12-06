@@ -2459,6 +2459,17 @@ details > summary {
   color: var(--text);
 }
 
+.demo-chip,
+.demo-chip:hover {
+  border-color: var(--warning);
+  color: var(--text);
+  cursor: default;
+}
+
+.server-name {
+  overflow-wrap: anywhere;
+}
+
 .trust-chip .icon {
   width: 15px;
   height: 15px;

@@ -1322,6 +1322,7 @@ traffic-stop = Arrêter
 traffic-again = Recommencer
 traffic-watching = En cours, { $minutes } min
 traffic-topbar = Trafic surveillé
+topbar-demo = Démo : données inventées
 traffic-waiting = En attente de la première lecture…
 traffic-stopped-limit = La surveillance s’est arrêtée après 60 minutes.
 traffic-error = Vestige n’a pas pu lire les connexions.
@@ -1415,10 +1416,29 @@ settings-capture-npcap = Npcap est installé sur cet ordinateur.
 settings-capture-libpcap = libpcap est installé sur cet ordinateur.
 settings-capture-missing = Aucune bibliothèque de capture trouvée. Vestige n’en installe jamais : le mode expert demande Npcap (Windows) ou libpcap (Linux), installé par vous.
 settings-capture = Permettre la capture de paquets
-settings-capture-help = Désactivé par défaut. L’activer ne capture encore rien.
-settings-capture-notice = La capture de paquets voit chaque paquet qui passe par la carte réseau de cet ordinateur. Cela comprend le nom des sites que vous visitez. Vestige lira seulement les tailles, les adresses, les ports et les noms DNS. Il les gardera en mémoire, sans jamais les enregistrer ni les envoyer.
-settings-capture-admin = La capture demande en général des droits d’administrateur (mode réservé aux administrateurs de Npcap, ou droits de capture sous Linux). Vestige ne les demande jamais lui-même.
-settings-capture-later = Le détail par paquet n’est pas encore fait. Pour l’instant, Vestige vérifie seulement que la bibliothèque est là.
+settings-capture-help = Désactivé par défaut. Une fois activée, la capture fonctionne seulement pendant que vous observez le trafic, et s’arrête avec lui.
+settings-capture-notice = La capture de paquets voit chaque paquet qui passe par la carte réseau de cet ordinateur. Cela comprend le nom des sites que vous visitez. Vestige lit seulement les tailles, les adresses, les ports et les noms DNS. Il les garde en mémoire, sans jamais les enregistrer ni les envoyer.
+settings-capture-admin = La capture demande en général des droits d’administrateur. Avec Npcap, l’option d’installation « Restrict Npcap driver’s access to Administrators only » en décide. Sous Linux, il faut root ou des droits de capture. Vestige ne les demande jamais lui-même.
+traffic-capture-title = Capture de paquets
+traffic-capture-starting = Démarrage de la capture de paquets…
+traffic-capture-packets = { $count ->
+    [one] La capture de paquets est active. { $count } paquet lu.
+   *[other] La capture de paquets est active. { $count } paquets lus.
+}
+traffic-capture-data = Tous les programmes ensemble, UDP compris : environ { $received } reçus et { $sent } envoyés.
+traffic-capture-names = { $count ->
+    [one] { $count } serveur a reçu son nom d’une réponse DNS.
+   *[other] { $count } serveurs ont reçu leur nom de réponses DNS.
+}
+traffic-capture-not-loaded = Vestige n’a pas pu charger la bibliothèque de capture.
+traffic-capture-no-adapter = La bibliothèque de capture n’a trouvé aucune carte réseau à ouvrir.
+traffic-capture-needs-rights = La carte réseau n’a pas pu être ouverte. La capture demande en général des droits d’administrateur.
+traffic-capture-failed = La capture de paquets s’est arrêtée à cause d’une erreur.
+traffic-capture-recorded = Démo : des paquets inventés, lus par le même code. Rien n’est capturé.
+traffic-capture-sees = Vestige lit seulement les tailles, les adresses, les ports et les noms DNS. Il ne garde jamais le contenu d’un paquet et n’enregistre rien.
+traffic-capture-windows = Sur Windows, Vestige capture sur une seule carte réseau : la première qui est connectée.
+traffic-capture-names-note = Les noms viennent des réponses DNS reçues par cet ordinateur. Ils peuvent être faux.
+traffic-capture-on = La capture de paquets est active (mode expert).
 traffic-strip-label = Activité des { $seconds } dernières secondes : très actif { $busy } fois, actif { $active } fois, calme { $quiet } fois.
 
 ## Pare-feu sur Mon ordinateur (lecture seulement, docs/design/traffic.md section 12)

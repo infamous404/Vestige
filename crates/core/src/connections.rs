@@ -52,6 +52,10 @@ pub struct Connection {
     pub process: ProcessRef,
     pub remote: IpAddr,
     pub remote_port: u16,
+    /// This computer's end of the connection (port), to match packet capture to it (expert
+    /// mode). Memory only; 0 when unknown.
+    #[serde(default)]
+    pub local_port: u16,
     /// Identifies this connection between two readings of the table (the socket's inode on
     /// Linux, a hash of both ends on Windows). Kept in memory only; 0 when unknown.
     #[serde(default)]
@@ -868,6 +872,7 @@ pub fn demo_snapshot(os: Os, taken_at: u64) -> Snapshot {
             process: p.clone(),
             remote: ip(remote),
             remote_port: port,
+            local_port: u16::try_from(socket.get()).map_or(0, |s| 50_000 + s),
             socket: socket.get(),
         }
     };
@@ -891,6 +896,7 @@ pub fn demo_snapshot(os: Os, taken_at: u64) -> Snapshot {
                 process: firefox.clone(),
                 remote: IpAddr::from([192, 168, 1, 20]),
                 remote_port: 8009,
+                local_port: 50_100,
                 socket: 100,
             },
         ],

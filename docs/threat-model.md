@@ -331,6 +331,14 @@ right after the app closed (WebView2 had not released it yet); it is deleted at 
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
 
+**Measurement of 2026-12-06 (night), after packet capture (expert mode)** (`cargo xtask
+release --no-bundle`, then `cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0
+connections; WebView2 0; Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`. All
+8 flags present, real data folder unchanged. Built files scanned: nothing found. Window test in
+demo mode only (made-up packets, no capture library on this computer): servers named, data per
+program on Windows, the Packet capture card, both languages; the screenshot script refused to
+take a picture while demo mode was off.
+
 **Measurement of 2026-12-06 (evening), after the Windows firewall reader, the Traffic opt-ins
 and expert-mode detection** (`cargo xtask release --no-bundle`, then `cargo xtask netcheck`,
 120 s, throwaway data folder): Vestige 0 connections; Chromium's log 0 hosts besides
@@ -798,15 +806,41 @@ Design: `docs/design/traffic.md`. What it reads, and what it never does:
   told apart reliably from programs' rules, so the page says Windows adds many of them itself.
   Program paths are shown with the home folder masked (`%USERPROFILE%`).
 
-### Traffic expert mode (detection and opt-in only, 2026-12-06)
+### Traffic expert mode: packet capture (2026-12-06)
 
 - **Detection** (Settings, Advanced): whether the person installed a capture library, by
-  checking that a file exists: `%SystemRoot%\System32\Npcap\wpcap.dll` on Windows (Npcap's own
-  folder only, never the old WinPcap location), `libpcap.so.1` or `libpcap.so.0.8` in the usual
-  system library folders on Linux. Nothing is loaded, opened or installed.
+  checking that a file exists: `<Windows folder>\System32\Npcap\wpcap.dll` on Windows (the
+  Windows folder read from the registry, not from an environment variable; Npcap's own folder
+  only, never the old WinPcap location), `libpcap.so.1` or `libpcap.so.0.8` in the usual system
+  library folders on Linux. Detection loads, opens and installs nothing.
 - **The opt-in** (setting `traffic.capture`, off by default) is refused when no library is
-  found, and **captures nothing yet**: the capture code waits for the owner's choice of crate.
-  The card shows the plain notice of what capture would see.
+  found. On its own it starts nothing: capture runs only while the person watches Traffic
+  (a click), never in demo mode.
+- **Loading** (`crates/capture`, through `libloading`): only the detected absolute path, only
+  the file names above, Windows search limited to the DLL's folder and System32 (never the
+  current folder or `PATH`). Loading runs the library's own start-up code: that is what the
+  person opts into. The library is unloaded when watching ends (Stop, leaving, demo mode,
+  Delete all, the time limit, a failed reading; at most half a second later).
+- **`unsafe`**: the calls into the library are `unsafe` Rust, kept to `crates/capture/src/pcap.rs`
+  (at most 8 blocks, each with a SAFETY comment; guard test with a text scan of every source
+  file). A bug in the library itself, or a library replaced by someone with admin rights, runs
+  inside Vestige's process: the same trust the person gives the library by installing it.
+- **What is read**: one adapter on Windows, Linux's `any`; not promiscuous; at most 600 bytes
+  per packet kept by the library. Vestige parses headers (addresses, ports, protocol, length)
+  and DNS answers (UDP from port 53), with its own parsers that refuse malformed input
+  (tested with truncated, oversized and random packets). It keeps bytes per TCP connection,
+  totals and names (at most 20,000 connections and 4,000 names), in memory only. No packet
+  content is kept or shown; no capture file is written; nothing is logged or sent. The
+  library's error text is dropped (it can name the adapter).
+- **Who sees it**: the window gets the server names next to the addresses it already shows,
+  and counts. Names come from DNS answers the computer received and can be wrong (a network
+  that forges answers can show a false name); they are never used for any decision.
+- **Rights**: capture usually needs admin rights (Npcap's "Restrict Npcap driver's access to
+  Administrators only" install option, root or capture rights on Linux). Vestige runs without
+  them and never asks; a refused open is shown as such.
+- **Not verified**: the real library has not been loaded yet (no Npcap on the development
+  computer); the window was tested with made-up packets in demo mode. libpcap is on the Linux
+  VM session list.
 
 ## The best-practices page
 

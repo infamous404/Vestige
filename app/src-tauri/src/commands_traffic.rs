@@ -5,12 +5,20 @@
 //! counts only); this feature makes no network request. Nothing is saved either, unless the
 //! user turned on an opt-in (design, section 3): then Stop, leaving and the time limit add the
 //! day's summary and the program names (never in demo mode, never on Delete all).
+//!
+//! Expert mode (design, section 13): while watching, and only with the capture opt-in on, a
+//! second thread runs `vestige_capture::run`, which loads the user's own capture library from
+//! its standard path and unloads it when watching ends. Its counts (memory only) add bytes per
+//! program on Windows, DNS names on servers and a summary. Demo mode feeds made-up packets
+//! through the same parsers instead; it never loads the library.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use tauri::State;
-use vestige_core::traffic::{CaptureLibrary, Sample, Watch, demo_days, demo_sample};
+use vestige_capture::Tally;
+use vestige_core::traffic::{CaptureLibrary, CaptureState, Sample, Watch, demo_days, demo_sample};
 use vestige_ipc::{
     AppStatus, IpcError, SetDays, SetFlag, TrafficDays, TrafficSince, TrafficStatus, TrafficStop,
 };
@@ -30,10 +38,14 @@ pub(crate) type Reader =
 pub(crate) type TrafficSource =
     Arc<dyn Fn() -> Result<Reader, vestige_connections::SnapshotError> + Send + Sync>;
 
+/// Runs packet capture into the tally until the flag is set (expert mode).
+pub(crate) type CaptureSource = Arc<dyn Fn(&AtomicBool, &Mutex<Tally>) + Send + Sync>;
+
 /// Where readings come from and how often (shorter in the flow tests).
 #[derive(Clone)]
 pub(crate) struct TrafficWiring {
     pub(crate) source: TrafficSource,
+    pub(crate) capture: CaptureSource,
     pub(crate) every: Duration,
     pub(crate) limit: Duration,
 }
@@ -45,6 +57,13 @@ impl TrafficWiring {
                 let mut sampler = vestige_connections::traffic::Sampler::new()?;
                 Ok(Box::new(move |now| sampler.sample(now)) as Reader)
             }),
+            // The user's own library, from its standard install path only.
+            capture: Arc::new(
+                |stop, tally| match vestige_connections::capture::library() {
+                    Some((_, path)) => vestige_capture::run(&path, stop, tally),
+                    None => lock(tally).set_state(CaptureState::NotLoaded),
+                },
+            ),
             every: Duration::from_secs(vestige_core::traffic::SAMPLE_SECS),
             limit: Duration::from_secs(vestige_core::traffic::MAX_MINUTES * 60),
         }
@@ -61,9 +80,25 @@ pub(crate) struct TrafficSession {
     /// Each start and stop goes up by one; a reading thread from before stops by itself.
     generation: u64,
     revision: u64,
+    /// Expert mode or demo mode: what capture counted, and the flag that ends the capture
+    /// thread (which then unloads the library).
+    capture: Option<Arc<Mutex<Tally>>>,
+    capture_stop: Arc<AtomicBool>,
+}
+
+impl Drop for TrafficSession {
+    /// However watching ends (Stop, leaving, demo mode, Delete all, time limit, a new start),
+    /// the capture thread is told to stop.
+    fn drop(&mut self) {
+        self.capture_stop.store(true, Ordering::Relaxed);
+    }
 }
 
 pub(crate) type Session = Arc<Mutex<TrafficSession>>;
+
+fn lock(tally: &Mutex<Tally>) -> std::sync::MutexGuard<'_, Tally> {
+    tally.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 fn session(state: &AppState) -> std::sync::MutexGuard<'_, TrafficSession> {
     state.traffic.lock().unwrap_or_else(PoisonError::into_inner)
@@ -73,13 +108,12 @@ fn session(state: &AppState) -> std::sync::MutexGuard<'_, TrafficSession> {
 /// a real watch (never a demo one) for the opt-ins; Delete all and demo mode ignore it.
 pub(crate) fn stop(traffic: &Session) -> Option<Watch> {
     let mut s = traffic.lock().unwrap_or_else(PoisonError::into_inner);
-    let next = TrafficSession {
-        generation: s.generation + 1,
-        revision: s.revision + 1,
-        ..TrafficSession::default()
-    };
-    let old = std::mem::replace(&mut *s, next);
-    old.watch.filter(|_| !old.demo)
+    let mut next = TrafficSession::default();
+    next.generation = s.generation + 1;
+    next.revision = s.revision + 1;
+    let mut old = std::mem::replace(&mut *s, next);
+    let demo = old.demo;
+    old.watch.take().filter(|_| !demo)
 }
 
 /// The opt-ins at the end of a real watch: today's summary and the program names. Each does
@@ -118,6 +152,18 @@ pub(crate) fn traffic_start(state: State<'_, AppState>) -> CmdResult<TrafficStat
         .ok()
         .flatten()
     };
+    // Expert mode: only with the opt-in on, never in demo mode (made-up packets there).
+    let capture_on =
+        !demo && with_db(&state, |db| Ok(flag(db, SettingKey::TrafficCapture))).unwrap_or(false);
+    let tally = (demo || capture_on).then(|| {
+        let mut t = Tally::new(demo);
+        if demo {
+            t.set_local(vestige_capture::recorded::local());
+            t.set_state(CaptureState::Running);
+        }
+        Arc::new(Mutex::new(t))
+    });
+    let capture_stop = Arc::new(AtomicBool::new(false));
     let started = now_unix_u64();
     let generation = {
         let mut s = session(&state);
@@ -133,10 +179,22 @@ pub(crate) fn traffic_start(state: State<'_, AppState>) -> CmdResult<TrafficStat
             stopped: None,
             generation,
             revision: s.revision + 1,
+            capture: tally.clone(),
+            capture_stop: capture_stop.clone(),
         };
         generation
     };
-    tracing::info!(demo, "traffic_start");
+    tracing::info!(demo, capture_on, "traffic_start");
+    if let Some(tally) = tally.clone().filter(|_| capture_on) {
+        let run = state.traffic_wiring.capture.clone();
+        std::thread::Builder::new()
+            .name("capture".to_owned())
+            .spawn(move || {
+                run(&capture_stop, &tally);
+                tracing::info!("capture: stopped, library unloaded");
+            })
+            .map_err(|_| IpcError::Internal)?;
+    }
     let traffic = state.traffic.clone();
     let geo = state.geo.clone();
     let wiring = state.traffic_wiring.clone();
@@ -169,7 +227,7 @@ pub(crate) fn traffic_start(state: State<'_, AppState>) -> CmdResult<TrafficStat
                     return;
                 }
                 let now = now_unix_u64();
-                let sample = match reader.as_mut() {
+                let mut sample = match reader.as_mut() {
                     Some(read) => read(now),
                     None => Ok(demo_sample(
                         os,
@@ -177,6 +235,15 @@ pub(crate) fn traffic_start(state: State<'_, AppState>) -> CmdResult<TrafficStat
                         started + tick * vestige_core::traffic::SAMPLE_SECS,
                     )),
                 };
+                if let (Ok(sample), Some(tally)) = (sample.as_mut(), tally.as_ref()) {
+                    let mut t = lock(tally);
+                    if demo {
+                        for f in vestige_capture::recorded::demo(sample, tick) {
+                            t.add(f.link, &f.bytes);
+                        }
+                    }
+                    t.fill(sample);
+                }
                 let mut s = traffic.lock().unwrap_or_else(PoisonError::into_inner);
                 if s.generation != generation {
                     return;
@@ -191,6 +258,7 @@ pub(crate) fn traffic_start(state: State<'_, AppState>) -> CmdResult<TrafficStat
                     Err(_) => {
                         tracing::warn!("traffic: the connection table could not be read");
                         s.watching = false;
+                        s.capture_stop.store(true, Ordering::Relaxed);
                         s.stopped = Some(TrafficStop::Unavailable);
                         s.watch = None;
                         s.revision += 1;
@@ -200,6 +268,7 @@ pub(crate) fn traffic_start(state: State<'_, AppState>) -> CmdResult<TrafficStat
                 if begun.elapsed() >= wiring.limit {
                     tracing::info!(readings = tick + 1, "traffic: time limit");
                     s.watching = false;
+                    s.capture_stop.store(true, Ordering::Relaxed);
                     s.stopped = Some(TrafficStop::TimeLimit);
                     let watch = s.watch.take();
                     s.revision += 1;
@@ -283,8 +352,9 @@ pub(crate) fn capture_library() -> Option<CaptureLibrary> {
     vestige_connections::capture::installed()
 }
 
-/// Expert mode: the separate capture opt-in. Refused while no library is installed. Nothing
-/// captures yet: the capture code waits for the owner's choice of crate.
+/// Expert mode: the separate capture opt-in. Refused while no library is installed. Capture
+/// itself starts only with "Start watching"; turning the opt-in off takes effect at the next
+/// start (Stop ends the current capture).
 #[tauri::command]
 pub(crate) fn set_traffic_capture(
     state: State<'_, AppState>,
@@ -317,9 +387,13 @@ fn status(state: &AppState, since: u64) -> TrafficStatus {
         revision: s.revision,
         view: (s.revision != since)
             .then(|| {
-                s.watch
-                    .as_ref()
-                    .map(|w| w.view(&state.known_programs, s.demo))
+                s.watch.as_ref().map(|w| {
+                    let mut view = w.view(&state.known_programs, s.demo);
+                    if let Some(tally) = &s.capture {
+                        lock(tally).annotate(&mut view);
+                    }
+                    view
+                })
             })
             .flatten(),
     }

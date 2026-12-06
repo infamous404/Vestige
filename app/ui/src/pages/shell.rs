@@ -206,6 +206,13 @@ pub(crate) fn MainShell() -> impl IntoView {
             <header class="topbar">
                 <Wordmark />
                 <div class="topbar-actions">
+                    // Demo mode, always visible (the screenshot script checks for this id and
+                    // refuses to take a picture without it).
+                    <Show when=move || status.get().is_some_and(|s| s.demo)>
+                        <span class="trust-chip demo-chip" id="demo-mode-chip" role="status">
+                            {move || tr.t("topbar-demo")}
+                        </span>
+                    </Show>
                     <Show when=move || watching.get()>
                         <button
                             type="button"

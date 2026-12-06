@@ -561,8 +561,27 @@ Throwaway data folder only (`cargo xtask demo`). Real connections are read, but 
       Watch again: programs seen before no longer say "First time". Turn both off: Past days
       disappears (deleted).
 - [ ] Settings (Advanced): **Expert mode** says whether Npcap (Windows) or libpcap (Linux) is
-      installed; the switch is greyed out without it. Turning it on captures nothing yet.
+      installed; the switch is greyed out without it.
 - [ ] Keyboard only: every button, filter and program row is reachable, with a visible focus.
+
+### A33. Packet capture, expert mode (added 2026-12-06; Windows with Npcap, then the Ubuntu VM)
+
+Throwaway data folder only (`cargo xtask demo`). Needs Npcap (Windows) or libpcap (Linux),
+installed by you. Never take a screenshot of real capture.
+
+- [ ] Demo mode, Advanced, Traffic, Start watching: servers show made-up names
+      (`www.example.com`...), a **Packet capture** card says it reads made-up packets, and the
+      top bar shows **Demo: made-up data**. Windows: programs show data.
+- [ ] Without the library: the Expert mode switch is greyed out.
+- [ ] With the library, opt-in on, Vestige **not** run as administrator: Start watching. Npcap
+      installed with "Restrict Npcap driver's access to Administrators only": the card says the
+      adapter could not be opened (admin rights). Without that option (or Linux with capture
+      rights): the card counts packets, programs show data on Windows, servers get names.
+- [ ] Stop: within a second, `wpcap.dll` (Windows: Process Explorer, DLL view of Vestige) or
+      `libpcap.so` (`grep pcap /proc/<pid>/maps`) is no longer loaded.
+- [ ] Opt-in on, but not watching: the library is not loaded.
+- [ ] CPU while capturing during a video: note Vestige's share of one core.
+- [ ] Requests sent does not change; no file appears in the data folder.
 
 ## Part B: development build (restart checks)
 

@@ -361,8 +361,8 @@ pub(crate) fn Settings() -> impl IntoView {
 }
 
 /// Expert mode (docs/design/traffic.md section 13): says whether the person installed a
-/// capture library (a file check, nothing loaded) and offers the separate opt-in. Nothing
-/// captures yet: the capture code waits for the owner's choice of crate.
+/// capture library (a file check, nothing loaded) and offers the separate opt-in. Capture
+/// itself runs only while watching Traffic.
 #[component]
 fn CaptureCard() -> impl IntoView {
     let tr = use_tr();
@@ -417,7 +417,6 @@ fn CaptureCard() -> impl IntoView {
                 </label>
             </div>
             <p class="subtle">{move || tr.t("settings-capture-admin")}</p>
-            <p class="subtle">{move || tr.t("settings-capture-later")}</p>
         </section>
     }
 }

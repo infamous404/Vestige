@@ -1329,6 +1329,7 @@ traffic-stop = Stop
 traffic-again = Start again
 traffic-watching = Watching, { $minutes } min
 traffic-topbar = Watching traffic
+topbar-demo = Demo: made-up data
 traffic-waiting = Waiting for the first reading…
 traffic-stopped-limit = Watching stopped after 60 minutes.
 traffic-error = Vestige could not read the connections.
@@ -1422,10 +1423,29 @@ settings-capture-npcap = Npcap is installed on this computer.
 settings-capture-libpcap = libpcap is installed on this computer.
 settings-capture-missing = No capture library found. Vestige never installs one: expert mode needs Npcap (Windows) or libpcap (Linux), installed by you.
 settings-capture = Allow packet capture
-settings-capture-help = Off by default. Turning it on does not capture anything yet.
-settings-capture-notice = Packet capture sees every packet that goes through this computer’s network adapter. That includes the names of the sites you visit. Vestige will read only sizes, addresses, ports and DNS names. It will keep them in memory and never save or send them.
-settings-capture-admin = Capture usually needs admin rights (Npcap’s admin-only mode, or capture rights on Linux). Vestige never asks for them itself.
-settings-capture-later = Packet-level detail is not built yet. For now, Vestige only checks that the library is there.
+settings-capture-help = Off by default. When on, capture runs only while you watch Traffic, and stops with it.
+settings-capture-notice = Packet capture sees every packet that goes through this computer’s network adapter. That includes the names of the sites you visit. Vestige reads only sizes, addresses, ports and DNS names. It keeps them in memory and never saves or sends them.
+settings-capture-admin = Capture usually needs admin rights. With Npcap, the install option “Restrict Npcap driver’s access to Administrators only” decides it. On Linux, it needs root or capture rights. Vestige never asks for them itself.
+traffic-capture-title = Packet capture
+traffic-capture-starting = Starting packet capture…
+traffic-capture-packets = { $count ->
+    [one] Packet capture is on. { $count } packet read.
+   *[other] Packet capture is on. { $count } packets read.
+}
+traffic-capture-data = All programs together, UDP included: about { $received } received and { $sent } sent.
+traffic-capture-names = { $count ->
+    [one] { $count } server got its name from a DNS answer.
+   *[other] { $count } servers got their names from DNS answers.
+}
+traffic-capture-not-loaded = Vestige could not load the capture library.
+traffic-capture-no-adapter = The capture library found no network adapter to open.
+traffic-capture-needs-rights = The network adapter could not be opened. Capture usually needs admin rights.
+traffic-capture-failed = Packet capture stopped because of an error.
+traffic-capture-recorded = Demo: made-up packets, read by the same code. Nothing is captured.
+traffic-capture-sees = Vestige reads only sizes, addresses, ports and DNS names. It never keeps what is inside a packet, and saves nothing.
+traffic-capture-windows = On Windows, Vestige captures on one network adapter: the first one that is connected.
+traffic-capture-names-note = Names come from the DNS answers this computer received. They can be wrong.
+traffic-capture-on = Packet capture is on (expert mode).
 traffic-strip-label = Activity in the last { $seconds } seconds: busy { $busy } times, active { $active } times, quiet { $quiet } times.
 
 ## Firewall on My computer (read-only, docs/design/traffic.md section 12)

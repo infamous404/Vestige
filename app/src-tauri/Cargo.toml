@@ -24,6 +24,7 @@ serde_json.workspace = true
 getrandom.workspace = true
 tracing.workspace = true
 tracing-subscriber = { version = "0.3.20", default-features = false, features = ["fmt", "ansi", "registry", "std"] }
+vestige-capture.workspace = true
 vestige-connections.workspace = true
 vestige-core.workspace = true
 vestige-practices.workspace = true

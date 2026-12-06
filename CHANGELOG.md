@@ -23,7 +23,14 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
   shown in a new **Past days** card, and **remember programs seen on the internet** ("first
   time" then means first time ever). Encrypted; turning one off deletes what it kept.
 - **Expert mode** (Advanced settings): says whether Npcap or libpcap is installed and offers a
-  separate opt-in with a plain notice of what capture sees. Nothing captures yet.
+  separate opt-in with a plain notice of what capture sees. With it on, watching Traffic also
+  reads packet headers through the person's own library (loaded only then, unloaded at Stop):
+  data per program on Windows, a name next to each server (from DNS answers), and a "Packet
+  capture" card with counts. Memory only; no packet content is kept; nothing is saved or sent.
+  Usually needs admin rights, which Vestige never asks for. Not yet tried with a real
+  library.
+- Demo mode shows **Demo: made-up data** in the top bar, and Traffic's demo includes made-up
+  packets read by the same code.
 
 ### Owner's decisions after the polish pass
 - English says "leak" everywhere ("Number of leaks", "Leak data: XposedOrNot").

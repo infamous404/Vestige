@@ -134,7 +134,8 @@ marked "not yet confirmed on a real Linux machine" in this design and in the dec
 
 ## 2. Dependencies and `unsafe`
 
-No `unsafe` in Vestige code. No new system driver, no capture library.
+No `unsafe` in Vestige code outside `app/webview2` and `crates/capture` (expert mode, section
+13.2). No new system driver; no capture library shipped.
 
 | Need | Option | Status |
 |---|---|---|
@@ -142,7 +143,7 @@ No `unsafe` in Vestige code. No new system driver, no capture library.
 | Computer total, Windows | `sysinfo` `network` feature (same =0.40.1) | **Approved (owner, 2026-12-05)**, on condition that `cargo tree` shows no new crate. |
 | Per-program "used today", Windows | `windows` 0.62, features already enabled | **Spike done: not usable** (section 1.1). |
 | Firewall state and rules, Windows | registry, read-only (`windows-registry` =0.6.1) | **Approved (owner, 2026-12-06); built.** Already compiled into Vestige (through `reqwest` → `hyper-util`): `cargo tree` added `windows-registry`, `windows-result` and `windows-strings` under `vestige-connections` only, all already in the lock; `cargo deny` and `cargo audit` pass. Safe API, MIT OR Apache-2.0; keys opened read-only. |
-| Packet capture (expert mode) | see section 13 | **Proposal written, waiting for the owner.** No capture code. |
+| Packet capture (expert mode) | `libloading` =0.9.1 in `crates/capture`, own parsers (section 13) | **Approved (owner, 2026-12-06); built.** The lock gains `libloading` 0.9.1 only (its `cfg-if` and `windows-link` were already there); `cargo deny` and `cargo audit` pass. |
 | Firewall state, Linux | configuration files, standard library only | No dependency. |
 | Timeline graph | inline SVG in Leptos, like the Past checks chart | No dependency. |
 
@@ -393,8 +394,7 @@ and the French typography test. Activity words always come with a shape, never c
 5. **Opt-ins** (after review): daily summary saving with retention, "first time on the
    internet" memory. **Built 2026-12-06** (section 3; "Past days" card on the Traffic tab).
 6. **Expert mode** (after review, own dependency review and the owner's approval): section 13.
-   **Detection and opt-in built 2026-12-06; capture crates proposed (section 13.1), waiting
-   for the owner.**
+   **Built 2026-12-06** (section 13.2): detection, opt-in, run-time loading, own parsers.
 
 ## 11. Questions for the owner (answered 2026-12-05)
 
@@ -446,7 +446,7 @@ Wording: "The firewall decides which connections are allowed. Vestige only reads
 it never changes them." / « Le pare-feu décide quelles connexions sont permises. Vestige lit
 seulement ses réglages ; il ne les change jamais. »
 
-## 13. Expert mode: packet-level detail (detection and opt-in built 2026-12-06; capture waits for the owner)
+## 13. Expert mode: packet-level detail (built 2026-12-06)
 
 - **Never bundled, never installed by Vestige.** Vestige only detects a capture library that the
   person installed: Npcap on Windows (its licence forbids redistribution), libpcap on Linux.
@@ -463,13 +463,11 @@ seulement ses réglages ; il ne les change jamais. »
   the answers the computer already receives, so no new lookup) in place of reverse DNS.
 - **What it never does:** no packet contents beyond headers and DNS answers, no saving of
   packets, no export of captures, no capture of other devices' traffic on purpose.
-- **Dependencies:** a Rust binding to the capture library (for example the `pcap` crate) would be
-  a new dependency, loaded at run time only when present; reviewed with licence, maintenance,
-  advisories and `unsafe` use before anything is built, and only with the owner's approval.
-- **Tests planned:** detection with fake library folders; packet parsing on recorded fake
-  packets built in the tests; the opt-in gate (no capture without it); memory-only.
+- **Dependencies:** `libloading` =0.9.1 only (owner's choice, section 13.1), with Vestige's own
+  parsers.
+- **Tests:** see section 13.2.
 
-### 13.1 Capture crates: proposal (2026-12-06, waiting for the owner)
+### 13.1 Capture crates: proposal (2026-12-06; the owner chose `libloading` and own parsers)
 
 Checked in a scratch project outside the repository (nothing added to Vestige's
 `Cargo.lock`), with Vestige's `deny.toml`: `cargo deny check` passes (advisories, bans,
@@ -491,3 +489,53 @@ outside Vestige but needs the SDK at build time, a delay-load linker setting on 
 hard libpcap dependency on Linux. Either way: capture usually needs admin rights (Npcap's
 admin-only mode, or `CAP_NET_RAW` on Linux); Vestige never asks for them itself.
 
+### 13.2 What was built (2026-12-06)
+
+Owner's rules: `unsafe` only in `crates/capture`, as small as possible, each block commented;
+the library loaded only after the opt-in, from the standard install path, unloaded when
+capture stops; metadata only; parsers that reject malformed input without panicking.
+
+- **Crate `vestige-capture`.** `src/pcap.rs` is the only file with `unsafe`: 8 blocks at most
+  (guard), of which 7 compile on each system: loading (Windows or Linux), reading six function
+  addresses, listing adapters, opening one, reading a packet, closing. Each has a `// SAFETY:`
+  comment; the crate denies `unsafe` by default and `undocumented_unsafe_blocks`. `packet.rs`,
+  `dns.rs`, `tally.rs` and `recorded.rs` start with `#![forbid(unsafe_code)]`. Guards
+  `unsafe_code_is_forbidden_everywhere_but_the_two_approved_files` (with a text scan of every
+  `.rs` file) and `capture_loads_the_library_only_after_the_opt_in_while_watching`.
+- **Loading.** `vestige_connections::capture::library()` finds the file: Windows
+  `<Windows folder>\System32\Npcap\wpcap.dll`, with the Windows folder read from the registry
+  (not from the `SystemRoot` variable); Linux `libpcap.so.1` or `.so.0.8` in the system library
+  folders. `vestige_capture::run` loads it only if the path is absolute, an existing file and
+  one of those names; Windows loads it with the DLL's own folder and System32 as the only
+  search places (Npcap's `Packet.dll` sits beside `wpcap.dll`), never the current folder or
+  `PATH`. It runs only while watching Traffic with the opt-in on, never in demo mode. Every way
+  watching ends (Stop, leaving, demo mode, Delete all, the time limit, a failed reading) tells
+  it to stop; a read waits at most 0.5 s; it then closes the capture and unloads the library.
+- **What is read.** One adapter on Windows (the first connected one with an IPv4 address that
+  is not loopback); `any` on Linux. Not promiscuous. The library keeps at most 600 bytes of a
+  packet (headers and a usual DNS answer); Vestige reads the link, IP, TCP and UDP headers,
+  and the payload of UDP packets from port 53 only. Out of them come bytes per TCP connection
+  (matched to the connection table by this computer's port and the server's address and
+  port), totals (UDP included), and names from DNS answers (the name asked for, plain host
+  names only). Limits: 20,000 connections, 4,000 names. Memory only; nothing written, logged
+  or sent. The library's error text is never shown or logged (it can name the adapter).
+- **What it adds.** Windows: bytes per program and per server while capture runs. Both: a name
+  next to each server, and an Advanced "Packet capture" card (state, packets, bytes, names).
+  Simple says only "Packet capture is on (expert mode)".
+- **Honest notes in the app.** Capture usually needs admin rights; with Npcap the install
+  option "Restrict Npcap driver's access to Administrators only" decides it, and Vestige never
+  asks for them; a failed open says so. Names come from DNS answers and can be wrong (DNS over
+  HTTPS hides them). Windows: one adapter.
+- **Tests.** Parsers: every link type, VLAN tags, every truncation of real frames, oversized
+  and inconsistent lengths, IPv6 extension chains, 200,000 random frames and 50,000 changed
+  real frames (own xorshift generator, no new dependency). DNS: compression loops, forward
+  pointers, chains over 16 jumps, names over 253 characters, odd characters, every
+  truncation, 100,000 random messages. Counters: direction, limits, names only from answers
+  received, the demo through the real parsers into the Watch. Loader: adapter choice,
+  `sockaddr` reading, a missing library, path checks. Flow test
+  `capture_runs_only_with_the_opt_in_while_watching_and_keeps_counts_only` (a fake capture
+  source, never a library). Demo mode feeds made-up packets (documentation addresses,
+  `example.*` names) through the same parsers, so the real window shows every part.
+- **Not verified:** the real library was never loaded (Npcap is not installed on the
+  development computer; the real window was tested with made-up packets in demo mode).
+  Loading libpcap is on the Linux VM session list.

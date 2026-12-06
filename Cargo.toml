@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/core",
+    "crates/capture",
     "crates/connections",
     "crates/dbip-data",
     "crates/phone",
@@ -34,6 +35,7 @@ publish = false
 
 [workspace.dependencies]
 # Internal crates
+vestige-capture = { path = "crates/capture" }
 vestige-clean = { path = "crates/clean" }
 vestige-clipboard = { path = "crates/clipboard" }
 vestige-connections = { path = "crates/connections" }

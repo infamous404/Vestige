@@ -103,6 +103,7 @@ pub(crate) fn snapshot_with(
                         process: process(&socket.associated_pids),
                         remote: tcp.remote_addr,
                         remote_port: tcp.remote_port,
+                        local_port: tcp.local_port,
                         socket: socket_id(
                             (tcp.local_addr, tcp.local_port),
                             (tcp.remote_addr, tcp.remote_port),

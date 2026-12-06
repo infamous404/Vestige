@@ -55,6 +55,8 @@ struct Flow {
     opened: Arc<std::sync::Mutex<Vec<String>>>,
     /// How many times this computer was read (connection table or Wi-Fi state).
     computer_reads: Arc<std::sync::atomic::AtomicUsize>,
+    /// Packet capture runs (expert mode): [started, running now].
+    capture_runs: Arc<[std::sync::atomic::AtomicUsize; 2]>,
     clipboard: Arc<FakeClipboard>,
     server: MockServer,
     app: tauri::App<MockRuntime>,
@@ -112,6 +114,10 @@ impl Flow {
         let clipboard = Arc::new(FakeClipboard::default());
         let opened = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
         let computer_reads = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let capture_runs = Arc::new([
+            std::sync::atomic::AtomicUsize::new(0),
+            std::sync::atomic::AtomicUsize::new(0),
+        ]);
         let wiring = Wiring {
             lookup: local(HttpConfig::default()),
             xposedornot: Some(base.clone()),
@@ -175,6 +181,10 @@ impl Flow {
                         })
                             as crate::commands_traffic::Reader)
                     }),
+                    capture: {
+                        let runs = capture_runs.clone();
+                        Arc::new(move |stop, tally| fake_capture(&runs, stop, tally))
+                    },
                     every: Duration::from_millis(20),
                     limit: Duration::from_millis(1_500),
                 }
@@ -191,6 +201,7 @@ impl Flow {
             tmp,
             opened,
             computer_reads,
+            capture_runs,
             clipboard,
             server,
             app,
@@ -2109,4 +2120,114 @@ async fn traffic_opt_ins_are_off_by_default_save_summaries_only_and_off_deletes(
         (0, false)
     );
     assert_eq!(rows(), (Vec::new(), Vec::new()));
+}
+
+/// Stands in for the user's capture library in the tests (none is ever loaded here): made-up
+/// packets through the real parsers and counters, every 20 ms, until told to stop. Counts its
+/// runs so the tests see when capture starts and ends.
+fn fake_capture(
+    runs: &[std::sync::atomic::AtomicUsize; 2],
+    stop: &std::sync::atomic::AtomicBool,
+    tally: &std::sync::Mutex<vestige_capture::Tally>,
+) {
+    use std::sync::atomic::Ordering::SeqCst;
+    use vestige_core::traffic::CaptureState;
+    runs[0].fetch_add(1, SeqCst);
+    runs[1].fetch_add(1, SeqCst);
+    {
+        let mut t = tally.lock().unwrap();
+        t.set_local(vestige_capture::recorded::local());
+        t.set_state(CaptureState::Running);
+    }
+    let mut tick = 0;
+    while !stop.load(SeqCst) {
+        let sample =
+            vestige_core::traffic::demo_sample(vestige_core::connections::Os::Linux, tick, 0);
+        {
+            let mut t = tally.lock().unwrap();
+            for f in vestige_capture::recorded::demo(&sample, tick) {
+                t.add(f.link, &f.bytes);
+            }
+        }
+        tick += 1;
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    runs[1].fetch_sub(1, SeqCst);
+}
+
+/// Expert mode: capture runs only while watching with the opt-in on, ends with Stop and the
+/// time limit (the library is unloaded then), never runs in demo mode (made-up packets
+/// instead), keeps counts and names only, and sends nothing.
+#[tokio::test]
+async fn capture_runs_only_with_the_opt_in_while_watching_and_keeps_counts_only() {
+    use crate::commands_traffic::{traffic_start, traffic_status, traffic_stop};
+    use std::sync::atomic::Ordering::SeqCst;
+    use vestige_core::traffic::CaptureState;
+    use vestige_ipc::TrafficSince;
+
+    let flow = Flow::start().await;
+    let started = || flow.capture_runs[0].load(SeqCst);
+    let running = || flow.capture_runs[1].load(SeqCst);
+    let ledger_before = data::get_ledger(flow.state()).entries.len();
+    let view = || {
+        traffic_status(flow.state(), TrafficSince { revision: 0 })
+            .unwrap()
+            .view
+    };
+
+    // Off by default: watching captures nothing.
+    traffic_start(flow.state()).unwrap();
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert_eq!(started(), 0);
+    assert!(view().unwrap().capture.is_none());
+    traffic_stop(flow.state()).unwrap();
+
+    // The opt-in, set in storage here (this computer may have no library to pass the check).
+    // On its own it starts nothing.
+    crate::commands::with_db(&flow.state(), |db| {
+        crate::commands::save(db, vestige_storage::SettingKey::TrafficCapture, "true")
+    })
+    .unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(started(), 0, "the opt-in alone captures nothing");
+
+    traffic_start(flow.state()).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!((started(), running()), (1, 1));
+    let v = view().unwrap();
+    let c = v.capture.unwrap();
+    assert_eq!(c.state, CaptureState::Running);
+    assert!(c.packets > 0 && c.received > 0 && c.names == 7 && !c.recorded);
+    assert!(
+        v.programs
+            .iter()
+            .flat_map(|p| &p.servers)
+            .any(|s| s.name.as_deref() == Some("www.example.com"))
+    );
+
+    // Stop ends capture; nothing captured is kept.
+    traffic_stop(flow.state()).unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(running(), 0, "Stop ends capture and unloads the library");
+    assert!(view().is_none());
+
+    // The time limit ends it too.
+    traffic_start(flow.state()).unwrap();
+    tokio::time::sleep(Duration::from_millis(1_800)).await;
+    assert_eq!((started(), running()), (2, 0));
+
+    // Demo mode never runs capture: made-up packets through the same parsers.
+    cmd::set_demo(flow.state(), SetFlag { enabled: true }).unwrap();
+    traffic_start(flow.state()).unwrap();
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert_eq!(started(), 2);
+    assert!(
+        view()
+            .unwrap()
+            .capture
+            .is_some_and(|c| c.recorded && c.names == 7)
+    );
+    traffic_stop(flow.state()).unwrap();
+
+    assert_eq!(data::get_ledger(flow.state()).entries.len(), ledger_before);
 }

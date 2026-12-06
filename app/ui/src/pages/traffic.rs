@@ -513,8 +513,10 @@ fn server_view(
             ("last", date_time(s.last_seen, locale)),
         ],
     );
+    let name = s.name.clone();
     view! {
         <li>
+            {name.map(|n| view! { <strong class="server-name">{n}</strong> " · " })}
             <span class="mono">{addr}</span>
             " · "
             {place_text(tr, s.place.as_ref())}
@@ -525,6 +527,40 @@ fn server_view(
                 {data.map(|d| format!(" · {d}"))}
             </span>
         </li>
+    }
+}
+
+/// Expert mode: where packet capture stands, as counts (Advanced).
+fn capture_card(tr: Tr, c: vestige_core::traffic::CaptureView, os: Os) -> impl IntoView + use<> {
+    use vestige_core::traffic::CaptureState;
+    let state = match c.state {
+        CaptureState::Starting => Some("traffic-capture-starting"),
+        CaptureState::Running => None,
+        CaptureState::NotLoaded => Some("traffic-capture-not-loaded"),
+        CaptureState::NoAdapter => Some("traffic-capture-no-adapter"),
+        CaptureState::NeedsRights => Some("traffic-capture-needs-rights"),
+        CaptureState::Failed => Some("traffic-capture-failed"),
+    };
+    let running = c.state == CaptureState::Running;
+    view! {
+        <section class="card" aria-labelledby="traffic-capture-title">
+            <h2 id="traffic-capture-title">{tr.t("traffic-capture-title")}</h2>
+            {c.recorded.then(|| view! { <p class="banner banner-info" role="note">{tr.t("traffic-capture-recorded")}</p> })}
+            {state.map(|id| view! { <p>{tr.t(id)}</p> })}
+            {running.then(|| view! {
+                <p>{tr.t_counts("traffic-capture-packets", &[("count", c.packets)])}</p>
+                <p>
+                    {tr.t_strings(
+                        "traffic-capture-data",
+                        &[("received", size(tr, c.received)), ("sent", size(tr, c.sent))],
+                    )}
+                </p>
+                <p>{tr.t_counts("traffic-capture-names", &[("count", u64::from(c.names))])}</p>
+            })}
+            <p class="subtle">{tr.t("traffic-capture-sees")}</p>
+            <p class="subtle">{tr.t("traffic-capture-names-note")}</p>
+            {(os == Os::Windows).then(|| view! { <p class="subtle">{tr.t("traffic-capture-windows")}</p> })}
+        </section>
     }
 }
 
@@ -576,6 +612,7 @@ fn watching_view(tr: Tr, s: TrafficState, advanced: Signal<bool>) -> impl IntoVi
     let bytes = Memo::new(move |_| pick(|v| v.bytes_per_program));
     let demo = Memo::new(move |_| pick(|v| v.demo));
     let capped = Memo::new(move |_| pick(|v| v.capped));
+    let capture = Memo::new(move |_| s.view.with(|v| v.as_ref().and_then(|v| v.capture)));
     let overview = Memo::new(move |_| {
         s.view
             .with(|v| v.as_ref().map(|v| v.overview).unwrap_or_default())
@@ -682,7 +719,16 @@ fn watching_view(tr: Tr, s: TrafficState, advanced: Signal<bool>) -> impl IntoVi
             <AdvancedOnly>
                 <p class="subtle">{move || tr.t("traffic-total-note")}</p>
             </AdvancedOnly>
+            {move || {
+                capture
+                    .get()
+                    .filter(|c| !c.recorded)
+                    .map(|_| view! { <p class="subtle">{tr.t("traffic-capture-on")}</p> })
+            }}
         </section>
+        <AdvancedOnly>
+            {move || capture.get().map(|c| capture_card(tr, c, os.get()))}
+        </AdvancedOnly>
         <section class="card" aria-labelledby="traffic-programs-title">
             <h2 id="traffic-programs-title">{move || tr.t("traffic-programs-title")}</h2>
             <Show
