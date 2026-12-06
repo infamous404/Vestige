@@ -16,8 +16,14 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 - Windows shows activity (open and new connections); bytes per program need admin rights.
   Linux counts bytes per program (TCP), not yet confirmed on a real Linux machine.
 - New **Firewall** tab, read-only: the firewall's state and rules in plain words. Linux: ufw,
-  firewalld and nftables settings; what needs admin rights is said. Windows: waiting for the
-  approval of the registry reader.
+  firewalld and nftables settings; what needs admin rights is said. Windows: on or off per
+  network type and the allowed programs, read from the registry without admin rights.
+- Two Traffic opt-ins, off by default: **save a summary per day** (7, 30 or 90 days; program
+  name, data on Linux, new connections, number of servers, countries; never addresses or times)
+  shown in a new **Past days** card, and **remember programs seen on the internet** ("first
+  time" then means first time ever). Encrypted; turning one off deletes what it kept.
+- **Expert mode** (Advanced settings): says whether Npcap or libpcap is installed and offers a
+  separate opt-in with a plain notice of what capture sees. Nothing captures yet.
 
 ### Owner's decisions after the polish pass
 - English says "leak" everywhere ("Number of leaks", "Leak data: XposedOrNot").

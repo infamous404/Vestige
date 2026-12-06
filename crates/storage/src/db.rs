@@ -27,7 +27,7 @@ pub const DB_FILE: &str = "vestige.db";
 pub const LOCK_FILE: &str = "vestige.lock";
 
 /// Latest schema version (SQLite `user_version`).
-const SCHEMA_VERSION: i64 = 5;
+const SCHEMA_VERSION: i64 = 6;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StorageError {
@@ -96,6 +96,13 @@ pub enum SettingKey {
     /// Phone steps the user added with "Add to my plan": step ids only (`pin,dncl`), never a
     /// number.
     PlanPhoneSteps,
+    /// Traffic: days a daily summary per program is kept (`7`, `30`, `90`); missing or `0` =
+    /// nothing is saved (opt-in).
+    TrafficKeepDays,
+    /// Traffic: remember the names of programs seen on the internet (opt-in).
+    TrafficRemember,
+    /// Traffic expert mode: the separate capture opt-in (off by default; nothing captures yet).
+    TrafficCapture,
 }
 
 impl SettingKey {
@@ -118,6 +125,9 @@ impl SettingKey {
             Self::ComputerReadOnOpen => "conn.read_on_open",
             Self::PlanPasswordStep => "plan.password_step",
             Self::PlanPhoneSteps => "plan.phone_steps",
+            Self::TrafficKeepDays => "traffic.keep_days",
+            Self::TrafficRemember => "traffic.remember_programs",
+            Self::TrafficCapture => "traffic.capture",
         }
     }
 }
@@ -434,6 +444,24 @@ fn migrate(conn: &Connection) -> Result<(), StorageError> {
                  added_at         INTEGER NOT NULL
              ) STRICT;
              PRAGMA user_version = 5;
+             COMMIT;",
+        )?;
+    }
+    if version < 6 {
+        // Traffic opt-ins: a daily summary per program (JSON: never an address, port or time of
+        // day) and the names of programs seen on the internet.
+        conn.execute_batch(
+            "BEGIN;
+             CREATE TABLE traffic_days (
+                 day          TEXT NOT NULL,
+                 program      TEXT NOT NULL,
+                 summary_json TEXT NOT NULL,
+                 PRIMARY KEY (day, program)
+             ) STRICT;
+             CREATE TABLE traffic_known (
+                 program TEXT PRIMARY KEY
+             ) STRICT;
+             PRAGMA user_version = 6;
              COMMIT;",
         )?;
     }

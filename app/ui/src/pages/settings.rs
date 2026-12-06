@@ -88,6 +88,7 @@ pub(crate) fn Settings() -> impl IntoView {
                 "host-sites" => ipc::set_username_host_sites(enabled).await,
                 "bigger" => ipc::set_bigger_text(enabled).await,
                 "computer-remember" => ipc::set_computer_read_on_open(enabled).await,
+                "traffic-remember" => ipc::set_traffic_remember(enabled).await,
                 _ => ipc::set_demo(enabled).await,
             };
             match updated {
@@ -99,6 +100,36 @@ pub(crate) fn Settings() -> impl IntoView {
                 }
             }
         });
+    };
+    let keep_button = move |days: u32| {
+        let on = move || status.get().is_some_and(|s| s.traffic_keep_days == days);
+        view! {
+            <button
+                type="button"
+                class="seg-btn"
+                class:active=on
+                aria-pressed=move || on().to_string()
+                on:click=move |_| {
+                    spawn_local(async move {
+                        match ipc::set_traffic_keep_days(days).await {
+                            Ok(new_status) => status.set(Some(new_status)),
+                            Err(_) => {
+                                errors.save_failed();
+                                status.update(|_| ());
+                            }
+                        }
+                    });
+                }
+            >
+                {move || {
+                    if days == 0 {
+                        tr.t("settings-traffic-keep-off")
+                    } else {
+                        tr.t_counts("settings-traffic-keep-days", &[("count", u64::from(days))])
+                    }
+                }}
+            </button>
+        }
     };
     let switch = move |which: &'static str,
                        title_key: &'static str,
@@ -230,6 +261,39 @@ pub(crate) fn Settings() -> impl IntoView {
             </section>
             </AdvancedOrWhileOn>
 
+            // Traffic opt-ins (docs/design/traffic.md section 3): off by default, visible in
+            // Simple while on, so they can always be turned off here.
+            <AdvancedOrWhileOn on=Signal::derive(move || {
+                status.get().is_some_and(|s| s.traffic_keep_days > 0 || s.traffic_remember)
+            })>
+            <section class="card" aria-labelledby="traffic-settings-title">
+                <h2 id="traffic-settings-title">{move || tr.t("settings-traffic")}</h2>
+                <div class="settings-row">
+                    <div class="label">
+                        <strong id="traffic-keep-title">{move || tr.t("settings-traffic-keep")}</strong>
+                        <span>{move || tr.t("settings-traffic-keep-help")}</span>
+                    </div>
+                    <div
+                        class="segmented"
+                        role="group"
+                        aria-label=move || tr.t("settings-traffic-keep-label")
+                    >
+                        {[0_u32, 7, 30, 90].map(keep_button)}
+                    </div>
+                </div>
+                {switch(
+                    "traffic-remember",
+                    "settings-traffic-remember",
+                    "settings-traffic-remember-help",
+                    |s| s.as_ref().is_some_and(|s| s.traffic_remember),
+                )}
+                <p class="subtle">{move || tr.t("settings-traffic-remember-note")}</p>
+            </section>
+            </AdvancedOrWhileOn>
+            <AdvancedOnly>
+                <CaptureCard />
+            </AdvancedOnly>
+
             <AdvancedOrWhileOn on=Signal::derive(move || {
                 status.get().is_some_and(|s| s.username_host_sites)
             })>
@@ -293,6 +357,68 @@ pub(crate) fn Settings() -> impl IntoView {
             </section>
             </Show>
         </PageFrame>
+    }
+}
+
+/// Expert mode (docs/design/traffic.md section 13): says whether the person installed a
+/// capture library (a file check, nothing loaded) and offers the separate opt-in. Nothing
+/// captures yet: the capture code waits for the owner's choice of crate.
+#[component]
+fn CaptureCard() -> impl IntoView {
+    let tr = use_tr();
+    let StatusCtx(status) = expect_context::<StatusCtx>();
+    let errors = Errors::get();
+    let library = RwSignal::new(None);
+    spawn_local(async move { library.set(ipc::capture_library().await.ok().flatten()) });
+    let found = move || library.get();
+    let set = move |enabled: bool| {
+        spawn_local(async move {
+            match ipc::set_traffic_capture(enabled).await {
+                Ok(new_status) => status.set(Some(new_status)),
+                Err(_) => {
+                    errors.save_failed();
+                    status.update(|_| ());
+                }
+            }
+        });
+    };
+    view! {
+        <section class="card" aria-labelledby="capture-title">
+            <h2 id="capture-title">{move || tr.t("settings-capture-title")}</h2>
+            <p>
+                {move || {
+                    tr.t(match found() {
+                        Some(vestige_core::traffic::CaptureLibrary::Npcap) => "settings-capture-npcap",
+                        Some(vestige_core::traffic::CaptureLibrary::Libpcap) => "settings-capture-libpcap",
+                        None => "settings-capture-missing",
+                    })
+                }}
+            </p>
+            <p class="banner banner-warning" role="note">
+                {icon(Icon::Warning)}
+                <span>{move || tr.t("settings-capture-notice")}</span>
+            </p>
+            <div class="settings-row">
+                <div class="label">
+                    <strong id="switch-capture">{move || tr.t("settings-capture")}</strong>
+                    <span id="switch-capture-help">{move || tr.t("settings-capture-help")}</span>
+                </div>
+                <label class="switch">
+                    <input
+                        type="checkbox"
+                        role="switch"
+                        aria-labelledby="switch-capture"
+                        aria-describedby="switch-capture-help"
+                        prop:disabled=move || found().is_none()
+                        prop:checked=move || status.get().is_some_and(|s| s.traffic_capture)
+                        on:change=move |ev| set(event_target_checked(&ev))
+                    />
+                    <span class="switch-track" aria-hidden="true"></span>
+                </label>
+            </div>
+            <p class="subtle">{move || tr.t("settings-capture-admin")}</p>
+            <p class="subtle">{move || tr.t("settings-capture-later")}</p>
+        </section>
     }
 }
 

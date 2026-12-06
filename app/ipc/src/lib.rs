@@ -92,6 +92,18 @@ pub mod cmd {
     pub const TRAFFIC_STOP: &str = "traffic_stop";
     /// Traffic: the state, and the view when it changed. Payload [`super::TrafficSince`].
     pub const TRAFFIC_STATUS: &str = "traffic_status";
+    /// Traffic opt-in: keep a daily summary per program for 7, 30 or 90 days, or 0 = off
+    /// (turning it off deletes every saved day). Payload [`super::SetDays`].
+    pub const SET_TRAFFIC_KEEP_DAYS: &str = "set_traffic_keep_days";
+    /// Traffic opt-in: remember program names ("first time on the internet"); off deletes them.
+    pub const SET_TRAFFIC_REMEMBER: &str = "set_traffic_remember";
+    /// Traffic: the saved days, newest first ([`super::TrafficDays`]).
+    pub const TRAFFIC_DAYS: &str = "traffic_days";
+    /// Expert mode: is Npcap (Windows) or libpcap (Linux) installed? Checks that the library
+    /// file exists; loads nothing.
+    pub const CAPTURE_LIBRARY: &str = "capture_library";
+    /// Expert mode: the separate capture opt-in (refused when no library is installed).
+    pub const SET_TRAFFIC_CAPTURE: &str = "set_traffic_capture";
     /// Firewall tab: reads the firewall's settings once, after a click (never changes them).
     pub const FIREWALL_STATUS: &str = "firewall_status";
     pub const BEST_PRACTICES: &str = "best_practices";
@@ -257,6 +269,15 @@ pub struct AppStatus {
     /// My computer reads as soon as its page opens ("Remember my choice"; off by default).
     #[serde(default)]
     pub computer_read_on_open: bool,
+    /// Traffic: days a daily summary is kept; 0 = off (default).
+    #[serde(default)]
+    pub traffic_keep_days: u32,
+    /// Traffic: program names remembered (off by default).
+    #[serde(default)]
+    pub traffic_remember: bool,
+    /// Traffic expert mode: capture opt-in (off by default).
+    #[serde(default)]
+    pub traffic_capture: bool,
     /// Where this system keeps Vestige's keys, so the window names it correctly.
     #[serde(default)]
     pub keychain: Keychain,
@@ -427,6 +448,9 @@ mod tests {
             display_chosen: true,
             bigger_text: false,
             computer_read_on_open: false,
+            traffic_keep_days: 0,
+            traffic_remember: false,
+            traffic_capture: false,
             keychain: Keychain::default(),
         };
         let json = serde_json::to_string(&status).unwrap();
@@ -853,6 +877,20 @@ pub struct CleanResult {
     /// The copy read again (nothing removable is left).
     pub after: Vec<vestige_core::clean::Finding>,
     pub problem: Option<vestige_core::clean::CleanProblem>,
+}
+
+/// Payload of [`cmd::SET_TRAFFIC_KEEP_DAYS`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SetDays {
+    pub days: u32,
+}
+
+/// Answer of [`cmd::TRAFFIC_DAYS`].
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrafficDays {
+    pub days: Vec<vestige_core::traffic::SavedDay>,
+    /// Demo mode: made-up days.
+    pub demo: bool,
 }
 
 /// Payload of [`cmd::TRAFFIC_STATUS`]: the revision the page already shows.

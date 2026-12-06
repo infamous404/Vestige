@@ -273,7 +273,13 @@ fn report_view(
                                             .map(|r| {
                                                 view! {
                                                     <li class:muted=!r.active>
-                                                        <strong>{r.name.clone()}</strong>
+                                                        <strong>
+                                                            {if r.name.is_empty() {
+                                                                tr.t("firewall-rule-windows")
+                                                            } else {
+                                                                r.name.clone()
+                                                            }}
+                                                        </strong>
                                                         <br />
                                                         <span class="subtle">{rule_line(tr, &r)}</span>
                                                     </li>

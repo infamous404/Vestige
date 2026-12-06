@@ -1995,3 +1995,118 @@ async fn traffic_reads_only_while_watching_and_sends_nothing() {
     // This feature never sends a request.
     assert_eq!(data::get_ledger(flow.state()).entries.len(), ledger_before);
 }
+
+#[tokio::test]
+async fn traffic_opt_ins_are_off_by_default_save_summaries_only_and_off_deletes() {
+    use crate::commands_traffic::{
+        capture_library, set_traffic_capture, set_traffic_keep_days, set_traffic_remember,
+        traffic_days, traffic_start, traffic_status, traffic_stop,
+    };
+    use vestige_ipc::{SetDays, TrafficSince, TrafficStop};
+
+    let flow = Flow::start().await;
+    let rows = || {
+        crate::commands::with_db(&flow.state(), |db| {
+            Ok((db.traffic_days().unwrap(), db.traffic_known().unwrap()))
+        })
+        .unwrap()
+    };
+    let f = &flow;
+    let watch = |ms| async move {
+        traffic_start(f.state()).unwrap();
+        tokio::time::sleep(Duration::from_millis(ms)).await;
+        traffic_stop(f.state()).unwrap();
+    };
+
+    // Off by default: a watch saves nothing.
+    let status = cmd::app_status(flow.state());
+    assert_eq!(
+        (
+            status.traffic_keep_days,
+            status.traffic_remember,
+            status.traffic_capture
+        ),
+        (0, false, false)
+    );
+    watch(200).await;
+    assert_eq!(rows(), (Vec::new(), Vec::new()));
+    assert!(traffic_days(flow.state()).unwrap().days.is_empty());
+
+    // Both on: Stop adds today's summary and the program names, nothing else.
+    let status = set_traffic_keep_days(flow.state(), SetDays { days: 30 }).unwrap();
+    assert_eq!(status.traffic_keep_days, 30);
+    assert!(
+        set_traffic_remember(flow.state(), SetFlag { enabled: true })
+            .unwrap()
+            .traffic_remember
+    );
+    watch(200).await;
+    let (days, known) = rows();
+    assert!(!days.is_empty() && !known.is_empty());
+    for (_, json) in &days {
+        for never in [
+            "203.0.113",
+            "198.51.100",
+            "192.0.2",
+            ":443",
+            "socket",
+            "pid",
+            "path",
+        ] {
+            assert!(!json.contains(never), "{never} in a saved summary");
+        }
+    }
+    let saved = traffic_days(flow.state()).unwrap();
+    assert!(!saved.demo);
+    assert_eq!(saved.days.len(), 1, "one day, newest first");
+    // The memory is used: the view says so.
+    traffic_start(flow.state()).unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let view = traffic_status(flow.state(), TrafficSince { revision: 0 })
+        .unwrap()
+        .view
+        .unwrap();
+    assert!(view.overview.remembers);
+    traffic_stop(flow.state()).unwrap();
+
+    // The time limit saves too.
+    set_traffic_keep_days(flow.state(), SetDays { days: 0 }).unwrap();
+    set_traffic_keep_days(flow.state(), SetDays { days: 7 }).unwrap();
+    assert!(rows().0.is_empty(), "off deleted every day");
+    traffic_start(flow.state()).unwrap();
+    tokio::time::sleep(Duration::from_millis(1_800)).await;
+    let limit = traffic_status(flow.state(), TrafficSince { revision: 0 }).unwrap();
+    assert_eq!(limit.stopped, Some(TrafficStop::TimeLimit));
+    assert!(!rows().0.is_empty());
+
+    // Demo mode shows made-up days and saves nothing.
+    let before = rows();
+    cmd::set_demo(flow.state(), SetFlag { enabled: true }).unwrap();
+    assert!(traffic_days(flow.state()).unwrap().demo);
+    watch(150).await;
+    assert_eq!(rows(), before, "demo mode saves nothing");
+    cmd::set_demo(flow.state(), SetFlag { enabled: false }).unwrap();
+
+    // Turning a switch off deletes what it kept; an unknown number of days reads as off.
+    set_traffic_remember(flow.state(), SetFlag { enabled: false }).unwrap();
+    assert!(rows().1.is_empty());
+    let status = set_traffic_keep_days(flow.state(), SetDays { days: 12 }).unwrap();
+    assert_eq!(status.traffic_keep_days, 0);
+    assert!(rows().0.is_empty());
+
+    // Expert mode: the capture opt-in is refused without a library the user installed.
+    let refused = set_traffic_capture(flow.state(), SetFlag { enabled: true }).is_err();
+    assert_eq!(refused, capture_library().is_none());
+
+    // Delete all my data: everything off and gone.
+    set_traffic_keep_days(flow.state(), SetDays { days: 90 }).unwrap();
+    set_traffic_remember(flow.state(), SetFlag { enabled: true }).unwrap();
+    watch(150).await;
+    data::delete_all_data(flow.state(), DeleteAll { confirmed: true }).unwrap();
+    let status = cmd::app_status(flow.state());
+    assert_eq!(
+        (status.traffic_keep_days, status.traffic_remember),
+        (0, false)
+    );
+    assert_eq!(rows(), (Vec::new(), Vec::new()));
+}

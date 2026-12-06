@@ -1394,6 +1394,38 @@ traffic-limits-linux = Counted: TCP connections and the network connection. Not 
 traffic-limits-windows = On Windows, activity comes from connections: the open ones and the new ones. Data per program is not shown without admin rights.
 traffic-capped = The list is full. Vestige stopped adding programs or servers.
 traffic-memory = Kept in memory only. Stop or leaving this page erases it.
+traffic-memory-saved = Your settings also save a summary per day or program names. You can turn this off in Settings.
+traffic-first-time-ever = { $count ->
+    [one] { $count } program is new: Vestige never saw it on the internet before.
+   *[other] { $count } programs are new: Vestige never saw them on the internet before.
+}
+traffic-first-time-ever-help = Vestige never saw this program on the internet before.
+traffic-days-title = Past days
+traffic-days-help = Saved by your choice in Settings. Never addresses or times.
+traffic-days-empty = Nothing saved yet. A summary is added when you stop watching.
+traffic-day-programs = { $count ->
+    [one] { $count } program
+   *[other] { $count } programs
+}
+traffic-day-line = New connections: { $new } · Servers: { $servers }
+settings-traffic = Traffic
+settings-traffic-keep = Save a summary per day
+settings-traffic-keep-help = For each program: data used (Linux only), new connections, number of servers and countries. Never addresses or times. Encrypted on this computer. Off deletes them.
+settings-traffic-keep-label = Keep the summaries
+settings-traffic-keep-off = Off
+settings-traffic-keep-days = { $count } days
+settings-traffic-remember = Remember programs seen on the internet
+settings-traffic-remember-help = Saves program names only, so Vestige can say when a program goes online for the first time. Off deletes the names.
+settings-traffic-remember-note = Anyone who can open your Vestige data could see which programs you use.
+settings-capture-title = Expert mode: packet capture
+settings-capture-npcap = Npcap is installed on this computer.
+settings-capture-libpcap = libpcap is installed on this computer.
+settings-capture-missing = No capture library found. Vestige never installs one: expert mode needs Npcap (Windows) or libpcap (Linux), installed by you.
+settings-capture = Allow packet capture
+settings-capture-help = Off by default. Turning it on does not capture anything yet.
+settings-capture-notice = Packet capture sees every packet that goes through this computer’s network adapter. That includes the names of the sites you visit. Vestige will read only sizes, addresses, ports and DNS names. It will keep them in memory and never save or send them.
+settings-capture-admin = Capture usually needs admin rights (Npcap’s admin-only mode, or capture rights on Linux). Vestige never asks for them itself.
+settings-capture-later = Packet-level detail is not built yet. For now, Vestige only checks that the library is there.
 traffic-strip-label = Activity in the last { $seconds } seconds: busy { $busy } times, active { $active } times, quiet { $quiet } times.
 
 ## Firewall on My computer (read-only, docs/design/traffic.md section 12)
@@ -1404,7 +1436,7 @@ firewall-ask-button = Look at my firewall
 firewall-refresh = Look again
 firewall-error = Vestige could not read the firewall settings.
 firewall-title = Your firewall
-firewall-reader-missing = Vestige cannot read the Windows firewall yet. This needs one more part that is waiting for approval.
+firewall-rule-windows = Rule without a readable name
 firewall-state-on = Your firewall is on.
 firewall-state-partly = Your firewall is off for some types of network.
 firewall-state-off-public = Your firewall is off for public networks, like a café or an airport.
@@ -1414,6 +1446,7 @@ firewall-inbound = { $count ->
     [one] { $count } rule lets other devices connect to this computer.
    *[other] { $countText } rules let other devices connect to this computer.
 }
+firewall-inbound-windows = Windows adds many of these rules itself.
 firewall-inbound-help = Games, chat and file sharing often need this. Remove a rule only if you know what it is for.
 firewall-needs-admin = Some settings can only be read by an administrator. Vestige does not ask for that.
 firewall-never-changes = Vestige never changes a firewall rule.

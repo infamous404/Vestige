@@ -15,6 +15,7 @@
 
 use vestige_core::connections::{Os, Snapshot};
 
+pub mod capture;
 pub mod firewall;
 pub mod geo;
 pub mod known;

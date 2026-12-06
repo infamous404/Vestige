@@ -112,6 +112,10 @@ thread_local! {
             bigger_text: preview_flag("bigger"),
             // `#remember-computer`: My computer looks as soon as its page opens.
             computer_read_on_open: preview_flag("remember-computer"),
+            // `#traffic-saved`: both Traffic opt-ins on (30 days).
+            traffic_keep_days: if preview_flag("traffic-saved") { 30 } else { 0 },
+            traffic_remember: preview_flag("traffic-saved"),
+            traffic_capture: false,
             // `#linux` shows the Linux wording (Secret Service) for the keychain texts.
             keychain: if preview_flag("linux") {
                 vestige_ipc::Keychain::SecretService
@@ -1326,6 +1330,73 @@ pub(crate) async fn set_computer_read_on_open(enabled: bool) -> IpcResult<AppSta
     } else {
         Ok(preview(|p| {
             p.status.computer_read_on_open = enabled;
+            p.status.clone()
+        }))
+    }
+}
+
+/// Traffic opt-in: keep a daily summary (7, 30 or 90 days; 0 = off, deletes them).
+pub(crate) async fn set_traffic_keep_days(days: u32) -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(
+            cmd::SET_TRAFFIC_KEEP_DAYS,
+            Some(vestige_ipc::SetDays { days }),
+        )
+        .await
+    } else {
+        Ok(preview(|p| {
+            p.status.traffic_keep_days = days;
+            p.status.clone()
+        }))
+    }
+}
+
+/// Traffic opt-in: remember program names (off deletes them).
+pub(crate) async fn set_traffic_remember(enabled: bool) -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(cmd::SET_TRAFFIC_REMEMBER, Some(SetFlag { enabled })).await
+    } else {
+        Ok(preview(|p| {
+            p.status.traffic_remember = enabled;
+            p.status.clone()
+        }))
+    }
+}
+
+/// Traffic: the saved days, newest first (made-up ones in the preview).
+pub(crate) async fn traffic_days() -> IpcResult<vestige_ipc::TrafficDays> {
+    if in_tauri() {
+        call(cmd::TRAFFIC_DAYS, None::<()>).await
+    } else {
+        Ok(vestige_ipc::TrafficDays {
+            days: vestige_core::traffic::demo_days(preview_os()),
+            demo: true,
+        })
+    }
+}
+
+/// Expert mode: the capture library the user installed (`#capture` in the preview).
+pub(crate) async fn capture_library() -> IpcResult<Option<vestige_core::traffic::CaptureLibrary>> {
+    if in_tauri() {
+        call(cmd::CAPTURE_LIBRARY, None::<()>).await
+    } else {
+        Ok(preview_flag("capture").then(|| {
+            if preview_os() == vestige_core::connections::Os::Linux {
+                vestige_core::traffic::CaptureLibrary::Libpcap
+            } else {
+                vestige_core::traffic::CaptureLibrary::Npcap
+            }
+        }))
+    }
+}
+
+/// Expert mode: the separate capture opt-in (refused without a library).
+pub(crate) async fn set_traffic_capture(enabled: bool) -> IpcResult<AppStatus> {
+    if in_tauri() {
+        call(cmd::SET_TRAFFIC_CAPTURE, Some(SetFlag { enabled })).await
+    } else {
+        Ok(preview(|p| {
+            p.status.traffic_capture = enabled && preview_flag("capture");
             p.status.clone()
         }))
     }

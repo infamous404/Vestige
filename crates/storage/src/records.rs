@@ -129,6 +129,70 @@ impl Database {
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
+    // ----- Traffic (opt-ins) -----
+
+    /// One program's saved summary for one day (`YYYY-MM-DD`), as JSON.
+    pub fn traffic_day(&self, day: &str, program: &str) -> Result<Option<String>, StorageError> {
+        Ok(self
+            .conn()
+            .query_row(
+                "SELECT summary_json FROM traffic_days WHERE day = ?1 AND program = ?2",
+                params![day, program],
+                |row| row.get(0),
+            )
+            .optional()?)
+    }
+
+    pub fn put_traffic_day(
+        &self,
+        day: &str,
+        program: &str,
+        json: &str,
+    ) -> Result<(), StorageError> {
+        self.conn().execute(
+            "INSERT OR REPLACE INTO traffic_days (day, program, summary_json) VALUES (?1, ?2, ?3)",
+            params![day, program, json],
+        )?;
+        Ok(())
+    }
+
+    /// Every saved summary as `(day, JSON)`, newest day first.
+    pub fn traffic_days(&self) -> Result<Vec<(String, String)>, StorageError> {
+        let conn = self.conn();
+        let mut statement =
+            conn.prepare("SELECT day, summary_json FROM traffic_days ORDER BY day DESC, program")?;
+        let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Deletes the days before `day` (`YYYY-MM-DD`; retention). Returns how many rows.
+    pub fn prune_traffic_days(&self, day: &str) -> Result<usize, StorageError> {
+        Ok(self
+            .conn()
+            .execute("DELETE FROM traffic_days WHERE day < ?1", params![day])?)
+    }
+
+    pub fn clear_traffic_days(&self) -> Result<usize, StorageError> {
+        Ok(self.conn().execute("DELETE FROM traffic_days", [])?)
+    }
+
+    /// Names of programs seen on the internet (opt-in memory).
+    pub fn traffic_known(&self) -> Result<Vec<String>, StorageError> {
+        self.list("SELECT program FROM traffic_known ORDER BY program")
+    }
+
+    pub fn add_traffic_known(&self, program: &str) -> Result<(), StorageError> {
+        self.conn().execute(
+            "INSERT OR IGNORE INTO traffic_known (program) VALUES (?1)",
+            params![program],
+        )?;
+        Ok(())
+    }
+
+    pub fn clear_traffic_known(&self) -> Result<usize, StorageError> {
+        Ok(self.conn().execute("DELETE FROM traffic_known", [])?)
+    }
+
     // ----- Latest result and history -----
 
     /// Saves the latest full result (one row: the previous one is replaced). This is the only
@@ -429,6 +493,7 @@ mod tests {
             db.conn()
                 .execute_batch(
                     "DROP TABLE latest_result; DROP TABLE history; DROP TABLE profile_phones;
+                     DROP TABLE traffic_days; DROP TABLE traffic_known;
                      INSERT INTO scans (scanned_at, score, level, weights_version, result_json)
                          VALUES (100, 20, 'low', 3, '{\"n\":1}'), (200, 82, 'high', 3, '{\"n\":2}');
                      PRAGMA user_version = 3;",
@@ -547,6 +612,7 @@ mod tests {
                     "DROP TABLE profile_emails; DROP TABLE profile_usernames;
                      DROP TABLE scans; DROP TABLE provider_cache; DROP TABLE plan_resolved;
                      DROP TABLE latest_result; DROP TABLE history; DROP TABLE profile_phones;
+                     DROP TABLE traffic_days; DROP TABLE traffic_known;
                      PRAGMA user_version = 1;",
                 )
                 .unwrap();
@@ -557,7 +623,40 @@ mod tests {
             .conn()
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .unwrap();
-        assert_eq!(version, 5);
+        assert_eq!(version, 6);
         assert!(db.phone_entries().unwrap().is_empty());
+        assert!(db.traffic_days().unwrap().is_empty());
+    }
+
+    #[test]
+    fn traffic_opt_ins_are_encrypted_on_disk_pruned_and_cleared() {
+        let (dir, db) = db();
+        db.put_traffic_day("2026-12-01", "a", "{}").unwrap();
+        db.add_traffic_known("a").unwrap();
+        assert_eq!(db.clear_traffic_days().unwrap(), 1);
+        assert_eq!(db.clear_traffic_known().unwrap(), 1);
+        db.put_traffic_day("2026-12-01", "fakemarkerprog", "{}")
+            .unwrap();
+        db.put_traffic_day("2026-12-05", "fakemarkerprog", "{\"n\":1}")
+            .unwrap();
+        db.add_traffic_known("fakemarkerknown").unwrap();
+        db.add_traffic_known("fakemarkerknown").unwrap();
+        assert_eq!(
+            db.traffic_known().unwrap(),
+            vec!["fakemarkerknown".to_owned()]
+        );
+        assert_eq!(
+            db.traffic_day("2026-12-05", "fakemarkerprog")
+                .unwrap()
+                .as_deref(),
+            Some("{\"n\":1}")
+        );
+        assert_eq!(db.prune_traffic_days("2026-12-03").unwrap(), 1);
+        assert_eq!(db.traffic_days().unwrap()[0].0, "2026-12-05");
+        drop(db);
+        let bytes = std::fs::read(dir.path().join(DB_FILE)).unwrap();
+        for marker in [&b"fakemarkerprog"[..], b"fakemarkerknown"] {
+            assert!(!bytes.windows(marker.len()).any(|w| w == marker));
+        }
     }
 }

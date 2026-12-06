@@ -141,7 +141,8 @@ No `unsafe` in Vestige code. No new system driver, no capture library.
 | Linux TCP bytes | `netlink-packet-sock-diag` =0.4.2, `netlink-sys` =0.8.8, `netlink-packet-core` =0.7.0, `netlink-packet-utils` =0.5.2 | **Approved (owner, 2026-12-05).** Already in `Cargo.lock` at these exact versions (they come with `netstat2` for Linux, which Vestige builds only on Windows), so `cargo deny` and `cargo audit` already cover them. Using them directly makes them part of the Linux build. `netlink-packet-sock-diag` decodes `tcp_info` (bytes fields checked in its source) and has no `unsafe`; `netlink-sys` holds the socket calls (its `unsafe` stays inside it, like `netstat2` on Windows). Alternative: build `netstat2` on Linux too, but it does not return the byte counters. |
 | Computer total, Windows | `sysinfo` `network` feature (same =0.40.1) | **Approved (owner, 2026-12-05)**, on condition that `cargo tree` shows no new crate. |
 | Per-program "used today", Windows | `windows` 0.62, features already enabled | **Spike done: not usable** (section 1.1). |
-| Firewall state and rules, Windows | registry, read-only (`windows-registry` =0.6.1) | **Needs the owner's approval.** Already compiled into Vestige (through `reqwest` → `hyper-util`), so zero new crates; safe API, MIT OR Apache-2.0. Without it, reading the registry needs `unsafe` Win32 calls, which Vestige forbids. Until approved, the Windows firewall tab says it cannot read the firewall yet. |
+| Firewall state and rules, Windows | registry, read-only (`windows-registry` =0.6.1) | **Approved (owner, 2026-12-06); built.** Already compiled into Vestige (through `reqwest` → `hyper-util`): `cargo tree` added `windows-registry`, `windows-result` and `windows-strings` under `vestige-connections` only, all already in the lock; `cargo deny` and `cargo audit` pass. Safe API, MIT OR Apache-2.0; keys opened read-only. |
+| Packet capture (expert mode) | see section 13 | **Proposal written, waiting for the owner.** No capture code. |
 | Firewall state, Linux | configuration files, standard library only | No dependency. |
 | Timeline graph | inline SVG in Leptos, like the Past checks chart | No dependency. |
 
@@ -390,8 +391,10 @@ and the French typography test. Activity words always come with a shape, never c
    firewall view** (section 12).
    **Stop for the owner's review.**
 5. **Opt-ins** (after review): daily summary saving with retention, "first time on the
-   internet" memory.
+   internet" memory. **Built 2026-12-06** (section 3; "Past days" card on the Traffic tab).
 6. **Expert mode** (after review, own dependency review and the owner's approval): section 13.
+   **Detection and opt-in built 2026-12-06; capture crates proposed (section 13.1), waiting
+   for the owner.**
 
 ## 11. Questions for the owner (answered 2026-12-05)
 
@@ -433,7 +436,7 @@ What each system gives without admin rights:
 | Linux: firewalld | `/etc/firewalld/firewalld.conf` (default zone), zone files | **Mostly** | Default zone and the services and ports it allows, when the files are readable. |
 | Linux: nftables | `/etc/nftables.conf`, the service's start link | **Partly** | Whether a configuration exists and starts with the system. The live rules need admin rights: the page says so. |
 
-The Windows reader needs the `windows-registry` approval (section 2). Simple view: one sentence
+The Windows reader uses `windows-registry` (approved and built 2026-12-06, section 2). Simple view: one sentence
 on the state ("Your firewall is on." / "Your firewall is off for public networks.") and, when
 some programs may receive connections from other devices, "N programs may receive connections
 from other devices." with the list folded. Advanced: the profiles table, the rule list with
@@ -443,7 +446,7 @@ Wording: "The firewall decides which connections are allowed. Vestige only reads
 it never changes them." / « Le pare-feu décide quelles connexions sont permises. Vestige lit
 seulement ses réglages ; il ne les change jamais. »
 
-## 13. Expert mode: packet-level detail (design only; built after phase 4, after review)
+## 13. Expert mode: packet-level detail (detection and opt-in built 2026-12-06; capture waits for the owner)
 
 - **Never bundled, never installed by Vestige.** Vestige only detects a capture library that the
   person installed: Npcap on Windows (its licence forbids redistribution), libpcap on Linux.
@@ -465,4 +468,26 @@ seulement ses réglages ; il ne les change jamais. »
   advisories and `unsafe` use before anything is built, and only with the owner's approval.
 - **Tests planned:** detection with fake library folders; packet parsing on recorded fake
   packets built in the tests; the opt-in gate (no capture without it); memory-only.
+
+### 13.1 Capture crates: proposal (2026-12-06, waiting for the owner)
+
+Checked in a scratch project outside the repository (nothing added to Vestige's
+`Cargo.lock`), with Vestige's `deny.toml`: `cargo deny check` passes (advisories, bans,
+licences, sources) and `cargo audit` finds nothing for the versions below.
+
+| Crate | Licence | Last release, activity | `unsafe` | Notes |
+|---|---|---|---|---|
+| `pcap` =2.5.0 | MIT OR Apache-2.0 | 2026-08-15; regular releases since 2015 (rust-pcap) | about 110 lines inside it; Vestige's own code would stay safe | **Links to the library at build time** (`#[link(name = "wpcap")]` / `"pcap"`): the Windows build needs the Npcap SDK's import library, and the program then does not start without `wpcap.dll` unless it is delay-loaded; on Linux the binary would need `libpcap.so` at start. Its build script loads the build machine's library to read its version. Brings old `errno` 0.2.8, `winapi` 0.3 and `windows-sys` 0.36. |
+| `libloading` =0.9.1 | ISC | 2026-11-13; very widely used | about 70 lines inside it | Opens the library **at run time**, only after the opt-in, from the exact detected path. Vestige would declare the handful of libpcap functions it needs (open, next packet, filter, close, error text) itself: that is `unsafe` code in Vestige, so it would live in **one new crate** (for example `crates/capture`), the second place allowed `unsafe` after `app/webview2`, each block with a SAFETY comment and a guard test. `libloading` 0.8.9 is already in the lock as a build-only dependency (through `bindgen`). |
+| `etherparse` =0.21.1 | MIT OR Apache-2.0 | 2026-11-23 | about 475 lines inside it | Ethernet, IPv4, IPv6, TCP, UDP headers. **Advisory RUSTSEC-2026-0596** (out-of-bounds read in lax IPv6 extension-header parsing) fixed in this version; earlier ones are affected. |
+| `simple-dns` =0.13.1 | MIT | 2026-11-16 | none | Reads DNS answers (names seen on the wire, no new lookup). |
+
+Recommendation: **`libloading` in a new `crates/capture` crate** (run-time loading, so Vestige
+starts and builds without Npcap or libpcap, no SDK download in CI, nothing loaded before the
+opt-in), with **Vestige's own header and DNS-answer parsers** in safe Rust (only lengths,
+addresses, ports and DNS answer names are needed, and parsers get fuzz-style tests on fake
+packets) instead of `etherparse` and `simple-dns`. Smaller option: `pcap` keeps all `unsafe`
+outside Vestige but needs the SDK at build time, a delay-load linker setting on Windows and a
+hard libpcap dependency on Linux. Either way: capture usually needs admin rights (Npcap's
+admin-only mode, or `CAP_NET_RAW` on Linux); Vestige never asks for them itself.
 

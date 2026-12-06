@@ -14,6 +14,19 @@ pub(crate) fn date_only(unix_seconds: u64, locale: Locale) -> String {
     format(unix_seconds, locale, false)
 }
 
+/// A saved day (`YYYY-MM-DD`, UTC), e.g. "Dec 5, 2026" / "5 déc. 2026". JavaScript reads a
+/// date-only ISO string as UTC, and it is shown in UTC, so the day never shifts.
+pub(crate) fn day(ymd: &str, locale: Locale) -> String {
+    let date = Date::new(&JsValue::from_str(ymd));
+    if date.get_time().is_nan() {
+        return ymd.to_owned();
+    }
+    let options = Object::new();
+    let _ = Reflect::set(&options, &"dateStyle".into(), &"medium".into());
+    let _ = Reflect::set(&options, &"timeZone".into(), &"UTC".into());
+    String::from(date.to_locale_string(locale.tag(), &options))
+}
+
 fn format(unix_seconds: u64, locale: Locale, time: bool) -> String {
     #[allow(clippy::cast_precision_loss)] // Unix seconds fit an f64 exactly for millennia.
     let millis = unix_seconds as f64 * 1000.0;

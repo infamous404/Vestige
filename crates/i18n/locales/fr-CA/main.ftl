@@ -1387,6 +1387,38 @@ traffic-limits-linux = Compté : les connexions TCP et la connexion réseau. Pa
 traffic-limits-windows = Sur Windows, l’activité vient des connexions : celles qui sont ouvertes et les nouvelles. Les données par programme ne s’affichent pas sans droits d’administrateur.
 traffic-capped = La liste est pleine. Vestige n’ajoute plus de programmes ni de serveurs.
 traffic-memory = Gardé en mémoire seulement. Arrêter ou quitter cette page l’efface.
+traffic-memory-saved = Vos réglages gardent aussi un résumé par jour ou le nom des programmes. Vous pouvez arrêter cela dans Paramètres.
+traffic-first-time-ever = { $count ->
+    [one] { $count } programme est nouveau : Vestige ne l’avait jamais vu sur Internet.
+   *[other] { $count } programmes sont nouveaux : Vestige ne les avait jamais vus sur Internet.
+}
+traffic-first-time-ever-help = Vestige n’avait jamais vu ce programme sur Internet.
+traffic-days-title = Jours passés
+traffic-days-help = Gardés selon votre choix dans Paramètres. Jamais d’adresses ni d’heures.
+traffic-days-empty = Rien de gardé pour l’instant. Un résumé s’ajoute quand vous arrêtez de surveiller.
+traffic-day-programs = { $count ->
+    [one] { $count } programme
+   *[other] { $count } programmes
+}
+traffic-day-line = Nouvelles connexions : { $new } · Serveurs : { $servers }
+settings-traffic = Trafic
+settings-traffic-keep = Garder un résumé par jour
+settings-traffic-keep-help = Pour chaque programme : données (Linux seulement), nouvelles connexions, nombre de serveurs, pays. Jamais d’adresses ni d’heures. Chiffré sur cet ordinateur. Désactivé : tout est effacé.
+settings-traffic-keep-label = Garder les résumés
+settings-traffic-keep-off = Désactivé
+settings-traffic-keep-days = { $count } jours
+settings-traffic-remember = Retenir les programmes vus sur Internet
+settings-traffic-remember-help = Garde le nom des programmes seulement. Vestige peut alors dire quand un programme va sur Internet pour la première fois. Désactivé : les noms sont supprimés.
+settings-traffic-remember-note = Toute personne qui peut ouvrir vos données Vestige pourrait voir quels programmes vous utilisez.
+settings-capture-title = Mode expert : capture de paquets
+settings-capture-npcap = Npcap est installé sur cet ordinateur.
+settings-capture-libpcap = libpcap est installé sur cet ordinateur.
+settings-capture-missing = Aucune bibliothèque de capture trouvée. Vestige n’en installe jamais : le mode expert demande Npcap (Windows) ou libpcap (Linux), installé par vous.
+settings-capture = Permettre la capture de paquets
+settings-capture-help = Désactivé par défaut. L’activer ne capture encore rien.
+settings-capture-notice = La capture de paquets voit chaque paquet qui passe par la carte réseau de cet ordinateur. Cela comprend le nom des sites que vous visitez. Vestige lira seulement les tailles, les adresses, les ports et les noms DNS. Il les gardera en mémoire, sans jamais les enregistrer ni les envoyer.
+settings-capture-admin = La capture demande en général des droits d’administrateur (mode réservé aux administrateurs de Npcap, ou droits de capture sous Linux). Vestige ne les demande jamais lui-même.
+settings-capture-later = Le détail par paquet n’est pas encore fait. Pour l’instant, Vestige vérifie seulement que la bibliothèque est là.
 traffic-strip-label = Activité des { $seconds } dernières secondes : très actif { $busy } fois, actif { $active } fois, calme { $quiet } fois.
 
 ## Pare-feu sur Mon ordinateur (lecture seulement, docs/design/traffic.md section 12)
@@ -1397,7 +1429,7 @@ firewall-ask-button = Regarder mon pare-feu
 firewall-refresh = Regarder encore
 firewall-error = Vestige n’a pas pu lire les réglages du pare-feu.
 firewall-title = Votre pare-feu
-firewall-reader-missing = Vestige ne peut pas encore lire le pare-feu de Windows. Il faut une pièce de plus, en attente d’approbation.
+firewall-rule-windows = Règle sans nom lisible
 firewall-state-on = Votre pare-feu est activé.
 firewall-state-partly = Votre pare-feu est désactivé pour certains types de réseau.
 firewall-state-off-public = Votre pare-feu est désactivé pour les réseaux publics, comme un café ou un aéroport.
@@ -1407,6 +1439,7 @@ firewall-inbound = { $count ->
     [one] { $count } règle permet à d’autres appareils de se connecter à cet ordinateur.
    *[other] { $countText } règles permettent à d’autres appareils de se connecter à cet ordinateur.
 }
+firewall-inbound-windows = Windows ajoute lui-même plusieurs de ces règles.
 firewall-inbound-help = Les jeux, le clavardage et le partage de fichiers en ont souvent besoin. Enlevez une règle seulement si vous savez à quoi elle sert.
 firewall-needs-admin = Certains réglages se lisent seulement avec des droits d’administrateur. Vestige ne les demande pas.
 firewall-never-changes = Vestige ne change jamais une règle du pare-feu.

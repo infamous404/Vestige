@@ -550,9 +550,18 @@ Throwaway data folder only (`cargo xtask demo`). Real connections are read, but 
 - [ ] Leave it watching: after 60 minutes it stops by itself and offers **Start again**.
 - [ ] While watching, Vestige's CPU use stays under 1% of one core (Task Manager details, or
       `top -p` on Linux). Requests sent does not change.
-- [ ] **Firewall**: nothing is read until **Look at my firewall**. Windows: the page says it
-      cannot read the Windows firewall yet (until the registry reader is approved). Linux: ufw,
-      firewalld or nftables as installed, and the note that some settings need admin rights.
+- [ ] **Firewall**: nothing is read until **Look at my firewall**. Windows: on or off for each
+      network type (compare with Windows Security → Firewall & network protection), the
+      programs allowed to receive connections, rules without a readable name shown by program.
+      Linux: ufw, firewalld or nftables as installed, and the note that some settings need
+      admin rights.
+- [ ] Settings → Privacy and data (Advanced): **Traffic** card, both opt-ins off. Turn on
+      "Save a summary per day" (30 days) and "Remember programs": watch a minute, Stop, the
+      **Past days** card shows today. Switch to Simple: the card is still there while on.
+      Watch again: programs seen before no longer say "First time". Turn both off: Past days
+      disappears (deleted).
+- [ ] Settings (Advanced): **Expert mode** says whether Npcap (Windows) or libpcap (Linux) is
+      installed; the switch is greyed out without it. Turning it on captures nothing yet.
 - [ ] Keyboard only: every button, filter and program row is reachable, with a visible focus.
 
 ## Part B: development build (restart checks)

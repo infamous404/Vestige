@@ -25,6 +25,9 @@ netstat2 = "=0.11.2"
 sysinfo = { version = "=0.40.1", default-features = false, features = ["system", "network"] }
 # Wi-Fi card: WinRT NetworkInformation (safe calls). Same 0.62 as app/webview2 and Tauri.
 windows = { version = "0.62", features = ["Networking_Connectivity", "Foundation", "Foundation_Collections"] }
+# Firewall tab: reads the Windows Firewall settings from the registry, read-only (owner's
+# approval, 2026-12-06). Already compiled through reqwest; its `unsafe` stays inside it.
+windows-registry = "=0.6.1"
 
 # Linux: bytes per TCP connection for Traffic (sock_diag). Already in Cargo.lock at these exact
 # versions (they come with netstat2); approved by the owner on 2026-12-05. No `unsafe` in
@@ -36,3 +39,6 @@ netlink-sys = "=0.8.8"
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

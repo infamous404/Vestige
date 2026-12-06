@@ -1,18 +1,23 @@
 //! Traffic on My computer (`docs/design/traffic.md`). "Start watching" (a click only) starts one
 //! thread that takes a reading every two seconds and adds it to a [`Watch`] in memory; the page
 //! asks for the view while it is open. Stop, leaving My computer, demo mode, "Delete all my
-//! data" or 60 minutes end it, and the watch is dropped. Nothing is saved, sent or logged
-//! (logs say counts only); this feature makes no network request.
+//! data" or 60 minutes end it, and the watch is dropped. Nothing is sent or logged (logs say
+//! counts only); this feature makes no network request. Nothing is saved either, unless the
+//! user turned on an opt-in (design, section 3): then Stop, leaving and the time limit add the
+//! day's summary and the program names (never in demo mode, never on Delete all).
 
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use tauri::State;
-use vestige_core::traffic::{Sample, Watch, demo_sample};
-use vestige_ipc::{IpcError, TrafficSince, TrafficStatus, TrafficStop};
+use vestige_core::traffic::{CaptureLibrary, Sample, Watch, demo_days, demo_sample};
+use vestige_ipc::{
+    AppStatus, IpcError, SetDays, SetFlag, TrafficDays, TrafficSince, TrafficStatus, TrafficStop,
+};
+use vestige_session::store::SharedStorage;
 use vestige_storage::SettingKey;
 
-use crate::commands::{flag, now_unix_u64, with_db};
+use crate::commands::{flag, now_unix_u64, save, status as app_status, storage_err, with_db};
 use crate::state::AppState;
 
 type CmdResult<T> = Result<T, IpcError>;
@@ -64,15 +69,33 @@ fn session(state: &AppState) -> std::sync::MutexGuard<'_, TrafficSession> {
     state.traffic.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Ends watching and drops what was watched (Stop, leaving, demo mode, Delete all).
-pub(crate) fn stop(traffic: &Session) {
+/// Ends watching and drops what was watched (Stop, leaving, demo mode, Delete all). Returns
+/// a real watch (never a demo one) for the opt-ins; Delete all and demo mode ignore it.
+pub(crate) fn stop(traffic: &Session) -> Option<Watch> {
     let mut s = traffic.lock().unwrap_or_else(PoisonError::into_inner);
-    let generation = s.generation + 1;
-    *s = TrafficSession {
-        generation,
+    let next = TrafficSession {
+        generation: s.generation + 1,
         revision: s.revision + 1,
         ..TrafficSession::default()
     };
+    let old = std::mem::replace(&mut *s, next);
+    old.watch.filter(|_| !old.demo)
+}
+
+/// The opt-ins at the end of a real watch: today's summary and the program names. Each does
+/// nothing while its switch is off. Called without the traffic lock held.
+fn keep(storage: &SharedStorage, watch: &Watch) {
+    let storage = vestige_session::store::lock(storage);
+    let Some(db) = storage.db.as_ref() else {
+        return;
+    };
+    let today = vestige_session::clock::today_utc();
+    if let Err(err) = vestige_session::traffic::save_day(db, &today, &watch.day_programs()) {
+        tracing::warn!(error = %err, "traffic: the day's summary could not be saved");
+    }
+    if let Err(err) = vestige_session::traffic::remember(db, &watch.program_names()) {
+        tracing::warn!(error = %err, "traffic: program names could not be saved");
+    }
 }
 
 /// "Start watching". The page calls it only from a click (guard test).
@@ -85,12 +108,26 @@ pub(crate) fn traffic_start(state: State<'_, AppState>) -> CmdResult<TrafficStat
     } else {
         Some((state.traffic_wiring.source)().map_err(|_| IpcError::Connections)?)
     };
+    // "First time on the internet" memory (opt-in; never in demo mode).
+    let known = if demo {
+        None
+    } else {
+        with_db(&state, |db| {
+            Ok(vestige_session::traffic::known(db).ok().flatten())
+        })
+        .ok()
+        .flatten()
+    };
     let started = now_unix_u64();
     let generation = {
         let mut s = session(&state);
         let generation = s.generation + 1;
+        let watch = Watch::new(os, started);
         *s = TrafficSession {
-            watch: Some(Watch::new(os, started)),
+            watch: Some(match known {
+                Some(names) => watch.remembering(names),
+                None => watch,
+            }),
             demo,
             watching: true,
             stopped: None,
@@ -103,6 +140,7 @@ pub(crate) fn traffic_start(state: State<'_, AppState>) -> CmdResult<TrafficStat
     let traffic = state.traffic.clone();
     let geo = state.geo.clone();
     let wiring = state.traffic_wiring.clone();
+    let storage = state.storage.clone();
     std::thread::Builder::new()
         .name("traffic".to_owned())
         .spawn(move || {
@@ -163,8 +201,12 @@ pub(crate) fn traffic_start(state: State<'_, AppState>) -> CmdResult<TrafficStat
                     tracing::info!(readings = tick + 1, "traffic: time limit");
                     s.watching = false;
                     s.stopped = Some(TrafficStop::TimeLimit);
-                    s.watch = None;
+                    let watch = s.watch.take();
                     s.revision += 1;
+                    drop(s);
+                    if let Some(watch) = watch.filter(|_| !demo) {
+                        keep(&storage, &watch);
+                    }
                     return;
                 }
                 drop(s);
@@ -180,8 +222,82 @@ pub(crate) fn traffic_start(state: State<'_, AppState>) -> CmdResult<TrafficStat
 #[tauri::command]
 pub(crate) fn traffic_stop(state: State<'_, AppState>) -> CmdResult<TrafficStatus> {
     tracing::info!("traffic_stop");
-    stop(&state.traffic);
+    if let Some(watch) = stop(&state.traffic) {
+        keep(&state.storage, &watch);
+    }
     Ok(status(&state, u64::MAX))
+}
+
+/// Settings: keep a daily summary for 7, 30 or 90 days, or 0 = off (deletes every saved day).
+#[tauri::command]
+pub(crate) fn set_traffic_keep_days(
+    state: State<'_, AppState>,
+    payload: SetDays,
+) -> CmdResult<AppStatus> {
+    tracing::debug!(days = payload.days, "set_traffic_keep_days");
+    with_db(&state, |db| {
+        vestige_session::traffic::set_keep_days(
+            db,
+            payload.days,
+            &vestige_session::clock::today_utc(),
+        )
+        .map_err(storage_err)
+    })?;
+    Ok(app_status(&state))
+}
+
+/// Settings: remember program names; off deletes them.
+#[tauri::command]
+pub(crate) fn set_traffic_remember(
+    state: State<'_, AppState>,
+    payload: SetFlag,
+) -> CmdResult<AppStatus> {
+    tracing::debug!(enabled = payload.enabled, "set_traffic_remember");
+    with_db(&state, |db| {
+        vestige_session::traffic::set_remember(db, payload.enabled).map_err(storage_err)
+    })?;
+    Ok(app_status(&state))
+}
+
+/// The saved days (made-up ones in demo mode).
+#[tauri::command]
+pub(crate) fn traffic_days(state: State<'_, AppState>) -> CmdResult<TrafficDays> {
+    with_db(&state, |db| {
+        if flag(db, SettingKey::DemoMode) {
+            let os = vestige_connections::current_os().ok_or(IpcError::Connections)?;
+            return Ok(TrafficDays {
+                days: demo_days(os),
+                demo: true,
+            });
+        }
+        Ok(TrafficDays {
+            days: vestige_session::traffic::saved_days(db).map_err(storage_err)?,
+            demo: false,
+        })
+    })
+}
+
+/// Expert mode: the capture library the user installed, if any (file check only).
+#[tauri::command]
+pub(crate) fn capture_library() -> Option<CaptureLibrary> {
+    vestige_connections::capture::installed()
+}
+
+/// Expert mode: the separate capture opt-in. Refused while no library is installed. Nothing
+/// captures yet: the capture code waits for the owner's choice of crate.
+#[tauri::command]
+pub(crate) fn set_traffic_capture(
+    state: State<'_, AppState>,
+    payload: SetFlag,
+) -> CmdResult<AppStatus> {
+    tracing::debug!(enabled = payload.enabled, "set_traffic_capture");
+    if payload.enabled && vestige_connections::capture::installed().is_none() {
+        return Err(IpcError::Connections);
+    }
+    with_db(&state, |db| {
+        save(db, SettingKey::TrafficCapture, &payload.enabled.to_string())
+    })?;
+    Ok(app_status(&state))
 }
 
 /// The state, with the view only when it changed since `since`.

@@ -309,7 +309,12 @@ impl I18n {
             }
         }
         if o.first_time > 0 {
-            lines.push(self.with_count("traffic-first-time", u64::from(o.first_time), &[]));
+            let id = if o.remembers {
+                "traffic-first-time-ever"
+            } else {
+                "traffic-first-time"
+            };
+            lines.push(self.with_count(id, u64::from(o.first_time), &[]));
         }
         if o.busy > 0 {
             lines.push(self.text("traffic-busy-help", None));
@@ -320,9 +325,6 @@ impl I18n {
     /// The firewall: its state first, then what other devices may reach, then the limits.
     pub(crate) fn firewall_lines(&self, s: &vestige_core::firewall::Summary) -> Vec<String> {
         use vestige_core::firewall::State;
-        if s.reader_missing {
-            return vec![self.text("firewall-reader-missing", None)];
-        }
         let mut lines = vec![self.text(
             match (s.state, s.off_on_public) {
                 (State::On, _) => "firewall-state-on",
@@ -335,6 +337,9 @@ impl I18n {
         )];
         if s.inbound_allowed > 0 {
             lines.push(self.with_count("firewall-inbound", u64::from(s.inbound_allowed), &[]));
+            if s.os == vestige_core::connections::Os::Windows {
+                lines.push(self.text("firewall-inbound-windows", None));
+            }
             lines.push(self.text("firewall-inbound-help", None));
         }
         if s.rules_need_admin {

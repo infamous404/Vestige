@@ -74,9 +74,6 @@ pub struct FirewallReport {
     pub rules: Vec<Rule>,
     /// Some rules exist that only an administrator can read (ufw's rules, nftables' live rules).
     pub rules_need_admin: bool,
-    /// Windows: the firewall cannot be read yet in this build (the registry reader waits for
-    /// the owner's approval of one more part).
-    pub reader_missing: bool,
 }
 
 /// The overall state, for the summary sentence.
@@ -101,15 +98,12 @@ pub struct Summary {
     /// Active rules that let other devices connect to a program or port.
     pub inbound_allowed: u32,
     pub rules_need_admin: bool,
-    pub reader_missing: bool,
 }
 
 impl FirewallReport {
     #[must_use]
     pub fn summary(&self) -> Summary {
-        let state = if self.reader_missing {
-            State::Unknown
-        } else if self.os == Os::Windows {
+        let state = if self.os == Os::Windows {
             let on: Vec<Option<bool>> = self.profiles.iter().map(|p| p.enabled).collect();
             if on.is_empty() || on.iter().any(Option::is_none) {
                 State::Unknown
@@ -138,7 +132,6 @@ impl FirewallReport {
             )
             .unwrap_or(u32::MAX),
             rules_need_admin: self.rules_need_admin,
-            reader_missing: self.reader_missing,
         }
     }
 }
@@ -354,7 +347,6 @@ pub fn demo_report(os: Os) -> FirewallReport {
                 ),
             ],
             rules_need_admin: false,
-            reader_missing: false,
         },
         Os::Linux => FirewallReport {
             os,
@@ -371,7 +363,6 @@ pub fn demo_report(os: Os) -> FirewallReport {
             profiles: Vec::new(),
             rules: Vec::new(),
             rules_need_admin: true,
-            reader_missing: false,
         },
     }
 }
@@ -436,8 +427,6 @@ mod tests {
         let s = w.summary();
         assert_eq!(s.state, State::Partly);
         assert!(s.off_on_public);
-        w.reader_missing = true;
-        assert_eq!(w.summary().state, State::Unknown);
         let l = demo_report(Os::Linux);
         assert_eq!(l.summary().state, State::On);
         assert_eq!(

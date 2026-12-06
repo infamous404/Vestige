@@ -331,6 +331,17 @@ right after the app closed (WebView2 had not released it yet); it is deleted at 
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
 
+**Measurement of 2026-12-06 (evening), after the Windows firewall reader, the Traffic opt-ins
+and expert-mode detection** (`cargo xtask release --no-bundle`, then `cargo xtask netcheck`,
+120 s, throwaway data folder): Vestige 0 connections; Chromium's log 0 hosts besides
+`tauri.localhost` / `ipc.localhost`; WebView2 1 connection, to a Microsoft address in
+`40.96.0.0/12` (the Office front door already listed under "Still open"). All 8 flags present,
+profile deleted at exit, real data folder unchanged. Built files scanned: nothing found. Window
+test with both opt-ins on (throwaway folder, real watching never screenshotted): a day row
+appeared after Stop, programs seen in the first watch were no longer "first time" in the
+second, and turning both off removed Past days. CPU while watching: Vestige 0.65 % of one
+core, with the window about 3.5 %.
+
 **Measurement of 2026-12-06, after Traffic and Firewall phases 1 to 4**
 (`cargo xtask release --no-bundle`, then `cargo xtask netcheck`, 120 s, throwaway data folder,
 nothing watched): Vestige 0 connections; Chromium's log 0 hosts besides `tauri.localhost` /
@@ -740,9 +751,23 @@ Design: `docs/design/traffic.md`. What it reads, and what it never does:
   `netlink-packet-sock-diag` =0.4.2 (owner's approval, 2026-12-05; already in `Cargo.lock`); the
   adapters' totals from `/proc/net/dev`. Without root, other users' connections give no counters.
   **Not yet confirmed on a real Linux machine** (the owner's Linux VM session).
-- **Memory only.** The watch lives in the backend's memory (bounded: 200 programs, 2,000
-  servers, one hour of readings) and is dropped at stop; the window keeps only what it shows.
-  Nothing is saved, exported, put in history or logged (logs: the start, the stop, counts).
+- **Memory only by default.** The watch lives in the backend's memory (bounded: 200 programs,
+  2,000 servers, one hour of readings) and is dropped at stop; the window keeps only what it
+  shows. Nothing is exported, put in history or logged (logs: the start, the stop, counts).
+- **Two opt-ins, both off by default** (Settings → Privacy and data; Advanced, and visible in
+  Simple while on; 2026-12-06). *Save a summary per day*: at Stop, on leaving the page and at
+  the time limit, one row per program and day (program name, bytes on Linux, new connections,
+  number of servers, countries), never an address, port, folder or time of day; kept 7, 30 or
+  90 days (UTC days, like Past checks), pruned at start and after each save. *Remember
+  programs seen on the internet*: program names only, so "first time" means first time ever
+  seen; the first watch with an empty memory only fills it. Both are encrypted in the
+  database (schema v6, tables `traffic_days` and `traffic_known`; storage test checks the
+  file on disk), never saved in demo mode, never in exports, history, the PDF or logs;
+  turning a switch off deletes what it kept, and "Delete all my data" removes the tables with
+  the database (flow test `traffic_opt_ins_are_off_by_default_save_summaries_only_and_off_deletes`).
+  Trade-off said in Settings: anyone who can open the Vestige data could see which programs
+  are used. A fake program with a known name still gets the temporary-folder and imitation
+  checks ("Take a look" wins over "known").
 - **No network request.** No HTTP client is involved (guard test); Requests sent does not
   change (flow test). No reverse DNS: servers show by address and the bundled DB-IP data only.
 - **The computer's total** is the busiest adapter's count, so a VPN's tunnel and the real
@@ -757,10 +782,31 @@ Design: `docs/design/traffic.md`. What it reads, and what it never does:
 - **Linux**: configuration files only (`/etc/ufw/ufw.conf`, `/etc/firewalld/firewalld.conf` and
   the default zone's file, whether `/etc/nftables.conf` exists and starts with the system).
   ufw's rules and nftables' live rules need admin rights; the page says so.
-- **Windows**: the Windows Firewall settings are in the registry and readable without admin
-  rights, but reading the registry needs the `windows-registry` crate (already compiled into
-  Vestige through `reqwest`, waiting for the owner's approval as a direct dependency) or
-  `unsafe` calls (forbidden). Until then the page says it cannot read the Windows firewall yet.
+- **Windows** (2026-12-06): the registry, read-only, through `windows-registry` =0.6.1 (owner's
+  approval; already compiled through `reqwest`, so `cargo tree` added no crate to the lock;
+  `cargo deny` and `cargo audit` pass). Keys are opened with read access only
+  (`LOCAL_MACHINE.open`, `KEY_READ`); nothing is ever written. Read: the three network
+  profiles (`EnableFirewall`, default inbound and outbound action; a missing value means
+  Windows' documented default: inbound blocked, outbound allowed) and the rule list, from
+  `SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy` and, when
+  present, the group-policy copy under `SOFTWARE\Policies\Microsoft\WindowsFirewall`, which
+  wins. On the test computer (standard user, counts only): all three profiles and every rule
+  were readable without admin rights; no policy key was present. A key that refuses access is
+  reported as "needs admin rights", never guessed. Limits: rule names that point into system
+  files (`@…dll,-123`) are not resolved (that needs an `unsafe` Shell call), so those rules show
+  their program and ports with "Rule without a readable name"; Windows' own rules cannot be
+  told apart reliably from programs' rules, so the page says Windows adds many of them itself.
+  Program paths are shown with the home folder masked (`%USERPROFILE%`).
+
+### Traffic expert mode (detection and opt-in only, 2026-12-06)
+
+- **Detection** (Settings, Advanced): whether the person installed a capture library, by
+  checking that a file exists: `%SystemRoot%\System32\Npcap\wpcap.dll` on Windows (Npcap's own
+  folder only, never the old WinPcap location), `libpcap.so.1` or `libpcap.so.0.8` in the usual
+  system library folders on Linux. Nothing is loaded, opened or installed.
+- **The opt-in** (setting `traffic.capture`, off by default) is refused when no library is
+  found, and **captures nothing yet**: the capture code waits for the owner's choice of crate.
+  The card shows the plain notice of what capture would see.
 
 ## The best-practices page
 

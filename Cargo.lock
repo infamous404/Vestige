@@ -7313,10 +7313,12 @@ dependencies = [
  "serde",
  "serde-saphyr",
  "sysinfo",
+ "tempfile",
  "thiserror 2.0.21",
  "vestige-core",
  "vestige-dbip-data",
  "windows",
+ "windows-registry",
 ]
 
 [[package]]

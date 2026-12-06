@@ -10,11 +10,12 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use vestige_core::connections::{Os, Tag};
 use vestige_core::explain::{Explainer as _, Subject};
-use vestige_core::traffic::{Activity, ProgramTraffic, TrafficView};
+use vestige_core::traffic::{Activity, DayProgram, ProgramTraffic, SavedDay, TrafficView};
 use vestige_ipc::{TrafficStatus, TrafficStop};
 
 use super::connections::{country_name, place_text, tag_note_text, tag_view};
-use super::dashboard::format::date_time;
+use super::dashboard::format::{date_time, day as format_day};
+use crate::app::StatusCtx;
 use crate::display::{AdvancedOnly, SimpleOnly};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon};
@@ -342,6 +343,15 @@ fn program_view(
         Memo::new(move |_| programs.with(|all| all.iter().find(|p| row_key(p) == key).cloned()))
     };
     let choice = s.choices.with_untracked(|c| c.get(&key).copied());
+    // The same for the whole watch: with the opt-in, "first time" means "first time ever seen".
+    let first_help = if s
+        .view
+        .with_untracked(|v| v.as_ref().is_some_and(|v| v.overview.remembers))
+    {
+        "traffic-first-time-ever-help"
+    } else {
+        "traffic-first-time-help"
+    };
     let remember = move |ev: leptos::ev::Event| {
         use wasm_bindgen::JsCast as _;
         if let Some(el) = ev
@@ -430,7 +440,7 @@ fn program_view(
                         flag(|p| p.first_time)
                             .then(|| {
                                 view! {
-                                    <span class="badge badge-neutral" title=tr.t("traffic-first-time-help")>
+                                    <span class="badge badge-neutral" title=tr.t(first_help)>
                                         {icon(Icon::Sparkles)}
                                         {tr.t("traffic-first-time-tag")}
                                     </span>
@@ -553,6 +563,14 @@ fn pills<F: Copy + PartialEq + Send + Sync + 'static>(
 /// search box keeps its focus, folds stay open and the live headline is announced only when
 /// its words change.
 fn watching_view(tr: Tr, s: TrafficState, advanced: Signal<bool>) -> impl IntoView {
+    let saving = Memo::new(move |_| {
+        use_context::<StatusCtx>().is_some_and(|StatusCtx(st)| {
+            st.with(|st| {
+                st.as_ref()
+                    .is_some_and(|st| !st.demo && (st.traffic_keep_days > 0 || st.traffic_remember))
+            })
+        })
+    });
     let pick = move |f: fn(&TrafficView) -> bool| s.view.with(|v| v.as_ref().is_some_and(f));
     let os = Memo::new(move |_| s.view.with(|v| v.as_ref().map_or(Os::Windows, |v| v.os)));
     let bytes = Memo::new(move |_| pick(|v| v.bytes_per_program));
@@ -717,6 +735,11 @@ fn watching_view(tr: Tr, s: TrafficState, advanced: Signal<bool>) -> impl IntoVi
             </p>
             <p class="conn-approximate">{icon(Icon::Info)} <span>{move || tr.t("conn-approximate")}</span></p>
             <p class="subtle">{move || tr.t("traffic-memory")}</p>
+            {move || {
+                saving
+                    .get()
+                    .then(|| view! { <p class="subtle">{tr.t("traffic-memory-saved")}</p> })
+            }}
             <p class="subtle">{move || tr.t("conn-attribution")}</p>
         </section>
     }
@@ -825,5 +848,107 @@ pub(crate) fn TrafficSection(
                 {watching_view(tr, s, advanced)}
             </Show>
         </Show>
+        <PastDays />
+    }
+}
+
+/// "Past days": the daily summaries the person chose to keep (Settings), or made-up ones in
+/// demo mode. Read from the database when the tab opens and after each watch; nothing is read
+/// from the system here.
+#[component]
+fn PastDays() -> impl IntoView {
+    let tr = use_tr();
+    let StatusCtx(status) = expect_context::<StatusCtx>();
+    let shown = Memo::new(move |_| {
+        status.with(|s| {
+            s.as_ref()
+                .is_some_and(|s| s.demo || s.traffic_keep_days > 0)
+        })
+    });
+    let days = RwSignal::new(Vec::<SavedDay>::new());
+    let watching = use_context::<TrafficWatching>().map(|TrafficWatching(w)| w);
+    // Again after each watch ends, so the new summary shows.
+    Effect::new(move |_| {
+        let busy = watching.is_some_and(|w| w.get());
+        if shown.get() && !busy {
+            spawn_local(async move {
+                if let Ok(saved) = ipc::traffic_days().await {
+                    days.set(saved.days);
+                }
+            });
+        }
+    });
+    let locale = move || tr.locale.get();
+    // Advanced opens every day, like the other rows.
+    let advanced = crate::display::use_advanced();
+    view! {
+        <Show when=move || shown.get()>
+            <section class="card" aria-labelledby="traffic-days-title">
+                <h2 id="traffic-days-title">{move || tr.t("traffic-days-title")}</h2>
+                <p class="subtle">{move || tr.t("traffic-days-help")}</p>
+                {move || days.with(Vec::is_empty).then(|| view! { <p class="muted">{tr.t("traffic-days-empty")}</p> })}
+                <ul class="conn-list">
+                    {move || {
+                        days.get()
+                            .into_iter()
+                            .map(|day| {
+                                let title = format!(
+                                    "{} · {}",
+                                    format_day(&day.day, locale()),
+                                    tr.t_counts("traffic-day-programs", &[("count", day.programs.len() as u64)]),
+                                );
+                                view! {
+                                    <li>
+                                        <details class="conn-row" prop:open=move || advanced.get()>
+                                            <summary>
+                                                <span class="conn-name"><strong>{title}</strong></span>
+                                            </summary>
+                                            <ul class="conn-details">
+                                                {day.programs.into_iter().map(|p| day_program(tr, p)).collect_view()}
+                                            </ul>
+                                        </details>
+                                    </li>
+                                }
+                            })
+                            .collect_view()
+                    }}
+                </ul>
+            </section>
+        </Show>
+    }
+}
+
+fn day_program(tr: Tr, p: DayProgram) -> impl IntoView {
+    let data = p.sent.zip(p.received).map(|(sent, received)| {
+        tr.with(|i| {
+            tr.t_strings(
+                "traffic-data",
+                &[("received", i.size(received)), ("sent", i.size(sent))],
+            )
+        })
+    });
+    let line = tr.t_strings(
+        "traffic-day-line",
+        &[
+            ("new", p.new_connections.to_string()),
+            ("servers", p.servers.to_string()),
+        ],
+    );
+    let countries = (!p.countries.is_empty()).then(|| {
+        let names = p
+            .countries
+            .iter()
+            .map(|c| country_name(tr, c))
+            .collect::<Vec<_>>()
+            .join(", ");
+        tr.t_strings("traffic-countries", &[("names", names)])
+    });
+    view! {
+        <li>
+            <strong>{p.program}</strong>
+            {data.map(|t| view! { <p class="subtle">{t}</p> })}
+            <p class="subtle">{line}</p>
+            {countries.map(|t| view! { <p class="subtle">{t}</p> })}
+        </li>
     }
 }

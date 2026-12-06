@@ -73,6 +73,9 @@ pub fn apply_retention(db: &Database, now: u64) {
         Ok(n) => tracing::info!(entries = n, "old saved lookups deleted"),
         Err(err) => tracing::warn!(error = %err, "lookup retention failed"),
     }
+    if let Err(err) = crate::traffic::prune(db, &crate::clock::today_utc()) {
+        tracing::warn!(error = %err, "traffic days retention failed");
+    }
 }
 
 /// One-time conversion of results saved by earlier versions (a full result per scan): each

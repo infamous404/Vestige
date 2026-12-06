@@ -28,6 +28,27 @@ pub fn today() -> CalendarDate {
     }
 }
 
+/// The day `days` before `day` (both `YYYY-MM-DD`); `day` itself when it cannot be read.
+pub fn day_before(day: &str, days: u32) -> String {
+    let parts: Vec<i64> = day.split('-').filter_map(|p| p.parse().ok()).collect();
+    let [y, m, d] = parts[..] else {
+        return day.to_owned();
+    };
+    let (y, m, d) = civil_from_days(days_from_civil(y, m, d) - i64::from(days));
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+/// (year, month, day) → days since 1970-01-01. Howard Hinnant's algorithm.
+fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y.rem_euclid(400);
+    let mp = if m > 2 { m - 3 } else { m + 9 };
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
 /// Seconds since the Unix epoch.
 pub fn now_unix() -> i64 {
     SystemTime::now()
@@ -60,6 +81,11 @@ mod tests {
         assert_eq!(civil_from_days(11_016), (2000, 2, 29));
         assert_eq!(civil_from_days(19_782), (2024, 2, 29));
         assert_eq!(civil_from_days(20_771), (2026, 11, 14));
+        assert_eq!(days_from_civil(2026, 11, 14), 20_771);
+        assert_eq!(day_before("2026-12-06", 6), "2026-11-30");
+        assert_eq!(day_before("2024-03-01", 1), "2024-02-29");
+        assert_eq!(day_before("2027-01-01", 0), "2027-01-01");
+        assert_eq!(day_before("junk", 3), "junk");
     }
 
     #[test]

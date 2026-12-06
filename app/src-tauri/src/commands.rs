@@ -68,6 +68,9 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
             display_chosen: false,
             bigger_text: false,
             computer_read_on_open: false,
+            traffic_keep_days: 0,
+            traffic_remember: false,
+            traffic_capture: false,
             keychain: vestige_ipc::Keychain::current(),
         };
     };
@@ -105,6 +108,9 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
         display_chosen: display.as_deref().and_then(DisplayMode::parse).is_some(),
         bigger_text: flag(db, SettingKey::BiggerText),
         computer_read_on_open: flag(db, SettingKey::ComputerReadOnOpen),
+        traffic_keep_days: vestige_session::traffic::keep_days(db),
+        traffic_remember: vestige_session::traffic::remembers(db),
+        traffic_capture: flag(db, SettingKey::TrafficCapture),
         keychain: vestige_ipc::Keychain::current(),
     }
 }

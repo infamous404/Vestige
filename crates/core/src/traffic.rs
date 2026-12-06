@@ -19,8 +19,8 @@ use std::net::IpAddr;
 use serde::{Deserialize, Serialize};
 
 use crate::connections::{
-    KnownProgram, KnownSummary, Os, Place, Reach, Snapshot, Tag, TagNote, classify, known_summary,
-    reach,
+    Country, KnownProgram, KnownSummary, Os, Place, Reach, Snapshot, Tag, TagNote, classify,
+    known_summary, reach,
 };
 
 /// Seconds between two readings.
@@ -170,6 +170,10 @@ pub struct TrafficOverview {
     pub first_time: u32,
     /// The busiest program right now is "busy" (a calm note explains it).
     pub busy: u32,
+    /// "First time" means first time Vestige ever saw the program (the opt-in memory is on),
+    /// not just since watching started.
+    #[serde(default)]
+    pub remembers: bool,
 }
 
 /// What the Traffic tab shows.
@@ -191,6 +195,49 @@ pub struct TrafficView {
     pub overview: TrafficOverview,
     /// A limit was reached; later programs or servers were not added.
     pub capped: bool,
+}
+
+/// One program's summary for one day, saved only with the opt-in (design, section 3). Never
+/// an address, port or time of day.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DayProgram {
+    pub program: String,
+    /// Linux only (bytes per program).
+    pub sent: Option<u64>,
+    pub received: Option<u64>,
+    pub new_connections: u64,
+    /// The most servers seen in one watch that day (servers are not saved, so watches cannot
+    /// be added up without counting one server twice).
+    pub servers: u32,
+    /// Countries (code and name from the bundled database), sorted.
+    pub countries: Vec<Country>,
+}
+
+impl DayProgram {
+    /// Adds another watch of the same day.
+    #[must_use]
+    pub fn merged(mut self, other: &Self) -> Self {
+        let add = |a: Option<u64>, b: Option<u64>| match (a, b) {
+            (None, None) => None,
+            (a, b) => Some(a.unwrap_or(0).saturating_add(b.unwrap_or(0))),
+        };
+        self.sent = add(self.sent, other.sent);
+        self.received = add(self.received, other.received);
+        self.new_connections = self.new_connections.saturating_add(other.new_connections);
+        self.servers = self.servers.max(other.servers);
+        self.countries.extend(other.countries.iter().cloned());
+        self.countries.sort();
+        self.countries.dedup();
+        self
+    }
+}
+
+/// Saved days, newest first, for the "Past days" list.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct SavedDay {
+    /// `YYYY-MM-DD`, UTC like Past checks (no time-zone data is bundled).
+    pub day: String,
+    pub programs: Vec<DayProgram>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -242,6 +289,9 @@ pub struct Watch {
     total: Totals,
     timeline: VecDeque<Point>,
     capped: bool,
+    /// Program names remembered from earlier watches (opt-in), and whether that memory started
+    /// empty (then the first reading only fills it).
+    remembered: Option<(BTreeSet<String>, bool)>,
 }
 
 /// Activity from the last readings.
@@ -307,7 +357,63 @@ impl Watch {
             total: Totals::default(),
             timeline: VecDeque::new(),
             capped: false,
+            remembered: None,
         }
+    }
+
+    /// Uses the names remembered from earlier watches (opt-in): "first time" then means the
+    /// first time Vestige ever sees the program on the internet.
+    #[must_use]
+    pub fn remembering(mut self, names: BTreeSet<String>) -> Self {
+        let empty = names.is_empty();
+        self.remembered = Some((names, empty));
+        self
+    }
+
+    /// Every program name seen while watching (to remember them, opt-in).
+    #[must_use]
+    pub fn program_names(&self) -> BTreeSet<String> {
+        self.programs
+            .keys()
+            .filter_map(|(n, _)| n.clone())
+            .collect()
+    }
+
+    /// One summary per named program for today (to save, opt-in). Unnamed programs are left out.
+    #[must_use]
+    pub fn day_programs(&self) -> Vec<DayProgram> {
+        let mut by_name: BTreeMap<String, DayProgram> = BTreeMap::new();
+        for ((name, _), p) in &self.programs {
+            let Some(name) = name else { continue };
+            let mut countries: Vec<Country> = p
+                .servers
+                .values()
+                .filter_map(|s| s.place.as_ref()?.country.clone())
+                .collect();
+            countries.sort();
+            countries.dedup();
+            let day = DayProgram {
+                program: name.clone(),
+                sent: self.has_bytes.then_some(p.sent),
+                received: self.has_bytes.then_some(p.received),
+                new_connections: u64::from(p.new_connections),
+                servers: u32::try_from(p.servers.len()).unwrap_or(u32::MAX),
+                countries,
+            };
+            // The same name in two folders is one line in the saved summary.
+            let merged = match by_name.remove(name) {
+                Some(before) => {
+                    let servers = before.servers.saturating_add(day.servers);
+                    DayProgram {
+                        servers,
+                        ..before.merged(&day)
+                    }
+                }
+                None => day,
+            };
+            by_name.insert(name.clone(), merged);
+        }
+        by_name.into_values().collect()
     }
 
     #[must_use]
@@ -383,7 +489,12 @@ impl Watch {
                     key.clone(),
                     ProgramState {
                         first_seen: at,
-                        first_time: !first,
+                        first_time: match (&self.remembered, &key.0) {
+                            (Some((names, started_empty)), Some(name)) => {
+                                !names.contains(name) && !(first && *started_empty)
+                            }
+                            _ => !first,
+                        },
                         last_active: at,
                         sent: 0,
                         received: 0,
@@ -492,6 +603,7 @@ impl Watch {
         let mut overview = TrafficOverview {
             os: Some(self.os),
             readings: self.readings,
+            remembers: self.remembered.is_some(),
             servers: u32::try_from(self.servers).unwrap_or(u32::MAX),
             ..TrafficOverview::default()
         };
@@ -590,6 +702,66 @@ impl Watch {
 /// `tick` counts readings from 0; the picture moves a little with it. Bytes per program only
 /// for Linux, like the real thing.
 #[must_use]
+/// A packet-capture library the user installed themselves (expert mode). Vestige never
+/// ships or installs one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CaptureLibrary {
+    /// Windows: Npcap (`System32\Npcap\wpcap.dll`).
+    Npcap,
+    /// Linux: libpcap (`libpcap.so.1` or `libpcap.so.0.8`).
+    Libpcap,
+}
+
+/// Made-up saved days for demo mode (documentation addresses' made-up places only).
+#[must_use]
+pub fn demo_days(os: Os) -> Vec<SavedDay> {
+    let name = |windows: &str, linux: &str| match os {
+        Os::Windows => windows.to_owned(),
+        Os::Linux => linux.to_owned(),
+    };
+    let bytes = |n: u64| (os == Os::Linux).then_some(n);
+    let places = |ips: &[[u8; 4]]| -> Vec<Country> {
+        ips.iter()
+            .filter_map(|ip| crate::connections::demo_place(IpAddr::from(*ip))?.country)
+            .collect()
+    };
+    let (ca, nl, us) = ([198, 51, 100, 1], [203, 0, 113, 42], [203, 0, 113, 1]);
+    vec![
+        SavedDay {
+            day: "2026-12-05".into(),
+            programs: vec![
+                DayProgram {
+                    program: name("browser.exe", "browser"),
+                    sent: bytes(4_200_000),
+                    received: bytes(61_000_000),
+                    new_connections: 38,
+                    servers: 12,
+                    countries: places(&[ca, us]),
+                },
+                DayProgram {
+                    program: name("chat.exe", "chat"),
+                    sent: bytes(900_000),
+                    received: bytes(2_400_000),
+                    new_connections: 6,
+                    servers: 2,
+                    countries: places(&[nl]),
+                },
+            ],
+        },
+        SavedDay {
+            day: "2026-12-04".into(),
+            programs: vec![DayProgram {
+                program: name("updater.exe", "updater"),
+                sent: bytes(120_000),
+                received: bytes(88_000_000),
+                new_connections: 3,
+                servers: 1,
+                countries: places(&[us]),
+            }],
+        },
+    ]
+}
+
 pub fn demo_sample(os: Os, tick: u64, taken_at: u64) -> Sample {
     let mut snapshot = crate::connections::demo_snapshot(os, taken_at);
     // From the fourth reading on, the made-up updater opens one more connection to a new server.
@@ -798,6 +970,81 @@ mod tests {
                 .iter()
                 .any(|p| p.name.as_deref() == Some("new") && p.first_time)
         );
+    }
+
+    #[test]
+    fn remembered_names_decide_first_time() {
+        let two = |w: &mut Watch| {
+            w.add(
+                &sample(0, vec![conn("old", [198, 51, 100, 1], 1)], None),
+                NOWHERE,
+            );
+            w.add(
+                &sample(
+                    2,
+                    vec![
+                        conn("old", [198, 51, 100, 1], 1),
+                        conn("new", [203, 0, 113, 5], 2),
+                    ],
+                    None,
+                ),
+                NOWHERE,
+            );
+        };
+        // Empty memory (just turned on): the first reading fills it, like a session.
+        let mut w = Watch::new(Os::Linux, 0).remembering(BTreeSet::new());
+        two(&mut w);
+        let v = w.view(&[], false);
+        assert!(v.overview.remembers);
+        assert_eq!(v.overview.first_time, 1);
+        assert_eq!(
+            w.program_names(),
+            BTreeSet::from(["new".to_owned(), "old".to_owned()])
+        );
+        // Later: a program never seen before is "first time" even in the first reading, and a
+        // remembered one never is.
+        let mut w = Watch::new(Os::Linux, 0).remembering(BTreeSet::from(["new".to_owned()]));
+        two(&mut w);
+        let v = w.view(&[], false);
+        let first: Vec<_> = v
+            .programs
+            .iter()
+            .filter(|p| p.first_time)
+            .filter_map(|p| p.name.clone())
+            .collect();
+        assert_eq!(first, vec!["old".to_owned()]);
+    }
+
+    #[test]
+    fn day_programs_keep_no_address_and_merge_watches() {
+        let mut w = Watch::new(Os::Linux, 0);
+        let bytes = |n: u64| Some(vec![(1, n, 2 * n)]);
+        w.add(
+            &sample(0, vec![conn("app", [198, 51, 100, 1], 1)], bytes(10)),
+            NOWHERE,
+        );
+        w.add(
+            &sample(2, vec![conn("app", [198, 51, 100, 1], 1)], bytes(110)),
+            NOWHERE,
+        );
+        let days = w.day_programs();
+        assert_eq!(days.len(), 1);
+        let d = &days[0];
+        assert_eq!((d.sent, d.received, d.servers), (Some(100), Some(200), 1));
+        let text = serde_json::to_string(&days).unwrap();
+        assert!(!text.contains("198.51"), "no address is saved");
+        let twice = d.clone().merged(d);
+        assert_eq!(
+            (twice.sent, twice.new_connections, twice.servers),
+            (Some(200), 0, 1)
+        );
+        // Windows: no bytes, so none are saved.
+        let mut w = Watch::new(Os::Windows, 0);
+        w.add(
+            &sample(0, vec![conn("app", [198, 51, 100, 1], 1)], None),
+            NOWHERE,
+        );
+        assert_eq!(w.day_programs()[0].sent, None);
     }
 
     #[test]
