@@ -144,17 +144,40 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
                 if tcp.state == TcpState::Listen || is_local(tcp.remote_addr) {
                     continue;
                 }
-                let Some(name) = socket
-                    .associated_pids
-                    .iter()
-                    .find_map(|pid| tree.get(&Pid::from_u32(*pid)))
-                else {
+                let Some((pid, name)) = socket.associated_pids.iter().find_map(|pid| {
+                    let pid = Pid::from_u32(*pid);
+                    tree.get(&pid).map(|name| (pid, name))
+                }) else {
                     continue;
+                };
+                // Which WebView2 process (its `--type=`, or the main "browser" process) opened it.
+                let name = if pid == root {
+                    name.clone()
+                } else {
+                    let kind = sys
+                        .process(pid)
+                        .and_then(|p| {
+                            p.cmd().iter().find_map(|a| {
+                                let a = a.to_string_lossy();
+                                let t = a.strip_prefix("--type=")?;
+                                let sub = p.cmd().iter().find_map(|b| {
+                                    b.to_string_lossy()
+                                        .strip_prefix("--utility-sub-type=")
+                                        .map(str::to_owned)
+                                });
+                                Some(match sub {
+                                    Some(sub) => format!("{t}, {sub}"),
+                                    None => t.to_owned(),
+                                })
+                            })
+                        })
+                        .unwrap_or_else(|| "browser".to_owned());
+                    format!("{name} ({kind})")
                 };
                 let key = format!("{}:{}", tcp.remote_addr, tcp.remote_port);
                 seen.entry(key).or_insert_with(|| Seen {
                     first_seen: started.elapsed(),
-                    process: name.clone(),
+                    process: name,
                 });
             }
         }

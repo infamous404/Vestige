@@ -156,6 +156,10 @@ pub fn add_phone(db: &Database, raw: &str) -> Result<Profile, IpcError> {
 pub fn remove_phone(db: &Database, id: i64) -> Result<Profile, IpcError> {
     tracing::debug!("remove_phone");
     db.remove_phone_by_id(id).map_err(storage_err)?;
+    // With no number left, the phone steps of the plan have nothing to protect.
+    if db.phone_entries().map_err(storage_err)?.is_empty() {
+        save(db, SettingKey::PlanPhoneSteps, "")?;
+    }
     profile(db)
 }
 

@@ -1811,6 +1811,13 @@ async fn phone_numbers_are_read_offline_and_never_sent() {
         add(&format!("514 555 01{n:02}")).unwrap_or_else(|e| panic!("{n}: {e:?}"));
     }
     assert_eq!(add("418 555 0150").err(), Some(IpcError::ProfileFull));
+    assert_eq!(cmd::get_action_plan(flow.state()).unwrap().steps.len(), 2);
+
+    // The last number removed: its plan steps go too.
+    for p in cmd::get_profile(flow.state()).unwrap().phones {
+        phone::remove_phone(flow.state(), PhoneRef { id: p.id }).unwrap();
+    }
+    assert!(cmd::get_action_plan(flow.state()).unwrap().steps.is_empty());
 
     // Demo mode shows the demo number, never the saved ones.
     cmd::set_demo(flow.state(), SetFlag { enabled: true }).unwrap();

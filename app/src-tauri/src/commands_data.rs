@@ -81,6 +81,19 @@ pub(crate) fn clear_history(state: State<'_, AppState>) -> CmdResult<HistoryView
     get_history(state)
 }
 
+/// The Downloads folder, except on a throwaway data folder: there exports stay in the sample
+/// folder (`VESTIGE_DIALOG_DIR`) or the throwaway folder itself, never in the owner's folders.
+fn export_dir(app: &tauri::AppHandle, state: &AppState) -> CmdResult<std::path::PathBuf> {
+    if state.mode == crate::datadir::DataMode::Throwaway {
+        return Ok(crate::commands_clean::dialog_dir(state.mode)
+            .unwrap_or_else(|| state.dir().to_path_buf()));
+    }
+    app.path().download_dir().map_err(|err| {
+        tracing::error!(error = %err, "no Downloads folder");
+        IpcError::ExportFailed
+    })
+}
+
 /// Writes the latest result as a PDF in the Downloads folder and returns its path. Built on
 /// this computer, no network. Email addresses are masked unless `full_details` is set.
 #[tauri::command]
@@ -89,10 +102,7 @@ pub(crate) fn export_pdf(
     state: State<'_, AppState>,
     payload: ExportPdf,
 ) -> CmdResult<ExportedPdf> {
-    let dir = app.path().download_dir().map_err(|err| {
-        tracing::error!(error = %err, "no Downloads folder");
-        IpcError::ExportFailed
-    })?;
+    let dir = export_dir(&app, &state)?;
     export_to(&state, &payload, &dir)
 }
 
@@ -176,10 +186,7 @@ pub(crate) fn export_json(
     state: State<'_, AppState>,
     payload: vestige_ipc::ExportJson,
 ) -> CmdResult<ExportedPdf> {
-    let dir = app.path().download_dir().map_err(|err| {
-        tracing::error!(error = %err, "no Downloads folder");
-        IpcError::ExportFailed
-    })?;
+    let dir = export_dir(&app, &state)?;
     export_json_to(&state, payload, &dir)
 }
 

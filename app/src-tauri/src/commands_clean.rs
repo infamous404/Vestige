@@ -50,11 +50,18 @@ pub(crate) struct CleanSession {
 
 /// Reads a file. Called without the page's lock: a big file takes time, and the page keeps
 /// asking for the list meanwhile.
+/// A panic inside a parser (a hostile file) becomes "unreadable" for that file only, so the
+/// page and its busy flag never stay stuck.
+fn guarded<T>(work: impl FnOnce() -> Result<T, CleanProblem>) -> Result<T, CleanProblem> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work))
+        .unwrap_or(Err(CleanProblem::Unreadable))
+}
+
 fn read(source: &Source) -> Result<vestige_clean::Report, CleanProblem> {
-    match source {
+    guarded(|| match source {
         Source::Path(p) => vestige_clean::inspect(p),
         Source::Sample(b) => vestige_clean::inspect_bytes(b),
-    }
+    })
 }
 
 impl CleanSession {
@@ -243,7 +250,7 @@ pub(crate) async fn clean_choose(
 
 /// Testing rule (CLAUDE.md): automation opens the dialog in its throwaway sample folder,
 /// never in the owner's folders. Ignored on real data.
-fn dialog_dir(mode: crate::datadir::DataMode) -> Option<PathBuf> {
+pub(crate) fn dialog_dir(mode: crate::datadir::DataMode) -> Option<PathBuf> {
     if mode == crate::datadir::DataMode::Real {
         return None;
     }
@@ -304,7 +311,7 @@ pub(crate) async fn clean_run(
 
 fn clean_one(source: &Source, lang: Lang) -> CleanResult {
     match source {
-        Source::Path(p) => match vestige_clean::clean(p, lang) {
+        Source::Path(p) => match guarded(|| vestige_clean::clean(p, lang)) {
             Ok(c) => CleanResult {
                 name: c.path.file_name().map(|n| n.to_string_lossy().into_owned()),
                 size: c.size,
@@ -313,9 +320,10 @@ fn clean_one(source: &Source, lang: Lang) -> CleanResult {
             },
             Err(problem) => failed(problem),
         },
-        Source::Sample(bytes) => match vestige_clean::clean_bytes(bytes, lang)
-            .and_then(|b| vestige_clean::inspect_bytes(&b).map(|r| (b.len(), r)))
-        {
+        Source::Sample(bytes) => match guarded(|| {
+            vestige_clean::clean_bytes(bytes, lang)
+                .and_then(|b| vestige_clean::inspect_bytes(&b).map(|r| (b.len(), r)))
+        }) {
             Ok((size, r)) => CleanResult {
                 name: None,
                 size: size as u64,
@@ -361,6 +369,13 @@ pub(crate) type Session = Mutex<CleanSession>;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_parser_panic_is_unreadable_for_that_file_only() {
+        let out: Result<(), _> = guarded(|| panic!("hostile file"));
+        assert_eq!(out, Err(CleanProblem::Unreadable));
+        assert_eq!(guarded(|| Ok(7)), Ok(7));
+    }
 
     #[test]
     fn ids_keep_counting_after_the_list_is_emptied() {

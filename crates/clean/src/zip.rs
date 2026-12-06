@@ -14,7 +14,8 @@ use crate::crc::crc32;
 
 pub(crate) const MAX_ENTRIES: usize = 5000;
 pub(crate) const MAX_ENTRY: u64 = 200 * 1024 * 1024;
-pub(crate) const MAX_TOTAL: u64 = 1024 * 1024 * 1024;
+// Held in memory with the cleaned copy beside it: kept well under a small computer's memory.
+pub(crate) const MAX_TOTAL: u64 = 256 * 1024 * 1024;
 pub(crate) const MAX_RATIO: u64 = 200;
 
 /// Why an archive was refused (tests check the reason; the user sees one message).

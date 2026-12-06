@@ -340,9 +340,13 @@ impl AppState {
     /// "Delete all my data": the database (profile, results, history, saved lookups, settings),
     /// every key in the OS keychain, and (at the next start, see `finish_webview_cleanup`) the
     /// WebView2 folder. Then a new, empty database is opened so the first-run screens can show.
-    /// Refused while a check runs.
+    /// Refused while a check runs, and holds the check flag throughout so no check can start
+    /// (and save into the new database) while it deletes.
     pub(crate) fn delete_all(&self) -> Result<(), IpcError> {
-        if self.scanning.load(std::sync::atomic::Ordering::SeqCst) {
+        if self
+            .scanning
+            .swap(true, std::sync::atomic::Ordering::SeqCst)
+        {
             return Err(IpcError::ScanInProgress);
         }
         let mut storage = self.storage();
@@ -384,6 +388,8 @@ impl AppState {
         *self.username_job.once_result() = None;
         self.ledger.clear();
         self.offline.set(false);
+        self.scanning
+            .store(false, std::sync::atomic::Ordering::SeqCst);
         outcome.map_err(|_| IpcError::Storage)
     }
 }

@@ -222,6 +222,8 @@ pub(crate) async fn remove_email(
     state: State<'_, AppState>,
     payload: EmailRef,
 ) -> CmdResult<Profile> {
+    // A running check read the profile at its start and would save the address back.
+    let _busy = ScanGuard::acquire(&state.scanning)?;
     // The window names the address by its id: it never holds the address itself.
     vestige_session::checks::remove_email(
         &state.storage,
@@ -247,8 +249,22 @@ pub(crate) fn remove_username(
     state: State<'_, AppState>,
     payload: UsernamePayload,
 ) -> CmdResult<Profile> {
+    // A running check read the profile at its start and would save the name's results back.
+    let _busy = ScanGuard::acquire(&state.scanning)?;
+    let keyer = state.keyer().ok();
     with_db(&state, |db| {
-        vestige_session::profile::remove_username(db, &payload.username)
+        let updated = vestige_session::profile::remove_username(db, &payload.username)?;
+        // Its sites (their addresses hold the name in full) leave the saved result now, like an
+        // email's leaks do, instead of being filtered out at each read.
+        if let (Some(keyer), Some(latest)) = (keyer, results::load_latest(db)?) {
+            let refs = user_refs(&keyer, &db.usernames().map_err(storage_err)?);
+            let before = latest.profiles.clone();
+            let trimmed = vestige_session::checks::without_removed_usernames(latest, &refs);
+            if trimmed.profiles != before {
+                results::replace(db, &trimmed)?;
+            }
+        }
+        Ok(updated)
     })
 }
 
@@ -279,6 +295,8 @@ pub(crate) async fn run_scan(
     state: State<'_, AppState>,
     mut payload: ScanRequest,
 ) -> CmdResult<ScanResult> {
+    // Taken before the profile is read, so Delete all or a removal cannot slip in between.
+    let _running = ScanGuard::acquire(&state.scanning)?;
     let (demo, consent, stored) = with_db(&state, |db| {
         Ok((
             flag(db, SettingKey::DemoMode),
@@ -298,7 +316,6 @@ pub(crate) async fn run_scan(
     }
     let keyer = state.keyer()?;
     let keyer_for_names = keyer.clone();
-    let _running = ScanGuard::acquire(&state.scanning)?;
     let client = state.client.clone().ok_or(IpcError::Internal)?;
 
     // The password becomes a secret immediately; the payload wipes any copy it still holds.
@@ -531,6 +548,8 @@ pub(crate) fn accept_username_notice(state: State<'_, AppState>) -> CmdResult<Ap
 /// Refused in offline mode, before the notice is confirmed, and while another check runs.
 #[tauri::command]
 pub(crate) fn check_usernames(state: State<'_, AppState>) -> CmdResult<()> {
+    // Taken before the profile is read, so Delete all or a removal cannot slip in between.
+    let guard = ScanGuard::acquire(&state.scanning)?;
     let (host_sites, demo, consent, notice, usernames, stored) = with_db(&state, |db| {
         Ok((
             flag(db, SettingKey::UsernameHostSites),
@@ -567,7 +586,6 @@ pub(crate) fn check_usernames(state: State<'_, AppState>) -> CmdResult<()> {
     };
     let client = client.ok_or(IpcError::Internal)?;
     let sites = sites.ok_or(IpcError::Internal)?;
-    let guard = ScanGuard::acquire(&state.scanning)?;
 
     let users: Vec<UsernameInput> = usernames
         .iter()

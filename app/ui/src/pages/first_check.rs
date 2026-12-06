@@ -59,6 +59,11 @@ pub(crate) fn FirstCheck(on_done: Callback<()>) -> impl IntoView {
             match ipc::add_email(typed).await {
                 Ok(_) | Err(IpcError::AlreadyAdded) => {}
                 Err(err) => {
+                    // Nothing was checked: the password goes back into its field, so the
+                    // next try still checks it.
+                    if let (Some(input), Some(value)) = (password.get_untracked(), &secret) {
+                        input.set_value(value);
+                    }
                     error.set(Some(err));
                     busy.set(false);
                     return;

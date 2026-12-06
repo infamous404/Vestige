@@ -1134,6 +1134,11 @@ fn workflows_are_pinned_read_only_and_release_only_on_tags() {
         "release.yml must run only on a version tag"
     );
     assert!(release.contains("draft: true"));
+    // Windows and Linux each write a SHA256SUMS.txt; the draft gets one merged file.
+    assert!(
+        release.contains("> dist/SHA256SUMS.txt") && release.contains("dist/SHA256SUMS.txt\n"),
+        "the draft release must attach one merged SHA256SUMS.txt"
+    );
 }
 
 /// Phone numbers (`docs/design/phone-lookup.md`) are worked out offline: the phone crates have
@@ -1237,9 +1242,10 @@ fn clean_a_file_stays_local_and_private() {
     let lib = read("crates/clean/src/lib.rs");
     assert_eq!(
         lib.matches("create_new(true)").count(),
-        1,
-        "one place creates files"
+        2,
+        "two places create files, both only new ones: the temporary file and the copy used where hard links fail"
     );
+    assert!(!lib.contains("File::create(") && !lib.contains("fs::rename("));
     assert!(lib.contains("std::fs::hard_link(&temp, target)"));
     for file in [
         "jpeg.rs",

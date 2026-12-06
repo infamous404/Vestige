@@ -334,23 +334,32 @@ fn write_new(
         let _ = std::fs::remove_file(&temp);
         return Err(CleanProblem::NotWritable);
     }
-    // A hard link never replaces an existing file; file systems without links (FAT) rename.
+    // A hard link never replaces an existing file; file systems without links (FAT) get a copy
+    // into a file that must be new (a rename would replace one made meanwhile).
     let placed = std::fs::hard_link(&temp, target)
         .map(|()| std::fs::remove_file(&temp).ok())
-        .or_else(|_| {
-            if target.exists() {
-                Err(())
-            } else {
-                std::fs::rename(&temp, target)
-                    .map(|()| None)
-                    .map_err(|_| ())
-            }
-        });
+        .or_else(|_| copy_new(&temp, target).map(|()| std::fs::remove_file(&temp).ok()));
     if placed.is_err() {
         let _ = std::fs::remove_file(&temp);
         return Err(CleanProblem::NotWritable);
     }
     Ok(())
+}
+
+/// Copies `from` into `to`, which must not exist yet; a partial copy is removed.
+fn copy_new(from: &Path, to: &Path) -> Result<(), ()> {
+    let mut out = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(to)
+        .map_err(|_| ())?;
+    let copied = std::fs::File::open(from)
+        .and_then(|mut src| std::io::copy(&mut src, &mut out))
+        .and_then(|_| out.sync_all());
+    drop(out);
+    copied.map_err(|_| {
+        let _ = std::fs::remove_file(to);
+    })
 }
 
 /// The parts of a ZIP-based document, inflated (tests check the text inside a clean copy).
@@ -386,4 +395,24 @@ pub fn folder_files(dir: &Path, max: usize) -> Vec<PathBuf> {
     files.sort();
     files.truncate(max);
     files
+}
+
+#[cfg(test)]
+mod tests {
+    use super::copy_new;
+
+    #[test]
+    fn the_copy_fallback_never_replaces_a_file() {
+        let dir = std::env::temp_dir().join(format!("vestige-copy-new-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (from, to) = (dir.join("from"), dir.join("to"));
+        std::fs::write(&from, b"clean").unwrap();
+        std::fs::write(&to, b"theirs").unwrap();
+        assert!(copy_new(&from, &to).is_err());
+        assert_eq!(std::fs::read(&to).unwrap(), b"theirs");
+        std::fs::remove_file(&to).unwrap();
+        assert!(copy_new(&from, &to).is_ok());
+        assert_eq!(std::fs::read(&to).unwrap(), b"clean");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

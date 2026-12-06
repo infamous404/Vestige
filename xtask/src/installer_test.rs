@@ -3,7 +3,8 @@
 //!
 //! Meant for a throwaway CI runner. The installer is per-user (`installMode: currentUser`), so
 //! it installs into `%LOCALAPPDATA%\Vestige` and needs no administrator rights. The app itself
-//! is never started, so no Vestige data folder or keychain entry is created.
+//! is never started, so no Vestige data folder or keychain entry is created; the real data
+//! folder is compared before and after (it must not change). Locally: only with no installed copy.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -55,6 +56,8 @@ pub(crate) fn run_test(args: &[String]) -> Result<(), String> {
         ));
     }
 
+    // Silent uninstall never ticks "delete app data", so the real data folder must not change.
+    let real_data = crate::sandbox::RealData::snapshot();
     println!("==> silent install");
     run(&setup, &["/S"])?;
     for (what, path) in [("executable", &exe), ("uninstaller", &uninstaller)] {
@@ -75,6 +78,11 @@ pub(crate) fn run_test(args: &[String]) -> Result<(), String> {
         return Err(format!("after uninstall: {} is still there", exe.display()));
     }
     println!("    executable removed");
+    // Run in place, the uninstaller cannot delete itself: remove it and the then-empty folder.
+    std::fs::remove_file(&uninstaller).map_err(|e| format!("leftover uninstaller: {e}"))?;
+    let _ = std::fs::remove_dir(&install_dir);
+    real_data.verify_unchanged()?;
+    println!("    real data folder unchanged");
     println!("==> installer test passed");
     Ok(())
 }

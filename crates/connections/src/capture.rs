@@ -42,15 +42,17 @@ fn candidates() -> Vec<PathBuf> {
 
 #[cfg(not(windows))]
 fn candidates() -> Vec<PathBuf> {
+    // 64-bit and per-architecture folders first: on Fedora-like systems `/usr/lib` holds the
+    // 32-bit library, which a 64-bit Vestige cannot load.
     let folders = [
-        "/usr/lib",
-        "/usr/lib64",
-        "/lib",
-        "/lib64",
         "/usr/lib/x86_64-linux-gnu",
         "/usr/lib/aarch64-linux-gnu",
         "/lib/x86_64-linux-gnu",
         "/lib/aarch64-linux-gnu",
+        "/usr/lib64",
+        "/lib64",
+        "/usr/lib",
+        "/lib",
     ];
     folders
         .iter()

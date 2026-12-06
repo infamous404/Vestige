@@ -319,7 +319,9 @@ fn target(site: &Site, username: &str, policy: SitePolicy) -> Option<(Url, Strin
         .chars()
         .filter(|c| !site.strip_bad_char.contains(*c))
         .collect();
-    if name.is_empty() {
+    // "." and ".." are path steps: the URL parser would turn ".../u/.." into the site's parent
+    // page (even when encoded as %2E), which can answer like a found profile.
+    if name.is_empty() || name == "." || name == ".." {
         return None;
     }
     let after_scheme = site.uri_check.split_once("://")?.1;
@@ -729,6 +731,10 @@ mod tests {
         );
         let (url, _) = target(&s, "élise", p).unwrap();
         assert_eq!(url.path(), "/u/%C3%A9lise");
+        // Path steps would ask the parent page instead of a profile.
+        for dots in [".", ".."] {
+            assert!(target(&s, dots, p).is_none(), "{dots}");
+        }
         // A username cannot change the host, even with "@".
         let s = site("https://{account}.blog.example.com/");
         assert!(target(&s, "evil.example.org", p).is_none());
