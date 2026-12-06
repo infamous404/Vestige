@@ -3,7 +3,31 @@
 All notable changes to Vestige. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/). Nothing has been released yet.
 
-## [Unreleased] — 0.1.0 (first release, in preparation)
+## [Unreleased] — 1.0.0 (first release, in preparation)
+
+Older sections below use the page names of their time (My connections is now My computer,
+Network ledger is now Requests sent, Dashboard is now Home).
+
+### Final audit and release preparation
+- Removing an item from Your information shows **Removed. Undo** for 10 seconds (keyboard and
+  screen-reader friendly); the remove buttons are greyed out while a check runs.
+- Fixes from an independent review: a removal or Delete all during a running check can no
+  longer bring data back; removing a username drops its sites from the saved result at once;
+  a file that crashes a parser no longer blocks Clean a file; the usernames "." and ".." are
+  never requested; exports from a throwaway folder stay out of Downloads; the first-run
+  password is kept when adding the email fails; phone plan steps go with the last number;
+  Office files are refused above 256 MB once unpacked; a clean copy never replaces a file,
+  even on drives without hard links; Linux looks for the 64-bit libpcap first.
+- WebView2: the Microsoft connection seen in some runs comes from WebView2's main process, not
+  from its network process; turning tracking prevention off did not stop it (measured, not
+  kept). Details in the threat model.
+- Traffic's daily summary is also saved on **Start again** and when Vestige closes.
+- Release: one merged `SHA256SUMS.txt` for every installer and package; build tools pinned
+  (trunk 0.22.1, tauri-cli 2.12.4, no third-party prebuilt binaries); the installer test
+  checks that the real data folder is unchanged.
+- Docs: README with a Download section (checksums, SmartScreen), PRIVACY, SECURITY, threat
+  model, native checklist (a final pass with today's names), release checklist to 1.0.0.
+
 
 ### Traffic and Firewall on My computer
 - New **Traffic** tab: after "Start watching", which programs use the internet, to which

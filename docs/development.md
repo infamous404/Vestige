@@ -84,7 +84,8 @@ On a new PC, in PowerShell:
 winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
 winget install --id Rustlang.Rustup -e
 winget install --id StrawberryPerl.StrawberryPerl -e   # build-time only, for SQLCipher's OpenSSL
-cargo install --locked trunk tauri-cli
+cargo install --locked trunk --version 0.22.1
+cargo install --locked tauri-cli --version 2.12.4
 cargo install --locked wasm-bindgen-cli --version 0.2.130   # must match app/ui/Cargo.toml
 ```
 

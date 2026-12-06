@@ -132,9 +132,19 @@ fn keep(storage: &SharedStorage, watch: &Watch) {
     }
 }
 
+/// Ends the current watch, if any, and keeps what the opt-ins ask for (Stop, Start again,
+/// closing Vestige).
+pub(crate) fn stop_and_keep(state: &AppState) {
+    if let Some(watch) = stop(&state.traffic) {
+        keep(&state.storage, &watch);
+    }
+}
+
 /// "Start watching". The page calls it only from a click (guard test).
 #[tauri::command]
 pub(crate) fn traffic_start(state: State<'_, AppState>) -> CmdResult<TrafficStatus> {
+    // "Start again" while watching: the watch that ends is kept like at Stop.
+    stop_and_keep(&state);
     let os = vestige_connections::current_os().ok_or(IpcError::Connections)?;
     let demo = with_db(&state, |db| Ok(flag(db, SettingKey::DemoMode))).unwrap_or(false);
     let mut reader: Option<Reader> = if demo {
@@ -291,9 +301,7 @@ pub(crate) fn traffic_start(state: State<'_, AppState>) -> CmdResult<TrafficStat
 #[tauri::command]
 pub(crate) fn traffic_stop(state: State<'_, AppState>) -> CmdResult<TrafficStatus> {
     tracing::info!("traffic_stop");
-    if let Some(watch) = stop(&state.traffic) {
-        keep(&state.storage, &watch);
-    }
+    stop_and_keep(&state);
     Ok(status(&state, u64::MAX))
 }
 

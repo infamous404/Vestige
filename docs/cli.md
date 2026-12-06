@@ -77,7 +77,7 @@ If both 3 and 4 apply, the CLI exits with 3.
 - **`report --json`**: exactly the app's JSON export (`vestige-export` v1), described in
   [export-format.md](export-format.md), schema in `schema/vestige-export-v1.schema.json`.
 - **`connections --json`**: `{"format": "vestige-connections", "version": 1, "full_details":
-  …, "report": …}`, where `report` is the My connections view of the app. Without `--full`,
+  …, "report": …}`, where `report` is the Connections tab of My computer in the app. Without `--full`,
   each program's network addresses, ports, process numbers and folder are left empty.
 - **Standard error** gets progress lines and, after a check, a summary of the requests sent (host
   and purpose, like the app's Requests sent page). `--quiet` turns them off.

@@ -17,7 +17,7 @@ The words Vestige uses, in plain language.
 | **k-anonymity** | How Vestige checks a password without sending it: it sends only the first 5 characters of the password's fingerprint (hash), shared by many other passwords, and compares the rest on your computer. |
 | **Keychain** (keyring) | The safe place your system keeps secrets: Windows Credential Manager on Windows, the Secret Service (GNOME Keyring or KWallet) on Linux. Vestige keeps the key to your data there, never in a file. |
 | **Masked** | Partly hidden: `j•••@e•••.com` instead of a full address, so a screen, a log or an export does not show it. |
-| **Network ledger** | The page in Vestige that lists every request it sent: when, to which service, why, and how much data. Nothing personal is in it. |
+| **Requests sent** | The page in Vestige that lists every request it sent: when, to which service, why, and how much data. Nothing personal is in it. |
 | **Offline mode** | A setting that blocks every lookup. Vestige then shows only what it saved before. |
 | **Open source** | The program's source code is public, so anyone can read, check and improve it. Vestige is open source under the Apache-2.0 licence. |
 | **Password manager** | A program that creates and remembers a different strong password for every site, so you only remember one. |

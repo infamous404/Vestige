@@ -49,7 +49,7 @@ Turn on the pre-push privacy check once per clone: `git config core.hooksPath .g
 - Best practices: `crates/practices/best-practices.yaml`, guide in
   [docs/best-practices-editing.md](docs/best-practices-editing.md), check with
   `cargo xtask check-practices`.
-- Known programs (My connections): `crates/connections/known-programs.yaml`, guide in
+- Known programs (My computer): `crates/connections/known-programs.yaml`, guide in
   [docs/known-programs-editing.md](docs/known-programs-editing.md).
 - Remediation cards: `crates/remediation/guides/*.yaml`, guide in
   [docs/remediation.md](docs/remediation.md). Paths are copied from official help pages; a

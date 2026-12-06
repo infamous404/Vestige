@@ -1089,6 +1089,16 @@ fn every_crate_has_a_licence_and_the_notice_is_present() {
 fn workflows_are_pinned_read_only_and_release_only_on_tags() {
     for name in ["ci.yml", "release.yml"] {
         let text = read(&format!(".github/workflows/{name}"));
+        // Build tools: exact versions, never prebuilt binaries from a third-party host.
+        for line in text.lines().filter(|l| l.contains("cargo binstall ")) {
+            assert!(
+                line.contains("--disable-strategies quick-install")
+                    && ["trunk@", "tauri-cli@", "wasm-bindgen-cli@"]
+                        .iter()
+                        .all(|tool| line.contains(tool)),
+                "{name}: build tools must be pinned: {line}"
+            );
+        }
         let mut uses = 0;
         for line in text.lines() {
             let line = line.trim_start().trim_start_matches("- ");

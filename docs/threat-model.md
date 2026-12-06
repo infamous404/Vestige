@@ -48,28 +48,33 @@ Everything below is in the encrypted database, on your computer only.
 | What | Kept until |
 |---|---|
 | Your phone numbers (E.164 form, and whether you typed them without `+`) | You remove them. At most 10. Their facts (country, area, line type, original carrier, time zones) are worked out again on this computer at every Check and never stored. |
-| Your email addresses and usernames | You remove them. Removing an email address also deletes its saved lookup and rebuilds the latest result (and score) without it. |
-| The latest result, in full (masked email addresses, breach details, the addresses of public profiles found) | The next check replaces it. Only one full result exists at a time. |
-| History: one entry per check, with the score, the level, the date, and the *names* of the breaches and sites found | 24 months, then deleted automatically. You can delete an entry or the whole history at any time. An entry never holds an email address (not even masked), a username, a profile address or anything about a password beyond "found / not found". |
-| Saved breach lookups (used when the service cannot be reached) | 30 days after they were fetched, then deleted automatically. Stored under a keyed digest, never under the address. |
+| Your email addresses and usernames | You remove them (after 10 seconds, during which **Undo** puts the item back; the window never holds the full address, so the removal is only sent when that time is over, or at once when you start a check or leave Home). Removing an email address also deletes its saved lookup and rebuilds the latest result (and score) without it; removing a username drops its sites from the latest result the same way. A removal waits while a check runs, so the check cannot save the item back. |
+| The latest result, in full (masked email addresses, leak details, the addresses of public profiles found) | The next check replaces it. Only one full result exists at a time. |
+| History: one entry per check, with the score, the level, the date, and the *names* of the leaks and sites found | 24 months, then deleted automatically. You can delete an entry or the whole history at any time. An entry never holds an email address (not even masked), a username, a profile address or anything about a password beyond "found / not found". |
+| Saved leak lookups (used when the service cannot be reached) | 30 days after they were fetched, then deleted automatically. Stored under a keyed digest, never under the address. |
 | "Resolved" marks of the action plan, settings | You delete all data. |
 | A password you check | Never stored. |
 | "Add to my plan" after the Password maker found a password in leaks | Only the number of times it was seen (setting `plan.password_step`), until you delete all data. Never the password, its hash or its prefix. |
 | "Add to my plan" on a phone result | Only the step ids (setting `plan.phone_steps`, e.g. `pin,dncl`), until you delete all data. Never the number. |
 | "Check a number once, without saving it" | Never stored: the facts and formats stay on the page until you leave it. Not in the history, the score, the PDF or the export. |
-| "Check this username" (one typed username, no profile needed) | Never stored. The result (site names, outcomes, masked username, public addresses of found sites) stays in memory until the next one-off check, "Delete all my data", or closing Vestige. Not in the history, the score, the PDF or the export. The username itself is dropped when the check ends. |
+| "Check a name once" (one typed username, no profile needed) | Never stored. The result (site names, outcomes, masked username, public addresses of found sites) stays in memory until the next one-off check, "Delete all my data", or closing Vestige. Not in the history, the score, the PDF or the export. The username itself is dropped when the check ends. |
 | The per-site list of a username check (site, outcome, reason, HTTP status) | Part of the latest result: replaced by the next check. Holds no username and no profile address. |
-| A generated password (password generator) | Never stored, logged, added to the history, the PDF or the Network ledger. Only the generator's options (length, character kinds) are saved, in the encrypted database. |
+| Traffic: the live list (programs, servers, counts) | Never stored: memory only, until Stop, leaving My computer, demo mode, Delete all, closing Vestige or 60 minutes. |
+| Traffic: a summary per day (opt-in, off by default) | 7, 30 or 90 days (your choice): program name, data on Linux, new connections, number of servers, countries. Never addresses, ports or times. Saved at Stop, Start again, leaving, the time limit and when Vestige closes. Turning it off deletes it. |
+| Traffic: programs seen on the internet (opt-in, off by default) | Program names only, until you turn it off (which deletes them) or delete all data. |
+| Packet capture (expert mode) | Never stored: counts and server names in memory only, while watching. No packet content, no capture file. |
+| A generated password (Password maker) | Never stored, logged, added to the history, the PDF or the Requests sent page. Only the generator's options (length, character kinds) are saved, in the encrypted database. |
 
 Retention is applied when Vestige starts and after each check.
 
 **PDF export.** The report is built on your computer (no network) and written to your Downloads
-folder. It is **not encrypted**: anyone who can read the file can read it. Email addresses are
+folder (on a throwaway data folder: in that folder instead, never in your own folders). It is **not encrypted**: anyone who can read the file can read it. Email addresses are
 masked and profile addresses are left out unless you tick the box to include them. Vestige does
 not track or delete exported files.
 
 **Delete all my data** (Settings) removes the database with everything above, and both keys in
-Windows Credential Manager (`database-key.Vestige`, `cache-hmac-key.Vestige`). WebView2 keeps its
+Windows Credential Manager (`database-key.Vestige`, `cache-hmac-key.Vestige`) or, on Linux, the
+Secret Service. WebView2 keeps its
 own folder (`EBWebView`) open while the window exists, so it cannot be deleted at that moment;
 it is deleted when Vestige closes and, if that fails, the next time Vestige starts, before the
 window is created (this happens at every close and every start, not only after "Delete all my
@@ -166,9 +171,9 @@ the value written in the list (the same for every user), never one taken from yo
   contact. It is generated from the allowlists in the code, and a test fails when the file and
   the code differ (`crates/providers/tests/egress_doc.rs`).
 
-### The network ledger
+### The Requests sent page
 
-The **Network ledger** page shows every request Vestige's own process sent since it was
+The **Requests sent** page shows every request Vestige's own process sent since it was
 opened: host, time, purpose, the kind of personal data it carried (an email address, 5
 characters of a password fingerprint, or a username), and sizes. It is recorded inside the one
 client that sends requests, so a request cannot be sent without being listed; retries are
@@ -184,7 +189,7 @@ stand-in server: one entry per request received by the server.
   before encryption and compression, not what a network tool would count on the wire.
   "Received" is the size of the answer's body.
 - **It covers Vestige only.** Connections made by WebView2 itself are not Vestige's requests
-  and cannot be seen from inside Vestige; they are not in the ledger, and the page says so.
+  and cannot be seen from inside Vestige; they are not on the page, and the page says so.
   For those, see the measurements below (`cargo xtask netcheck`).
 - The page also lists the hosts Vestige is able to contact: the lookup services, the hosts of
   the username check, and the opt-in sites with their on/off state.
@@ -238,10 +243,46 @@ Outlook/Office servers, between about 4 and 117 seconds after launch, and none a
 the first time in the afternoon run. Both are opened by the WebView2 process outside Chromium's
 network stack, so we see the address and the server's certificate but not what is sent.
 
-**An untested guess:** these connections may come from other Microsoft software on the measuring
-PC (for example Office or Outlook components, if installed) that loads into every WebView2 window, and not from WebView2
-itself. We have not checked this. It needs a measurement on a clean Windows install without
-Office; until then, treat it as a guess.
+**An untested guess (2026-11-14), now unlikely:** these connections may come from other Microsoft
+software on the measuring PC (for example Office or Outlook components) that loads into every
+WebView2 window. See the investigation of 2026-12-06 below: no such component was loaded.
+
+Measurement entries below keep the page names of their date (My connections is now My computer,
+Network ledger is now Requests sent).
+
+**Investigation of 2026-12-06** (owner's request: what triggers them, and can a setting stop
+them). Release build, throwaway data folder, `cargo xtask netcheck --seconds 120`, which now
+also records which WebView2 process opened each connection (`--type=` on its command line):
+
+- **Which process.** The connection comes from the **main WebView2 process** (the one with no
+  `--type=`), not from its network process. That is why Chromium's network log never names it:
+  it does not go through Chromium's network stack.
+- **What is loaded in that process.** Its module list, taken during a run, holds Edge's own
+  files (`msedge.dll`, `msedge_elf.dll`) and Windows libraries, including `WINHTTP.dll`; no
+  Office, Outlook or account-broker module. So the earlier guess (Office components loading
+  into WebView2) looks wrong; the connection is made by Edge's own code in that process.
+- **What Microsoft documents.** WebView2's data-privacy, policy, browser-features and
+  environment-options pages (read 2026-12-06) mention no Outlook, Office or sign-in servers.
+  Single sign-on with the Windows account is off by default and Vestige also turns it off
+  (`AllowSingleSignOnUsingOSPrimaryAccount = false`). The only other documented switches that
+  could matter are SmartScreen (already off through the flags), the Experimentation and
+  Configuration Service (a machine-wide policy in the registry, outside Vestige's reach) and
+  tracking prevention (`EnableTrackingPrevention`, an environment option).
+- **Tracking prevention off: tried, not kept** (owner's decision: keep it only if it reduces
+  connections). Release build with `EnableTrackingPrevention = false` added, three runs, against
+  three runs of the same build without it, same day, same throwaway setup. WebView2
+  connections per 120-second run: **with tracking prevention on (unchanged): 1, 0, 1**
+  (Microsoft addresses in `40.96.0.0/12`, at +9.6 s and later, from the main WebView2 process);
+  **with it off: 1, 0, 0** (one connection to a Microsoft address in `52.96.0.0/14`, at
+  +21.1 s, from the main WebView2 process). Vestige's own process: 0 in all six runs; all 8
+  flags present. The same connection still happens with the option off, and one connection
+  fewer in three runs is within the usual run-to-run variation (0 to 3 per run since
+  2026-11-14), so it does not stop the connection. The option was removed again.
+- **Final build of 2026-12-06** (after the review fixes, tracking prevention unchanged), one
+  more run: Vestige 0 connections, WebView2 0, all 8 flags present.
+- **Still unknown:** what the connection sends (it is encrypted, and only its address and
+  certificate are visible). Finding out would need a TLS-intercepting proxy, which Vestige's
+  measurements do not use.
 
 **Measurement of 2026-11-16, after the window hardening** (`cargo xtask netcheck --seconds 120`,
 release build, throwaway data folder, private WebView2 profile, custom crash reporting on):
@@ -630,8 +671,8 @@ Chromium's network stack show an address but no host name.
   else was copied since, the format is gone and the clipboard is left alone.
   Why not the clipboard sequence number (the usual way to tell whether the clipboard
   changed): the only call that gives it, `GetClipboardSequenceNumber`, is an `unsafe` function
-  in the `windows` crate, and the project keeps `unsafe` to the four blocks in `app/webview2`
-  (owner's decision, 2026-11-17). The marker gives the same answer without reading content.
+  in the `windows` crate, and the project keeps `unsafe` to the files the owner approved
+  (`app/webview2`, 2026-11-17; `crates/capture/src/pcap.rs` for expert mode, 2026-12-06). The marker gives the same answer without reading content.
   Microsoft's API is built so that asking about a format transfers no data; this is on the
   native checklist (A15) and not yet confirmed on a running system.
 - Not verified yet on the running app: that Windows clipboard history and cloud sync honour
@@ -663,7 +704,7 @@ desktop, an SSH session), Vestige refuses to open its data and says why, in the 
 (exit 5): there is no key file and no fallback. Not verified on a running Linux system yet
 (native checklist A26).
 
-## My connections
+## My computer: Connections and Wi-Fi
 
 - **When it reads: only when asked** (owner's rule, 2026-11-21). Opening the app or the page
   reads nothing: no process list, no connections, no Wi-Fi state, no country lookup (the
@@ -746,7 +787,7 @@ Design: `docs/design/traffic.md`. What it reads, and what it never does:
 - **Nothing before "Start watching"** (a click only; guard test
   `traffic_reads_nothing_before_start_watching`, flow test
   `traffic_reads_only_while_watching_and_sends_nothing`, which counts reads). Then one reading
-  every 2 seconds: the same connection table as My connections, plus byte counters. Watching
+  every 2 seconds: the same connection table as the Connections tab, plus byte counters. Watching
   stops on Stop, when My computer is left, when demo mode is turned on, on "Delete all my
   data", and after 60 minutes.
 - **Windows**: the network adapters' total counters (`sysinfo`'s `network` feature, no new
@@ -853,7 +894,7 @@ Design: `docs/design/traffic.md`. What it reads, and what it never does:
   no tracking parameters, URL characters only) and hands it as one argument to the system's
   opener (`%SystemRoot%\explorer.exe` on Windows, `xdg-open` on Linux), never through a shell.
   The browser then connects under its own settings; that traffic is the browser's, not
-  Vestige's, and is not in the Network ledger.
+  Vestige's, and is not on the Requests sent page.
 - This is the only place in Vestige's code that starts another program; a test fails if any
   other file does (`xtask/tests/workspace_guard.rs`).
 
@@ -864,7 +905,7 @@ the libphonenumber metadata inside the `rlibphonenumber` crate (validity, line t
 formats) and Google's geocoding, carrier and time-zone files in `crates/phone-data`
 (libphonenumber 9.0.44, unmodified, SHA-256 checked). Nothing is sent: the phone crates have no
 network crate (guard test), the flow test checks that no request reaches the mock server and
-that the Network ledger stays empty, and offline mode does not block it.
+that the Requests sent page stays empty, and offline mode does not block it.
 
 - **Stored** encrypted (E.164 only), shown masked everywhere (`+1 ••• ••• ••23`): Home, the PDF,
   the JSON export and the command-line tool. The full number reaches the window only when you
@@ -887,7 +928,7 @@ that the Network ledger stays empty, and offline mode does not block it.
 ## Clean a file
 
 Photos and documents are read **on this computer**: `crates/clean` has no network crate (guard
-test), the flow test checks that no request is made and the Network ledger stays empty. Files
+test), the flow test checks that no request is made and the Requests sent page stays empty. Files
 are opened read-only; the only write is the clean copy, in the original's folder, created as a
 temporary file and then linked (or, on file systems without links, renamed) under a name that
 does not exist yet, so an existing file is never replaced. The copy is read again; if anything
@@ -943,7 +984,7 @@ measures the app's window); the tests run every command against a local mock ser
   hard, Windows Error Reporting may create a report and send it to Microsoft according to
   your Windows settings, and that report can contain memory of the process. Vestige does not
   turn this off: it would need another `unsafe` Windows call, and the project keeps those to
-  the four in `app/webview2` (decided 2026-11-16). To limit it yourself, set Windows
+  the files the owner approved (decided 2026-11-16). To limit it yourself, set Windows
   diagnostic data to "required only". The message of an
   internal error goes to the terminal only, if there is one, and is not saved.
 - **Someone who can already change your Windows account** (environment variables, registry

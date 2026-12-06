@@ -81,7 +81,7 @@ Si 3 et 4 s’appliquent tous les deux, l’outil quitte avec 3.
   décrite dans [export-format.md](export-format.md), schéma dans
   `schema/vestige-export-v1.schema.json`.
 - **`connections --json`** : `{"format": "vestige-connections", "version": 1, "full_details":
-  …, "report": …}`, où `report` est la vue Mes connexions de l’application. Sans `--full`, les
+  …, "report": …}`, où `report` est l’onglet Connexions de Mon ordinateur dans l’application. Sans `--full`, les
   adresses réseau, ports, numéros de processus et dossiers de chaque programme restent vides.
 - **La sortie d’erreur** reçoit les lignes de progression et, après une vérification, un résumé
   des requêtes envoyées (hôte et but, comme la page Demandes envoyées de l’application). `--quiet` les

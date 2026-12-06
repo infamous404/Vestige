@@ -1,13 +1,13 @@
 # Data sources bundled with Vestige
 
 Third-party data shipped inside Vestige, where it came from, and the attribution it needs.
-(The README's `DATA_SOURCES.md` will be written from this file in the docs step.) Online
-services Vestige contacts are listed in `docs/egress.md`.
+The short list is `DATA_SOURCES.md`. Online services Vestige contacts are listed in
+`docs/egress.md`.
 
 ## DB-IP Lite: IP to Country and IP to ASN
 
 - **Used for:** the approximate country and the network owner (AS number and organisation) of
-  the addresses on the My connections page. Read offline; no lookup is ever sent anywhere.
+  the addresses on My computer (Connections and Traffic). Read offline; no lookup is ever sent anywhere.
 - **Files:** `crates/dbip-data/data/dbip-country-lite-2026-11.mmdb`,
   `crates/dbip-data/data/dbip-asn-lite-2026-11.mmdb` (MMDB, unchanged).
 - **Source URLs:** <https://db-ip.com/db/download/ip-to-country-lite>,
@@ -19,7 +19,7 @@ services Vestige contacts are listed in `docs/egress.md`.
   <https://creativecommons.org/licenses/by/4.0/>.
 - **Attribution DB-IP asks for:** credit to DB-IP.com for the data; for pages that show results,
   a link back, suggested as "IP Geolocation by DB-IP" linking to <https://db-ip.com>. Vestige
-  shows it on the My connections page and in Settings → Data sources.
+  shows it on My computer and in Settings → About.
 - **GeoNames:** DB-IP's terms of service (<https://db-ip.com/tos.php>) say part of its data comes
   from GeoNames (<https://www.geonames.org>), CC BY 3.0. Vestige shows that attribution as well.
 - **Terms read:** <https://db-ip.com/db/lite.php> and the three pages above, on 2026-11-17. The

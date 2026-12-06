@@ -92,6 +92,68 @@ pub(crate) fn check_blocker(
     }
 }
 
+/// How long "Removed. Undo" stays before the removal reaches the backend.
+const UNDO_SECS: u64 = 10;
+
+/// Sends a removal (after its Undo time), then shows the profile and the result without it.
+/// A check that started meanwhile holds the profile: the removal retries until it ends.
+async fn commit_removal(
+    item: Item,
+    profile: RwSignal<Profile>,
+    scan: RwSignal<Option<ScanResult>>,
+    phones: RwSignal<Vec<vestige_ipc::PhoneResult>>,
+    errors: Errors,
+) {
+    match send_removal(&item).await {
+        Some(Ok(updated)) => {
+            if let InfoKind::Phone = item.kind
+                && let Ok(id) = item.id.parse::<i64>()
+            {
+                phones.update(|list| list.retain(|r| r.id != id));
+            }
+            profile.set(updated);
+            // What was known about the removed item is gone: show the result without it.
+            if let Some(latest) = errors.loaded(ipc::latest_scan().await) {
+                scan.set(latest);
+            }
+        }
+        Some(Err(IpcError::ScanInProgress)) => {
+            set_timeout(
+                move || spawn_local(commit_removal(item, profile, scan, phones, errors)),
+                RETRY,
+            );
+        }
+        Some(Err(_)) => {
+            errors.save_failed();
+        }
+        None => {}
+    }
+}
+
+/// The removal of an item whose page is gone: nothing left to update on screen.
+async fn commit_removal_quietly(item: Item) {
+    if let Some(Err(IpcError::ScanInProgress)) = send_removal(&item).await {
+        set_timeout(move || spawn_local(commit_removal_quietly(item)), RETRY);
+    }
+}
+
+async fn send_removal(item: &Item) -> Option<Result<Profile, IpcError>> {
+    Some(match item.kind {
+        InfoKind::Email => ipc::remove_email(item.id.parse().ok()?).await,
+        InfoKind::Username => ipc::remove_username(item.id.clone()).await,
+        InfoKind::Phone => ipc::remove_phone(item.id.parse().ok()?).await,
+    })
+}
+
+/// How soon a removal refused by a running check is tried again.
+const RETRY: std::time::Duration = std::time::Duration::from_secs(2);
+
+fn focus(id: &str) {
+    if let Some(el) = document().get_element_by_id(id) {
+        let _ = wasm_bindgen::JsCast::unchecked_into::<web_sys::HtmlElement>(el).focus();
+    }
+}
+
 #[component]
 pub(crate) fn YourInformation(
     profile: RwSignal<Profile>,
@@ -137,37 +199,62 @@ pub(crate) fn YourInformation(
             }
         });
     };
-    let remove = move |item: Item| {
+    // A removal waits UNDO_SECS with "Removed. Undo" before it reaches the backend: the window
+    // never holds the full address, so it could not add it back afterwards.
+    let pending = RwSignal::new(None::<(Item, u32)>);
+    let next_token = StoredValue::new(0u32);
+    let commit = move |item: Item| {
         spawn_local(async move {
-            let result = match item.kind {
-                InfoKind::Email => match item.id.parse() {
-                    Ok(id) => ipc::remove_email(id).await,
-                    Err(_) => return,
-                },
-                InfoKind::Username => ipc::remove_username(item.id).await,
-                InfoKind::Phone => match item.id.parse() {
-                    Ok(id) => {
-                        let removed = ipc::remove_phone(id).await;
-                        if removed.is_ok() {
-                            phones.update(|list| list.retain(|r| r.id != id));
-                        }
-                        removed
-                    }
-                    Err(_) => return,
-                },
-            };
-            match result {
-                Ok(updated) => {
-                    profile.set(updated);
-                    // What was known about the removed item is gone: show the result without it.
-                    if let Some(latest) = errors.loaded(ipc::latest_scan().await) {
-                        scan.set(latest);
-                    }
-                }
-                Err(_) => errors.save_failed(),
-            }
+            commit_removal(item, profile, scan, phones, errors).await;
         });
     };
+    let remove = move |item: Item| {
+        // Only one removal waits at a time: an earlier one goes through now.
+        if let Some((earlier, _)) = pending.get_untracked() {
+            commit(earlier);
+        }
+        let token = next_token.get_value().wrapping_add(1);
+        next_token.set_value(token);
+        pending.set(Some((item, token)));
+        // The removed item's button is gone: its focus goes to Undo.
+        request_animation_frame(|| focus("info-undo-btn"));
+        set_timeout(
+            move || {
+                if let Some(Some((item, t))) = pending.try_get_untracked()
+                    && t == token
+                {
+                    pending.set(None);
+                    commit(item);
+                }
+            },
+            std::time::Duration::from_secs(UNDO_SECS),
+        );
+    };
+    let undo = move || {
+        pending.set(None);
+        // The item is back in the list; focus returns to the list's heading.
+        focus("info-title");
+    };
+    // Leaving the page does not cancel a removal the user asked for.
+    on_cleanup(move || {
+        if let Some(Some((item, _))) = pending.try_get_untracked() {
+            spawn_local(async move {
+                commit_removal_quietly(item).await;
+            });
+        }
+    });
+    // Check reads the profile: a waiting removal goes through first.
+    let run_check = move || {
+        let waiting = pending.get_untracked();
+        pending.set(None);
+        spawn_local(async move {
+            if let Some((item, _)) = waiting {
+                commit_removal(item, profile, scan, phones, errors).await;
+            }
+            check.run(());
+        });
+    };
+    let checking = move || blocker.get() == Some("home-why-running");
     let items = move || -> Vec<Item> {
         let p = profile.get();
         let emails = p.emails.into_iter().enumerate().map(|(i, e)| Item {
@@ -188,13 +275,18 @@ pub(crate) fn YourInformation(
             tag: tr.t_strings("home-item-phone", &[("n", (i + 1).to_string())]),
             shown: ph.masked,
         });
-        emails.chain(usernames).chain(numbers).collect()
+        let hidden = pending.with(|p| p.as_ref().map(|(item, _)| item.key()));
+        emails
+            .chain(usernames)
+            .chain(numbers)
+            .filter(|item| Some(item.key()) != hidden)
+            .collect()
     };
     let field = move || kind.get().field();
 
     view! {
         <section class="card info-card" aria-labelledby="info-title">
-            <h2 id="info-title">{move || tr.t("home-info-title")}</h2>
+            <h2 id="info-title" tabindex="-1">{move || tr.t("home-info-title")}</h2>
             <p class="subtle">{move || tr.t("home-info-intro")}</p>
 
             <Show
@@ -219,6 +311,9 @@ pub(crate) fn YourInformation(
                                     <button
                                         type="button"
                                         class="info-remove"
+                                        // A running check read the profile; removing waits.
+                                        disabled=checking
+                                        aria-describedby="check-why"
                                         aria-label=move || {
                                             tr.t_strings("profile-remove", &[("item", label.clone())])
                                         }
@@ -232,6 +327,31 @@ pub(crate) fn YourInformation(
                     />
                 </ul>
             </Show>
+            // "Removed. Undo": announced politely; the Undo button takes the focus the removed
+            // item's button had.
+            <div class="info-undo" role="status" aria-live="polite">
+                {move || {
+                    pending
+                        .get()
+                        .map(|(item, _)| {
+                            let label = format!("{} ({})", item.tag, item.shown);
+                            view! {
+                                <span>{move || tr.t("home-removed")}</span>
+                                <button
+                                    type="button"
+                                    class="btn btn-outline btn-sm"
+                                    id="info-undo-btn"
+                                    aria-label=move || {
+                                        tr.t_strings("home-undo-label", &[("item", label.clone())])
+                                    }
+                                    on:click=move |_| undo()
+                                >
+                                    {move || tr.t("home-undo")}
+                                </button>
+                            }
+                        })
+                }}
+            </div>
 
             // The main action right after the list, so it stays in the first screen.
             <div class="check-row">
@@ -242,7 +362,7 @@ pub(crate) fn YourInformation(
                     class:btn-outline=move || !main.get()
                     disabled=move || blocker.get().is_some()
                     aria-describedby="check-why"
-                    on:click=move |_| check.run(())
+                    on:click=move |_| run_check()
                 >
                     {move || tr.t("simple-check")}
                 </button>

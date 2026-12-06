@@ -1,9 +1,21 @@
-# Release checklist
+# Release checklist: from here to a public 1.0.0
 
-Work through it before tagging a release. Nothing is pushed or published without the owner's
-word; the release workflow only makes a **draft**.
+Work through it in order. Nothing is pushed, tagged, published or made public without the
+owner's word at that moment; the release workflow only makes a **draft**. Steps marked
+**(owner)** are the owner's to do or to approve.
 
-## Data refreshed and pinned
+## 1. Native passes (owner)
+
+- [ ] Windows: `docs/native-test-checklist.md`, "Final pass for version 1.0.0" (F1 to F7) and
+      Part D (installer).
+- [ ] Windows with Npcap installed: A33 (packet capture), or leave expert mode marked "not yet
+      tried with a real library" in the app and the docs.
+- [ ] Ubuntu VM session (CLAUDE.md, "Linux VM session"): the final pass, A26, A30 to A33, the
+      window-cache measurement, `cargo xtask ci`, and Part D (`.deb` and AppImage from the
+      draft release, step 6).
+- [ ] Fix what fails; re-run the affected items.
+
+## 2. Data refreshed and pinned
 
 - [ ] **DB-IP Lite files and SHA-256 pin.** Download the current month's country and ASN
       `.mmdb.gz` from DB-IP's pages (accepting their terms), un-gzip, check MD5 and SHA-1
@@ -12,6 +24,8 @@ word; the release workflow only makes a **draft**.
       `crates/dbip-data/README.md`, `docs/data-sources.md`, and the edition in the
       `attribution-dbip` / `conn-attribution` messages (fr and en; a test checks they match).
       Re-measure the installer size.
+- [ ] **Country names** (phone results): after the DB-IP refresh, run
+      `cargo run --release -p vestige-connections --example country_names > crates/dbip-data/data/country-names.tsv`.
 - [ ] **Phone data (libphonenumber).** Check crates.io for a newer `rlibphonenumber`; if there
       is one, read its change log, run `cargo deny check` and `cargo audit`, and bump the exact
       pin in `crates/phone/Cargo.toml`. Note the libphonenumber version its README names
@@ -22,51 +36,101 @@ word; the release workflow only makes a **draft**.
       (`sha256sum` with two spaces, sorted paths), update `LIBPHONENUMBER_VERSION` and
       `RELEASE_DATE` in `crates/phone-data/src/lib.rs`, `DATA_VERSION` and `DATA_DATE` in
       `app/ui/src/pages/dashboard/phones.rs` (a guard test checks they match), the version in
-      `crates/phone/tests/countries.rs`, `crates/phone-data/README.md` and
-      `docs/data-sources.md`. Run `cargo test -p vestige-phone -p vestige-phone-data` (Google's
-      example numbers for every region must still read back). If the crate did not change,
-      keep the data at the same tag (crate and data must match).
-- [ ] **Country names** (phone results): after a DB-IP refresh, run
-      `cargo run --release -p vestige-connections --example country_names > crates/dbip-data/data/country-names.tsv`.
+      `crates/phone/tests/countries.rs`, `crates/phone-data/README.md`, `docs/data-sources.md`
+      and NOTICE. Run `cargo test -p vestige-phone -p vestige-phone-data`. If the crate did not
+      change, keep the data at the same tag (crate and data must match).
 - [ ] **French names of Canada's provinces and territories** (`CANADA_FR` in
       `crates/phone/src/lib.rs`): still as in the Government of Canada's reference data.
-- [ ] WhatsMyName: still the pinned final dataset (`crates/wmn-data`), or a reviewed fork per
-      the to-do in CLAUDE.md.
-- [ ] Remediation cards: sources re-checked, `last_verified` updated where menus changed.
-- [ ] Best-practices entries: each re-read on its official page and licence file;
-      `last_verified` updated; `cargo xtask check-practices` passes.
-- [ ] Known-programs list (`crates/connections/known-programs.yaml`): sources still valid.
+- [ ] **WhatsMyName**: the project is archived; the pinned final dataset (`crates/wmn-data`,
+      2026-11-09) stays unless the owner picks a maintained fork (CC BY-SA 4.0, data-only
+      crate, reviewed like a new dependency).
+- [ ] Remediation cards: sources re-checked, `last_verified` updated where menus changed;
+      unverified French steps re-checked.
+- [ ] Best practices: each entry re-read on its official page and licence file;
+      `last_verified` updated; the 5 drafts reviewed **(owner)**; `cargo xtask check-practices`.
+- [ ] Known programs (`crates/connections/known-programs.yaml`): sources still valid;
+      `cargo xtask check-programs`.
 
-## Checks
+## 3. Version and records
 
-- [ ] `cargo xtask ci` (fmt, clippy, all tests) passes.
+- [ ] Version `1.0.0` in the workspace `Cargo.toml` and `app/src-tauri/tauri.conf.json`;
+      `cargo check` updates `Cargo.lock`.
+- [ ] `CHANGELOG.md`: the 1.0.0 section complete and dated; "Nothing has been released yet"
+      removed.
+- [ ] README (en/fr): the status line says 1.0.0 is out; the Download table's file names match
+      the draft's files.
+- [ ] CLAUDE.md status updated.
+
+## 4. Final checks (local)
+
+- [ ] `cargo xtask ci` (fmt, clippy, all tests) passes on Windows, and in the Linux VM.
 - [ ] `cargo deny check` and `cargo audit` pass (known warnings listed in CLAUDE.md).
 - [ ] `cargo xtask privacy-scan --history` reports nothing.
-- [ ] `cargo xtask release`, then `cargo xtask netcheck --seconds 120`: results
-      recorded in `docs/threat-model.md` (address ranges only).
-- [ ] Native checklist (`docs/native-test-checklist.md`) run on Windows and Linux.
-- [ ] `CHANGELOG.md`: the version's section is complete and dated.
-- [ ] Version bumped in the workspace `Cargo.toml` and `app/src-tauri/tauri.conf.json`.
+- [ ] `cargo xtask release` (installer and built files scanned), then `cargo xtask installer-test`
+      (only on a computer without an installed Vestige).
+- [ ] `cargo xtask netcheck --seconds 120`, three runs: Vestige 0 connections; results recorded
+      in `docs/threat-model.md` (address ranges only).
+- [ ] `cargo xtask sbom` (needs `cargo-cyclonedx`): paths neutral, scanned.
+- [ ] Docs claim only what was measured: README, PRIVACY, SECURITY, threat model, egress
+      (`egress_doc` test), data sources, NOTICE, CLI docs.
+- [ ] Commit; fresh backup bundle outside the repository.
 
-## What the release workflow produces (`.github/workflows/release.yml`)
+## 5. Push and CI (owner)
 
-- [ ] Runs only on a version tag (`v*`). Windows installer, and Linux `.deb` and AppImage
-      (Ubuntu 22.04 runner), built with `cargo xtask release --auditable` (paths remapped, dependency list
-      embedded with cargo-auditable, built files scanned). Check: `cargo audit bin` on the
-      executable lists only the known warnings.
-- [ ] `SHA256SUMS.txt` (`cargo xtask checksums`), same format as `sha256sum`.
-- [ ] CycloneDX SBOM of the whole workspace (`cargo xtask sbom`: runs
-      `cargo cyclonedx --format json --all`, replaces the repository path with `/vestige`,
-      checks and privacy-scans the files in `target/sbom/`). Run it locally before the first
-      push too (`cargo install --locked cargo-cyclonedx`, dev tool only).
-- [ ] The Windows installer passes `cargo xtask installer-test` (silent install, files, silent
-      uninstall) before anything is attached.
-- [ ] Build-provenance attestation for the installers, packages and checksum files
-      (`actions/attest-build-provenance`); users can check it with `gh attestation verify`.
-- [ ] Draft release reviewed by the owner before anything is published.
+- [ ] **(owner)** Push `main`. The pre-push hook runs the history scan.
+- [ ] CI green on Windows and Linux (fmt, clippy, tests, offline tests, wasm, privacy scan,
+      audit, deny, SBOM). Fix what fails, then push again on the owner's word.
+- [ ] Optional: run the CI workflow by hand once (`workflow_dispatch`) to run the Windows
+      installer job.
 
-## Pending decisions (owner)
+## 6. Tag and draft release (owner)
 
-- Actions are pinned to full commit SHAs (2026-11-18; a guard test checks it). Update a pin
-  deliberately: new SHA from the action's release tag, tag in the comment.
-- Code signing: SignPath application once the repository is public.
+- [ ] **(owner)** Tag `v1.0.0` on the commit that passed CI and push the tag. The release
+      workflow runs only on `v*` tags.
+- [ ] The workflow builds: the Windows installer (with the installer test), the Linux `.deb`
+      and AppImage (Ubuntu 22.04), all with `cargo xtask release --auditable` (paths remapped,
+      dependency list embedded, built files scanned); one merged `SHA256SUMS.txt`; the
+      CycloneDX SBOM; build-provenance attestations; a **draft** release.
+- [ ] Check the draft: every file present; `SHA256SUMS.txt` lists all of them and matches
+      (`sha256sum --check`); `gh attestation verify <file> --repo infamous404/Vestige` passes;
+      `cargo audit bin` on the Windows executable lists only the known warnings.
+- [ ] Install the draft's files: Windows (SmartScreen as the README describes), Ubuntu VM
+      (`.deb` and AppImage, native checklist Part D).
+- [ ] Release notes from the CHANGELOG, with the honest limits (unsigned, WebView2
+      connections, Linux traffic bytes and packet capture not confirmed if still so).
+
+## 7. Publish and go public (owner)
+
+- [ ] **(owner)** Publish the draft release.
+- [ ] **(owner)** Before making the repository public: `cargo xtask privacy-scan --history`
+      once more; review open issues, pull requests and Actions logs for personal details;
+      delete leftover branches (Dependabot's included).
+- [ ] **(owner)** Make the repository public.
+- [ ] Repository settings to turn on once public:
+  - Private vulnerability reporting (SECURITY.md points to it).
+  - Dependabot alerts and Dependabot security updates (version updates are already set in
+    `.github/dependabot.yml`).
+  - Secret scanning and push protection.
+  - A ruleset for `main`: no force-push, no deletion, CI required before merging.
+  - Actions: workflow permissions read-only by default (the workflows ask for what they need);
+    allow only the pinned actions the workflows use, or actions from verified creators.
+  - Optional: code scanning (CodeQL, free for public repositories).
+  - Description, topics and website; turn off the wiki and projects if unused.
+- [ ] Check that the README's Download links now open the release.
+
+## 8. Code signing (after going public)
+
+- [ ] **(owner)** Apply to SignPath's free plan for open-source projects (needs a public
+      repository with an OSI licence, releases built on GitHub Actions, and the project's
+      code-signing policy). Free only (zero-cost rule).
+- [ ] Once accepted: a reviewed change to `release.yml` that sends the Windows installer to
+      SignPath and attaches the signed file (the owner approves the change and the secrets
+      setup; never a paid service). The README's SmartScreen section then changes.
+
+## Notes
+
+- Actions are pinned to full commit SHAs (a guard test checks it). Update a pin deliberately:
+  new SHA from the action's release tag, tag in the comment.
+- Build tools in the workflows are pinned too: trunk 0.22.1, tauri-cli 2.12.4,
+  wasm-bindgen-cli 0.2.130, with no third-party prebuilt binaries (a guard test checks it).
+  Bump them together with `docs/development.md`.

@@ -14,6 +14,75 @@ folder starts empty every time.
 and a made-up username (e.g. `zz_vestige_tester_42`). Your own address works too and shows
 real breaches, but stays in the throwaway folder only.
 
+## Final pass for version 1.0.0 (do this one first)
+
+Written 2026-12-06 for the app as it is now, with today's page names. Sections A1 to A33
+below were written as each part was built and keep the names of their time (My connections is
+now **My computer**, Network ledger is now **Requests sent**, Password generator is now
+**Password maker**, Check my exposure is now **Check**, Dashboard is now **Home**; Start here,
+the walkthrough and the Profiles page are gone). Run this pass on Windows, then in the Ubuntu
+VM; on Linux, skip what is marked Windows.
+
+Throwaway data folder only: `cargo xtask release --no-bundle`, then `cargo xtask demo`. Fake
+values only (`test@example.com`, `zz_vestige_tester_42`, `+1 514 555 0123`).
+
+### F1. First run and the frame
+- [ ] A banner says the window is not using your real data.
+- [ ] Agree (box required), then email and optional password, then the result. Nothing is
+      sent before **Check**.
+- [ ] Sidebar, Simple: Home, My plan, My computer, Password maker, Clean a file, Learn,
+      Settings. Advanced adds the group headings and Past checks, Requests sent.
+- [ ] French: Accueil, Mon plan, Mon ordinateur, Mot de passe, Nettoyer, Apprendre, Paramètres.
+- [ ] Simple / Advanced switch in the top bar; **Bigger text**, theme and language in Settings.
+- [ ] Narrow window (under 720 px): the menu folds behind **Menu**; Escape closes it.
+
+### F2. Home
+- [ ] Add an email, a username and a phone number in Your information; the email and the
+      number show masked, the username in full.
+- [ ] **Check**: leaks for the email, the one-time notice before usernames, phone facts with no
+      request (Requests sent shows XposedOrNot and the username sites only).
+- [ ] Risk score with its level, Why? with points, the summary, one next step.
+- [ ] Remove an item with **×**: it disappears, **Removed. Undo** / « Retiré. Annuler » shows
+      and takes the keyboard focus; **Undo** brings it back (focus on the list's title). Wait
+      10 seconds: it is removed for good, and its leaks or sites leave the score.
+- [ ] During a check the **×** buttons are greyed out, with the reason next to Check.
+- [ ] Advanced: Check a name once; Check a number once; Show the full number.
+
+### F3. My plan and Past checks
+- [ ] Steps only from what was found, one official help page each; **It's done** opens the next.
+- [ ] Past checks: the trend sentence, levels, the first and last dates; delete in Advanced.
+
+### F4. My computer
+- [ ] Nothing is read before **Look at my computer**.
+- [ ] Connections: Known, Not on Vestige's list yet, Take a look; country and network operator.
+- [ ] Wi-Fi: protection and signal, never the network name.
+- [ ] Traffic: **Start watching** / « Commencer à regarder »; Watching in the top bar; Stop,
+      leaving, demo mode and 60 minutes end it. Windows: activity; Linux: bytes per program.
+- [ ] Traffic opt-ins in Settings (off by default): with the daily summary on, watch, press
+      **Start again**, then close Vestige while watching; reopen (development build, Part B):
+      Past days shows both watches.
+- [ ] Firewall: state and rules in plain words; what needs admin rights says so.
+- [ ] Expert mode: see A33 (needs Npcap or libpcap). Demo mode shows **Demo: made-up data** in
+      the top bar.
+
+### F5. Tools and records
+- [ ] Password maker: Copy (cleared after 30 seconds); **Is my password safe?** sends 5
+      characters only (Requests sent).
+- [ ] Clean a file: drop a sample photo and document from the throwaway sample folder; what
+      they reveal; **Clean** writes `-clean` / `-nettoye` copies next to them.
+- [ ] Learn: tiles, then the folded sections.
+- [ ] Requests sent: one line per request; nothing personal in it.
+
+### F6. Settings and data
+- [ ] Offline mode: Check is refused with the reason; nothing is sent.
+- [ ] PDF and JSON export: on a throwaway folder the files land in the throwaway (or sample)
+      folder, never in Downloads; emails masked.
+- [ ] **Delete all my data** keeps its confirmation box; afterwards the first-run screens show.
+
+### F7. Network
+- [ ] `cargo xtask netcheck --seconds 120`: Vestige 0 connections (record the WebView2 line in
+      `docs/threat-model.md`, address ranges only).
+
 ## Part A: release build, throwaway folder
 
 From PowerShell at the repository root:
@@ -606,6 +675,17 @@ Shortcuts are **not** locked in development builds; that is expected here.
 - [x] All workspace tests pass: 340 passed, 0 failed, 3 ignored (same as Windows).
 - [x] The app starts with `cargo tauri dev`.
 - [x] Walk-through of the app: no problems.
+
+## Part D: installers (before the release)
+
+- [ ] Windows: `cargo xtask release`, then `cargo xtask installer-test` (silent install, files,
+      silent uninstall, real data folder unchanged). Then a normal install by double-click:
+      SmartScreen shows "Windows protected your PC" / Unknown publisher; **More info → Run
+      anyway**; the Start menu entry opens Vestige; Settings → Apps → Vestige → Uninstall.
+- [ ] Linux (Ubuntu VM, from the release workflow's draft): `sha256sum --check --ignore-missing
+      SHA256SUMS.txt`; `sudo apt install ./Vestige_<version>_amd64.deb`, start it from the
+      menu, `sudo apt remove vestige` (check the package name); the AppImage after
+      `chmod +x` (note whether `libfuse2` was needed). File names as the README says.
 
 ## Report
 

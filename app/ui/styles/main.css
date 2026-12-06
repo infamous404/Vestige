@@ -3379,3 +3379,22 @@ details > summary {
 .activity-strip i[data-level="1"] { height: 6px; background: var(--accent-text); }
 .activity-strip i[data-level="2"] { height: 12px; background: var(--accent-text); }
 .activity-strip i[data-level="3"] { height: 18px; background: var(--accent-text); }
+
+/* "Removed. Undo" under Your information (10 seconds). */
+.info-undo:empty {
+  display: none;
+}
+
+.info-undo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--text-2);
+}
+
+.info-remove:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

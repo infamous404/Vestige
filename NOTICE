@@ -30,13 +30,13 @@ kept apart from Vestige's code:
 - Inter typeface 4.1 (app/ui/fonts), Copyright 2016 The Inter Project Authors
   (https://github.com/rsms/inter), SIL Open Font License 1.1 (app/ui/fonts/LICENSE-Inter.txt).
 
-Data shown at run time stays subject to its provider's terms: breach data from XposedOrNot
+Data shown at run time stays subject to its provider's terms: leak data from XposedOrNot
 (https://xposedornot.com, attribution required; commercial use of its data needs a licence from
 XposedOrNot) and password-range answers from Pwned Passwords (https://haveibeenpwned.com).
 
 Rust dependencies are compiled into the program under their own licences, all permissive or
 offering a permissive choice, checked by cargo-deny (deny.toml) and listed with their licences
-in the CycloneDX SBOM of each release. As of 2026-11-20 they include crates under MIT,
+in the CycloneDX SBOM of each release. As of 2026-12-06 they include crates under MIT,
 Apache-2.0 (some with the LLVM exception), BSD-2-Clause, BSD-3-Clause, ISC, Zlib, BSL-1.0,
 Unicode-3.0, MPL-2.0 (source available from crates.io), CC0-1.0, MIT-0, Unlicense and
 CDLA-Permissive-2.0 (Mozilla's root certificate data). SQLCipher and SQLite are built in
@@ -46,5 +46,8 @@ SQLCipher's encryption (Apache-2.0). Crates offered under a choice that includes
 (dbus-secret-service-keyring-store, dbus-secret-service) and clipboard (arboard, wl-clipboard-rs,
 x11rb, wayland-rs) crates are MIT and/or Apache-2.0; Vestige uses the system's libdbus-1 (which
 Tauri already uses there), dynamically linked, under its Academic Free License 2.1 option.
+
+Npcap (Windows) and libpcap (Linux) are not bundled or redistributed: in expert mode Vestige
+loads, at run time, the copy the person installed themselves (through libloading, ISC).
 
 See THIRD-PARTY-NOTICES.md for details, versions and checksums.

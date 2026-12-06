@@ -36,7 +36,7 @@ jobs:
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-binstall,cargo-auditable
-      - run: cargo binstall --no-confirm --locked trunk tauri-cli wasm-bindgen-cli@0.2.130
+      - run: cargo binstall --no-confirm --locked --disable-strategies quick-install trunk@0.22.1 tauri-cli@2.12.4 wasm-bindgen-cli@0.2.130
       # --auditable embeds the dependency list in the executable (cargo-auditable, CI only), so
       # `cargo audit bin` can check the shipped binary.
       - name: Release build (paths remapped, dependency list embedded, built files scanned)
@@ -72,7 +72,7 @@ jobs:
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-binstall,cargo-auditable
-      - run: cargo binstall --no-confirm --locked trunk tauri-cli wasm-bindgen-cli@0.2.130
+      - run: cargo binstall --no-confirm --locked --disable-strategies quick-install trunk@0.22.1 tauri-cli@2.12.4 wasm-bindgen-cli@0.2.130
       - name: Release build (paths remapped, dependency list embedded, built files scanned)
         run: cargo xtask release --auditable
       - name: SHA-256 checksums

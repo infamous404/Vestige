@@ -2097,6 +2097,21 @@ async fn traffic_opt_ins_are_off_by_default_save_summaries_only_and_off_deletes(
     assert_eq!(limit.stopped, Some(TrafficStop::TimeLimit));
     assert!(!rows().0.is_empty());
 
+    // "Start again" while watching, and closing Vestige while watching, keep the watch too.
+    for end in ["start again", "close"] {
+        set_traffic_keep_days(flow.state(), SetDays { days: 0 }).unwrap();
+        set_traffic_keep_days(flow.state(), SetDays { days: 7 }).unwrap();
+        traffic_start(flow.state()).unwrap();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        if end == "start again" {
+            traffic_start(flow.state()).unwrap();
+        } else {
+            crate::commands_traffic::stop_and_keep(&flow.state());
+        }
+        assert!(!rows().0.is_empty(), "{end} keeps the day's summary");
+        traffic_stop(flow.state()).unwrap();
+    }
+
     // Demo mode shows made-up days and saves nothing.
     let before = rows();
     cmd::set_demo(flow.state(), SetFlag { enabled: true }).unwrap();

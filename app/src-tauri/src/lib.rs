@@ -166,6 +166,10 @@ pub fn run() {
     match result {
         Ok(app) => app.run(|handle, event| {
             if matches!(event, RunEvent::Exit) {
+                // Closing while watching keeps the day's summary (opt-in), like Stop.
+                if let Some(state) = handle.try_state::<state::AppState>() {
+                    commands_traffic::stop_and_keep(&state);
+                }
                 clear_clipboard_on_exit(handle);
                 clear_webview_data_on_exit(handle);
             }

@@ -20,7 +20,7 @@ is not technical, or a security professional.
    reports, no update pings. Your data is encrypted on disk, and its key is kept in your
    system's keychain, never in a file.
 3. **Nothing leaves without you asking.** A lookup happens only when you press a button. Every
-   connection Vestige makes is listed in the Network ledger and in `docs/egress.md`. Offline mode
+   connection Vestige makes is listed on the Requests sent page and in `docs/egress.md`. Offline mode
    blocks them all.
 4. **We claim only what we measured.** If something was not tested or measured, the docs say so.
    Vestige uses Microsoft's WebView2 on Windows, so it never claims "no Microsoft".
