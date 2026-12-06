@@ -161,6 +161,28 @@ pub fn without_removed_usernames(result: ScanResult, current_refs: &[String]) ->
     )
 }
 
+/// Puts the profile's own usernames back in full in a result for the window (owner,
+/// 2026-12-05: usernames are shown in full, like in the profile). `names` pairs each
+/// username's opaque reference with the username. Saved results, exports and the CLI keep
+/// the masked form.
+#[must_use]
+pub fn with_full_usernames(mut result: ScanResult, names: &[(String, String)]) -> ScanResult {
+    let full = |r: &str| names.iter().find(|(x, _)| x == r).map(|(_, n)| n.clone());
+    if let Some(p) = result.profiles.as_mut() {
+        for h in &mut p.hits {
+            if let Some(n) = full(&h.user_ref) {
+                h.username = n;
+            }
+        }
+        for t in &mut p.usernames {
+            if let Some(n) = full(&t.user_ref) {
+                t.username = n;
+            }
+        }
+    }
+    result
+}
+
 /// The latest saved result for the current profile (results of removed usernames left out).
 pub fn latest_for_profile(
     db: &Database,
@@ -241,6 +263,17 @@ mod tests {
     use vestige_core::scan::demo_result;
 
     use super::*;
+
+    #[test]
+    fn the_window_gets_the_profile_usernames_in_full() {
+        let demo = demo_result();
+        let full = with_full_usernames(demo.clone(), &[("demo-user".into(), "sample_user".into())]);
+        let p = full.profiles.unwrap();
+        assert!(p.hits.iter().all(|h| h.username == "sample_user"));
+        assert_eq!(p.usernames[0].username, "sample_user");
+        let other = with_full_usernames(demo.clone(), &[("someone-else".into(), "x".into())]);
+        assert_eq!(other, demo, "unknown references stay masked");
+    }
 
     #[test]
     fn removed_usernames_stop_showing_and_scoring() {

@@ -291,6 +291,7 @@ pub(crate) async fn run_scan(
         return Err(IpcError::NoEmails);
     }
     let keyer = state.keyer()?;
+    let keyer_for_names = keyer.clone();
     let _running = ScanGuard::acquire(&state.scanning)?;
     let client = state.client.clone().ok_or(IpcError::Internal)?;
 
@@ -313,29 +314,55 @@ pub(crate) async fn run_scan(
     )
     .await;
     drop(password);
-    result
+    // The window gets the profile's usernames in full, as from `latest_scan`.
+    let result = result?;
+    let usernames = with_db(&state, |db| db.usernames().map_err(storage_err))?;
+    let refs = user_refs(&keyer_for_names, &usernames);
+    let names: Vec<(String, String)> = refs.into_iter().zip(usernames).collect();
+    Ok(vestige_session::checks::with_full_usernames(result, &names))
 }
 
-/// The latest scan (or the demo example in demo mode). Results of usernames removed since the
-/// check are left out (and no longer score), without waiting for the next check.
+/// The latest scan (or the demo example in demo mode), for the window: the profile's own
+/// usernames in full. Results of usernames removed since the check are left out (and no longer
+/// score), without waiting for the next check.
 #[tauri::command]
 pub(crate) fn latest_scan(state: State<'_, AppState>) -> CmdResult<Option<ScanResult>> {
-    let (result, usernames) = with_db(&state, |db| {
+    latest_result(&state, true)
+}
+
+/// The latest scan with usernames masked (`full_usernames: false`): what exports use.
+pub(crate) fn latest_result(
+    state: &AppState,
+    full_usernames: bool,
+) -> CmdResult<Option<ScanResult>> {
+    use vestige_session::checks::{with_full_usernames, without_removed_usernames};
+    let (result, usernames) = with_db(state, |db| {
         if flag(db, SettingKey::DemoMode) {
             return Ok((Some(demo_result()), None));
         }
         Ok((latest(db)?, Some(db.usernames().map_err(storage_err)?)))
     })?;
-    match (result, usernames) {
-        (Some(result), Some(usernames)) => Ok(Some(match state.keyer() {
-            Ok(keyer) => vestige_session::checks::without_removed_usernames(
-                result,
-                &user_refs(&keyer, &usernames),
-            ),
+    let result = match (result, usernames) {
+        (Some(result), Some(usernames)) => match state.keyer() {
+            Ok(keyer) => {
+                let refs = user_refs(&keyer, &usernames);
+                let names: Vec<(String, String)> = refs.iter().cloned().zip(usernames).collect();
+                let result = without_removed_usernames(result, &refs);
+                if full_usernames {
+                    with_full_usernames(result, &names)
+                } else {
+                    result
+                }
+            }
             Err(_) => result,
-        })),
-        (result, _) => Ok(result),
-    }
+        },
+        (Some(demo), None) if full_usernames => {
+            with_full_usernames(demo, &[("demo-user".into(), "sample_user".into())])
+        }
+        (Some(demo), None) => demo,
+        (None, _) => return Ok(None),
+    };
+    Ok(Some(result))
 }
 
 /// The action plan for the latest scan (or the demo example), with the cards its steps use and

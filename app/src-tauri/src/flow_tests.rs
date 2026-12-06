@@ -1487,6 +1487,11 @@ async fn json_export_is_masked_and_never_overwrites() {
     flow.scan(Some(PASSWORD)).await.unwrap();
     flow.check_usernames().await.unwrap();
     flow.services_up().await;
+    // The window shows the profile's username in full; the exports below stay masked.
+    let shown = cmd::latest_scan(flow.state()).unwrap().unwrap();
+    let profiles = shown.profiles.unwrap();
+    assert!(!profiles.hits.is_empty());
+    assert!(profiles.hits.iter().all(|h| h.username == USER));
     let masked = export(false).unwrap();
     let full = export(true).unwrap();
     assert!(masked.file_name.starts_with("Vestige-export-") && masked.file_name.ends_with(".json"));

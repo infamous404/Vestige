@@ -16,7 +16,7 @@ use vestige_report::ReportOptions;
 use vestige_storage::SettingKey;
 
 use crate::clock::today_utc;
-use crate::commands::{flag, latest_scan, status, storage_err, with_db};
+use crate::commands::{flag, latest_result, status, storage_err, with_db};
 use crate::export::write_report;
 use crate::results;
 use crate::state::AppState;
@@ -117,7 +117,7 @@ pub(crate) fn export_to(
     dir: &std::path::Path,
 ) -> CmdResult<ExportedPdf> {
     let locale = Locale::from_tag(&payload.locale).ok_or(IpcError::Internal)?;
-    let scan = latest_scan(state.clone())?.ok_or(IpcError::NoResults)?;
+    let scan = latest_result(state, false)?.ok_or(IpcError::NoResults)?;
     let plan = build_plan(&scan, &state.cards);
 
     let mut options = ReportOptions {
@@ -189,7 +189,7 @@ pub(crate) fn export_json_to(
     payload: vestige_ipc::ExportJson,
     dir: &std::path::Path,
 ) -> CmdResult<ExportedPdf> {
-    let scan = latest_scan(state.clone())?.ok_or(IpcError::NoResults)?;
+    let scan = latest_result(state, false)?.ok_or(IpcError::NoResults)?;
     let plan = build_plan(&scan, &state.cards);
     let resolved = if scan.demo {
         state
