@@ -105,6 +105,15 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
 - [ ] **(owner)** Before making the repository public: `cargo xtask privacy-scan --history`
       once more; review open issues, pull requests and Actions logs for personal details;
       delete leftover branches (Dependabot's included).
+- [ ] **Last step before going public: independent privacy audit of a fresh clone.** Clone the
+      repository into a throwaway folder and have a separate reviewer agent that has not seen
+      the work check it for anything about the owner or their computer (names, user and
+      computer names, paths, emails, network details, software lists, real screenshots or real
+      data): every file, the full history of all branches and tags, commit identities, image
+      metadata (EXIF, XMP, PNG text), PDF and Office metadata, test fixtures and sample files,
+      the SBOM, Cargo metadata, docs, and the built installers and binaries; plus Vestige's own
+      Clean a file reading every image and document. Every finding fixed (a history rewrite
+      only with the owner's OK, after a backup bundle), then audited again.
 - [ ] **(owner)** Make the repository public.
 - [ ] Repository settings to turn on once public:
   - Private vulnerability reporting (SECURITY.md points to it).
