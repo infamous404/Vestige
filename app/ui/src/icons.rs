@@ -28,6 +28,8 @@ pub(crate) enum Icon {
     Copy,
     Link,
     Check,
+    /// Three lines: the menu button of a narrow window.
+    Menu,
     /// Status shapes (`docs/design/simple-mode-v2.md`): always shown with a word.
     StatusGood,
     StatusLook,
@@ -37,6 +39,7 @@ pub(crate) enum Icon {
 
 fn paths(kind: Icon) -> &'static [&'static str] {
     match kind {
+        Icon::Menu => &["M4 7h16", "M4 12h16", "M4 17h16"],
         Icon::Dashboard => &[
             "M4 4h6v7H4z",
             "M14 4h6v4h-6z",

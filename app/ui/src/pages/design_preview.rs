@@ -59,7 +59,7 @@ pub(crate) fn DesignPreview() -> impl IntoView {
                 <section class="card card-glow summary-card">
                     <h2>{move || tr.t("card-summary-title")}</h2>
                     <p>
-                        "Your email appears in 7 known breaches. Two of them exposed a password, and "
+                        "Your email appears in 7 known leaks. Two of them exposed a password, and "
                         "four public profiles share your name and username, which makes your accounts "
                         "easy to link together."
                     </p>
@@ -68,7 +68,7 @@ pub(crate) fn DesignPreview() -> impl IntoView {
                     </p>
                     <div class="callout callout-warning">
                         <ul class="bullet-list">
-                            <li>"A leaked password appears 3,120 times in breach lists."</li>
+                            <li>"A leaked password appears 3,120 times in leak lists."</li>
                             <li>"Your phone number and home address were exposed in ExampleShop (2025)."</li>
                             <li>"The same username links four of your public profiles."</li>
                         </ul>
@@ -92,7 +92,7 @@ pub(crate) fn DesignPreview() -> impl IntoView {
             <ActionCard
                 number=1
                 title="Change the leaked password everywhere".to_owned()
-                subtitle="It appears in breach lists, so attackers will try it on your other accounts."
+                subtitle="It appears in leak lists, so attackers will try it on your other accounts."
                     .to_owned()
                 resolved=true
                 open=true

@@ -16,14 +16,14 @@ level-high = High
 
 factor-exposed-data = Exposed data types
 factor-exposed-password = Exposed password
-factor-recency = Recent breaches
-factor-breach-count = Number of breaches
+factor-recency = Recent leaks
+factor-breach-count = Number of leaks
 factor-public-profiles = Public profiles
 
-factor-exposed-data-help = The kinds of personal data found in breaches. Passwords, financial and ID data weigh the most.
-factor-exposed-password-help = Whether a password you checked is in known breach lists. Only a tiny part of a scrambled fingerprint of it leaves your computer, never the password.
-factor-recency-help = Recent breaches count more: their data is fresher and more useful to scammers.
-factor-breach-count-help = Each breach your email is in adds points, each additional one a little less. Breach lists circulate among scammers for years.
+factor-exposed-data-help = The kinds of personal data found in leaks. Passwords, financial and ID data weigh the most.
+factor-exposed-password-help = Whether a password you checked is in known leak lists. Only a tiny part of a scrambled fingerprint of it leaves your computer, never the password.
+factor-recency-help = Recent leaks count more: their data is fresher and more useful to scammers.
+factor-breach-count-help = Each leak your email is in adds points, each additional one a little less. Leak lists circulate among scammers for years.
 factor-public-profiles-help = Public profiles that match your usernames, once the username check is available.
 
 note-factor-capped = Counted up to the { $cap }-point maximum for this factor.
@@ -32,59 +32,59 @@ note-total-capped = The score is capped at 100.
 ## Unverified breaches (always shown, counted at half weight)
 
 breach-unverified = { $name } (unverified)
-note-unverified-breach = This breach is not verified, so it counts at half weight.
-note-unverified-only = This finding only comes from unverified breaches, so it counts at half weight.
+note-unverified-breach = This leak is not verified, so it counts at half weight.
+note-unverified-only = This finding only comes from unverified leaks, so it counts at half weight.
 
 ## Score reasons: exposed data types
 
 reason-data-passwords =
     A password, password hint or security answer linked to your email leaked in { $count ->
-        [one] one breach
-       *[other] { $count } breaches
+        [one] one leak
+       *[other] { $count } leaks
     } ({ $breaches }). Attackers try leaked passwords on other sites.
 reason-data-financial =
     Payment or banking details were exposed in { $count ->
-        [one] one breach
-       *[other] { $count } breaches
+        [one] one leak
+       *[other] { $count } leaks
     } ({ $breaches }). They can be used for fraud.
 reason-data-government-id =
     A government ID number (such as a SIN, passport or driver’s licence) was exposed in { $count ->
-        [one] one breach
-       *[other] { $count } breaches
+        [one] one leak
+       *[other] { $count } leaks
     } ({ $breaches }). It is a key ingredient of identity theft.
 reason-data-sensitive = Private information, such as health details or private messages, was exposed in { $count ->
-        [one] one breach
-       *[other] { $count } breaches
+        [one] one leak
+       *[other] { $count } leaks
     } ({ $breaches }). It can be used for blackmail or targeted scams.
 reason-data-phone =
     Your phone number was exposed in { $count ->
-        [one] one breach
-       *[other] { $count } breaches
+        [one] one leak
+       *[other] { $count } leaks
     } ({ $breaches }). Expect scam calls and texts.
 reason-data-address =
     Your home address was exposed in { $count ->
-        [one] one breach
-       *[other] { $count } breaches
+        [one] one leak
+       *[other] { $count } leaks
     } ({ $breaches }). It makes scams more convincing and can enable mail fraud.
 reason-data-birth-date =
     Your date of birth was exposed in { $count ->
-        [one] one breach
-       *[other] { $count } breaches
+        [one] one leak
+       *[other] { $count } leaks
     } ({ $breaches }). It is often used to verify identity.
 reason-data-name =
     Your name was exposed in { $count ->
-        [one] one breach
-       *[other] { $count } breaches
+        [one] one leak
+       *[other] { $count } leaks
     } ({ $breaches }). It makes phishing emails more personal and believable.
 reason-data-username =
     A username of yours was exposed in { $count ->
-        [one] one breach
-       *[other] { $count } breaches
+        [one] one leak
+       *[other] { $count } leaks
     } ({ $breaches }). It can link your accounts across sites.
 reason-data-location =
     Your internet address or location was exposed in { $count ->
-        [one] one breach
-       *[other] { $count } breaches
+        [one] one leak
+       *[other] { $count } leaks
     } ({ $breaches }). It reveals roughly where you are.
 
 ## Score reasons: password check (Pwned Passwords)
@@ -93,17 +93,17 @@ reason-password-exposed =
     A password you checked appears { $count ->
         [one] once
        *[other] { $countText } times
-    } in known breach lists. Stop using it everywhere.
+    } in known leak lists. Stop using it everywhere.
 reason-password-common =
-    A password you checked appears { $countText } times in known breach lists: it is one of the first passwords attackers try. Stop using it everywhere.
+    A password you checked appears { $countText } times in known leak lists: it is one of the first passwords attackers try. Stop using it everywhere.
 
 ## Score reasons: breach age and count
 
-reason-recent-under-1-year = The { $breach } breach ({ $date }) is less than a year old. Fresh data is the most useful to scammers.
-reason-recent-1-to-2-years = The { $breach } breach ({ $date }) is 1 to 2 years old. The data is still fresh enough to be used.
-reason-recent-2-to-4-years = The { $breach } breach ({ $date }) is 2 to 4 years old. Some of the data may still be accurate.
-reason-recent-4-to-8-years = The { $breach } breach ({ $date }) is 4 to 8 years old. Older data matters less, but it still circulates.
-reason-breach-listed = Your email is in the { $breach } breach ({ $date }).
+reason-recent-under-1-year = The { $breach } leak ({ $date }) is less than a year old. Fresh data is the most useful to scammers.
+reason-recent-1-to-2-years = The { $breach } leak ({ $date }) is 1 to 2 years old. The data is still fresh enough to be used.
+reason-recent-2-to-4-years = The { $breach } leak ({ $date }) is 2 to 4 years old. Some of the data may still be accurate.
+reason-recent-4-to-8-years = The { $breach } leak ({ $date }) is 4 to 8 years old. Older data matters less, but it still circulates.
+reason-breach-listed = Your email is in the { $breach } leak ({ $date }).
 
 ## Score reasons: public profiles (step 4)
 
@@ -133,7 +133,7 @@ theme-light = Light
 ## Consent (first launch)
 
 consent-title = Before you start
-consent-intro = Vestige helps you check your own online exposure: data breaches that include your email, whether a password you use has leaked, and public profiles that use your usernames.
+consent-intro = Vestige helps you check your own online exposure: data leaks that include your email, whether a password you use has leaked, and public profiles that use your usernames.
 consent-own-only = Use it only for yourself. Looking up other people without their consent can be illegal and goes against the purpose of this tool.
 consent-local = Everything stays on this computer, encrypted. No account, no tracking. Vestige only contacts lookup services when you start a check.
 consent-checkbox = This is my own data. I will only check information that belongs to me.
@@ -148,7 +148,7 @@ walkthrough-1-body = See where your personal information has leaked, and get a c
 walkthrough-2-title = What you enter
 walkthrough-2-body = Your email addresses, your usernames and, if you want, a password to check. The password is never saved.
 walkthrough-3-title = What leaves your computer
-walkthrough-3-body = A check sends each email address to XposedOrNot to look up breaches. For a password, only the first 5 characters of its fingerprint are sent, never the password. The username check is separate and optional. It asks a few hundred websites if a public profile exists under your username. Each of those sites sees the request. Your results stay on this computer, encrypted.
+walkthrough-3-body = A check sends each email address to XposedOrNot to look up leaks. For a password, only the first 5 characters of its fingerprint are sent, never the password. The username check is separate and optional. It asks a few hundred websites if a public profile exists under your username. Each of those sites sees the request. Your results stay on this computer, encrypted.
 walkthrough-4-title = Your score and your plan
 walkthrough-4-body = You get a score from 0 to 100 that explains every point, and numbered steps to reduce your exposure.
 walkthrough-skip = Skip
@@ -156,6 +156,7 @@ walkthrough-skip = Skip
 ## Navigation
 
 nav-label = Main navigation
+nav-menu = Menu
 nav-settings = Settings
 nav-group-check = Check
 nav-group-tools = Tools
@@ -234,14 +235,14 @@ storage-reset-failed = The data could not be reset. Close Vestige and try again.
 
 ## Report summary (templates; the rules live in vestige-core::report)
 
-summary-no-breaches = None of the email addresses you checked appear in known breaches.
+summary-no-breaches = None of the email addresses you checked appear in known leaks.
 summary-unchecked = { $count ->
         [one] One email address could not be checked yet, so this summary is incomplete.
        *[other] { $countText } email addresses could not be checked yet, so this summary is incomplete.
     }
 summary-breaches = Your email addresses appear in { $count ->
-        [one] one known breach
-       *[other] { $count } known breaches
+        [one] one known leak
+       *[other] { $count } known leaks
     }.
 summary-unverified = { $count ->
         [one] One of them is unverified and counts at half weight.
@@ -252,10 +253,10 @@ summary-kinds = { $count ->
        *[other] { $count } kinds of personal data were exposed, including { $examples }.
     }
 summary-email-only = Only your email address was exposed.
-summary-password-exposed = A password you checked appears { $countText } times in breach lists. Change it everywhere you use it.
-summary-password-clean = The password you checked was not found in known breach lists.
-summary-recent-under-1-year = The most recent breach, { $breach } ({ $date }), is less than a year old.
-summary-recent-1-to-2-years = The most recent breach, { $breach } ({ $date }), is 1 to 2 years old.
+summary-password-exposed = A password you checked appears { $countText } times in leak lists. Change it everywhere you use it.
+summary-password-clean = The password you checked was not found in known leak lists.
+summary-recent-under-1-year = The most recent leak, { $breach } ({ $date }), is less than a year old.
+summary-recent-1-to-2-years = The most recent leak, { $breach } ({ $date }), is 1 to 2 years old.
 summary-risks = This combination makes { $risks } more likely.
 list-last = { $first } and { $last }
 
@@ -276,7 +277,7 @@ kind-name = names
 kind-username = usernames
 kind-location = internet addresses or locations
 
-key-exposure-password = A leaked password appears { $countText } times in breach lists.
+key-exposure-password = A leaked password appears { $countText } times in leak lists.
 key-exposure-passwords = Passwords or security answers exposed in { $breaches }.
 key-exposure-financial = Payment or banking details exposed in { $breaches }.
 key-exposure-government-id = Government ID number exposed in { $breaches }.
@@ -287,7 +288,7 @@ key-exposure-birth-date = Date of birth exposed in { $breaches }.
 key-exposure-name = Name exposed in { $breaches }.
 key-exposure-username = Username exposed in { $breaches }.
 key-exposure-location = Internet address or location exposed in { $breaches }.
-key-exposure-recent = Recent breach: { $breach } ({ $date }).
+key-exposure-recent = Recent leak: { $breach } ({ $date }).
 key-exposures-none = No key exposures.
 key-exposure-profile = A public profile on { $site } matches your username.
 key-exposure-profile-sensitive = A profile on { $site }, a sensitive site, matches your username.
@@ -350,9 +351,9 @@ why-intro = Every point comes from a finding below. Each extra finding in a grou
 
 ## Attribution (wherever results appear)
 
-attribution-xon = Breach data: XposedOrNot (xposedornot.com)
+attribution-xon = Leak data: XposedOrNot (xposedornot.com)
 attribution-pwned = Password check: Pwned Passwords (haveibeenpwned.com)
-attribution-notice = Vestige is free for personal use, and its code is open source (Apache-2.0). Breach data comes from XposedOrNot, whose terms require a licence from XposedOrNot for any commercial use of their data. The breach data provider can be changed.
+attribution-notice = Vestige is free for personal use, and its code is open source (Apache-2.0). Leak data comes from XposedOrNot, whose terms require a licence from XposedOrNot for any commercial use of their data. The leak data provider can be changed.
 
 ## Settings: offline and demo
 
@@ -438,7 +439,7 @@ confidence-confirmed = confirmed
 confidence-unverified = unverified
 plan-step-key = Step key: { $key }
 history-none = none
-history-row-technical = Weights version { $version } · Breaches: { $breaches } · Sites: { $sites }
+history-row-technical = Weights version { $version } · Leaks: { $breaches } · Sites: { $sites }
 settings-export-schema = Format: docs/export-format.md; schema: docs/schema/vestige-export-v1.schema.json.
 sites-http-status = HTTP { $code }
 sites-approximate = Approximate, never proof. A profile found under this username may belong to someone else. A site may also have changed since the list was made.
@@ -457,15 +458,15 @@ plan-demo = Demo mode: steps from the fake example. Resolved marks are not saved
 plan-mark-resolved = Mark as resolved
 plan-mark-unresolved = Mark as not resolved
 step-leaked-password-title = Change the leaked password everywhere you use it
-step-leaked-password-body = A password you checked appears { $countText } times in breach lists. Attackers try such passwords on every site. Change it on every account where you use it, starting with your email, then banking and social accounts, and never use it again.
+step-leaked-password-body = A password you checked appears { $countText } times in leak lists. Attackers try such passwords on every site. Change it on every account where you use it, starting with your email, then banking and social accounts, and never use it again.
 step-password-manager-title = Use a password manager
 step-password-manager-body = A password manager creates and remembers a different strong password for every account, so one leak cannot open the others. Many are free, and your browser or phone may already include one.
 step-two-factor-title = Turn on two-step verification
 step-two-factor-body = With two-step verification, a leaked password alone is not enough to sign in. Turn it on first for your email account, then for banking and social accounts. An authenticator app is safer than text messages.
 step-breach-title = Secure your { $service } account
-step-breach-body-passwords = { $service } had a data breach ({ $date }) that included passwords. If you still have this account, change its password, and change it on every other site where you used the same one.
-step-breach-body = { $service } had a data breach ({ $date }). If you still have this account, review it and change its password. Watch for scam emails that mention { $service }.
-step-breach-unverified = The provider has not verified this breach.
+step-breach-body-passwords = { $service } had a data leak ({ $date }) that included passwords. If you still have this account, change its password, and change it on every other site where you used the same one.
+step-breach-body = { $service } had a data leak ({ $date }). If you still have this account, review it and change its password. Watch for scam emails that mention { $service }.
+step-breach-unverified = The provider has not verified this leak.
 step-breach-date-unknown = date unknown
 step-breach-generic-title = What to do at { $service }
 step-breach-generic-1 = Sign in and change the password to a new, unique one.
@@ -492,20 +493,20 @@ pdf-warning = This file is sensitive. It lists where your data leaked and which 
 pdf-warning-full = This file is sensitive. It lists where your data leaked and which accounts are exposed, with your full email addresses and profile addresses. Keep it in a safe place, do not send it by email or chat, and delete it when you no longer need it.
 email-numbered = Email { $n } ({ $address })
 pdf-emails = Email addresses checked
-pdf-email-line = { $email }: found in { $countText } known breach(es)
+pdf-email-line = { $email }: found in { $countText } known leak(es)
 pdf-email-unchecked = { $email }: could not be checked
 pdf-profiles = Public profiles found
 pdf-profiles-masked = Usernames are masked and profile addresses are left out.
 pdf-footer = Made on this computer by Vestige. Nothing in this file was sent anywhere.
 
 ## History
-history-intro = Each check adds one entry: the score, the level, the date, and the names of the breaches and sites found. No email address, username, profile address or password is kept in the history. Entries are deleted automatically after { $months } months.
+history-intro = Each check adds one entry: the score, the level, the date, and the names of the leaks and sites found. No email address, username, profile address or password is kept in the history. Entries are deleted automatically after { $months } months.
 history-demo = Demo mode: a fake history for screenshots. Nothing here is yours.
 history-trend-title = Trend
 history-trend-one = One result so far. The trend appears after the next check.
 history-trend-label = Score over { $count } checks: from { $first } to { $last } out of 100.
 history-changes-title = Since the previous check
-history-changes-none = Same breaches, same profiles, same password result.
+history-changes-none = Same leaks, same profiles, same password result.
 history-score-same = The score did not change.
 history-score-up = The score went up by { $points ->
         [one] { $points } point
@@ -515,17 +516,17 @@ history-score-down = The score went down by { $points ->
         [one] { $points } point
        *[other] { $points } points
     }.
-history-new-breaches = New breaches: { $names }.
+history-new-breaches = New leaks: { $names }.
 history-gone-breaches = No longer listed: { $names }.
 history-new-profiles = New public profiles: { $names }.
 history-gone-profiles = Profiles no longer found: { $names }.
-history-password-now = The password you checked is now in breach lists.
-history-password-gone = The password you checked is no longer found in breach lists.
+history-password-now = The password you checked is now in leak lists.
+history-password-gone = The password you checked is no longer found in leak lists.
 history-weights-changed = The scoring rules changed between these two checks, so part of the difference comes from the rules.
 history-list-title = Past results
 history-row-counts = { $breaches ->
-        [one] { $breaches } breach
-       *[other] { $breaches } breaches
+        [one] { $breaches } leak
+       *[other] { $breaches } leaks
     }, { $profiles ->
         [one] { $profiles } public profile
        *[other] { $profiles } public profiles
@@ -546,8 +547,8 @@ settings-export-button = Export as PDF
 settings-export-saved = Saved in your Downloads folder as
 settings-data-profile = Your email addresses and usernames, until you remove them. Removing one also removes its results.
 settings-data-latest = Your latest results in full, until the next check replaces them.
-settings-data-history = One history entry per check (score, date, names of breaches and sites), for 24 months.
-settings-data-lookups = Saved breach lookups, used when the service cannot be reached, for 30 days.
+settings-data-history = One history entry per check (score, date, names of leaks and sites), for 24 months.
+settings-data-lookups = Saved leak lookups, used when the service cannot be reached, for 30 days.
 settings-data-password = A password you check is never saved.
 settings-delete-all-note = The window’s own cache (WebView2) is deleted every time Vestige closes, and again before it starts. Vestige then starts again as on first use, with a new, empty database. PDF files you exported are yours to delete.
 settings-delete-all-note-linux = Vestige then starts again as on first use, with a new, empty database. PDF files you exported are yours to delete.
@@ -573,7 +574,7 @@ ledger-col-requests = Requests
 ledger-col-sent = Sent
 ledger-col-received = Received
 ledger-col-last = Last request
-ledger-purpose-breach = Breach lookup
+ledger-purpose-breach = Leak lookup
 ledger-purpose-password = Password check
 ledger-purpose-username = Username check
 ledger-data-email = one email address
@@ -1246,6 +1247,61 @@ clean-name-versions = Older versions
 clean-name-extras = Other content
 clean-name-download = Downloaded from
 clean-name-colour = Colour profile
+# Labels Clean a file writes in English (I18n::clean_text). Raw names from the file stay as they are.
+clean-t-gps = GPS position
+clean-t-after-image = Data after the image
+clean-t-zip-dates = ZIP entry dates
+clean-t-zip-comment = ZIP comment
+clean-t-zip-extras = ZIP extra fields
+clean-t-comment-author = Comment author
+clean-t-comments = Comments
+clean-t-comment-data = Comment data
+clean-t-rsid = Editing session ids (rsid)
+clean-t-template = Attached template
+clean-t-notes = Comments with their authors
+clean-t-changes = Tracked changes
+clean-t-markers = Comment markers
+clean-t-revisions = Shared workbook revisions
+clean-t-change-author = Tracked change author
+clean-t-change-dates = Tracked change dates
+clean-t-annotations = Annotations
+clean-t-annotation-author = Annotation author
+clean-t-attachments = Attached files
+clean-t-form = Form
+clean-t-updates = Incremental updates
+clean-t-timed-track = Timed metadata track
+clean-t-unknown-block = Unknown block (uuid)
+clean-t-extra-block = Extra block (uuid)
+clean-t-other-images = Other images stored after this one
+clean-t-file-ids = File identifiers (new ones are made)
+clean-t-program-data = Editing program data
+clean-t-present = Present
+clean-t-end-of-file = end of file
+clean-t-doc-info = document information
+clean-t-comment = comment
+clean-t-trailer = trailer
+clean-t-pages = pages
+clean-t-document = document
+clean-t-file = file
+clean-t-created = Created
+clean-t-modified = Modified
+clean-t-class = class
+clean-t-thumbnail = thumbnail { $x }
+clean-t-custom-property = Custom property { $x }
+clean-t-object = object { $x }
+clean-t-credentials = Content credentials, { $x }
+clean-t-colour = Colour profile, { $x }
+clean-t-colour-class = Colour profile ({ $x })
+clean-t-elsewhere = { $x } stored elsewhere
+clean-t-compressed = { $x }: compressed text Vestige could not read
+clean-t-parts-dated = { $count ->
+        [one] { $countText } part dated
+       *[other] { $countText } parts dated
+    }
+clean-t-parts = { $count ->
+        [one] { $countText } part
+       *[other] { $countText } parts
+    }
 clean-unsupported = Vestige cannot read this kind of file yet.
 clean-too-big = This file is too big for Vestige to clean.
 clean-unreadable = Vestige could not read this file. It may be damaged.

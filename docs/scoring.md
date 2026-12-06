@@ -277,23 +277,23 @@ What the dashboard says for this example:
 Risk score: 90/100 (High)
 
 - **Exposed data types** (+26.85)
-  - +14 – A password, password hint or security answer linked to your email leaked in one breach (ExampleShop). Attackers try leaked passwords on other sites.
-  - +5.25 – Your phone number was exposed in one breach (ExampleShop). Expect scam calls and texts.
-  - +3.5 – Your home address was exposed in one breach (SampleTravel). It makes scams more convincing and can enable mail fraud.
-  - +2.8 – Your date of birth was exposed in one breach (SampleTravel). It is often used to verify identity.
-  - +0.9 – Your name was exposed in 2 breaches (SampleTravel, ExampleShop). It makes phishing emails more personal and believable.
-  - +0.3 – A username of yours was exposed in one breach (DemoForum (unverified)). It can link your accounts across sites. This finding only comes from unverified breaches, so it counts at half weight.
-  - +0.1 – Your internet address or location was exposed in one breach (DemoForum (unverified)). It reveals roughly where you are. This finding only comes from unverified breaches, so it counts at half weight.
+  - +14 – A password, password hint or security answer linked to your email leaked in one leak (ExampleShop). Attackers try leaked passwords on other sites.
+  - +5.25 – Your phone number was exposed in one leak (ExampleShop). Expect scam calls and texts.
+  - +3.5 – Your home address was exposed in one leak (SampleTravel). It makes scams more convincing and can enable mail fraud.
+  - +2.8 – Your date of birth was exposed in one leak (SampleTravel). It is often used to verify identity.
+  - +0.9 – Your name was exposed in 2 leaks (SampleTravel, ExampleShop). It makes phishing emails more personal and believable.
+  - +0.3 – A username of yours was exposed in one leak (DemoForum (unverified)). It can link your accounts across sites. This finding only comes from unverified leaks, so it counts at half weight.
+  - +0.1 – Your internet address or location was exposed in one leak (DemoForum (unverified)). It reveals roughly where you are. This finding only comes from unverified leaks, so it counts at half weight.
 - **Exposed password** (+30)
-  - +30 – A password you checked appears 3,120 times in known breach lists: it is one of the first passwords attackers try. Stop using it everywhere.
-- **Recent breaches** (+13.12)
-  - +10 – The SampleTravel breach (2026-08-02) is less than a year old. Fresh data is the most useful to scammers.
-  - +3 – The ExampleShop breach (2025-03-14) is 1 to 2 years old. The data is still fresh enough to be used.
-  - +0.12 – The DemoForum (unverified) breach (2019) is 4 to 8 years old. Older data matters less, but it still circulates. This breach is not verified, so it counts at half weight.
-- **Number of breaches** (+11.7)
-  - +6 – Your email is in the SampleTravel breach (2026-08-02).
-  - +4.2 – Your email is in the ExampleShop breach (2025-03-14).
-  - +1.5 – Your email is in the DemoForum (unverified) breach (2019). This breach is not verified, so it counts at half weight.
+  - +30 – A password you checked appears 3,120 times in known leak lists: it is one of the first passwords attackers try. Stop using it everywhere.
+- **Recent leaks** (+13.12)
+  - +10 – The SampleTravel leak (2026-08-02) is less than a year old. Fresh data is the most useful to scammers.
+  - +3 – The ExampleShop leak (2025-03-14) is 1 to 2 years old. The data is still fresh enough to be used.
+  - +0.12 – The DemoForum (unverified) leak (2019) is 4 to 8 years old. Older data matters less, but it still circulates. This leak is not verified, so it counts at half weight.
+- **Number of leaks** (+11.7)
+  - +6 – Your email is in the SampleTravel leak (2026-08-02).
+  - +4.2 – Your email is in the ExampleShop leak (2025-03-14).
+  - +1.5 – Your email is in the DemoForum (unverified) leak (2019). This leak is not verified, so it counts at half weight.
 - **Public profiles** (+8.8)
   - +6 – A public profile on ExampleDating may reveal sensitive information about you.
   - +1.6 – A public profile matching your username was found on ExampleSocial.

@@ -133,10 +133,10 @@ fn plurals_follow_each_language() {
     let fr = I18n::new(Locale::FrCa).unwrap();
     let one = sample_reason(ReasonKey::DataPhone, 1);
     let two = sample_reason(ReasonKey::DataPhone, 2);
-    assert!(en.reason(&one).contains("in one breach (FakeBreach1)"));
+    assert!(en.reason(&one).contains("in one leak (FakeBreach1)"));
     assert!(
         en.reason(&two)
-            .contains("in 2 breaches (FakeBreach1, FakeBreach2)")
+            .contains("in 2 leaks (FakeBreach1, FakeBreach2)")
     );
     assert!(fr.reason(&one).contains("dans une fuite (FakeBreach1)"));
     assert!(
@@ -338,7 +338,7 @@ mod summaries {
         clean(&en);
         clean(&fr);
         assert!(
-            en.starts_with("Your email addresses appear in 3 known breaches."),
+            en.starts_with("Your email addresses appear in 3 known leaks."),
             "{en}"
         );
         assert!(en.contains("One of them is unverified"), "{en}");
@@ -393,8 +393,8 @@ mod summaries {
         let en = I18n::new(Locale::EnCa).unwrap().explain_summary(&summary);
         assert_eq!(
             en,
-            "None of the email addresses you checked appear in known breaches. \
-             The password you checked was not found in known breach lists."
+            "None of the email addresses you checked appear in known leaks. \
+             The password you checked was not found in known leak lists."
         );
     }
 
@@ -814,4 +814,43 @@ fn french_one_forms_never_print_a_fixed_1() {
         fr.text_with_counts("simple-requests-count", &[("count", 0)]),
         "0 demande"
     );
+}
+
+/// Clean a file's English labels are translated; names read from the file are not.
+#[test]
+fn clean_labels_are_translated_and_raw_names_kept() {
+    let fr = I18n::new(Locale::FrCa).unwrap();
+    let en = I18n::new(Locale::EnCa).unwrap();
+    let plain = |s: String| s.replace(['\u{a0}', '\u{202f}'], " ");
+    for (raw, want) in [
+        ("GPS position", "Position GPS"),
+        ("thumbnail Exif", "Exif de la miniature"),
+        ("thumbnail end of file", "fin du fichier de la miniature"),
+        ("end of file", "fin du fichier"),
+        ("12 parts dated", "12 parties datées"),
+        ("0 parts", "0 partie"),
+        ("object 7", "objet 7"),
+        (
+            "content credentials, 2048 bytes",
+            "Identifiants de contenu, 2,0 ko",
+        ),
+        (
+            "colour profile (3144 bytes, class mntr)",
+            "Profil de couleur (3,1 ko, classe mntr)",
+        ),
+        (
+            "custom property comments",
+            "Propriété personnalisée comments",
+        ),
+        ("Exif stored elsewhere", "Exif rangé ailleurs"),
+        ("present", "Présent"),
+        ("GPSLatitude", "GPSLatitude"),
+        ("dc:creator", "dc:creator"),
+        ("Canon EOS", "Canon EOS"),
+        ("1449 bytes", "1,4 ko"),
+    ] {
+        assert_eq!(plain(fr.clean_text(raw)), want, "{raw}");
+    }
+    assert_eq!(en.clean_text("thumbnail Exif"), "thumbnail Exif");
+    assert_eq!(en.clean_text("1 parts"), "1 part");
 }

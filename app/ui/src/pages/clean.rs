@@ -328,9 +328,9 @@ fn FileCard(
                                             view! {
                                                 <tr class:kept=act != Action::Remove>
                                                     <td>{tr.t(g.message_id())}</td>
-                                                    <td class="mono">{field}</td>
-                                                    <td class="clean-value">{tr.with(|i18n| i18n.sizes_in(&value))}</td>
-                                                    <td class="subtle">{loc}</td>
+                                                    <td class="mono">{tr.with(|i18n| i18n.clean_text(&field))}</td>
+                                                    <td class="clean-value">{tr.with(|i18n| i18n.clean_text(&value))}</td>
+                                                    <td class="subtle">{tr.with(|i18n| i18n.clean_text(&loc))}</td>
                                                     <td>{tr.t(action_key(act, cleaned))}</td>
                                                 </tr>
                                             }

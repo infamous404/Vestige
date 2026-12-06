@@ -72,11 +72,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .await?;
         if exposure.is_exposed() {
             println!(
-                "Password seen {} times in breaches. Do not use it.",
+                "Password seen {} times in leaks. Do not use it.",
                 exposure.times_seen
             );
         } else {
-            println!("Password not found in known breaches.");
+            println!("Password not found in known leaks.");
         }
     }
     Ok(())

@@ -168,6 +168,13 @@ pub(crate) fn MainShell() -> impl IntoView {
     };
     let page = RwSignal::new(start);
     provide_context(Nav(page));
+    // Narrow windows (under 720 px, CSS) fold the sidebar behind a "Menu" button.
+    let menu_open = RwSignal::new(false);
+    let menu_button = NodeRef::<leptos::html::Button>::new();
+    Effect::new(move |_| {
+        page.track();
+        menu_open.set(false);
+    });
     // A new page starts at its top (the window keeps the old scroll position otherwise).
     Effect::new(move |previous: Option<Page>| {
         let now = page.get();
@@ -201,8 +208,30 @@ pub(crate) fn MainShell() -> impl IntoView {
                     <LanguageSwitch />
                 </div>
             </header>
-            <nav class="sidebar" aria-label=move || tr.t("nav-label")>
-                <ul>
+            <nav
+                class="sidebar"
+                aria-label=move || tr.t("nav-label")
+                on:keydown=move |ev| {
+                    if ev.key() == "Escape" && menu_open.get_untracked() {
+                        menu_open.set(false);
+                        if let Some(button) = menu_button.get_untracked() {
+                            let _ = button.focus();
+                        }
+                    }
+                }
+            >
+                <button
+                    type="button"
+                    class="menu-toggle"
+                    node_ref=menu_button
+                    aria-controls="nav-list"
+                    aria-expanded=move || menu_open.get().to_string()
+                    on:click=move |_| menu_open.update(|open| *open = !*open)
+                >
+                    {icon(Icon::Menu)}
+                    <span>{move || tr.t("nav-menu")}</span>
+                </button>
+                <ul id="nav-list" class:open=move || menu_open.get()>
                     {NAV_TOP.into_iter().map(|item| nav_button(page, item)).collect_view()}
                     {NAV_GROUPS
                         .into_iter()

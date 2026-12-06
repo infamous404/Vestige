@@ -715,6 +715,11 @@ h2:focus {
   border-right: 1px solid var(--border);
 }
 
+/* The "Menu" button: only in narrow windows (see the 720 px block). */
+.menu-toggle {
+  display: none;
+}
+
 .sidebar ul {
   list-style: none;
   margin: 0;
@@ -3078,9 +3083,31 @@ details > summary {
     border-bottom: 1px solid var(--border);
   }
 
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: 6px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .menu-toggle[aria-expanded="true"] {
+    border-color: var(--accent-text);
+  }
+
   .sidebar ul {
-    display: flex;
-    flex-wrap: wrap;
+    display: none;
+    margin-top: var(--space-2);
+  }
+
+  .sidebar ul.open {
+    display: grid;
   }
 
   .nav-sep,
@@ -3089,7 +3116,6 @@ details > summary {
   }
 
   .nav-item {
-    width: auto;
     gap: var(--space-2);
     padding: 6px 12px;
     min-height: 44px;

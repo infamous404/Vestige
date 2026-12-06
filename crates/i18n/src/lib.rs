@@ -304,6 +304,111 @@ impl I18n {
         out
     }
 
+    /// A field name, value or place that Clean a file wrote in English ("GPS position",
+    /// "thumbnail Exif", "12 parts dated"), in the current language. Raw names read from the
+    /// file (`GPSLatitude`, `dc:creator`) and other values come back unchanged, sizes in
+    /// local units.
+    /// shortcut: matches whole phrases, so a value read from a file that is exactly one of
+    /// these phrases is translated too; display only (Advanced table).
+    #[must_use]
+    pub fn clean_text(&self, text: &str) -> String {
+        const EXACT: [(&str, &str); 31] = [
+            ("GPS position", "clean-t-gps"),
+            ("Data after the image", "clean-t-after-image"),
+            ("ZIP entry dates", "clean-t-zip-dates"),
+            ("ZIP comment", "clean-t-zip-comment"),
+            ("ZIP extra fields", "clean-t-zip-extras"),
+            ("comment author", "clean-t-comment-author"),
+            ("comments", "clean-t-comments"),
+            ("comment data", "clean-t-comment-data"),
+            ("editing session ids (rsid)", "clean-t-rsid"),
+            ("attached template", "clean-t-template"),
+            ("comments with their authors", "clean-t-notes"),
+            ("tracked changes", "clean-t-changes"),
+            ("comment markers", "clean-t-markers"),
+            ("shared workbook revisions", "clean-t-revisions"),
+            ("tracked change author", "clean-t-change-author"),
+            ("tracked change dates", "clean-t-change-dates"),
+            ("annotations", "clean-t-annotations"),
+            ("annotation author", "clean-t-annotation-author"),
+            ("attached files", "clean-t-attachments"),
+            ("form", "clean-t-form"),
+            ("incremental updates", "clean-t-updates"),
+            ("timed metadata track", "clean-t-timed-track"),
+            ("unknown block (uuid)", "clean-t-unknown-block"),
+            ("extra block (uuid)", "clean-t-extra-block"),
+            ("other images stored after this one", "clean-t-other-images"),
+            ("file identifiers (new ones are made)", "clean-t-file-ids"),
+            ("editing program data", "clean-t-program-data"),
+            ("present", "clean-t-present"),
+            ("end of file", "clean-t-end-of-file"),
+            ("document information", "clean-t-doc-info"),
+            ("comment", "clean-t-comment"),
+        ];
+        const PLACES: [(&str, &str); 6] = [
+            ("trailer", "clean-t-trailer"),
+            ("pages", "clean-t-pages"),
+            ("document", "clean-t-document"),
+            ("file", "clean-t-file"),
+            ("created", "clean-t-created"),
+            ("modified", "clean-t-modified"),
+        ];
+        // (prefix, suffix, message): the part in between becomes `$x`.
+        const AROUND: [(&str, &str, &str); 8] = [
+            ("thumbnail ", "", "clean-t-thumbnail"),
+            ("custom property ", "", "clean-t-custom-property"),
+            ("object ", "", "clean-t-object"),
+            ("content credentials, ", "", "clean-t-credentials"),
+            ("colour profile, ", "", "clean-t-colour"),
+            ("colour profile (", ")", "clean-t-colour-class"),
+            ("", " stored elsewhere", "clean-t-elsewhere"),
+            (
+                "",
+                ": compressed text Vestige could not read",
+                "clean-t-compressed",
+            ),
+        ];
+        if let Some((_, id)) = EXACT.iter().chain(&PLACES).find(|(en, _)| *en == text) {
+            return self.text(id, None);
+        }
+        for (prefix, suffix, id) in AROUND {
+            if let Some(x) = text
+                .strip_prefix(prefix)
+                .and_then(|r| r.strip_suffix(suffix))
+                .filter(|x| !x.is_empty())
+            {
+                let x = match (id, x.split_once(", class ")) {
+                    ("clean-t-colour-class", Some((size, class))) => {
+                        let class_word = self.text("clean-t-class", None);
+                        format!("{}, {class_word} {class}", self.sizes_in(size))
+                    }
+                    ("clean-t-thumbnail", _) => self.clean_text(x),
+                    // Names read from the file stay as they are.
+                    _ => self.sizes_in(x),
+                };
+                let mut args = FluentArgs::new();
+                args.set("x", x);
+                return self.text(id, Some(&args));
+            }
+        }
+        // "12 parts dated", "3 parts": a count of ZIP parts.
+        for (suffix, id) in [
+            (" parts dated", "clean-t-parts-dated"),
+            (" parts", "clean-t-parts"),
+        ] {
+            if let Some(n) = text
+                .strip_suffix(suffix)
+                .and_then(|n| n.parse::<u64>().ok())
+            {
+                let mut args = FluentArgs::new();
+                args.set("count", n);
+                args.set("countText", self.number(n));
+                return self.text(id, Some(&args));
+            }
+        }
+        self.sizes_in(text)
+    }
+
     /// ISO-style breach date (`2025-03-14`, `2025-03`, `2025`) or "date unknown".
     #[must_use]
     pub fn date(&self, date: Option<BreachDate>) -> String {

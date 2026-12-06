@@ -149,6 +149,7 @@ walkthrough-skip = Passer
 ## Navigation
 
 nav-label = Navigation principale
+nav-menu = Menu
 nav-settings = Paramètres
 nav-group-check = Vérifier
 nav-group-tools = Outils
@@ -1239,6 +1240,61 @@ clean-name-versions = Anciennes versions
 clean-name-extras = Autre contenu
 clean-name-download = Téléchargé depuis
 clean-name-colour = Profil de couleur
+# Libellés que Nettoyer un fichier écrit en anglais (I18n::clean_text). Les noms bruts du fichier restent tels quels.
+clean-t-gps = Position GPS
+clean-t-after-image = Données après l’image
+clean-t-zip-dates = Dates des éléments ZIP
+clean-t-zip-comment = Commentaire ZIP
+clean-t-zip-extras = Champs ZIP supplémentaires
+clean-t-comment-author = Auteur d’un commentaire
+clean-t-comments = Commentaires
+clean-t-comment-data = Données des commentaires
+clean-t-rsid = Numéros des sessions de modification (rsid)
+clean-t-template = Modèle attaché
+clean-t-notes = Commentaires avec leurs auteurs
+clean-t-changes = Modifications suivies
+clean-t-markers = Repères de commentaires
+clean-t-revisions = Révisions du classeur partagé
+clean-t-change-author = Auteur d’une modification suivie
+clean-t-change-dates = Dates des modifications suivies
+clean-t-annotations = Annotations
+clean-t-annotation-author = Auteur d’une annotation
+clean-t-attachments = Fichiers joints
+clean-t-form = Formulaire
+clean-t-updates = Mises à jour ajoutées
+clean-t-timed-track = Piste de métadonnées minutées
+clean-t-unknown-block = Bloc inconnu (uuid)
+clean-t-extra-block = Bloc supplémentaire (uuid)
+clean-t-other-images = Autres images rangées après celle-ci
+clean-t-file-ids = Identifiants du fichier (de nouveaux sont créés)
+clean-t-program-data = Données du logiciel d’édition
+clean-t-present = Présent
+clean-t-end-of-file = fin du fichier
+clean-t-doc-info = informations du document
+clean-t-comment = commentaire
+clean-t-trailer = fin de la structure (trailer)
+clean-t-pages = pages
+clean-t-document = document
+clean-t-file = fichier
+clean-t-created = Création
+clean-t-modified = Modification
+clean-t-class = classe
+clean-t-thumbnail = { $x } de la miniature
+clean-t-custom-property = Propriété personnalisée { $x }
+clean-t-object = objet { $x }
+clean-t-credentials = Identifiants de contenu, { $x }
+clean-t-colour = Profil de couleur, { $x }
+clean-t-colour-class = Profil de couleur ({ $x })
+clean-t-elsewhere = { $x } rangé ailleurs
+clean-t-compressed = { $x } : texte compressé que Vestige n’a pas pu lire
+clean-t-parts-dated = { $count ->
+        [one] { $countText } partie datée
+       *[other] { $countText } parties datées
+    }
+clean-t-parts = { $count ->
+        [one] { $countText } partie
+       *[other] { $countText } parties
+    }
 clean-unsupported = Vestige ne peut pas encore lire ce genre de fichier.
 clean-too-big = Ce fichier est trop gros pour que Vestige le nettoie.
 clean-unreadable = Vestige n’a pas pu lire ce fichier. Il est peut-être abîmé.

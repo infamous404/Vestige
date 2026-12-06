@@ -99,7 +99,7 @@ pub fn recent_leak() -> Example {
 pub fn typical() -> Example {
     Example {
         id: "typical",
-        title: "Typical: three breaches, a leaked password and three public profiles",
+        title: "Typical: three leaks, a leaked password and three public profiles",
         breaches: vec![
             breach(
                 "ExampleShop",
