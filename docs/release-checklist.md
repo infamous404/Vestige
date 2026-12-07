@@ -77,7 +77,12 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
 
 ## 5. Push and CI (owner)
 
-- [ ] **(owner)** Push `main`. The pre-push hook runs the history scan.
+- [ ] **(owner)** Create a **new, empty, private** GitHub repository (the history was rewritten
+      on 2026-12-06; the old repository keeps the old history in its pull-request refs, which
+      cannot be deleted). Point `origin` at it and push `main`. The pre-push hook runs the
+      history scan. Never fetch from the old repository: that would bring the old history back.
+- [ ] **(owner)** Once the new repository holds everything: delete the old repository on
+      GitHub, then delete the pre-rewrite backup bundle.
 - [ ] CI green on Windows and Linux (fmt, clippy, tests, offline tests, wasm, privacy scan,
       audit, deny, SBOM). Fix what fails, then push again on the owner's word.
 - [ ] Optional: run the CI workflow by hand once (`workflow_dispatch`) to run the Windows
@@ -104,7 +109,7 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
 - [ ] **(owner)** Publish the draft release.
 - [ ] **(owner)** Before making the repository public: `cargo xtask privacy-scan --history`
       once more; review open issues, pull requests and Actions logs for personal details;
-      delete leftover branches (Dependabot's included).
+      delete leftover branches (Dependabot's included); the old repository is already deleted.
 - [ ] **Last step before going public: independent privacy audit of a fresh clone.** Clone the
       repository into a throwaway folder and have a separate reviewer agent that has not seen
       the work check it for anything about the owner or their computer (names, user and
