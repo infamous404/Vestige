@@ -136,9 +136,11 @@ fn entry_view(tr: Tr, p: Practice) -> impl IntoView {
                     } else {
                         view! {
                             <div class="btn-row">
+                                // Several cards have this button: its name says which page.
                                 <button
                                     type="button"
                                     class="btn btn-outline"
+                                    aria-label=tr.t_strings("bp-open-named", &[("name", p.with_value(|p| p.name.clone()))])
                                     on:click=move |_| {
                                         opened.set(false);
                                         asking.set(true);

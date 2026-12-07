@@ -18,6 +18,7 @@ use vestige_ipc::{IpcError, Profile, UsernameCheckStatus};
 
 use super::format::date_time;
 use crate::app::{Errors, StatusCtx};
+use crate::components::focus_soon;
 use crate::display::{AdvancedOnly, SimpleOnly};
 use crate::i18n::{Tr, use_tr};
 use crate::icons::{Icon, icon, icon_with_class};
@@ -180,6 +181,8 @@ impl UsernameCtl {
             self.pending.set(Some(what));
             self.understood.set(false);
             self.show_notice.set(true);
+            // The notice opens below the list: move there, so the click visibly did something.
+            focus_soon("notice-title");
         }
     }
 }
@@ -212,7 +215,7 @@ pub(crate) fn UsernameActivity(ctl: UsernameCtl) -> impl IntoView {
     view! {
         <Show when=move || ctl.show_notice.get()>
             <section class="card notice-card" aria-labelledby="notice-title">
-                <h2 id="notice-title">{move || tr.t("notice-title")}</h2>
+                <h2 id="notice-title" tabindex="-1">{move || tr.t("notice-title")}</h2>
                 <p>{move || tr.t_strings("notice-body", &[("sites", ctl.sites())])}</p>
                 <p class="subtle">{move || tr.t("notice-body-2")}</p>
                 <label class="checkbox" id="notice-confirm-label">
@@ -230,6 +233,7 @@ pub(crate) fn UsernameActivity(ctl: UsernameCtl) -> impl IntoView {
                         on:click=move |_| {
                             ctl.show_notice.set(false);
                             ctl.pending.set(None);
+                            focus_soon("info-check");
                         }
                     >
                         {move || tr.t("notice-cancel")}
@@ -635,7 +639,7 @@ fn results(
                         </AdvancedOnly>
                     }
                 })}
-            <p class="attribution">{move || tr.t("attribution-wmn")}</p>
+            // The WhatsMyName credit is in the attributions right below the results.
         </section>
     }
 }
@@ -770,9 +774,9 @@ fn site_list(
         </SimpleOnly>
         <AdvancedOnly>
         <div class="list-tools">
-            <label class="visually-hidden">
-                {move || tr.t("sites-search")}
-                <input
+            <label class="visually-hidden" for="sites-search">{move || tr.t("sites-search")}</label>
+            <input
+                    id="sites-search"
                     class="input"
                     type="search"
                     autocomplete="off"
@@ -781,7 +785,6 @@ fn site_list(
                     prop:value=move || search.get()
                     on:input=move |ev| search.set(event_target_value(&ev))
                 />
-            </label>
         </div>
         <div class="filters" role="group" aria-label=move || tr.t("sites-filter")>
             {counts

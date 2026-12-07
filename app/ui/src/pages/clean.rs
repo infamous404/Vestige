@@ -41,8 +41,8 @@ fn sentence(tr: Tr, group: Group, count: usize, image: bool, video: bool) -> Str
     }
 }
 
-/// The GPS position, rounded for Simple ("30.26° N, 40.34° W").
-fn place(findings: &[Finding]) -> Option<String> {
+/// The GPS position, rounded for Simple ("30.26° N, 40.34° W"; in French "30,26° N, 40,34° O").
+fn place(findings: &[Finding], french: bool) -> Option<String> {
     let f = findings
         .iter()
         .find(|f| {
@@ -56,8 +56,17 @@ fn place(findings: &[Finding]) -> Option<String> {
         .split(", ")
         .map(|p| {
             let (num, rest) = p.split_once('°').unwrap_or((p, ""));
-            num.parse::<f64>()
-                .map_or_else(|_| p.to_owned(), |v| format!("{v:.2}°{rest}"))
+            num.parse::<f64>().map_or_else(
+                |_| p.to_owned(),
+                |v| {
+                    let text = format!("{v:.2}°{rest}");
+                    if french {
+                        text.replace('.', ",").replace(" W", " O")
+                    } else {
+                        text
+                    }
+                },
+            )
         })
         .collect();
     Some(parts.join(", "))
@@ -167,12 +176,6 @@ pub(crate) fn CleanPage() -> impl IntoView {
                     <p class="banner banner-info" role="note">{move || tr.t("clean-truncated")}</p>
                 </Show>
 
-                <For
-                    each=move || list.get().files
-                    key=|f| (f.id, f.result.is_some(), f.findings.len())
-                    children=move |f| view! { <FileCard file=f list=list run=run /> }
-                />
-
                 <Show when=move || list.with(|l| !l.files.is_empty())>
                     <div class="check-row">
                         <button
@@ -188,6 +191,10 @@ pub(crate) fn CleanPage() -> impl IntoView {
                             {move || {
                                 if busy.get() {
                                     tr.t("clean-busy")
+                                } else if to_clean() == 0
+                                    && list.with(|l| l.files.iter().all(|f| f.result.is_none() && f.problem.is_some()))
+                                {
+                                    tr.t("clean-nothing-readable")
                                 } else if to_clean() == 0 {
                                     tr.t("clean-nothing-to-do")
                                 } else {
@@ -196,8 +203,17 @@ pub(crate) fn CleanPage() -> impl IntoView {
                             }}
                         </p>
                     </div>
-                    <button type="button" class="link-button" on:click=clear>{move || tr.t("clean-clear")}</button>
+                    // Demo mode always shows its samples: emptying the list would only refill it.
+                    <button type="button" class="link-button" hidden=move || list.with(|l| l.demo) on:click=clear>
+                        {move || tr.t("clean-clear")}
+                    </button>
                 </Show>
+
+                <For
+                    each=move || list.get().files
+                    key=|f| (f.id, f.result.is_some(), f.findings.len())
+                    children=move |f| view! { <FileCard file=f list=list run=run /> }
+                />
 
                 <details class="card clean-limits" open=use_advanced().get_untracked()>
                     <summary>{move || tr.t("clean-limits-title")}</summary>
@@ -293,7 +309,7 @@ fn FileCard(
                             .filter(|(g, _)| *g != Group::Colour)
                             .map(|(g, n)| sentence(tr, *g, if *g == Group::People { people } else { *n }, image, video))
                             .collect();
-                        let where_ = place(&f.findings).map(|p| tr.t_strings("clean-place-text", &[("place", p)]));
+                        let where_ = place(&f.findings, tr.locale.get() == vestige_i18n::Locale::FrCa).map(|p| tr.t_strings("clean-place-text", &[("place", p)]));
                         view! {
                             <div class="explain-lines">
                                 {lines.into_iter().map(|l| view! { <p>{l}</p> }).collect_view()}

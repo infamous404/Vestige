@@ -24,7 +24,7 @@ factor-exposed-data-help = The kinds of personal data found in leaks. Passwords,
 factor-exposed-password-help = Whether a password you checked is in known leak lists. Only a tiny part of a scrambled fingerprint of it leaves your computer, never the password.
 factor-recency-help = Recent leaks count more: their data is fresher and more useful to scammers.
 factor-breach-count-help = Each leak your email is in adds points, each additional one a little less. Leak lists circulate among scammers for years.
-factor-public-profiles-help = Public profiles that match your usernames, once the username check is available.
+factor-public-profiles-help = Public profiles that the username check found under your usernames.
 
 note-factor-capped = Counted up to the { $cap }-point maximum for this factor.
 note-total-capped = The score is capped at 100.
@@ -292,7 +292,7 @@ key-exposure-recent = Recent leak: { $breach } ({ $date }).
 key-exposures-none = No key exposures.
 key-exposure-profile = A public profile on { $site } matches your username.
 key-exposure-profile-sensitive = A profile on { $site }, a sensitive site, matches your username.
-summary-emails-not-checked = Your email addresses have not been checked yet: use “Check my exposure”.
+summary-emails-not-checked = Your email addresses have not been checked yet: use “Check” on Home.
 summary-profiles-found = { $count ->
         [one] Your usernames match one public profile.
        *[other] Your usernames match { $countText } public profiles.
@@ -434,13 +434,13 @@ display-label = Detail level
 display-simple = Simple
 display-advanced = Advanced
 settings-display-help = Simple uses plain language and shows the most useful things to do. Advanced adds technical details. This only changes what you see.
-why-weights-version = Scoring weights version { $version }. The method is described in docs/scoring.md.
+why-weights-version = Scoring weights version { $version }. The method is described in docs/scoring.md, in Vestige’s source code.
 confidence-confirmed = confirmed
 confidence-unverified = unverified
 plan-step-key = Step key: { $key }
 history-none = none
 history-row-technical = Weights version { $version } · Leaks: { $breaches } · Sites: { $sites }
-settings-export-schema = Format: docs/export-format.md; schema: docs/schema/vestige-export-v1.schema.json.
+settings-export-schema = Format, in Vestige’s source code: docs/export-format.md; schema: docs/schema/vestige-export-v1.schema.json.
 sites-http-status = HTTP { $code }
 sites-approximate = Approximate, never proof. A profile found under this username may belong to someone else. A site may also have changed since the list was made.
 attribution-wmn = Site list: WhatsMyName by Micah Hoffman and contributors (CC BY-SA 4.0), final version of 2026-11-09
@@ -451,12 +451,12 @@ profiles-new-usernames = Some usernames were added after this check and have not
 
 ## Action plan (step 5)
 
-plan-intro = Steps built from your latest results, most important first. Marking a step resolved does not change your score: only a new check can show that something changed.
-plan-progress = { $done } of { $total } steps resolved
+plan-intro = Steps built from your latest results, most important first. Marking a step done does not change your score: only a new check can show that something changed.
+plan-progress = { $done } of { $total } steps done
 plan-no-steps = Your latest results have nothing to act on.
-plan-demo = Demo mode: steps from the fake example. Resolved marks are not saved.
-plan-mark-resolved = Mark as resolved
-plan-mark-unresolved = Mark as not resolved
+plan-demo = Demo mode: steps from the fake example. Done marks are not saved.
+plan-mark-resolved = Mark as done
+plan-mark-unresolved = Mark as not done
 step-leaked-password-title = Change the leaked password everywhere you use it
 step-leaked-password-body = A password you checked appears { $countText } times in leak lists. Attackers try such passwords on every site. Change it on every account where you use it, starting with your email, then banking and social accounts, and never use it again.
 step-password-manager-title = Use a password manager
@@ -545,11 +545,12 @@ settings-export-warning = The file is sensitive: it lists where your data leaked
 settings-export-full = Include my full email addresses and the addresses of my profiles (masked and left out by default)
 settings-export-button = Export as PDF
 settings-export-saved = Saved in your Downloads folder as
-settings-data-profile = Your email addresses and usernames, until you remove them. Removing one also removes its results.
+settings-data-profile = Your email addresses, usernames and phone numbers, until you remove them. Removing one also removes its results.
 settings-data-latest = Your latest results in full, until the next check replaces them.
 settings-data-history = One history entry per check (score, date, names of leaks and sites), for 24 months.
 settings-data-lookups = Saved leak lookups, used when the service cannot be reached, for 30 days.
 settings-data-password = A password you check is never saved.
+settings-data-traffic = Traffic: a summary per day and the names of programs, only if you turned them on.
 settings-delete-all-note = The window’s own cache (WebView2) is deleted every time Vestige closes, and again before it starts. Vestige then starts again as on first use, with a new, empty database. PDF files you exported are yours to delete.
 settings-delete-all-note-linux = Vestige then starts again as on first use, with a new, empty database. PDF files you exported are yours to delete.
 settings-delete-all-confirm = I understand that this deletes everything Vestige stored and cannot be undone.
@@ -595,10 +596,10 @@ size-mb = { $n } MB
 size-gb = { $n } GB
 ledger-allowed-title = Hosts Vestige is able to contact
 ledger-allowed-intro = Vestige refuses to send a request to any host that is not on this list, before anything leaves the computer.
-ledger-allowed-lookups = Check my exposure
+ledger-allowed-lookups = Leak checks (email addresses and passwords)
 ledger-allowed-line = { $purpose }: receives { $data }, and your IP address.
 ledger-allowed-usernames = Username checks
-ledger-allowed-usernames-intro = { $count } hosts from the WhatsMyName list. Each one receives a request for your username’s public page, and your IP address.
+ledger-allowed-usernames-intro = { $count } hosts from the WhatsMyName list (some sites share a host). Each one receives a request for your username’s public page, and your IP address.
 ledger-allowed-show-sites = Show the { $count } hosts
 ledger-allowed-host-sites = Sites that show the username in their address
 ledger-host-sites-off = Off (the default): Vestige cannot contact these { $count } sites. Their addresses look like username.example.com, so your DNS resolver and your network would see the username. You can turn them on in Settings.
@@ -698,6 +699,8 @@ conn-programs-title = Programs connected now
 conn-empty = No program is connected to another computer right now.
 conn-error = The connection list could not be read.
 conn-demo = Example data (demo mode): these are not this computer’s connections.
+wifi-demo = Example data (demo mode): this is not this computer’s Wi-Fi.
+firewall-demo = Example data (demo mode): these are not this computer’s firewall rules.
 conn-recently-closed = { $count ->
         [one] One connection that just closed is
        *[other] { $count } connections that just closed are
@@ -708,7 +711,6 @@ conn-tag-system-windows = Part of Windows
 conn-tag-system-linux = Part of Linux
 conn-tag-known = Known program
 conn-unidentified-name = Unknown program
-conn-not-on-list-description = Not on Vestige’s list.
 conn-note-unusual-folder = The name is on Vestige’s list, but this copy runs from another folder than usual. That can be harmless (a portable copy) or a program borrowing a familiar name.
 conn-note-name-only = Its folder could not be read without administrator or root rights, so only the name was checked.
 conn-row-internet = { $count ->
@@ -839,6 +841,7 @@ bp-audit = Audits
 bp-checked = Checked on { $date }
 bp-sources = Pages we read
 bp-open = Open the page
+bp-open-named = Open the page: { $name }
 bp-leave = This opens { $host } in your web browser and leaves Vestige. Vestige itself makes no connection.
 bp-continue = Open in my browser
 bp-cancel = Cancel
@@ -940,10 +943,10 @@ firstrun-welcome-body = Vestige looks for your email address in known data leaks
 firstrun-agree = This is my own information. I will not check other people.
 firstrun-email-title = What is your email address?
 firstrun-email-label = Email address
-firstrun-what-sent = Vestige asks one leak service (XposedOrNot) about this address. Nothing else is sent.
+firstrun-what-sent = Vestige asks one leak service (XposedOrNot) about this address. Nothing else is sent with it.
 firstrun-password-link = Also check a password (optional)
 firstrun-password-label = Password to check
-firstrun-password-note = Only a small part of a scrambled copy is sent. Never the password.
+firstrun-password-note = Only a small part of a scrambled fingerprint is sent. Never the password.
 simple-check = Check
 simple-checking = Checking… This takes a few seconds.
 simple-result-low = Good news: little of your information is out there.
@@ -1086,6 +1089,8 @@ home-empty-ready = Your list is ready. Press Check when you want.
 home-once-link = Check a name once, without saving it
 generator-check-title = Is my password safe?
 generator-check-button = Check this password
+generator-check-demo = Demo mode: nothing was checked.
+generator-check-empty = Type a password first.
 generator-check-add-plan = Add to my plan
 generator-check-added = Added to your plan. The password itself is not saved.
 gauge-caption = Risk score
@@ -1200,6 +1205,7 @@ clean-button = { $count ->
 clean-button-one = Clean this file
 clean-busy = Cleaning…
 clean-nothing-to-do = Nothing left to remove in these files.
+clean-nothing-readable = Vestige could not read these files: see each one above.
 clean-copy-note = A clean copy is saved next to each file. The original is not changed.
 clean-clear = Clear the list
 clean-remove-file = Remove { $name } from the list
@@ -1280,6 +1286,7 @@ clean-t-file-ids = File identifiers (new ones are made)
 clean-t-program-data = Editing program data
 clean-t-present = Present
 clean-t-end-of-file = end of file
+clean-t-end-of-file-in = { $x }: end of file
 clean-t-doc-info = document information
 clean-t-comment = comment
 clean-t-trailer = trailer
@@ -1308,6 +1315,7 @@ clean-t-parts = { $count ->
 clean-unsupported = Vestige cannot read this kind of file yet.
 clean-too-big = This file is too big for Vestige to clean.
 clean-unreadable = Vestige could not read this file. It may be damaged.
+clean-not-found = File not found. It may have been moved or deleted.
 clean-encrypted = This file is protected by a password. Vestige does not clean it.
 clean-not-writable = Vestige cannot write next to this file.
 clean-failed = Could not clean this file safely. No copy was saved.
@@ -1325,6 +1333,8 @@ conn-tab-traffic = Traffic
 traffic-ask-title = Watch what your programs do
 traffic-ask-body = While you watch, Vestige looks every 2 seconds at which programs use the internet. It stops when you click Stop, leave this page, or after 60 minutes.
 traffic-ask-private = Nothing is saved or sent. Vestige makes no request for this.
+traffic-ask-private-saved = Only the daily summary you chose to keep is saved, on this computer. Nothing is sent.
+traffic-limits-title = Limits
 traffic-ask-windows = On Windows, Vestige shows how busy each program is, not how much data it uses. That would need admin rights.
 traffic-ask-linux = On Linux, Vestige also counts the data of each program. This is not yet confirmed on a real Linux computer.
 traffic-start = Start watching
@@ -1449,14 +1459,23 @@ traffic-capture-sees = Vestige reads only sizes, addresses, ports and DNS names.
 traffic-capture-windows = On Windows, Vestige captures on one network adapter: the first one that is connected.
 traffic-capture-names-note = Names come from the DNS answers this computer received. They can be wrong.
 traffic-capture-on = Packet capture is on (expert mode).
-traffic-strip-label = Activity in the last { $seconds } seconds: busy { $busy } times, active { $active } times, quiet { $quiet } times.
+traffic-strip-label = Activity in the last { $seconds } seconds: busy { $busy ->
+        [one] once
+       *[other] { $busy } times
+    }, active { $active ->
+        [one] once
+       *[other] { $active } times
+    }, quiet { $quiet ->
+        [one] once
+       *[other] { $quiet } times
+    }.
 
 ## Firewall on My computer (read-only, docs/design/traffic.md section 12)
 conn-tab-firewall = Firewall
 firewall-ask-title = Look at your firewall
 firewall-ask-body = The firewall decides which connections are allowed. Vestige only reads its settings. It never changes them.
 firewall-ask-button = Look at my firewall
-firewall-refresh = Look again
+firewall-refresh = Refresh
 firewall-error = Vestige could not read the firewall settings.
 firewall-title = Your firewall
 firewall-rule-windows = Rule without a readable name

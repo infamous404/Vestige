@@ -215,12 +215,12 @@ fn activity_view(tr: Tr, a: Activity) -> impl IntoView {
 /// The activity timeline of one program (the last readings, oldest first): one bar per reading,
 /// its height the activity level, with the counts as its text equivalent.
 fn strip(tr: Tr, recent: Vec<Activity>) -> impl IntoView {
-    let count = |a: Activity| recent.iter().filter(|&&r| r == a).count().to_string();
+    let count = |a: Activity| recent.iter().filter(|&&r| r == a).count() as u64;
     let seconds = recent.len() as u64 * vestige_core::traffic::SAMPLE_SECS;
-    let label = tr.t_strings(
+    let label = tr.t_counts(
         "traffic-strip-label",
         &[
-            ("seconds", seconds.to_string()),
+            ("seconds", seconds),
             ("busy", count(Activity::Busy)),
             ("active", count(Activity::Active)),
             ("quiet", count(Activity::Quiet)),
@@ -772,7 +772,7 @@ fn watching_view(tr: Tr, s: TrafficState, advanced: Signal<bool>) -> impl IntoVi
             {move || capped.get().then(|| view! { <p class="subtle">{tr.t("traffic-capped")}</p> })}
         </section>
         <section class="card" aria-labelledby="traffic-limits-title">
-            <h2 id="traffic-limits-title" class="visually-hidden">{move || tr.t("traffic-summary-title")}</h2>
+            <h2 id="traffic-limits-title" class="visually-hidden">{move || tr.t("traffic-limits-title")}</h2>
             <p class="conn-approximate">
                 {icon(Icon::Info)}
                 <span>
@@ -820,7 +820,14 @@ pub(crate) fn TrafficSection(
                                 tr.t(if os.get() == Os::Linux { "traffic-ask-linux" } else { "traffic-ask-windows" })
                             }}
                         </p>
-                        <p class="subtle">{move || tr.t("traffic-ask-private")}</p>
+                        <p class="subtle">
+                            {move || {
+                                let keeps = use_context::<StatusCtx>().is_some_and(|StatusCtx(st)| {
+                                    st.with(|st| st.as_ref().is_some_and(|st| !st.demo && st.traffic_keep_days > 0))
+                                });
+                                tr.t(if keeps { "traffic-ask-private-saved" } else { "traffic-ask-private" })
+                            }}
+                        </p>
                         {move || {
                             s.failed
                                 .get()

@@ -82,8 +82,10 @@ pub(crate) fn FirstCheck(on_done: Callback<()>) -> impl IntoView {
 
     view! {
         <main id="main" class="center-screen">
+            // `novalidate`: Vestige's own error, in the app's language, for every invalid address.
             <form
                 class="card consent first-run"
+                novalidate
                 on:submit=submit
                 aria-labelledby="first-check-title"
                 aria-label=move || tr.t("walkthrough-label")
@@ -109,7 +111,10 @@ pub(crate) fn FirstCheck(on_done: Callback<()>) -> impl IntoView {
                     aria-describedby="first-email-help"
                     aria-invalid=move || error.get().is_some().to_string()
                     prop:value=move || email.get()
-                    on:input=move |ev| email.set(event_target_value(&ev))
+                    on:input=move |ev| {
+                        email.set(event_target_value(&ev));
+                        error.set(None);
+                    }
                 />
                 <p id="first-email-help" class="note">
                     {icon_with_class(Icon::Lock, "icon icon-sm")}

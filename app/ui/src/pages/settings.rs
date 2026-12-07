@@ -556,6 +556,7 @@ fn DataCard() -> impl IntoView {
                 <li>{icon(Icon::History)} <span>{move || tr.t("settings-data-history")}</span></li>
                 <li>{icon(Icon::Globe)} <span>{move || tr.t("settings-data-lookups")}</span></li>
                 <li>{icon(Icon::Lock)} <span>{move || tr.t("settings-data-password")}</span></li>
+                <li>{icon(Icon::Info)} <span>{move || tr.t("settings-data-traffic")}</span></li>
             </ul>
             <h3>{move || tr.t("settings-delete-all")}</h3>
             <p>{move || tr.t(keychain_message(status, "settings-delete-all-body"))}</p>

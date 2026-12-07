@@ -545,6 +545,10 @@ fn PasswordCheck() -> impl IntoView {
     let checking = RwSignal::new(false);
     let error = RwSignal::new(None::<vestige_ipc::IpcError>);
     let added = RwSignal::new(false);
+    let StatusCtx(status) = expect_context::<StatusCtx>();
+    // A note instead of an answer: the field was empty, or demo mode (nothing is looked up, so
+    // "not found" would be a false reassurance).
+    let note = RwSignal::new(None::<&'static str>);
     let on_submit = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();
         let typed = field
@@ -555,9 +559,20 @@ fn PasswordCheck() -> impl IntoView {
                 value
             })
             .unwrap_or_default();
-        if typed.is_empty() || checking.get_untracked() {
+        if checking.get_untracked() {
             return;
         }
+        outcome.set(None);
+        let demo = status.with_untracked(|s| s.as_ref().is_some_and(|s| s.demo));
+        if typed.is_empty() || demo {
+            note.set(Some(if demo {
+                "generator-check-demo"
+            } else {
+                "generator-check-empty"
+            }));
+            return;
+        }
+        note.set(None);
         checking.set(true);
         error.set(None);
         spawn_local(async move {
@@ -629,7 +644,13 @@ fn PasswordCheck() -> impl IntoView {
                 </p>
             </form>
             <p class="simple-line" role="status" aria-live="polite">
-                {move || if checking.get() { Some(tr.t("scan-running")) } else { answer() }}
+                {move || {
+                    if checking.get() {
+                        Some(tr.t("scan-running"))
+                    } else {
+                        note.get().map(|key| tr.t(key)).or_else(answer)
+                    }
+                }}
             </p>
             // Found in a leak: offer the plan step (only a count is saved, never the password).
             <Show when=move || leaked() && !added.get()>

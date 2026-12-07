@@ -354,7 +354,8 @@ impl I18n {
             ("modified", "clean-t-modified"),
         ];
         // (prefix, suffix, message): the part in between becomes `$x`.
-        const AROUND: [(&str, &str, &str); 8] = [
+        const AROUND: [(&str, &str, &str); 9] = [
+            ("", ": end of file", "clean-t-end-of-file-in"),
             ("thumbnail ", "", "clean-t-thumbnail"),
             ("custom property ", "", "clean-t-custom-property"),
             ("object ", "", "clean-t-object"),

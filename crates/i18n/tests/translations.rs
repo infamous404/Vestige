@@ -843,6 +843,10 @@ fn clean_labels_are_translated_and_raw_names_kept() {
             "Propriété personnalisée comments",
         ),
         ("Exif stored elsewhere", "Exif rangé ailleurs"),
+        (
+            "word/media/image1.jpeg: end of file",
+            "word/media/image1.jpeg : fin du fichier",
+        ),
         ("present", "Présent"),
         ("GPSLatitude", "GPSLatitude"),
         ("dc:creator", "dc:creator"),

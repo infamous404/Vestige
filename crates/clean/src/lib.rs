@@ -182,7 +182,7 @@ pub fn inspect(path: &Path) -> Result<Report, CleanProblem> {
 
 /// Opens a video or HEIC photo to be read box by box; `None` for every other file.
 fn open_boxed(path: &Path) -> Result<Option<(std::fs::File, u64, Format)>, CleanProblem> {
-    let meta = std::fs::symlink_metadata(path).map_err(|_| CleanProblem::Unreadable)?;
+    let meta = std::fs::symlink_metadata(path).map_err(metadata_problem)?;
     if !meta.is_file() {
         return Err(CleanProblem::Unreadable);
     }
@@ -201,8 +201,17 @@ fn open_boxed(path: &Path) -> Result<Option<(std::fs::File, u64, Format)>, Clean
     Ok(Some((file, meta.len(), format)))
 }
 
+/// A missing file says so; every other failure is "unreadable".
+fn metadata_problem(err: std::io::Error) -> CleanProblem {
+    if err.kind() == std::io::ErrorKind::NotFound {
+        CleanProblem::NotFound
+    } else {
+        CleanProblem::Unreadable
+    }
+}
+
 fn read_capped(path: &Path) -> Result<Vec<u8>, CleanProblem> {
-    let meta = std::fs::symlink_metadata(path).map_err(|_| CleanProblem::Unreadable)?;
+    let meta = std::fs::symlink_metadata(path).map_err(metadata_problem)?;
     if !meta.is_file() {
         return Err(CleanProblem::Unreadable);
     }

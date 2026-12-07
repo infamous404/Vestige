@@ -16,6 +16,7 @@ use vestige_ipc::{IpcError, Profile};
 use super::phones::PhoneOnceCheck;
 use super::usernames::{OnceCheck, UsernameCtl, UsernameListFacts};
 use crate::app::{Errors, StatusCtx};
+use crate::components::focus_soon;
 use crate::display::AdvancedOnly;
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon};
@@ -148,12 +149,6 @@ async fn send_removal(item: &Item) -> Option<Result<Profile, IpcError>> {
 /// How soon a removal refused by a running check is tried again.
 const RETRY: std::time::Duration = std::time::Duration::from_secs(2);
 
-fn focus(id: &str) {
-    if let Some(el) = document().get_element_by_id(id) {
-        let _ = wasm_bindgen::JsCast::unchecked_into::<web_sys::HtmlElement>(el).focus();
-    }
-}
-
 #[component]
 pub(crate) fn YourInformation(
     profile: RwSignal<Profile>,
@@ -217,12 +212,19 @@ pub(crate) fn YourInformation(
         next_token.set_value(token);
         pending.set(Some((item, token)));
         // The removed item's button is gone: its focus goes to Undo.
-        request_animation_frame(|| focus("info-undo-btn"));
+        focus_soon("info-undo-btn");
         set_timeout(
             move || {
                 if let Some(Some((item, t))) = pending.try_get_untracked()
                     && t == token
                 {
+                    // Undo is about to go: its focus returns to the list's heading.
+                    if document()
+                        .active_element()
+                        .is_some_and(|a| a.id() == "info-undo-btn")
+                    {
+                        focus_soon("info-title");
+                    }
                     pending.set(None);
                     commit(item);
                 }
@@ -233,7 +235,7 @@ pub(crate) fn YourInformation(
     let undo = move || {
         pending.set(None);
         // The item is back in the list; focus returns to the list's heading.
-        focus("info-title");
+        focus_soon("info-title");
     };
     // Leaving the page does not cancel a removal the user asked for.
     on_cleanup(move || {
@@ -356,6 +358,7 @@ pub(crate) fn YourInformation(
             // The main action right after the list, so it stays in the first screen.
             <div class="check-row">
                 <button
+                    id="info-check"
                     type="button"
                     class="btn btn-main"
                     class:btn-primary=move || main.get()

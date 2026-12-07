@@ -19,7 +19,7 @@ use vestige_core::scan::ScanResult;
 use vestige_ipc::{IpcError, Profile};
 
 use crate::app::{Errors, StatusCtx};
-use crate::components::PageFrame;
+use crate::components::{PageFrame, focus_soon};
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon};
 use crate::ipc;
@@ -91,6 +91,8 @@ pub(crate) fn Dashboard() -> impl IntoView {
             match ipc::run_scan(None).await {
                 Ok(result) => {
                     scan.set(Some(result));
+                    // The result is above the Check button: move to it.
+                    focus_soon("home-headline");
                     if with_users {
                         users.check_profile();
                     }

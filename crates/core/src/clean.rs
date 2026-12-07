@@ -157,6 +157,9 @@ pub enum CleanProblem {
     TooBig,
     #[error("unreadable")]
     Unreadable,
+    /// The file is gone (moved or deleted since it was picked).
+    #[error("not found")]
+    NotFound,
     #[error("encrypted")]
     Encrypted,
     #[error("not writable")]
@@ -173,6 +176,7 @@ impl CleanProblem {
             Self::Unsupported => "clean-unsupported",
             Self::TooBig => "clean-too-big",
             Self::Unreadable => "clean-unreadable",
+            Self::NotFound => "clean-not-found",
             Self::Encrypted => "clean-encrypted",
             Self::NotWritable => "clean-not-writable",
             Self::NotClean => "clean-failed",

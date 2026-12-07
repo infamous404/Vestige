@@ -1111,16 +1111,16 @@ async fn checks_never_overlap_and_block_deletion() {
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
     assert!(!cmd::username_check_status(flow.state()).running);
-    let profiles = cmd::latest_scan(flow.state())
-        .unwrap()
-        .unwrap()
-        .profiles
-        .unwrap();
-    assert_eq!(
-        profiles.stopped,
-        Some(vestige_core::profile::CheckStop::Cancelled)
-    );
-    assert!(profiles.checked < profiles.planned);
+    // Saved as incomplete if a site answered before Cancel; with no answer at all nothing was
+    // checked, so nothing is saved (it would look like a clean check).
+    if let Some(latest) = cmd::latest_scan(flow.state()).unwrap() {
+        let profiles = latest.profiles.unwrap();
+        assert_eq!(
+            profiles.stopped,
+            Some(vestige_core::profile::CheckStop::Cancelled)
+        );
+        assert!(0 < profiles.checked && profiles.checked < profiles.planned);
+    }
     flow.services_up().await;
     flow.scan(None).await.unwrap();
 }

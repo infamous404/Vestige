@@ -44,6 +44,7 @@ pub(crate) fn App() -> impl IntoView {
     provide_context(DisplayCtx(display));
     let load_failed = RwSignal::new(false);
     lock_browser_shortcuts();
+    keep_focus_in_page();
 
     spawn_local(async move {
         match ipc::app_status().await {
@@ -160,6 +161,49 @@ fn lock_browser_shortcuts() {
             event.prevent_default();
         }
     }));
+}
+
+/// When the focused control disappears, turns disabled or is hidden (a step ends, a button
+/// changes, a page or the Menu closes), the browser drops focus to the whole page and keyboard
+/// and screen-reader users lose their place. Focus then goes to the page's heading. A click on
+/// empty space is left alone: the control focused before it is still there.
+fn keep_focus_in_page() {
+    use std::cell::RefCell;
+    use wasm_bindgen::JsCast;
+
+    thread_local! {
+        static LAST: RefCell<Option<web_sys::HtmlElement>> = const { RefCell::new(None) };
+    }
+    fn gone(el: &web_sys::HtmlElement) -> bool {
+        // Nothing on the page is `position: fixed`, so no offset parent means hidden.
+        !el.is_connected()
+            || el.matches(":disabled").unwrap_or(false)
+            || el.offset_parent().is_none()
+    }
+    drop(window_event_listener(leptos::ev::focusin, |event| {
+        let el = event
+            .target()
+            .and_then(|t| t.dyn_into::<web_sys::HtmlElement>().ok());
+        LAST.with(|last| *last.borrow_mut() = el);
+    }));
+    // Removal and disabling fire no reliable event in every engine: a light check instead.
+    drop(set_interval_with_handle(
+        || {
+            let doc = document();
+            let stuck = doc.active_element().is_none_or(|a| {
+                a.tag_name() == "BODY" || a.dyn_ref::<web_sys::HtmlElement>().is_some_and(gone)
+            });
+            let lost = LAST.with(|last| last.borrow().as_ref().is_some_and(gone));
+            if stuck
+                && lost
+                && let Some(heading) = doc.query_selector("main h1, h1, h2").ok().flatten()
+            {
+                let _ = heading.set_attribute("tabindex", "-1");
+                let _ = heading.unchecked_into::<web_sys::HtmlElement>().focus();
+            }
+        },
+        std::time::Duration::from_millis(300),
+    ));
 }
 
 /// The Vestige logo next to the name. The image is decorative (empty `alt`): the name is the

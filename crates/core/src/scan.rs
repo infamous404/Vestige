@@ -179,6 +179,16 @@ impl ScanResult {
         }
     }
 
+    /// Nothing was actually checked: no email got an answer (live or saved), no password was
+    /// checked and no site answered (offline, rate limited, every provider down). Such a result
+    /// has no meaningful score or level and is never saved.
+    #[must_use]
+    pub fn nothing_checked(&self) -> bool {
+        !self.emails.iter().any(EmailOutcome::has_result)
+            && !matches!(self.password, Some(PasswordOutcome::Checked { .. }))
+            && self.profiles.as_ref().is_none_or(|p| p.checked == 0)
+    }
+
     /// When the breach check ran, if it ever did.
     #[must_use]
     pub fn breach_checked_at(&self) -> Option<u64> {
@@ -492,6 +502,11 @@ mod tests {
         assert_eq!(result.summary.breaches, 0);
         assert_eq!(result.summary.unchecked_emails, 1);
         assert!(!result.summary.emails_not_checked);
+        assert!(
+            result.nothing_checked(),
+            "no answer at all: nothing was checked"
+        );
+        assert!(!demo.nothing_checked());
     }
 
     #[test]

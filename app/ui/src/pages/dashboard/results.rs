@@ -141,7 +141,7 @@ pub(crate) fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
     let advanced = use_advanced();
     view! {
         <section id="why-panel" class="card why-panel" aria-labelledby="why-title">
-            <h2 id="why-title">{move || tr.t("why-title")}</h2>
+            <h2 id="why-title" tabindex="-1">{move || tr.t("why-title")}</h2>
             <p class="why-score">
                 {move || {
                     let score = scan.with_value(|s| s.report.score);
@@ -203,7 +203,10 @@ pub(crate) fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
                                     .iter()
                                     .map(|c| {
                                         (
-                                            if whole {
+                                            if whole && c.whole_points == 0 && c.points.hundredths() > 0 {
+                                                // Rounded away in whole points, but not nothing.
+                                                "<1".to_owned()
+                                            } else if whole {
                                                 format!("+{}", c.whole_points)
                                             } else {
                                                 format!("+{}", i18n.points(c.points))
@@ -240,9 +243,13 @@ pub(crate) fn WhyPanel(scan: StoredValue<ScanResult>) -> impl IntoView {
                                             .map(|(points, reason, zero, technical)| {
                                                 view! {
                                                     <li class:zero=zero>
+                                                        // Spaces between the parts, so screen readers
+                                                        // do not read them as one word.
                                                         <span class="why-points">{points}</span>
+                                                        " "
                                                         <span>
                                                             {reason}
+                                                            " "
                                                             <AdvancedOnly>
                                                                 <code class="why-id">{technical.clone()}</code>
                                                             </AdvancedOnly>

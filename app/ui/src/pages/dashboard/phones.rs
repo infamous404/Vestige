@@ -35,7 +35,10 @@ pub(crate) fn PhoneResults(results: RwSignal<Vec<PhoneResult>>) -> impl IntoView
             each=move || results.get().into_iter().enumerate()
             key=|(i, r)| (*i, r.id, r.facts.masked.clone())
             children=move |(i, r)| {
-                let title = tr.t_strings("home-item-phone", &[("n", (i + 1).to_string())]);
+                // Follows the language switch.
+                let title = Signal::derive(move || {
+                    tr.t_strings("home-item-phone", &[("n", (i + 1).to_string())])
+                });
                 view! { <PhoneCard id=Some(r.id) facts=r.facts title=title formats=None /> }
             }
         />
@@ -48,7 +51,7 @@ pub(crate) fn PhoneResults(results: RwSignal<Vec<PhoneResult>>) -> impl IntoView
 fn PhoneCard(
     id: Option<i64>,
     facts: PhoneFacts,
-    title: String,
+    #[prop(into)] title: Signal<String>,
     formats: Option<PhoneFormats>,
 ) -> impl IntoView {
     let tr = use_tr();
@@ -118,7 +121,7 @@ fn PhoneCard(
 
     view! {
         <section class="card phone-card" aria-labelledby=labelled_by>
-            <h2 id=title_id>{format!("{title} ({})", facts.with_value(|f| f.masked.clone()))}</h2>
+            <h2 id=title_id>{move || format!("{} ({})", title.get(), facts.with_value(|f| f.masked.clone()))}</h2>
             <p class="simple-line">{summary}</p>
             {facts
                 .with_value(|f| f.read_as_plus_one)
@@ -326,7 +329,7 @@ pub(crate) fn PhoneOnceCheck() -> impl IntoView {
                     .get()
                     .map(|r| {
                         view! {
-                            <PhoneCard id=None facts=r.facts title=tr.t("phone-once-label") formats=Some(r.formats) />
+                            <PhoneCard id=None facts=r.facts title=Signal::derive(move || tr.t("phone-once-label")) formats=Some(r.formats) />
                         }
                     })
             }}

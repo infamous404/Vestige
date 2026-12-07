@@ -162,7 +162,7 @@ fn report_view(
             .then(|| {
                 view! {
                     <p class="banner banner-warning" role="note">
-                        {icon(Icon::Sparkles)} <span>{tr.t("conn-demo")}</span>
+                        {icon(Icon::Sparkles)} <span>{tr.t("firewall-demo")}</span>
                     </p>
                 }
             })}

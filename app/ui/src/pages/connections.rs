@@ -208,19 +208,14 @@ fn row_view(tr: Tr, row: ProgramRow, os: Os, advanced: Signal<bool>) -> impl Int
         .name
         .clone()
         .unwrap_or_else(|| tr.t("conn-unidentified-name"));
-    let description = row.known.as_ref().map_or_else(
-        || {
-            if row.tag == Tag::Unidentified {
-                String::new()
-            } else {
-                tr.t("conn-not-on-list-description")
-            }
-        },
-        |k| match locale {
+    // Not on the list: its tag already says so.
+    let description = row
+        .known
+        .as_ref()
+        .map_or_else(String::new, |k| match locale {
             Locale::FrCa => k.description.fr.clone(),
             Locale::EnCa => k.description.en.clone(),
-        },
-    );
+        });
     let counts = {
         let mut parts = Vec::new();
         if row.internet > 0 {
@@ -791,7 +786,19 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
                     }
                     .into_any(),
                     None => ().into_any(),
-                    Some(w) => wifi_view(tr, w, os(), advanced).into_any(),
+                    Some(w) => {
+                        let demo = use_context::<StatusCtx>()
+                            .is_some_and(|StatusCtx(st)| st.with(|st| st.as_ref().is_some_and(|st| st.demo)));
+                        view! {
+                            {demo.then(|| view! {
+                                <p class="banner banner-warning" role="note">
+                                    {icon(Icon::Sparkles)} <span>{tr.t("wifi-demo")}</span>
+                                </p>
+                            })}
+                            {wifi_view(tr, w, os(), advanced)}
+                        }
+                        .into_any()
+                    }
                 }}
             </Show>
             <Show when=move || section.get() == Section::Traffic>

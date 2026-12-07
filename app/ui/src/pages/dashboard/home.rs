@@ -19,7 +19,7 @@ use super::info::YourInformation;
 use super::phones::PhoneResults;
 use super::results::{Attributions, DegradedNotices, WhyPanel};
 use super::usernames::{UsernameActivity, UsernameCtl, UsernameResults};
-use crate::components::{NotCheckedBadge, ScoreGauge};
+use crate::components::{NotCheckedBadge, ScoreGauge, focus_soon};
 use crate::display::{AdvancedOnly, use_advanced};
 use crate::i18n::use_tr;
 use crate::icons::{Icon, icon};
@@ -71,11 +71,9 @@ pub(crate) fn HomeBody(
 ) -> impl IntoView {
     let tr = use_tr();
     let Nav(page) = expect_context::<Nav>();
-    let advanced = use_advanced();
-    // Advanced opens Why?, Simple closes it; the button folds or opens it in both views.
-    // Browser preview: `#why` opens it (for screenshots).
+    // Why? starts folded in both views (with many leaks it is very long) and opens right under
+    // the result. Browser preview: `#why` opens it (for screenshots).
     let show_why = RwSignal::new(ipc::preview_flag("why"));
-    Effect::new(move |_| show_why.set(advanced.get() || ipc::preview_flag("why")));
     let no_result = Signal::derive(move || scan.with(Option::is_none));
 
     view! {
@@ -85,6 +83,9 @@ pub(crate) fn HomeBody(
                 let headline = stored.with_value(headline_key);
                 let level = stored.with_value(|s| s.report.level);
                 let score = stored.with_value(|s| s.report.score);
+                // Nothing answered (offline, every provider down): no score, level or summary,
+                // which would read as a clean result.
+                let nothing = stored.with_value(ScanResult::nothing_checked);
                 let password_line = stored.with_value(|s| password_key(s.password));
                 let checked = move || {
                     let when = stored.with_value(|s| date_time(s.scanned_at, tr.locale.get()));
@@ -94,16 +95,22 @@ pub(crate) fn HomeBody(
                     <DegradedNotices scan=stored />
                     <section class="card home-result" aria-labelledby="home-headline">
                         <div class="home-result-text">
-                            <h2 id="home-headline" class="simple-headline">{move || tr.t(headline)}</h2>
+                            <h2 id="home-headline" class="simple-headline" tabindex="-1">{move || tr.t(headline)}</h2>
                             {password_line.map(|key| view! { <p class="simple-line">{move || tr.t(key)}</p> })}
                             <div class="simple-level-row">
                                 {(headline == "simple-result-incomplete").then(|| view! { <NotCheckedBadge /> })}
                                 <button
+                                    hidden=nothing
                                     type="button"
                                     class="link-button"
                                     aria-expanded=move || show_why.get().to_string()
                                     aria-controls="why-panel"
-                                    on:click=move |_| show_why.update(|v| *v = !*v)
+                                    on:click=move |_| {
+                                        show_why.update(|v| *v = !*v);
+                                        if show_why.get_untracked() {
+                                            focus_soon("why-title");
+                                        }
+                                    }
                                 >
                                     {move || tr.t("simple-why")}
                                 </button>
@@ -112,15 +119,17 @@ pub(crate) fn HomeBody(
                                 <p class="subtle small">{checked}</p>
                             </AdvancedOnly>
                         </div>
-                        <div class="home-gauge">
-                            <ScoreGauge score=Some(score) level=Some(level) />
-                        </div>
+                        {(!nothing).then(|| view! {
+                            <div class="home-gauge">
+                                <ScoreGauge score=Some(score) level=Some(level) />
+                            </div>
+                        })}
                     </section>
-                    <NextStep />
-                    <Summary scan=stored />
-                    <Show when=move || show_why.get()>
+                    <Show when=move || show_why.get() && !nothing>
                         <WhyPanel scan=stored />
                     </Show>
+                    <NextStep />
+                    {(!nothing).then(|| view! { <Summary scan=stored /> })}
                 }
                     .into_any()
             }

@@ -37,8 +37,12 @@ pub fn load_latest(db: &Database) -> Result<Option<ScanResult>, IpcError> {
 }
 
 /// Saves a new result: it replaces the latest full result and adds one history entry. Then
-/// applies the retention rules.
+/// applies the retention rules. A result where nothing was checked is not saved: it would
+/// look like a clean check in Past checks.
 pub fn save_new(db: &Database, result: &ScanResult, now: u64) -> Result<(), IpcError> {
+    if result.nothing_checked() {
+        return Ok(());
+    }
     db.set_latest_result(&to_json(result)?)
         .map_err(storage_err)?;
     db.add_history(
@@ -164,6 +168,22 @@ mod tests {
         let history = history(&db).unwrap();
         assert_eq!(history.len(), 2);
         assert_eq!(history[1].entry.score, 90);
+    }
+
+    #[test]
+    fn a_result_where_nothing_was_checked_is_not_saved() {
+        let (_dir, db) = db();
+        let now = 1_800_000_000;
+        let mut nothing = result(now);
+        for email in &mut nothing.emails {
+            email.provider = None;
+        }
+        nothing.password = None;
+        nothing.profiles = None;
+        assert!(nothing.nothing_checked());
+        save_new(&db, &nothing, now).unwrap();
+        assert!(load_latest(&db).unwrap().is_none());
+        assert!(history(&db).unwrap().is_empty());
     }
 
     #[test]
