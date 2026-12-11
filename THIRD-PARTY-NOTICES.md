@@ -48,6 +48,12 @@ checked by `cargo deny` (see `deny.toml`) and listed in the SBOM attached to eac
   code; see `crates/wmn-data/README.md`. Attribution is shown next to username results and in
   Settings → Data sources.
 
+## Natural Earth (world map)
+
+- **What:** `app/ui/data/world-map.tsv`, the world map of My computer's "Where it goes",
+  simplified from Natural Earth's 1:110m countries (details in `docs/data-sources.md`).
+- **License:** public domain. Made with Natural Earth (naturalearthdata.com).
+
 ## Breach and password data
 
 Shown in the app with attribution to the provider that returned it (see `docs/providers.md`):

@@ -99,6 +99,7 @@ pub(crate) struct TrafficState {
     search: RwSignal<String>,
     filter: RwSignal<Filter>,
     sort: RwSignal<Sort>,
+    events: RwSignal<super::traffic_dash::EventFilter>,
     /// Rows the person opened or closed (the list is rebuilt at every reading).
     choices: RwSignal<std::collections::HashMap<String, bool>>,
 }
@@ -116,6 +117,7 @@ impl TrafficState {
             search: RwSignal::new(String::new()),
             filter: RwSignal::new(Filter::All),
             sort: RwSignal::new(Sort::Activity),
+            events: RwSignal::new(super::traffic_dash::EventFilter::All),
             choices: RwSignal::new(std::collections::HashMap::new()),
         };
         let top = use_context::<TrafficWatching>();
@@ -256,47 +258,6 @@ fn countries(tr: Tr, p: &ProgramTraffic) -> Vec<String> {
         }
     }
     names
-}
-
-/// The bar chart of the computer's data over time, with its text equivalent.
-fn chart(
-    tr: Tr,
-    timeline: &[vestige_core::traffic::Point],
-    bar_secs: u64,
-) -> impl IntoView + use<> {
-    const W: f64 = 600.0;
-    const H: f64 = 96.0;
-    let values: Vec<u64> = timeline.iter().map(|p| p.sent + p.received).collect();
-    let max = values.iter().copied().max().unwrap_or(0);
-    let slots = vestige_core::traffic::VIEW_BARS as f64;
-    let width = W / slots;
-    let bars = values
-        .iter()
-        .enumerate()
-        .map(|(i, &value)| {
-            #[allow(clippy::cast_precision_loss)]
-            let h = if max == 0 {
-                0.0
-            } else {
-                (value as f64 / max as f64 * (H - 4.0)).max(if value > 0 { 2.0 } else { 0.0 })
-            };
-            #[allow(clippy::cast_precision_loss)]
-            let x = i as f64 * width;
-            view! {
-                <rect class="traffic-bar" x=x + 1.0 y=H - h width=(width - 2.0).max(1.0) height=h rx="1.5" />
-            }
-        })
-        .collect_view();
-    let label = tr.t_strings("traffic-chart-label", &[("max", size(tr, max))]);
-    view! {
-        <svg class="traffic-chart" viewBox=format!("0 0 {W} {H}") role="img" aria-label=label>
-            <line class="trend-grid" x1="0" y1=H x2=W y2=H />
-            {bars}
-        </svg>
-        <p class="subtle small">
-            {tr.t_strings("traffic-chart-caption", &[("secs", bar_secs.to_string())])}
-        </p>
-    }
 }
 
 /// A program's row key: the same program keeps its row (and its open or closed state) from
@@ -610,13 +571,8 @@ fn watching_view(tr: Tr, s: TrafficState, advanced: Signal<bool>) -> impl IntoVi
     let pick = move |f: fn(&TrafficView) -> bool| s.view.with(|v| v.as_ref().is_some_and(f));
     let os = Memo::new(move |_| s.view.with(|v| v.as_ref().map_or(Os::Windows, |v| v.os)));
     let bytes = Memo::new(move |_| pick(|v| v.bytes_per_program));
-    let demo = Memo::new(move |_| pick(|v| v.demo));
     let capped = Memo::new(move |_| pick(|v| v.capped));
     let capture = Memo::new(move |_| s.view.with(|v| v.as_ref().and_then(|v| v.capture)));
-    let overview = Memo::new(move |_| {
-        s.view
-            .with(|v| v.as_ref().map(|v| v.overview).unwrap_or_default())
-    });
     let total = Memo::new(move |_| s.view.with(|v| v.as_ref().and_then(|v| v.total)));
     let timeline = Memo::new(move |_| {
         s.view.with(|v| {
@@ -629,18 +585,26 @@ fn watching_view(tr: Tr, s: TrafficState, advanced: Signal<bool>) -> impl IntoVi
         s.view
             .with(|v| v.as_ref().map(|v| v.programs.clone()).unwrap_or_default())
     });
-    let lines = Memo::new(move |_| {
-        let o = overview.get();
-        tr.with(|i| i.explain_lines(Subject::Traffic(&o)))
-    });
-    let waiting = Memo::new(move |_| overview.get().readings < 2);
-    // Simple: programs worth a look or in use first, the others folded.
-    let split = Memo::new(move |_| {
+    // Simple: only the programs worth a look.
+    let look = Memo::new(move |_| {
         programs.with(|all| {
             all.iter()
-                .cloned()
-                .partition::<Vec<_>, _>(|p| p.worth_a_look || p.open_now > 0)
+                .filter(|p| p.worth_a_look)
+                .map(row_key)
+                .collect::<Vec<_>>()
         })
+    });
+    let countries = Memo::new(move |_| {
+        s.view
+            .with(|v| v.as_ref().map(|v| v.countries.clone()).unwrap_or_default())
+    });
+    let services = Memo::new(move |_| {
+        s.view
+            .with(|v| v.as_ref().map(|v| v.services.clone()).unwrap_or_default())
+    });
+    let events = Memo::new(move |_| {
+        s.view
+            .with(|v| v.as_ref().map(|v| v.events.clone()).unwrap_or_default())
     });
     let list = move |keys: Box<dyn Fn() -> Vec<String> + Send + Sync>| {
         rows(tr, s, keys, programs, os, advanced, bytes)
@@ -667,43 +631,6 @@ fn watching_view(tr: Tr, s: TrafficState, advanced: Signal<bool>) -> impl IntoVi
             .collect::<Vec<_>>()
     });
     view! {
-        {move || {
-            demo.get()
-                .then(|| {
-                    view! {
-                        <p class="banner banner-warning" role="note">
-                            {icon(Icon::Sparkles)} <span>{tr.t("conn-demo")}</span>
-                        </p>
-                    }
-                })
-        }}
-        <section class="card" aria-labelledby="traffic-summary-title">
-            <h2 id="traffic-summary-title">{move || tr.t("traffic-summary-title")}</h2>
-            <Show
-                when=move || !waiting.get()
-                fallback=move || {
-                    view! {
-                        <p class="loading-line" role="status">
-                            <span class="spinner" aria-hidden="true"></span>
-                            {move || tr.t("traffic-waiting")}
-                        </p>
-                    }
-                }
-            >
-                <p class="simple-headline" aria-live="polite">
-                    {move || lines.with(|l| l.first().cloned().unwrap_or_default())}
-                </p>
-                <div class="explain-lines">
-                    {move || {
-                        lines
-                            .with(|l| l.iter().skip(1).cloned().collect::<Vec<_>>())
-                            .into_iter()
-                            .map(|l| view! { <p>{l}</p> })
-                            .collect_view()
-                    }}
-                </div>
-            </Show>
-        </section>
         <section class="card" aria-labelledby="traffic-computer-title">
             <h2 id="traffic-computer-title">{move || tr.t("traffic-computer-title")}</h2>
             <p>
@@ -715,9 +642,15 @@ fn watching_view(tr: Tr, s: TrafficState, advanced: Signal<bool>) -> impl IntoVi
                     None => tr.t("traffic-total-wait"),
                 }}
             </p>
-            {move || timeline.with(|(points, secs)| (!points.is_empty()).then(|| chart(tr, points, *secs)))}
+            {move || {
+                timeline
+                    .with(|(points, secs)| {
+                        (!points.is_empty()).then(|| super::traffic_dash::chart(tr, points, *secs))
+                    })
+            }}
+            <p class="subtle small">{move || tr.t("traffic-chart-whole")}</p>
             <AdvancedOnly>
-                <p class="subtle">{move || tr.t("traffic-total-note")}</p>
+                <p class="subtle small">{move || tr.t("traffic-total-note")}</p>
             </AdvancedOnly>
             {move || {
                 capture
@@ -726,28 +659,24 @@ fn watching_view(tr: Tr, s: TrafficState, advanced: Signal<bool>) -> impl IntoVi
                     .map(|_| view! { <p class="subtle">{tr.t("traffic-capture-on")}</p> })
             }}
         </section>
+        <SimpleOnly>
+            <section class="card" aria-labelledby="traffic-look-title">
+                <h2 id="traffic-look-title">{move || tr.t("traffic-look-title")}</h2>
+                <Show
+                    when=move || look.with(|l| !l.is_empty())
+                    fallback=move || view! { <p class="muted">{move || tr.t("traffic-look-none")}</p> }
+                >
+                    {list(Box::new(move || look.get()))}
+                </Show>
+            </section>
+        </SimpleOnly>
         <AdvancedOnly>
-            {move || capture.get().map(|c| capture_card(tr, c, os.get()))}
-        </AdvancedOnly>
-        <section class="card" aria-labelledby="traffic-programs-title">
-            <h2 id="traffic-programs-title">{move || tr.t("traffic-programs-title")}</h2>
-            <Show
-                when=move || programs.with(|p| !p.is_empty())
-                fallback=move || view! { <p class="muted">{move || tr.t("traffic-empty")}</p> }
-            >
-                <SimpleOnly>
-                    {list(Box::new(move || split.with(|(look, _)| look.iter().map(row_key).collect())))}
-                    <details class="simple-fold" prop:hidden=move || split.with(|(_, o)| o.is_empty())>
-                        <summary>
-                            {move || {
-                                let count = split.with(|(_, o)| o.len() as u64);
-                                tr.t_counts("simple-other-programs", &[("count", count)])
-                            }}
-                        </summary>
-                        {list(Box::new(move || split.with(|(_, others)| others.iter().map(row_key).collect())))}
-                    </details>
-                </SimpleOnly>
-                <AdvancedOnly>
+            <section class="card" aria-labelledby="traffic-programs-title">
+                <h2 id="traffic-programs-title">{move || tr.t("traffic-programs-title")}</h2>
+                <Show
+                    when=move || programs.with(|p| !p.is_empty())
+                    fallback=move || view! { <p class="muted">{move || tr.t("traffic-empty")}</p> }
+                >
                     <div class="list-tools">
                         <label class="visually-hidden" for="traffic-search">
                             {move || tr.t("conn-search")}
@@ -767,10 +696,20 @@ fn watching_view(tr: Tr, s: TrafficState, advanced: Signal<bool>) -> impl IntoVi
                     </div>
                     {list(Box::new(move || shown.get()))}
                     {move || shown.with(Vec::is_empty).then(|| view! { <p class="muted">{tr.t("filter-no-match")}</p> })}
-                </AdvancedOnly>
-            </Show>
-            {move || capped.get().then(|| view! { <p class="subtle">{tr.t("traffic-capped")}</p> })}
-        </section>
+                </Show>
+                {move || {
+                    (!bytes.get())
+                        .then(|| view! { <p class="subtle small">{tr.t("traffic-programs-activity")}</p> })
+                }}
+                {move || capped.get().then(|| view! { <p class="subtle">{tr.t("traffic-capped")}</p> })}
+            </section>
+            <div class="dash-grid">
+                {super::traffic_dash::where_card(tr, countries, bytes)}
+                {super::traffic_dash::services_card(tr, services, bytes)}
+                {super::traffic_dash::events_card(tr, events, s.events)}
+            </div>
+            {move || capture.get().map(|c| capture_card(tr, c, os.get()))}
+        </AdvancedOnly>
         <section class="card" aria-labelledby="traffic-limits-title">
             <h2 id="traffic-limits-title" class="visually-hidden">{move || tr.t("traffic-limits-title")}</h2>
             <p class="conn-approximate">
@@ -807,6 +746,23 @@ pub(crate) fn TrafficSection(
                 .map_or(0, |v| v.last_at.saturating_sub(v.started_at) / 60)
         })
     });
+    // "Detailed" only while packet capture (expert mode) really runs.
+    let detailed = Memo::new(move |_| {
+        s.view.with(|v| {
+            v.as_ref()
+                .and_then(|v| v.capture)
+                .is_some_and(|c| c.state == vestige_core::traffic::CaptureState::Running)
+        })
+    });
+    let overview = Memo::new(move |_| {
+        s.view
+            .with(|v| v.as_ref().map(|v| v.overview).unwrap_or_default())
+    });
+    let lines = Memo::new(move |_| {
+        let o = overview.get();
+        tr.with(|i| i.explain_lines(Subject::Traffic(&o)))
+    });
+    let waiting = Memo::new(move |_| overview.get().readings < 2);
     view! {
         <Show
             when=move || s.watching.get() || s.view.with(Option::is_some) || s.starting.get()
@@ -848,30 +804,84 @@ pub(crate) fn TrafficSection(
                 }
             }
         >
-            <div class="page-action">
-                {move || {
-                    if s.watching.get() {
+            {move || {
+                s.view
+                    .with(|v| v.as_ref().is_some_and(|v| v.demo))
+                    .then(|| {
                         view! {
-                            <span class="watching" role="status">
-                                <span class="watching-dot" aria-hidden="true"></span>
-                                {move || tr.t_strings("traffic-watching", &[("minutes", minutes.get().to_string())])}
-                            </span>
-                            <button type="button" class="btn btn-outline" on:click=move |_| stop_watching(s)>
-                                <span>{tr.t("traffic-stop")}</span>
-                            </button>
+                            <p class="banner banner-warning" role="note">
+                                {icon(Icon::Sparkles)} <span>{tr.t("conn-demo")}</span>
+                            </p>
                         }
-                            .into_any()
-                    } else {
+                    })
+            }}
+            // The dashboard's top bar: Start or Stop, time watching, the detail level, and one
+            // plain sentence (then the other lines).
+            <section class="card dash-bar" aria-labelledby="traffic-summary-title">
+                <h2 id="traffic-summary-title" class="visually-hidden">{move || tr.t("traffic-summary-title")}</h2>
+                <div class="dash-bar-row">
+                    {move || {
+                        if s.watching.get() {
+                            view! {
+                                <span class="watching" role="status">
+                                    <span class="watching-dot" aria-hidden="true"></span>
+                                    {move || tr.t_strings("traffic-watching", &[("minutes", minutes.get().to_string())])}
+                                </span>
+                            }
+                                .into_any()
+                        } else {
+                            view! { <span class="subtle">{tr.t("traffic-stopped")}</span> }.into_any()
+                        }
+                    }}
+                    <span class="badge badge-neutral" title=move || tr.t("traffic-detail-help")>
+                        {move || tr.t(if detailed.get() { "traffic-detail-detailed" } else { "traffic-detail-basic" })}
+                    </span>
+                    <span class="dash-bar-action">
+                        {move || {
+                            if s.watching.get() {
+                                view! {
+                                    <button type="button" class="btn btn-outline" on:click=move |_| stop_watching(s)>
+                                        <span>{tr.t("traffic-stop")}</span>
+                                    </button>
+                                }
+                                    .into_any()
+                            } else {
+                                view! {
+                                    <button type="button" class="btn btn-primary" on:click=start>
+                                        {icon(Icon::Refresh)}
+                                        <span>{tr.t("traffic-again")}</span>
+                                    </button>
+                                }
+                                    .into_any()
+                            }
+                        }}
+                    </span>
+                </div>
+                <Show
+                    when=move || !waiting.get()
+                    fallback=move || {
                         view! {
-                            <button type="button" class="btn btn-primary" on:click=start>
-                                {icon(Icon::Refresh)}
-                                <span>{tr.t("traffic-again")}</span>
-                            </button>
+                            <p class="loading-line" role="status">
+                                <span class="spinner" aria-hidden="true"></span>
+                                {move || tr.t("traffic-waiting")}
+                            </p>
                         }
-                            .into_any()
                     }
-                }}
-            </div>
+                >
+                    <p class="simple-headline" aria-live="polite">
+                        {move || lines.with(|l| l.first().cloned().unwrap_or_default())}
+                    </p>
+                    <div class="explain-lines">
+                        {move || {
+                            lines
+                                .with(|l| l.iter().skip(1).cloned().collect::<Vec<_>>())
+                                .into_iter()
+                                .map(|l| view! { <p>{l}</p> })
+                                .collect_view()
+                        }}
+                    </div>
+                </Show>
+            </section>
             {move || match s.stopped.get() {
                 Some(TrafficStop::TimeLimit) => view! {
                     <p class="banner banner-info" role="status">
@@ -887,20 +897,15 @@ pub(crate) fn TrafficSection(
                 .into_any(),
                 None => ().into_any(),
             }}
-            <Show
-                when=move || s.view.with(Option::is_some)
-                fallback=move || {
-                    view! {
-                        <p class="loading-line" role="status">
-                            <span class="spinner" aria-hidden="true"></span>
-                            {move || tr.t("traffic-waiting")}
-                        </p>
-                    }
-                }
-            >
+            <Show when=move || s.view.with(Option::is_some)>
                 {watching_view(tr, s, advanced)}
             </Show>
         </Show>
+        <AdvancedOnly>
+            <Show when=move || !detailed.get()>
+                <super::traffic_dash::MoreDetail os=os />
+            </Show>
+        </AdvancedOnly>
         <PastDays />
     }
 }

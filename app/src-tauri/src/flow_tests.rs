@@ -1517,6 +1517,19 @@ async fn best_practice_links_open_only_from_the_data_file() {
         Err(IpcError::Internal)
     );
     assert_eq!(flow.opened.lock().unwrap().len(), 2);
+    // My computer's "Get more detail" link: one fixed official page.
+    crate::commands_practices::open_practice_link(
+        flow.state(),
+        OpenPracticeLink {
+            id: vestige_core::traffic::NPCAP_LINK_ID.into(),
+            french: true,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        flow.opened.lock().unwrap()[2],
+        vestige_core::traffic::NPCAP_URL
+    );
     // Vestige itself sent nothing.
     assert!(data::get_ledger(flow.state()).entries.is_empty());
 }

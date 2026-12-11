@@ -16,6 +16,7 @@ mod settings;
 mod shell;
 mod storage_error;
 pub(crate) mod traffic;
+mod traffic_dash;
 mod walkthrough;
 
 pub(crate) use consent::ConsentScreen;

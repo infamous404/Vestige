@@ -372,6 +372,13 @@ right after the app closed (WebView2 had not released it yet); it is deleted at 
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
 
+**Measurement of 2026-12-11 (evening), after Learn was published and the My computer
+Dashboard** (`cargo xtask release --no-bundle`, then `cargo xtask netcheck`, 120 s, throwaway
+data folder): Vestige 0 connections; WebView2 0; Chromium's log 0 hosts besides
+`tauri.localhost` / `ipc.localhost`. All 8 flags present, profile folder deleted at exit, real
+data folder unchanged. Built files scanned: nothing found. The world map is bundled in the
+WebAssembly (no request); the Npcap link opens only after the two-step notice.
+
 **Measurement of 2026-12-11, after the one-screen first run and the Learn catalogue**
 (`cargo xtask release --no-bundle`, then `cargo xtask netcheck`, 120 s, throwaway data folder):
 Vestige 0 connections; WebView2 1, to the Office front door (`52.96.0.0/14`, see above);
@@ -902,6 +909,10 @@ Design: `docs/design/traffic.md`. What it reads, and what it never does:
   opener (`%SystemRoot%\explorer.exe` on Windows, `xdg-open` on Linux), never through a shell.
   The browser then connects under its own settings; that traffic is the browser's, not
   Vestige's, and is not on the Requests sent page.
+- My computer's **Get more detail** card (Advanced) uses the same two steps for one fixed
+  page, Npcap's official download page (`vestige_core::traffic::NPCAP_URL`): the window sends
+  the id `npcap`, never an address. Vestige never downloads, installs or bundles Npcap or
+  libpcap; on Linux it only shows the package commands to copy.
 - This is the only place in Vestige's code that starts another program; a test fails if any
   other file does (`xtask/tests/workspace_guard.rs`).
 

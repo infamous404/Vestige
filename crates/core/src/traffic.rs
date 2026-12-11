@@ -37,6 +37,14 @@ pub const LARGE_UPLOAD: u64 = 50 * 1_000_000;
 pub const VIEW_SERVERS: usize = 50;
 /// Bars of the computer's timeline in the view.
 pub const VIEW_BARS: usize = 60;
+/// "Get more detail" on Windows: Npcap's official download page. Opened only through the
+/// two-step "this leaves Vestige" link flow, by this id; Vestige never downloads it.
+pub const NPCAP_LINK_ID: &str = "npcap";
+pub const NPCAP_URL: &str = "https://npcap.com/#download";
+/// Events the view keeps (newest first).
+pub const VIEW_EVENTS: usize = 50;
+/// Ports listed per service.
+pub const VIEW_PORTS: usize = 8;
 
 /// Readings kept for the computer's timeline (one hour at one reading every two seconds).
 const TIMELINE_POINTS: usize = (MAX_MINUTES * 60 / SAMPLE_SECS) as usize;
@@ -201,6 +209,114 @@ pub struct TrafficView {
     /// Packet capture (expert mode), while it is on.
     #[serde(default)]
     pub capture: Option<CaptureView>,
+    /// Where the servers are, by country, the most servers first ("Where it goes").
+    #[serde(default)]
+    pub countries: Vec<CountryTraffic>,
+    /// The servers by well-known service (their port), the most servers first.
+    #[serde(default)]
+    pub services: Vec<ServiceTraffic>,
+    /// What happened while watching, newest first, at most [`VIEW_EVENTS`].
+    #[serde(default)]
+    pub events: Vec<TrafficEvent>,
+}
+
+/// The servers of one country while watching.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CountryTraffic {
+    pub country: Country,
+    pub servers: u32,
+    pub programs: u32,
+    /// Linux, or packet capture (expert mode).
+    pub sent: Option<u64>,
+    pub received: Option<u64>,
+}
+
+/// A well-known service, from the server's port (IANA's service name registry). A port says
+/// what a server usually offers, not what it really did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum Service {
+    SecureWeb,
+    Web,
+    Dns,
+    SecureDns,
+    Time,
+    MailSend,
+    MailRead,
+    RemoteShell,
+    Vpn,
+    Calls,
+    Other,
+}
+
+impl Service {
+    #[must_use]
+    pub fn of(port: u16) -> Self {
+        match port {
+            443 | 8443 => Self::SecureWeb,
+            80 | 8080 => Self::Web,
+            53 => Self::Dns,
+            853 => Self::SecureDns,
+            123 => Self::Time,
+            25 | 465 | 587 => Self::MailSend,
+            110 | 143 | 993 | 995 => Self::MailRead,
+            22 => Self::RemoteShell,
+            500 | 1194 | 1701 | 1723 | 4500 | 51820 => Self::Vpn,
+            3478 | 3479 | 5349 => Self::Calls,
+            _ => Self::Other,
+        }
+    }
+
+    #[must_use]
+    pub fn message_id(self) -> &'static str {
+        match self {
+            Self::SecureWeb => "service-secure-web",
+            Self::Web => "service-web",
+            Self::Dns => "service-dns",
+            Self::SecureDns => "service-secure-dns",
+            Self::Time => "service-time",
+            Self::MailSend => "service-mail-send",
+            Self::MailRead => "service-mail-read",
+            Self::RemoteShell => "service-remote-shell",
+            Self::Vpn => "service-vpn",
+            Self::Calls => "service-calls",
+            Self::Other => "service-other",
+        }
+    }
+}
+
+/// The servers of one service while watching.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ServiceTraffic {
+    pub service: Service,
+    /// The ports seen, lowest first (at most [`VIEW_PORTS`]).
+    pub ports: Vec<u16>,
+    pub servers: u32,
+    pub programs: u32,
+    /// Linux, or packet capture (expert mode).
+    pub sent: Option<u64>,
+    pub received: Option<u64>,
+}
+
+/// What an event says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum EventKind {
+    /// A program used the internet for the first time (this watch, or ever with the opt-in).
+    FirstTime,
+    /// The first server in a country not seen before in this watch.
+    NewCountry,
+    /// A program worth a look.
+    WorthALook,
+}
+
+/// One line of the events timeline.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrafficEvent {
+    pub at: u64,
+    pub kind: EventKind,
+    /// The program's name (`None`: the system did not say).
+    pub program: Option<String>,
+    /// For [`EventKind::NewCountry`].
+    pub country: Option<Country>,
 }
 
 /// Expert mode: where packet capture stands.
@@ -316,6 +432,8 @@ pub struct Watch {
     started_at: u64,
     last_at: u64,
     readings: u32,
+    /// Time of the first reading: what was already there then is not "new".
+    first_at: u64,
     has_bytes: bool,
     programs: BTreeMap<Key, ProgramState>,
     servers: usize,
@@ -385,6 +503,7 @@ impl Watch {
             started_at,
             last_at: started_at,
             readings: 0,
+            first_at: started_at,
             has_bytes: false,
             programs: BTreeMap::new(),
             servers: 0,
@@ -466,6 +585,9 @@ impl Watch {
     pub fn add(&mut self, sample: &Sample, locate: &dyn Fn(IpAddr) -> Option<Place>) {
         let first = self.readings == 0;
         let at = sample.snapshot.taken_at;
+        if first {
+            self.first_at = at;
+        }
         let bytes: Option<HashMap<u64, (u64, u64)>> = sample
             .bytes
             .as_ref()
@@ -719,6 +841,7 @@ impl Watch {
                 .then(a.name.cmp(&b.name))
         });
         let (timeline, bar_secs) = self.bars();
+        let events = self.events(&programs);
         TrafficView {
             os: self.os,
             demo,
@@ -732,7 +855,169 @@ impl Watch {
             overview,
             capped: self.capped,
             capture: None,
+            countries: self.countries(),
+            services: self.services(),
+            events,
         }
+    }
+
+    /// Bytes as the view shows them: only when they are known.
+    fn known(&self, sent: u64, received: u64) -> (Option<u64>, Option<u64>) {
+        (
+            self.has_bytes.then_some(sent),
+            self.has_bytes.then_some(received),
+        )
+    }
+
+    /// "Where it goes": every placed server, by country.
+    fn countries(&self) -> Vec<CountryTraffic> {
+        // code -> (country, servers, programs, sent, received)
+        let mut by: BTreeMap<String, (Country, u32, u32, u64, u64)> = BTreeMap::new();
+        for p in self.programs.values() {
+            let mut counted = BTreeSet::new();
+            for s in p.servers.values() {
+                let Some(c) = s.place.as_ref().and_then(|pl| pl.country.as_ref()) else {
+                    continue;
+                };
+                let e = by
+                    .entry(c.code.clone())
+                    .or_insert_with(|| (c.clone(), 0, 0, 0, 0));
+                e.1 += 1;
+                if counted.insert(c.code.clone()) {
+                    e.2 += 1;
+                }
+                e.3 = e.3.saturating_add(s.sent);
+                e.4 = e.4.saturating_add(s.received);
+            }
+        }
+        let mut list: Vec<CountryTraffic> = by
+            .into_values()
+            .map(|(country, servers, programs, sent, received)| {
+                let (sent, received) = self.known(sent, received);
+                CountryTraffic {
+                    country,
+                    servers,
+                    programs,
+                    sent,
+                    received,
+                }
+            })
+            .collect();
+        list.sort_by(|a, b| {
+            let bytes = |c: &CountryTraffic| c.sent.unwrap_or(0) + c.received.unwrap_or(0);
+            b.servers
+                .cmp(&a.servers)
+                .then(bytes(b).cmp(&bytes(a)))
+                .then(a.country.code.cmp(&b.country.code))
+        });
+        list
+    }
+
+    /// Every server by its service (port).
+    fn services(&self) -> Vec<ServiceTraffic> {
+        // service -> (ports, servers, programs, sent, received)
+        let mut by: BTreeMap<Service, (BTreeSet<u16>, u32, u32, u64, u64)> = BTreeMap::new();
+        for p in self.programs.values() {
+            let mut counted = BTreeSet::new();
+            for (&(_, port), s) in &p.servers {
+                let service = Service::of(port);
+                let e = by.entry(service).or_default();
+                e.0.insert(port);
+                e.1 += 1;
+                if counted.insert(service) {
+                    e.2 += 1;
+                }
+                e.3 = e.3.saturating_add(s.sent);
+                e.4 = e.4.saturating_add(s.received);
+            }
+        }
+        let mut list: Vec<ServiceTraffic> = by
+            .into_iter()
+            .map(|(service, (ports, servers, programs, sent, received))| {
+                let (sent, received) = self.known(sent, received);
+                ServiceTraffic {
+                    service,
+                    ports: ports.into_iter().take(VIEW_PORTS).collect(),
+                    servers,
+                    programs,
+                    sent,
+                    received,
+                }
+            })
+            .collect();
+        // "Other ports" last, the others by servers.
+        list.sort_by(|a, b| {
+            (a.service == Service::Other)
+                .cmp(&(b.service == Service::Other))
+                .then(b.servers.cmp(&a.servers))
+                .then(a.service.cmp(&b.service))
+        });
+        list
+    }
+
+    /// The events timeline: first time on the internet, new country, worth a look.
+    /// What was already there at the first reading is not new.
+    fn events(&self, programs: &[ProgramTraffic]) -> Vec<TrafficEvent> {
+        let mut events = Vec::new();
+        for p in programs {
+            if p.first_time {
+                events.push(TrafficEvent {
+                    at: p.first_seen,
+                    kind: EventKind::FirstTime,
+                    program: p.name.clone(),
+                    country: None,
+                });
+            }
+            if p.worth_a_look {
+                // A large upload becomes worth a look later than the program appeared.
+                let at = if p.tag == Tag::TakeALook {
+                    p.first_seen
+                } else {
+                    p.last_active
+                };
+                events.push(TrafficEvent {
+                    at,
+                    kind: EventKind::WorthALook,
+                    program: p.name.clone(),
+                    country: None,
+                });
+            }
+        }
+        // The first server of each country: when, and which program.
+        let mut first: BTreeMap<String, (u64, Option<String>, Country)> = BTreeMap::new();
+        for ((name, _), p) in &self.programs {
+            for s in p.servers.values() {
+                let Some(c) = s.place.as_ref().and_then(|pl| pl.country.as_ref()) else {
+                    continue;
+                };
+                let earlier = first
+                    .get(&c.code)
+                    .is_none_or(|(at, n, _)| (s.first_seen, name) < (*at, n));
+                if earlier {
+                    first.insert(c.code.clone(), (s.first_seen, name.clone(), c.clone()));
+                }
+            }
+        }
+        for (at, program, country) in first.into_values() {
+            if at > self.first_at {
+                events.push(TrafficEvent {
+                    at,
+                    kind: EventKind::NewCountry,
+                    program,
+                    country: Some(country),
+                });
+            }
+        }
+        events.sort_by(|a, b| {
+            b.at.cmp(&a.at).then(a.program.cmp(&b.program)).then(
+                a.country
+                    .as_ref()
+                    .map(|c| &c.code)
+                    .cmp(&b.country.as_ref().map(|c| &c.code)),
+            )
+        });
+        events.truncate(VIEW_EVENTS);
+        events
     }
 }
 
@@ -1171,5 +1456,100 @@ mod tests {
             assert!(v.total.is_some_and(|t| t.received > 0));
             assert!(v.overview.countries > 0);
         }
+    }
+
+    #[test]
+    fn countries_services_and_events_cover_everything_watched() {
+        let place = |code: &str| Place {
+            country: Some(Country {
+                code: code.to_owned(),
+                name: crate::connections::Localized {
+                    en: code.to_owned(),
+                    fr: code.to_owned(),
+                },
+            }),
+            network: None,
+        };
+        let locate = |ip: IpAddr| match ip {
+            IpAddr::V4(v4) if v4.octets()[0] == 198 => Some(place("CA")),
+            IpAddr::V4(v4) if v4.octets()[0] == 203 => Some(place("FR")),
+            _ => None,
+        };
+        let mut dns = conn("b", [203, 0, 113, 9], 3);
+        dns.remote_port = 853;
+        let mut w = Watch::new(Os::Linux, 100);
+        // First reading: "a" and Canada were already there, so they are not events.
+        w.add(
+            &sample(
+                100,
+                vec![conn("a", [198, 51, 100, 1], 1)],
+                Some(vec![(1, 0, 0)]),
+            ),
+            &locate,
+        );
+        w.add(
+            &sample(
+                102,
+                vec![
+                    conn("a", [198, 51, 100, 1], 1),
+                    conn("a", [198, 51, 100, 2], 2),
+                    dns,
+                ],
+                Some(vec![(1, 10, 20), (2, 30, 40), (3, 5, 6)]),
+            ),
+            &locate,
+        );
+        let v = w.view(&[], false);
+
+        let codes: Vec<(&str, u32, u32)> = v
+            .countries
+            .iter()
+            .map(|c| (c.country.code.as_str(), c.servers, c.programs))
+            .collect();
+        assert_eq!(codes, [("CA", 2, 1), ("FR", 1, 1)]);
+        assert_eq!(v.countries[0].received, Some(60));
+
+        let services: Vec<(Service, Vec<u16>, u32)> = v
+            .services
+            .iter()
+            .map(|s| (s.service, s.ports.clone(), s.servers))
+            .collect();
+        assert_eq!(
+            services,
+            [
+                (Service::SecureWeb, vec![443], 2),
+                (Service::SecureDns, vec![853], 1)
+            ]
+        );
+
+        // Newest first: "b" and France are new; "a" and Canada were there from the start.
+        let kinds: Vec<(EventKind, Option<&str>, Option<&str>)> = v
+            .events
+            .iter()
+            .map(|e| {
+                (
+                    e.kind,
+                    e.program.as_deref(),
+                    e.country.as_ref().map(|c| c.code.as_str()),
+                )
+            })
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                (EventKind::FirstTime, Some("b"), None),
+                (EventKind::NewCountry, Some("b"), Some("FR")),
+            ]
+        );
+        assert!(v.events.iter().all(|e| e.at == 102));
+    }
+
+    #[test]
+    fn a_port_names_a_service_and_unknown_ports_are_other() {
+        assert_eq!(Service::of(443), Service::SecureWeb);
+        assert_eq!(Service::of(53), Service::Dns);
+        assert_eq!(Service::of(51820), Service::Vpn);
+        assert_eq!(Service::of(9999), Service::Other);
+        assert_eq!(Service::Other.message_id(), "service-other");
     }
 }

@@ -16,7 +16,7 @@ real breaches, but stays in the throwaway folder only.
 
 ## Final pass for version 1.0.0 (do this one first)
 
-Written 2026-12-06 for the app as it is now, with today's page names. Sections A1 to A33
+Written 2026-12-06 for the app as it is now, with today's page names. Sections A1 to A34
 below were written as each part was built and keep the names of their time (My connections is
 now **My computer**, Network ledger is now **Requests sent**, Password generator is now
 **Password maker**, Check my exposure is now **Check**, Dashboard is now **Home**; Start here,
@@ -652,6 +652,26 @@ installed by you. Never take a screenshot of real capture.
 - [ ] Opt-in on, but not watching: the library is not loaded.
 - [ ] CPU while capturing during a video: note Vestige's share of one core.
 - [ ] Requests sent does not change; no file appears in the data folder.
+
+### A34. My computer Dashboard and Learn layout (added 2026-12-11; Windows, then the Ubuntu VM)
+
+Throwaway data folder only (`cargo xtask demo`), demo mode for anything you screenshot.
+
+- [ ] My computer opens on **Dashboard**; nothing is read before **Start watching** (Requests
+      sent and the top bar unchanged).
+- [ ] Start watching: the top bar shows the time, **Detail level: Basic** and one sentence;
+      the chart shows Received above the line and Sent below it, with both words.
+- [ ] Simple: only the sentence, the chart and **Worth a look**. Advanced: every program with
+      its filters, **Where it goes** (map and list agree), **Services**, **What happened**
+      (its filters work), and **Get more detail**.
+- [ ] Get more detail, Windows: **Open the Npcap site** first says it leaves Vestige; **Open in
+      my browser** opens npcap.com in the default browser; **Cancel** does nothing. Linux: the
+      package commands select whole with one click.
+- [ ] With the library and the opt-in on, while capturing: the badge says **Detailed** and Get
+      more detail is gone (A33).
+- [ ] Learn, both views, both languages, both themes: search and filters on one row (wrapping
+      neatly in a narrow window), tiles of one height, every topic page's cards in the same
+      order with a button sized to its text.
 
 ## Part B: development build (restart checks)
 

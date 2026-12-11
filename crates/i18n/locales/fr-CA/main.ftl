@@ -1341,13 +1341,13 @@ clean-limit-video = Vidéos : une piste de données minutées reste. Certaines 
 clean-limit-download = Windows avertit encore que la copie vient d’Internet. Les adresses Web sont enlevées.
 
 ## Trafic sur Mon ordinateur (docs/design/traffic.md)
-conn-tab-traffic = Trafic
+conn-tab-traffic = Tableau de bord
 traffic-ask-title = Voir ce que font vos programmes
 traffic-ask-body = Vestige regarde toutes les 2 secondes quels programmes vont sur Internet. Il arrête quand vous cliquez sur Arrêter. Il arrête aussi si vous quittez la page, ou après 60 minutes.
 traffic-ask-private = Rien n’est gardé ni envoyé. Vestige ne fait aucune demande pour ça.
 traffic-ask-private-saved = Seul le résumé du jour que vous avez choisi de garder est enregistré, sur cet ordinateur. Rien n’est envoyé.
 traffic-limits-title = Limites
-traffic-ask-windows = Sur Windows, Vestige montre l’activité de chaque programme, pas la quantité de données. Il faudrait des droits d’administrateur.
+traffic-ask-windows = Sur Windows, Vestige montre l’activité de chaque programme. Il montre aussi les données de tout l’ordinateur. Les données par programme demandent la capture de paquets, en mode Avancé.
 traffic-ask-linux = Sur Linux, Vestige compte aussi les données de chaque programme. Ce n’est pas encore vérifié sur un vrai ordinateur Linux.
 traffic-start = Commencer à regarder
 traffic-stop = Arrêter
@@ -1389,7 +1389,7 @@ traffic-computer-title = Cet ordinateur
 traffic-total = Environ { $received } reçus et { $sent } envoyés depuis le début.
 traffic-total-wait = Le total s’affiche après la deuxième lecture.
 traffic-total-note = Compté sur la connexion réseau la plus active : un VPN n’est pas compté deux fois.
-traffic-chart-label = Données utilisées dans le temps. Barre la plus haute : { $max }.
+traffic-chart-label = Données dans le temps. Barre la plus haute : { $received } reçus, { $sent } envoyés.
 traffic-chart-caption = Chaque barre dure { $secs } secondes.
 traffic-programs-title = Programmes
 traffic-empty = Aucun programme n’a encore utilisé Internet.
@@ -1417,7 +1417,7 @@ traffic-sort-activity = Activité
 traffic-sort-data = Données
 traffic-sort-name = Nom
 traffic-limits-linux = Compté : les connexions TCP et la connexion réseau. Pas compté : l’UDP, utilisé par certains appels vidéo, et les connexions de moins de 2 secondes.
-traffic-limits-windows = Sur Windows, l’activité vient des connexions : celles qui sont ouvertes et les nouvelles. Les données par programme ne s’affichent pas sans droits d’administrateur.
+traffic-limits-windows = Sur Windows, l’activité vient des connexions : celles qui sont ouvertes et les nouvelles. Les données par programme demandent la capture de paquets, en mode Avancé.
 traffic-capped = La liste est pleine. Vestige n’ajoute plus de programmes ni de serveurs.
 traffic-memory = Gardé en mémoire seulement. Arrêter ou quitter cette page l’efface.
 traffic-memory-saved = Vos réglages gardent aussi un résumé par jour ou le nom des programmes. Vous pouvez arrêter cela dans Paramètres.
@@ -1471,6 +1471,70 @@ traffic-capture-sees = Vestige lit seulement les tailles, les adresses, les port
 traffic-capture-windows = Sur Windows, Vestige capture sur une seule carte réseau : la première qui est connectée.
 traffic-capture-names-note = Les noms viennent des réponses DNS reçues par cet ordinateur. Ils peuvent être faux.
 traffic-capture-on = La capture de paquets est active (mode expert).
+traffic-stopped = Arrêté
+traffic-detail-basic = Niveau de détail : De base
+traffic-detail-detailed = Niveau de détail : Détaillé
+traffic-detail-help = Le niveau détaillé demande la capture de paquets. Vous pouvez l’ajouter vous-même en mode Avancé.
+traffic-chart-received = Reçu
+traffic-chart-sent = Envoyé
+traffic-chart-whole = Tout l’ordinateur, tous les programmes ensemble.
+traffic-look-title = À regarder
+traffic-look-none = Rien à regarder pour l’instant.
+traffic-programs-activity = Sur Windows, les programmes montrent leur activité : leurs connexions ouvertes et nouvelles, pas leurs données. Voyez « Plus de détails » plus bas pour les données par programme.
+traffic-where-title = Où ça va
+traffic-where-empty = Aucun serveur placé pour l’instant.
+traffic-where-line = { $servers ->
+    [one] { $servers } serveur
+   *[other] { $servers } serveurs
+} · { $programs ->
+    [one] { $programs } programme
+   *[other] { $programs } programmes
+}
+traffic-where-note = Les pays viennent de la base de données hors ligne de Vestige : approximatif, jamais une preuve. Les très petits pays peuvent manquer sur la carte ; la liste les nomme tous.
+traffic-map-credit = Carte : Natural Earth (domaine public).
+traffic-map-label = { $count ->
+    [one] Carte du monde : serveurs dans { $count } pays. La liste à côté le nomme.
+   *[other] Carte du monde : serveurs dans { $count } pays. La liste à côté les nomme.
+}
+traffic-servers-count = { $count ->
+    [one] { $count } serveur
+   *[other] { $count } serveurs
+}
+traffic-services-title = Services
+traffic-services-note = Devinés d’après le port de chaque serveur. Un port dit ce qu’un serveur offre d’habitude, pas ce qu’il a vraiment fait.
+traffic-service-ports = Ports : { $ports }
+service-secure-web = Web sécurisé (HTTPS)
+service-web = Web sans chiffrement
+service-dns = Recherche de noms (DNS)
+service-secure-dns = Recherche de noms chiffrée (DNS sur TLS)
+service-time = Heure de l’horloge (NTP)
+service-mail-send = Envoi de courriels (SMTP)
+service-mail-read = Lecture de courriels (IMAP, POP3)
+service-remote-shell = Accès à distance (SSH)
+service-vpn = RPV (VPN)
+service-calls = Appels et vidéo (STUN, TURN)
+service-other = Autres ports
+traffic-events-title = Ce qui s’est passé
+traffic-events-none = Rien de nouveau depuis le début.
+traffic-filter-country = Nouveau pays
+traffic-event-first = Première fois sur Internet : { $program }
+traffic-event-look = À regarder : { $program }
+traffic-event-country = Nouveau pays : { $country }, par { $program }
+traffic-more-title = Plus de détails
+traffic-more-body = Avec une bibliothèque de capture de paquets sur cet ordinateur, les mêmes cartes se remplissent davantage :
+traffic-more-1 = Les données par programme et par serveur, sur Windows aussi.
+traffic-more-2 = Le trafic UDP, comme les appels et la vidéo, dans les totaux.
+traffic-more-3 = Le nom des serveurs, lu dans les réponses DNS que reçoit cet ordinateur.
+traffic-more-never = Vestige ne l’installe jamais. Il ne la télécharge jamais et ne l’inclut jamais. Vous l’installez vous-même, depuis son site officiel.
+traffic-more-windows = Sur Windows, la bibliothèque est Npcap. Sa licence gratuite permet jusqu’à 5 ordinateurs et aucune redistribution.
+traffic-more-open = Ouvrir le site de Npcap
+traffic-more-linux = Sur Linux, la bibliothèque est libpcap, dans les paquets de votre système. Elle est souvent déjà installée. Copiez la commande de votre système dans un terminal :
+traffic-more-linux-ubuntu-new = Ubuntu 24.04 et plus récent, Debian 13
+traffic-more-linux-ubuntu-old = Ubuntu et Debian plus anciens
+traffic-more-linux-fedora = Fedora
+traffic-more-linux-arch = Arch Linux
+traffic-more-then = Activez ensuite « { $switch } » dans Paramètres. La capture fonctionne seulement pendant que vous regardez.
+traffic-more-turn-on = Activez « { $switch } » dans Paramètres pour l’utiliser. La capture fonctionne seulement pendant que vous regardez.
 traffic-strip-label = Activité des { $seconds } dernières secondes : très actif { $busy } fois, actif { $active } fois, calme { $quiet } fois.
 
 ## Pare-feu sur Mon ordinateur (lecture seulement, docs/design/traffic.md section 12)

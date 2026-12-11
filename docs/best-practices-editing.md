@@ -47,7 +47,9 @@ An entry with `draft: true` follows every rule like the others but is never show
 data. Development builds and throwaway folders (`cargo xtask demo`) show drafts, each marked
 "Draft: waiting for review", so you can read them on the real page. When you are happy with
 one, delete its `draft: true` line (or delete the whole entry). The check prints, for example,
-`5 draft(s), shown only in development builds and throwaway folders: firefox, …`.
+`5 draft(s), shown only in development builds and throwaway folders: firefox, …`. On
+2026-12-11 the owner reviewed every draft: all were published except Chrome Safety Check,
+which was removed, so the file has no draft now.
 
 ## Rules
 

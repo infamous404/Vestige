@@ -606,7 +606,8 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
     let loading = RwSignal::new(false);
     let wifi = RwSignal::new(None::<WifiStatus>);
     let wifi_loading = RwSignal::new(false);
-    let section = RwSignal::new(Section::Connections);
+    // The dashboard (Traffic) first: it reads nothing until "Start watching".
+    let section = RwSignal::new(Section::Traffic);
     // Traffic: watching goes on across the tabs and stops when the page is left.
     let traffic = super::traffic::TrafficState::new();
     let target = move || Look::for_view(advanced.get_untracked(), section.get_untracked());
@@ -731,9 +732,9 @@ pub(crate) fn ConnectionsPage() -> impl IntoView {
             <SectionTabs
                 current=section
                 tabs=vec![
+                    (Section::Traffic, "conn-tab-traffic"),
                     (Section::Connections, "conn-tab-connections"),
                     (Section::Wifi, "conn-tab-wifi"),
-                    (Section::Traffic, "conn-tab-traffic"),
                     (Section::Firewall, "conn-tab-firewall"),
                 ]
                 label="page-sections"

@@ -2273,8 +2273,41 @@ details > summary {
   margin: 12px 0 0;
 }
 
+.bp-entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 14px;
+}
+
+/* Every card in the same order; the button sits at the bottom, sized to its text. */
+.bp-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 22px 24px;
+}
+
+.bp-entry > * {
+  margin: 0;
+}
+
 .bp-entry h3 {
-  margin: 0 0 8px;
+  margin: 0;
+}
+
+.bp-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bp-badges:empty {
+  display: none;
+}
+
+.bp-purpose {
+  color: var(--text-2);
 }
 
 .bp-warning {
@@ -2293,7 +2326,20 @@ details > summary {
 }
 
 .bp-link {
-  margin-top: 10px;
+  margin-top: auto;
+  padding-top: 4px;
+  display: grid;
+  gap: 10px;
+}
+
+.bp-link .btn-row {
+  gap: 10px;
+  align-items: center;
+}
+
+.bp-link .btn-row > .btn {
+  flex: 0 0 auto;
+  min-width: 0;
 }
 
 /* ---------- Top 3 actions (dashboard) ---------- */
@@ -2780,10 +2826,9 @@ details > summary {
   max-width: 240px;
 }
 
-/* Learn: a draft waiting for the owner's review, and the region / "replaces" lines. */
+/* Learn: a draft waiting for the owner's review, and the "replaces" line. */
 .bp-draft {
   display: inline-block;
-  margin: 0 0 0.4rem;
   padding: 2px 10px;
   border: 1px dashed var(--border-strong);
   border-radius: 999px;
@@ -2792,8 +2837,50 @@ details > summary {
 }
 
 .bp-meta {
-  margin: 0.3rem 0;
   color: var(--text-2);
+  font-size: 0.95em;
+}
+
+/* Learn: search, topic, platform and "open source only" on one aligned row that wraps. */
+.bp-tools {
+  align-items: stretch;
+  gap: 10px 12px;
+  margin-bottom: 18px;
+}
+
+.bp-tools .input {
+  min-height: 44px;
+}
+
+.bp-tools > .input {
+  flex: 1 1 240px;
+  max-width: none;
+}
+
+.bp-tools .field-inline {
+  flex: 0 1 auto;
+}
+
+.bp-tools .field-inline .input {
+  width: auto;
+  min-width: 150px;
+  max-width: 260px;
+}
+
+.checkbox-inline {
+  margin: 0;
+  padding: 0 16px;
+  min-height: 44px;
+  align-items: center;
+  border-radius: 12px;
+}
+
+.checkbox-inline input {
+  margin: 0;
+}
+
+.bp-tools .checkbox-inline span {
+  white-space: nowrap;
 }
 
 /* Learn in Simple: one large tile per topic. */
@@ -2803,16 +2890,23 @@ details > summary {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-auto-rows: 1fr;
   gap: 14px;
+}
+
+/* Every tile as tall as the tallest one: the name on top, the count at the bottom. */
+.topic-tiles > li {
+  display: flex;
 }
 
 .topic-tile {
   width: 100%;
+  height: 100%;
   min-height: 96px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
+  justify-content: space-between;
   gap: 6px;
   padding: 18px 20px;
   text-align: left;
@@ -3350,13 +3444,226 @@ details > summary {
 .traffic-chart {
   display: block;
   width: 100%;
-  max-width: 720px;
   height: auto;
   margin-top: 8px;
 }
 
-.traffic-bar {
+.traffic-bar-in {
   fill: var(--accent);
+}
+
+.traffic-bar-out {
+  fill: var(--text-3);
+}
+
+/* The chart's legend: a swatch and a word for each side. */
+.traffic-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: 0.9em;
+}
+
+.traffic-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.swatch-in {
+  background: var(--accent);
+}
+
+.swatch-out {
+  background: var(--text-3);
+}
+
+/* My computer dashboard: the top bar, then cards in an even grid (Advanced). */
+.dash-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.dash-bar-action {
+  margin-left: auto;
+}
+
+.dash-bar .simple-headline {
+  margin: 14px 0 0;
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.dash-grid > .dash-wide {
+  grid-column: 1 / -1;
+}
+
+.dash-card > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.world-map {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.world-map path {
+  fill: var(--border-strong);
+  fill-opacity: 0.35;
+  stroke: var(--surface);
+  stroke-width: 0.6;
+}
+
+.world-map path[data-level="1"],
+.map-key[data-level="1"] {
+  fill: var(--accent);
+  fill-opacity: 0.55;
+  background: var(--accent);
+  opacity: 0.55;
+}
+
+.world-map path[data-level="2"],
+.map-key[data-level="2"] {
+  fill: var(--accent);
+  fill-opacity: 0.8;
+  background: var(--accent);
+  opacity: 0.8;
+}
+
+.world-map path[data-level="3"],
+.map-key[data-level="3"] {
+  fill: var(--accent);
+  fill-opacity: 1;
+  background: var(--accent);
+}
+
+.map-key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.where-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .where-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.where-list,
+.service-list,
+.event-list {
+  display: grid;
+  gap: 10px;
+  padding-left: 0;
+  list-style: none;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.where-list li + li,
+.service-list li + li,
+.event-list li + li {
+  margin-top: 0;
+}
+
+.where-list li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: baseline;
+}
+
+.where-list li .subtle {
+  grid-column: 2;
+}
+
+.service-list li {
+  display: grid;
+  gap: 2px;
+}
+
+.event-list li {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 8px;
+  align-items: center;
+}
+
+.event-look .icon {
+  color: var(--warning);
+}
+
+.check-list li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+
+.check-list .icon {
+  color: var(--low-text);
+  flex: none;
+  margin-top: 3px;
+}
+
+.command-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.command-list dt {
+  color: var(--text-2);
+}
+
+.command-list dd {
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .command-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A command to copy: selectable as a whole with one click. */
+.command {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: var(--radius-input);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  user-select: all;
+  overflow-wrap: anywhere;
 }
 
 .traffic-servers li {

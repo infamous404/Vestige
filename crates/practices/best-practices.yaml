@@ -309,13 +309,11 @@
   last_verified: 2026-11-17
 
 # ---------------------------------------------------------------------------------------------
-# DRAFTS for the owner's review (2026-11-21). `draft: true` keeps an entry out of the app until
-# you delete that line. Edit, keep, or delete each one; `cargo xtask check-practices` lists them.
+# Browsers and phones (added 2026-11-21, reviewed and published by the owner on 2026-12-11).
 # Sources: official pages only (browser vendors, Apple and Google help, the Cyber Centre).
 # ---------------------------------------------------------------------------------------------
 
 - id: firefox
-  draft: true
   category: browser
   name: Firefox
   purpose:
@@ -339,34 +337,7 @@
     - https://www.firefox.com/en-US/firefox/160.0.1/releasenotes/
   last_verified: 2026-11-21
 
-- id: chrome-safety-check
-  draft: true
-  category: browser
-  name: Chrome Safety Check
-  purpose:
-    en: Google’s guide to Chrome’s Safety Check, which looks for leaked or weak saved passwords, risky extensions, unused site permissions and missing updates.
-    fr: Le guide de Google sur la vérification de sécurité de Chrome, qui cherche les mots de passe enregistrés divulgués ou faibles, les extensions risquées, les autorisations inutilisées et les mises à jour manquantes.
-  licence: Google Chrome Additional Terms of Service; most of Chrome’s source code is under open-source licences (chrome://credits)
-  open_source: partly
-  maintenance:
-    en: Google’s official Chrome help centre (page read on 2026-11-21).
-    fr: Le centre d’aide officiel de Chrome, de Google (page lue le 2026-11-21).
-  audit:
-    en: Not applicable (official guide).
-    fr: Sans objet (guide officiel).
-  warning:
-    en: With Safe Browsing’s Enhanced protection, Chrome sends the address of each site you visit and a small sample of page content to Google; Standard protection sends full addresses only when a site does something suspicious.
-    fr: Avec la protection renforcée de la navigation sécurisée, Chrome envoie à Google l’adresse de chaque site visité et un petit extrait du contenu de la page; la protection standard n’envoie l’adresse complète que si un site fait quelque chose de suspect.
-  platforms: [windows, macos, linux, android, ios]
-  url: https://support.google.com/chrome/answer/10468685?hl=en
-  source:
-    - https://support.google.com/chrome/answer/10468685?hl=en
-    - https://support.google.com/chrome/answer/9890866?hl=en
-    - https://www.google.com/chrome/terms/
-  last_verified: 2026-11-21
-
 - id: cyber-centre-mobile
-  draft: true
   category: phone-family
   name: Using your mobile device securely (Cyber Centre)
   purpose:
@@ -390,7 +361,6 @@
   last_verified: 2026-11-21
 
 - id: apple-parental-controls
-  draft: true
   category: phone-family
   name: Apple parental controls (Screen Time)
   purpose:
@@ -413,7 +383,6 @@
   last_verified: 2026-11-21
 
 - id: google-family-link
-  draft: true
   category: phone-family
   name: Google Family Link
   purpose:
@@ -437,14 +406,12 @@
   last_verified: 2026-11-21
 
 # ---------------------------------------------------------------------------------------------
-# DRAFTS for the owner's review (2026-12-11): the open-source catalogue and the privacy rights of
-# several regions. Each was checked on its official site and its public repository (licence,
-# latest release, archived or not) on 2026-12-11; audits were not looked up yet. Shown only in
-# development builds and throwaway folders, marked "Draft". Delete `draft: true` to publish.
+# The open-source catalogue and the privacy rights of several regions (reviewed and published by
+# the owner on 2026-12-11). Each was checked on its official site and its public repository
+# (licence, latest release, archived or not) on 2026-12-11; audits were not looked up yet.
 # ---------------------------------------------------------------------------------------------
 
 - id: proton-pass
-  draft: true
   category: accounts
   name: "Proton Pass"
   purpose:
@@ -456,8 +423,8 @@
     en: "Maintained by Proton. Release 1.43.0 (Android) on 2026-11-27 (read on 2026-12-11)."
     fr: "Maintenu par Proton. Version 1.43.0 (Android) parue le 2026-11-27 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux, android, ios, web]
   replaces: ["LastPass", "1Password"]
   last_activity: 2026-11-27
@@ -469,7 +436,6 @@
   last_verified: 2026-12-11
 
 - id: keepassdx
-  draft: true
   category: accounts
   name: "KeePassDX"
   purpose:
@@ -481,8 +447,8 @@
     en: "Maintained by Kunzisoft. Release “Glossy Glide” on 2026-12-06 (read on 2026-12-11)."
     fr: "Maintenu par Kunzisoft. Version “Glossy Glide” parue le 2026-12-06 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [android]
   replaces: ["LastPass"]
   last_activity: 2026-12-06
@@ -494,7 +460,6 @@
   last_verified: 2026-12-11
 
 - id: aegis
-  draft: true
   category: accounts
   name: "Aegis Authenticator"
   purpose:
@@ -506,8 +471,8 @@
     en: "Maintained by Beem Development. Release 3.4.3 on 2026-09-06 (read on 2026-12-11)."
     fr: "Maintenu par Beem Development. Version 3.4.3 parue le 2026-09-06 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [android]
   replaces: ["Google Authenticator", "Authy"]
   last_activity: 2026-09-06
@@ -519,7 +484,6 @@
   last_verified: 2026-12-11
 
 - id: mullvad-browser
-  draft: true
   category: browser
   name: "Mullvad Browser"
   purpose:
@@ -531,8 +495,8 @@
     en: "Maintained by Mullvad and the Tor Project. Release 16.0.4 on 2026-12-08 (read on 2026-12-11)."
     fr: "Maintenu par Mullvad et le Tor Project. Version 16.0.4 parue le 2026-12-08 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux]
   replaces: ["Google Chrome", "Microsoft Edge"]
   last_activity: 2026-12-08
@@ -543,7 +507,6 @@
   last_verified: 2026-12-11
 
 - id: tor-browser
-  draft: true
   category: browser
   name: "Tor Browser"
   purpose:
@@ -555,8 +518,8 @@
     en: "Maintained by the Tor Project. Release 16.0.4 on 2026-12-08 (read on 2026-12-11)."
     fr: "Maintenu par le Tor Project. Version 16.0.4 parue le 2026-12-08 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "Some sites block Tor or ask for more checks. Tor hides where you connect from, not what you type into a site."
     fr: "Certains sites bloquent Tor ou demandent plus de vérifications. Tor cache d’où vous vous connectez, pas ce que vous écrivez sur un site."
@@ -570,7 +533,6 @@
   last_verified: 2026-12-11
 
 - id: brave
-  draft: true
   category: browser
   name: "Brave"
   purpose:
@@ -582,8 +544,8 @@
     en: "Maintained by Brave Software. Release 1.103.34 on 2026-12-11 (read on 2026-12-11)."
     fr: "Maintenu par Brave Software. Version 1.103.34 parue le 2026-12-11 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "It includes optional services (rewards, crypto wallet, AI assistant, VPN). Turn off the ones you do not use."
     fr: "Il inclut des services facultatifs (récompenses, portefeuille de cryptomonnaie, assistant IA, RPV). Désactivez ceux que vous n’utilisez pas."
@@ -598,7 +560,6 @@
   last_verified: 2026-12-11
 
 - id: ublock-origin
-  draft: true
   category: browser
   name: "uBlock Origin"
   purpose:
@@ -610,8 +571,8 @@
     en: "Maintained by Raymond Hill and contributors. Release 1.77.5b9 on 2026-12-08 (read on 2026-12-11)."
     fr: "Maintenu par Raymond Hill et des contributeurs. Version 1.77.5b9 parue le 2026-12-08 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [web]
   last_activity: 2026-12-08
   url: https://github.com/gorhill/uBlock
@@ -622,7 +583,6 @@
   last_verified: 2026-12-11
 
 - id: proton-mail
-  draft: true
   category: messaging-email
   name: "Proton Mail"
   purpose:
@@ -634,8 +594,8 @@
     en: "Maintained by Proton. Its web apps changed on 2026-12-11 (read on 2026-12-11)."
     fr: "Maintenu par Proton. Ses applications Web ont changé le 2026-12-11 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux, android, ios, web]
   replaces: ["Gmail", "Outlook.com"]
   last_activity: 2026-12-11
@@ -646,7 +606,6 @@
   last_verified: 2026-12-11
 
 - id: tuta
-  draft: true
   category: messaging-email
   name: "Tuta"
   purpose:
@@ -658,8 +617,8 @@
     en: "Maintained by Tutao. Release 376.261210.1 on 2026-12-11 (read on 2026-12-11)."
     fr: "Maintenu par Tutao. Version 376.261210.1 parue le 2026-12-11 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux, android, ios, web]
   replaces: ["Gmail", "Outlook.com"]
   last_activity: 2026-12-11
@@ -671,7 +630,6 @@
   last_verified: 2026-12-11
 
 - id: thunderbird
-  draft: true
   category: messaging-email
   name: "Thunderbird"
   purpose:
@@ -683,8 +641,8 @@
     en: "Maintained by MZLA Technologies, part of Mozilla. Release 27.0b2 (Android, beta) on 2026-12-07 (read on 2026-12-11)."
     fr: "Maintenu par MZLA Technologies, qui fait partie de Mozilla. Version 27.0b2 (Android, beta) parue le 2026-12-07 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux, android]
   replaces: ["Microsoft Outlook"]
   last_activity: 2026-12-07
@@ -696,7 +654,6 @@
   last_verified: 2026-12-11
 
 - id: element
-  draft: true
   category: messaging-email
   name: "Element"
   purpose:
@@ -708,8 +665,8 @@
     en: "Maintained by Element. Release 1.12.37-rc.1 on 2026-12-08 (read on 2026-12-11)."
     fr: "Maintenu par Element. Version 1.12.37-rc.1 parue le 2026-12-08 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux, android, ios, web]
   replaces: ["Slack", "Discord"]
   last_activity: 2026-12-08
@@ -721,7 +678,6 @@
   last_verified: 2026-12-11
 
 - id: nextcloud
-  draft: true
   category: cloud-files
   name: "Nextcloud"
   purpose:
@@ -733,8 +689,8 @@
     en: "Maintained by Nextcloud GmbH and contributors. Release 35.0.4 on 2026-12-10 (read on 2026-12-11)."
     fr: "Maintenu par Nextcloud GmbH et des contributeurs. Version 35.0.4 parue le 2026-12-10 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "Someone has to run and update the server. If you host it yourself, keep backups."
     fr: "Quelqu’un doit gérer et mettre à jour le serveur. Si vous l’hébergez vous-même, gardez des sauvegardes."
@@ -749,7 +705,6 @@
   last_verified: 2026-12-11
 
 - id: syncthing
-  draft: true
   category: cloud-files
   name: "Syncthing"
   purpose:
@@ -761,8 +716,8 @@
     en: "Maintained by the Syncthing Foundation. Release 2.2.0 on 2026-12-08 (read on 2026-12-11)."
     fr: "Maintenu par la Syncthing Foundation. Version 2.2.0 parue le 2026-12-08 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux]
   replaces: ["Dropbox"]
   last_activity: 2026-12-08
@@ -774,7 +729,6 @@
   last_verified: 2026-12-11
 
 - id: cryptomator
-  draft: true
   category: cloud-files
   name: "Cryptomator"
   purpose:
@@ -786,8 +740,8 @@
     en: "Maintained by Skymatic. Release 1.20.0-beta3 on 2026-12-09 (read on 2026-12-11)."
     fr: "Maintenu par Skymatic. Version 1.20.0-beta3 parue le 2026-12-09 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux, android, ios]
   replaces: ["Boxcryptor"]
   last_activity: 2026-12-09
@@ -799,7 +753,6 @@
   last_verified: 2026-12-11
 
 - id: immich
-  draft: true
   category: cloud-files
   name: "Immich"
   purpose:
@@ -811,8 +764,8 @@
     en: "Maintained by FUTO and contributors. Release 4.0.0-rc.1 on 2026-12-07 (read on 2026-12-11)."
     fr: "Maintenu par FUTO et des contributeurs. Version 4.0.0-rc.1 parue le 2026-12-07 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "You run the server yourself. Keep another backup of your photos."
     fr: "Vous gérez le serveur vous-même. Gardez une autre sauvegarde de vos photos."
@@ -827,7 +780,6 @@
   last_verified: 2026-12-11
 
 - id: ente
-  draft: true
   category: cloud-files
   name: "Ente"
   purpose:
@@ -839,8 +791,8 @@
     en: "Maintained by Ente Technologies. Its repository changed on 2026-12-11 (read on 2026-12-11)."
     fr: "Maintenu par Ente Technologies. Son dépôt a changé le 2026-12-11 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux, android, ios, web]
   replaces: ["Google Photos", "Google Authenticator"]
   last_activity: 2026-12-11
@@ -852,7 +804,6 @@
   last_verified: 2026-12-11
 
 - id: localsend
-  draft: true
   category: cloud-files
   name: "LocalSend"
   purpose:
@@ -864,8 +815,8 @@
     en: "Community project. Release 1.19.0 on 2026-11-24 (read on 2026-12-11)."
     fr: "Projet communautaire. Version 1.19.0 parue le 2026-11-24 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux, android, ios]
   replaces: ["AirDrop"]
   last_activity: 2026-11-24
@@ -877,7 +828,6 @@
   last_verified: 2026-12-11
 
 - id: libreoffice
-  draft: true
   category: office-creative
   name: "LibreOffice"
   purpose:
@@ -889,8 +839,8 @@
     en: "Maintained by The Document Foundation and contributors. Release 27.2.0 beta 1 on 2026-12-10 (read on 2026-12-11)."
     fr: "Maintenu par The Document Foundation et des contributeurs. Version 27.2.0 beta 1 parue le 2026-12-10 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux]
   replaces: ["Microsoft Office"]
   last_activity: 2026-12-10
@@ -901,7 +851,6 @@
   last_verified: 2026-12-11
 
 - id: onlyoffice
-  draft: true
   category: office-creative
   name: "ONLYOFFICE Desktop Editors"
   purpose:
@@ -913,8 +862,8 @@
     en: "Maintained by Ascensio System. Release 10.0.0 on 2026-10-22 (read on 2026-12-11)."
     fr: "Maintenu par Ascensio System. Version 10.0.0 parue le 2026-10-22 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux]
   replaces: ["Microsoft Office"]
   last_activity: 2026-10-22
@@ -926,7 +875,6 @@
   last_verified: 2026-12-11
 
 - id: joplin
-  draft: true
   category: office-creative
   name: "Joplin"
   purpose:
@@ -938,8 +886,8 @@
     en: "Maintained by Laurent Cozic and contributors. Release 3.8.5 on 2026-11-27 (read on 2026-12-11)."
     fr: "Maintenu par Laurent Cozic et des contributeurs. Version 3.8.5 parue le 2026-11-27 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux, android, ios]
   replaces: ["Evernote", "Microsoft OneNote"]
   last_activity: 2026-11-27
@@ -951,7 +899,6 @@
   last_verified: 2026-12-11
 
 - id: gimp
-  draft: true
   category: office-creative
   name: "GIMP"
   purpose:
@@ -963,8 +910,8 @@
     en: "Maintained by the GIMP team. Release 3.2.8 on 2026-11-02 (read on 2026-12-11)."
     fr: "Maintenu par l’équipe de GIMP. Version 3.2.8 parue le 2026-11-02 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux]
   replaces: ["Adobe Photoshop"]
   last_activity: 2026-11-02
@@ -975,7 +922,6 @@
   last_verified: 2026-12-11
 
 - id: inkscape
-  draft: true
   category: office-creative
   name: "Inkscape"
   purpose:
@@ -987,8 +933,8 @@
     en: "Maintained by the Inkscape project. Version 1.4.4 was tagged on 2026-05-05; 1.5 is in alpha (read on 2026-12-11)."
     fr: "Maintenu par le projet Inkscape. La version 1.4.4 a été marquée le 2026-05-05; la 1.5 est en alpha (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux]
   replaces: ["Adobe Illustrator"]
   last_activity: 2026-11-26
@@ -999,7 +945,6 @@
   last_verified: 2026-12-11
 
 - id: krita
-  draft: true
   category: office-creative
   name: "Krita"
   purpose:
@@ -1011,8 +956,8 @@
     en: "Maintained by the Krita Foundation and KDE. Release 6.0.5 (hotfix 1) on 2026-11-25 (read on 2026-12-11)."
     fr: "Maintenu par la Krita Foundation et KDE. Version 6.0.5 (correctif 1) parue le 2026-11-25 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux, android]
   replaces: ["Adobe Photoshop", "Clip Studio Paint"]
   last_activity: 2026-11-25
@@ -1023,7 +968,6 @@
   last_verified: 2026-12-11
 
 - id: blender
-  draft: true
   category: office-creative
   name: "Blender"
   purpose:
@@ -1035,8 +979,8 @@
     en: "Maintained by the Blender Foundation. Release 5.3.1 on 2026-12-07 (read on 2026-12-11)."
     fr: "Maintenu par la Blender Foundation. Version 5.3.1 parue le 2026-12-07 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux]
   replaces: ["Autodesk Maya", "Autodesk 3ds Max"]
   last_activity: 2026-12-07
@@ -1047,7 +991,6 @@
   last_verified: 2026-12-11
 
 - id: kdenlive
-  draft: true
   category: office-creative
   name: "Kdenlive"
   purpose:
@@ -1059,8 +1002,8 @@
     en: "Maintained by KDE. Release 26.12.0 on 2026-12-10 (read on 2026-12-11)."
     fr: "Maintenu par KDE. Version 26.12.0 parue le 2026-12-10 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux]
   replaces: ["Adobe Premiere Pro"]
   last_activity: 2026-12-10
@@ -1071,7 +1014,6 @@
   last_verified: 2026-12-11
 
 - id: audacity
-  draft: true
   category: office-creative
   name: "Audacity"
   purpose:
@@ -1083,8 +1025,8 @@
     en: "Maintained by Muse Group and contributors. Release 4.0.2 on 2026-11-02 (read on 2026-12-11)."
     fr: "Maintenu par Muse Group et des contributeurs. Version 4.0.2 parue le 2026-11-02 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux]
   replaces: ["Adobe Audition"]
   last_activity: 2026-11-02
@@ -1096,7 +1038,6 @@
   last_verified: 2026-12-11
 
 - id: obs-studio
-  draft: true
   category: office-creative
   name: "OBS Studio"
   purpose:
@@ -1108,8 +1049,8 @@
     en: "Maintained by the OBS Project. Release 33.1.0-beta1 on 2026-12-04 (read on 2026-12-11)."
     fr: "Maintenu par le projet OBS. Version 33.1.0-beta1 parue le 2026-12-04 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux]
   last_activity: 2026-12-04
   url: https://obsproject.com/
@@ -1120,7 +1061,6 @@
   last_verified: 2026-12-11
 
 - id: vlc
-  draft: true
   category: music-media
   name: "VLC media player"
   purpose:
@@ -1132,8 +1072,8 @@
     en: "Maintained by VideoLAN. Release 3.0.24 on 2026-09-22 (read on 2026-12-11)."
     fr: "Maintenu par VideoLAN. Version 3.0.24 parue le 2026-09-22 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux, android, ios]
   replaces: ["Windows Media Player"]
   last_activity: 2026-09-22
@@ -1145,7 +1085,6 @@
   last_verified: 2026-12-11
 
 - id: mpv
-  draft: true
   category: music-media
   name: "mpv"
   purpose:
@@ -1157,8 +1096,8 @@
     en: "Community project. Release 0.42.0 on 2026-11-17 (read on 2026-12-11)."
     fr: "Projet communautaire. Version 0.42.0 parue le 2026-11-17 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux]
   last_activity: 2026-11-17
   url: https://mpv.io/
@@ -1169,7 +1108,6 @@
   last_verified: 2026-12-11
 
 - id: jellyfin
-  draft: true
   category: music-media
   name: "Jellyfin"
   purpose:
@@ -1181,8 +1119,8 @@
     en: "Community project. Latest server release seen on 2026-10-26 (read on 2026-12-11)."
     fr: "Projet communautaire. Dernière version du serveur vue le 2026-10-26 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux, android, ios, tv, web]
   replaces: ["Plex"]
   last_activity: 2026-10-26
@@ -1194,7 +1132,6 @@
   last_verified: 2026-12-11
 
 - id: navidrome
-  draft: true
   category: music-media
   name: "Navidrome"
   purpose:
@@ -1206,8 +1143,8 @@
     en: "Community project. Release 0.65.0 on 2026-12-06 (read on 2026-12-11)."
     fr: "Projet communautaire. Version 0.65.0 parue le 2026-12-06 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux, web]
   replaces: ["Spotify"]
   last_activity: 2026-12-06
@@ -1219,7 +1156,6 @@
   last_verified: 2026-12-11
 
 - id: newpipe
-  draft: true
   category: music-media
   name: "NewPipe"
   purpose:
@@ -1231,8 +1167,8 @@
     en: "Community project. Release 0.29.3 on 2026-11-14 (read on 2026-12-11)."
     fr: "Projet communautaire. Version 0.29.3 parue le 2026-11-14 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "Unofficial YouTube client: it can stop working when YouTube changes, and using it may go against YouTube’s terms."
     fr: "Client YouTube non officiel : il peut cesser de fonctionner quand YouTube change, et l’utiliser peut aller contre les conditions de YouTube."
@@ -1247,7 +1183,6 @@
   last_verified: 2026-12-11
 
 - id: freetube
-  draft: true
   category: music-media
   name: "FreeTube"
   purpose:
@@ -1259,8 +1194,8 @@
     en: "Community project. Release 0.26.1 beta on 2026-12-11 (read on 2026-12-11)."
     fr: "Projet communautaire. Version 0.26.1 beta parue le 2026-12-11 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "Unofficial YouTube client: it can stop working when YouTube changes, and using it may go against YouTube’s terms."
     fr: "Client YouTube non officiel : il peut cesser de fonctionner quand YouTube change, et l’utiliser peut aller contre les conditions de YouTube."
@@ -1275,7 +1210,6 @@
   last_verified: 2026-12-11
 
 - id: grapheneos
-  draft: true
   category: phone-family
   name: "GrapheneOS"
   purpose:
@@ -1287,8 +1221,8 @@
     en: "Maintained by the GrapheneOS Foundation. New builds every few days; latest seen 2026121000 on 2026-12-11."
     fr: "Maintenu par la GrapheneOS Foundation. Nouvelles versions à quelques jours d’intervalle; dernière vue 2026121000 le 2026-12-11."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "Installing it erases the phone. Follow only the official install guide."
     fr: "L’installer efface le téléphone. Suivez seulement le guide d’installation officiel."
@@ -1304,7 +1238,6 @@
   last_verified: 2026-12-11
 
 - id: f-droid
-  draft: true
   category: phone-family
   name: "F-Droid"
   purpose:
@@ -1316,8 +1249,8 @@
     en: "Maintained by the F-Droid community. Client 2.0.3 tagged on 2026-10-29 (read on 2026-12-11)."
     fr: "Maintenu par la communauté F-Droid. Client 2.0.3 marqué le 2026-10-29 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [android]
   replaces: ["Google Play Store"]
   last_activity: 2026-10-29
@@ -1328,7 +1261,6 @@
   last_verified: 2026-12-11
 
 - id: organic-maps
-  draft: true
   category: phone-family
   name: "Organic Maps"
   purpose:
@@ -1340,8 +1272,8 @@
     en: "Community project. Release 2026.12.02 on 2026-12-02 (read on 2026-12-11)."
     fr: "Projet communautaire. Version 2026.12.02 parue le 2026-12-02 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [android, ios]
   replaces: ["Google Maps"]
   last_activity: 2026-12-02
@@ -1353,7 +1285,6 @@
   last_verified: 2026-12-11
 
 - id: obtainium
-  draft: true
   category: phone-family
   name: "Obtainium"
   purpose:
@@ -1365,8 +1296,8 @@
     en: "Maintained by Imran Remtulla. Release 1.7.5 on 2026-11-23 (read on 2026-12-11)."
     fr: "Maintenu par Imran Remtulla. Version 1.7.5 parue le 2026-11-23 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "You decide which sources to trust. Add only the official page of each app."
     fr: "C’est vous qui choisissez les sources de confiance. N’ajoutez que la page officielle de chaque application."
@@ -1381,7 +1312,6 @@
   last_verified: 2026-12-11
 
 - id: aurora-store
-  draft: true
   category: phone-family
   name: "Aurora Store"
   purpose:
@@ -1393,8 +1323,8 @@
     en: "Maintained by the AuroraOSS team. Release 4.8.5 on 2026-11-28 (read on 2026-12-11)."
     fr: "Maintenu par l’équipe AuroraOSS. Version 4.8.5 parue le 2026-11-28 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "Google still sees which apps are downloaded, and using it may go against Google Play’s terms."
     fr: "Google voit quand même quelles applications sont téléchargées, et l’utiliser peut aller contre les conditions de Google Play."
@@ -1408,7 +1338,6 @@
   last_verified: 2026-12-11
 
 - id: heliboard
-  draft: true
   category: phone-family
   name: "HeliBoard"
   purpose:
@@ -1420,8 +1349,8 @@
     en: "Community project. Release 4.3-beta2 on 2026-11-15 (read on 2026-12-11)."
     fr: "Projet communautaire. Version 4.3-beta2 parue le 2026-11-15 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [android]
   replaces: ["Gboard"]
   last_activity: 2026-11-15
@@ -1433,7 +1362,6 @@
   last_verified: 2026-12-11
 
 - id: kodi
-  draft: true
   category: tv
   name: "Kodi"
   purpose:
@@ -1445,8 +1373,8 @@
     en: "Maintained by the Kodi Foundation. Release 22.0 RC2 on 2026-11-10 (read on 2026-12-11)."
     fr: "Maintenu par la Kodi Foundation. Version 22.0 RC2 parue le 2026-11-10 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "Kodi comes with no content. Install add-ons only from its official repository: other add-ons can carry malware."
     fr: "Kodi ne vient avec aucun contenu. N’installez des extensions que depuis son dépôt officiel : les autres peuvent contenir des logiciels malveillants."
@@ -1460,7 +1388,6 @@
   last_verified: 2026-12-11
 
 - id: proton-vpn
-  draft: true
   category: network
   name: "Proton VPN"
   purpose:
@@ -1472,8 +1399,8 @@
     en: "Maintained by Proton. Release 5.22.3 (Android) on 2026-12-02 (read on 2026-12-11)."
     fr: "Maintenu par Proton. Version 5.22.3 (Android) parue le 2026-12-02 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "A VPN moves trust from your internet provider to the VPN company, which can see where your traffic goes. It does not make you anonymous on its own."
     fr: "Un RPV déplace la confiance de votre fournisseur Internet vers l’entreprise du RPV, qui peut voir où va votre trafic. Il ne vous rend pas anonyme à lui seul."
@@ -1487,7 +1414,6 @@
   last_verified: 2026-12-11
 
 - id: adguard-home
-  draft: true
   category: network
   name: "AdGuard Home"
   purpose:
@@ -1499,8 +1425,8 @@
     en: "Maintained by AdGuard. Release 1.1.0-b.2 on 2026-12-07 (read on 2026-12-11)."
     fr: "Maintenu par AdGuard. Version 1.1.0-b.2 parue le 2026-12-07 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [windows, macos, linux]
   last_activity: 2026-12-07
   url: https://adguard.com/en/adguard-home/overview.html
@@ -1511,7 +1437,6 @@
   last_verified: 2026-12-11
 
 - id: pi-hole
-  draft: true
   category: network
   name: "Pi-hole"
   purpose:
@@ -1523,8 +1448,8 @@
     en: "Maintained by Pi-hole LLC and contributors. Release 6.6 on 2026-11-11 (read on 2026-12-11)."
     fr: "Maintenu par Pi-hole LLC et des contributeurs. Version 6.6 parue le 2026-11-11 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [linux]
   last_activity: 2026-11-11
   url: https://pi-hole.net/
@@ -1535,7 +1460,6 @@
   last_verified: 2026-12-11
 
 - id: rethink-dns
-  draft: true
   category: network
   name: "Rethink DNS + Firewall"
   purpose:
@@ -1547,8 +1471,8 @@
     en: "Maintained by Celzero. Release 0.5.8 on 2026-10-13 (read on 2026-12-11)."
     fr: "Maintenu par Celzero. Version 0.5.8 parue le 2026-10-13 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   platforms: [android]
   last_activity: 2026-10-13
   url: https://rethinkfirewall.com/
@@ -1559,7 +1483,6 @@
   last_verified: 2026-12-11
 
 - id: bleachbit
-  draft: true
   category: devices
   name: "BleachBit"
   purpose:
@@ -1571,8 +1494,8 @@
     en: "Maintained by Andrew Ziem and contributors. Release 6.0.7 on 2026-12-11 (read on 2026-12-11)."
     fr: "Maintenu par Andrew Ziem et des contributeurs. Version 6.0.7 parue le 2026-12-11 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "It deletes files for good. Read each option before you clean."
     fr: "Il efface des fichiers pour de bon. Lisez chaque option avant de nettoyer."
@@ -1587,7 +1510,6 @@
   last_verified: 2026-12-11
 
 - id: canta
-  draft: true
   category: debloat
   name: "Canta (with Shizuku)"
   purpose:
@@ -1599,8 +1521,8 @@
     en: "Canta 4.1.0 on 2026-10-29 (Samolego); Shizuku 13.6.0 on 2026-11-12 (RikkaApps) (read on 2026-12-11)."
     fr: "Canta 4.1.0 le 2026-10-29 (Samolego); Shizuku 13.6.0 le 2026-11-12 (RikkaApps) (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "Removing the wrong app can break calls, updates or the phone’s start-up. Remove one app at a time."
     fr: "Retirer la mauvaise application peut briser les appels, les mises à jour ou le démarrage du téléphone. Retirez une application à la fois."
@@ -1617,7 +1539,6 @@
   last_verified: 2026-12-11
 
 - id: uad-ng
-  draft: true
   category: debloat
   name: "Universal Android Debloater (UAD-ng)"
   purpose:
@@ -1629,8 +1550,8 @@
     en: "Maintained by the Universal Debloater Alliance. Release 1.3.1 on 2026-11-24 (read on 2026-12-11)."
     fr: "Maintenu par la Universal Debloater Alliance. Version 1.3.1 parue le 2026-11-24 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "Follow its “recommended” list only, and keep its backup so you can restore apps."
     fr: "Suivez seulement sa liste « recommandée » et gardez sa sauvegarde pour pouvoir rétablir des applications."
@@ -1645,7 +1566,6 @@
   last_verified: 2026-12-11
 
 - id: win11debloat
-  draft: true
   category: debloat
   name: "Win11Debloat"
   purpose:
@@ -1657,8 +1577,8 @@
     en: "Maintained by Raphire. Release 2026.12.09 on 2026-12-09 (read on 2026-12-11)."
     fr: "Maintenu par Raphire. Version 2026.12.09 parue le 2026-12-09 (lu le 2026-12-11)."
   audit:
-    en: "Not looked up for this draft."
-    fr: "Pas encore vérifié pour ce brouillon."
+    en: "No independent audit looked up yet."
+    fr: "Aucun audit indépendant recherché pour l’instant."
   warning:
     en: "It runs as administrator. Read the script, create a restore point, and choose your changes one by one."
     fr: "Il s’exécute en administrateur. Lisez le script, créez un point de restauration et choisissez vos changements un par un."
@@ -1673,7 +1593,6 @@
   last_verified: 2026-12-11
 
 - id: edpb-rights
-  draft: true
   category: rights
   name: "European Data Protection Board"
   purpose:
@@ -1698,7 +1617,6 @@
   last_verified: 2026-12-11
 
 - id: cnil
-  draft: true
   category: rights
   name: "CNIL"
   purpose:
@@ -1723,7 +1641,6 @@
   last_verified: 2026-12-11
 
 - id: ico
-  draft: true
   category: rights
   name: "Information Commissioner’s Office (ICO)"
   purpose:
@@ -1746,7 +1663,6 @@
   last_verified: 2026-12-11
 
 - id: cppa
-  draft: true
   category: rights
   name: "California Privacy Protection Agency"
   purpose:
@@ -1770,7 +1686,6 @@
   last_verified: 2026-12-11
 
 - id: cai-quebec
-  draft: true
   category: rights
   name: "Commission d’accès à l’information du Québec"
   purpose:
@@ -1795,7 +1710,6 @@
   last_verified: 2026-12-11
 
 - id: ncsc-tips
-  draft: true
   category: learning
   name: "Top tips for staying secure online (NCSC)"
   purpose:
@@ -1818,7 +1732,6 @@
   last_verified: 2026-12-11
 
 - id: cisa-secure-our-world
-  draft: true
   category: learning
   name: "Secure Our World (CISA)"
   purpose:

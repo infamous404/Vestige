@@ -217,7 +217,7 @@ fn the_production_csp_allows_no_remote_origin() {
 
 /// Hosts that may appear as literals in production code. Only the first group is ever contacted
 /// (and only through the runtime allowlist); the rest are shown as text or are local.
-const LITERAL_HOSTS: [&str; 14] = [
+const LITERAL_HOSTS: [&str; 15] = [
     // Contacted: the lookup APIs and the optional HIBP API (user's own key only).
     "api.xposedornot.com",
     "api.pwnedpasswords.com",
@@ -231,6 +231,9 @@ const LITERAL_HOSTS: [&str; 14] = [
     "www.priv.gc.ca",
     "cyber.gc.ca",
     "lnnte-dncl.gc.ca",
+    // My computer's "Get more detail": Npcap's official page, opened in the browser only after
+    // the two-step notice (owner, 2026-12-11), never fetched by Vestige.
+    "npcap.com",
     // Tauri's in-process schemes.
     "ipc.localhost",
     "tauri.localhost",

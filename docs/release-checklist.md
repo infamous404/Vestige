@@ -8,9 +8,12 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
 
 - [ ] Windows: `docs/native-test-checklist.md`, "Final pass for version 1.0.0" (F1 to F7) and
       Part D (installer).
+- [ ] Windows: the My computer Dashboard (A34): Start and Stop, the two-way chart, Worth a
+      look, and in Advanced Where it goes (map), Services, What happened and Get more detail
+      (the Npcap link's two steps open npcap.com in the browser; nothing else).
 - [ ] Windows with Npcap installed: A33 (packet capture), or leave expert mode marked "not yet
       tried with a real library" in the app and the docs.
-- [ ] Ubuntu VM session (CLAUDE.md, "Linux VM session"): the final pass, A26, A30 to A33, the
+- [ ] Ubuntu VM session (CLAUDE.md, "Linux VM session"): the final pass, A26, A30 to A34, the
       window-cache measurement, `cargo xtask ci`, and Part D (`.deb` and AppImage from the
       draft release, step 6).
 - [ ] Fix what fails; re-run the affected items.
@@ -47,7 +50,10 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
 - [ ] Remediation cards: sources re-checked, `last_verified` updated where menus changed;
       unverified French steps re-checked.
 - [ ] Best practices: each entry re-read on its official page and licence file;
-      `last_verified` updated; the 5 drafts reviewed **(owner)**; `cargo xtask check-practices`.
+      `last_verified` updated; no entry left as a draft (all reviewed and published by the
+      owner on 2026-12-11); `cargo xtask check-practices`.
+- [ ] World map (`app/ui/data/world-map.tsv`, Natural Earth, public domain): nothing to
+      refresh unless a border changes; steps in `docs/data-sources.md`.
 - [ ] Known programs (`crates/connections/known-programs.yaml`): sources still valid;
       `cargo xtask check-programs`.
 

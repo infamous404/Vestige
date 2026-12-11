@@ -1348,13 +1348,13 @@ clean-limit-video = Videos: a track of timed data stays. Some cameras record the
 clean-limit-download = Windows still warns that the copy came from the internet. The web addresses are removed.
 
 ## Traffic on My computer (docs/design/traffic.md)
-conn-tab-traffic = Traffic
+conn-tab-traffic = Dashboard
 traffic-ask-title = Watch what your programs do
 traffic-ask-body = While you watch, Vestige looks every 2 seconds at which programs use the internet. It stops when you click Stop, leave this page, or after 60 minutes.
 traffic-ask-private = Nothing is saved or sent. Vestige makes no request for this.
 traffic-ask-private-saved = Only the daily summary you chose to keep is saved, on this computer. Nothing is sent.
 traffic-limits-title = Limits
-traffic-ask-windows = On Windows, Vestige shows how busy each program is, not how much data it uses. That would need admin rights.
+traffic-ask-windows = On Windows, Vestige shows how busy each program is, and the data of the whole computer. Data per program needs packet capture, which you can add yourself in Advanced.
 traffic-ask-linux = On Linux, Vestige also counts the data of each program. This is not yet confirmed on a real Linux computer.
 traffic-start = Start watching
 traffic-stop = Stop
@@ -1396,7 +1396,7 @@ traffic-computer-title = This computer
 traffic-total = About { $received } received and { $sent } sent since you started.
 traffic-total-wait = The total shows after the second reading.
 traffic-total-note = Counted on the busiest network connection, so a VPN is not counted twice.
-traffic-chart-label = Data used over time. Highest bar: { $max }.
+traffic-chart-label = Data over time. Highest bar: { $received } received, { $sent } sent.
 traffic-chart-caption = Each bar is { $secs } seconds.
 traffic-programs-title = Programs
 traffic-empty = No program has used the internet yet.
@@ -1424,7 +1424,7 @@ traffic-sort-activity = Activity
 traffic-sort-data = Data
 traffic-sort-name = Name
 traffic-limits-linux = Counted: TCP connections and the network connection. Not counted: UDP, which some video calls use, and connections shorter than 2 seconds.
-traffic-limits-windows = On Windows, activity comes from connections: the open ones and the new ones. Data per program is not shown without admin rights.
+traffic-limits-windows = On Windows, activity comes from connections: the open ones and the new ones. Data per program needs packet capture, in Advanced.
 traffic-capped = The list is full. Vestige stopped adding programs or servers.
 traffic-memory = Kept in memory only. Stop or leaving this page erases it.
 traffic-memory-saved = Your settings also save a summary per day or program names. You can turn this off in Settings.
@@ -1478,6 +1478,70 @@ traffic-capture-sees = Vestige reads only sizes, addresses, ports and DNS names.
 traffic-capture-windows = On Windows, Vestige captures on one network adapter: the first one that is connected.
 traffic-capture-names-note = Names come from the DNS answers this computer received. They can be wrong.
 traffic-capture-on = Packet capture is on (expert mode).
+traffic-stopped = Stopped
+traffic-detail-basic = Detail level: Basic
+traffic-detail-detailed = Detail level: Detailed
+traffic-detail-help = Detailed needs packet capture, which you can add yourself in Advanced.
+traffic-chart-received = Received
+traffic-chart-sent = Sent
+traffic-chart-whole = The whole computer, all programs together.
+traffic-look-title = Worth a look
+traffic-look-none = Nothing is worth a look so far.
+traffic-programs-activity = On Windows, programs show activity: their open and new connections, not their data. Get more detail below to see data per program.
+traffic-where-title = Where it goes
+traffic-where-empty = No server placed yet.
+traffic-where-line = { $servers ->
+    [one] { $servers } server
+   *[other] { $servers } servers
+} · { $programs ->
+    [one] { $programs } program
+   *[other] { $programs } programs
+}
+traffic-where-note = Countries come from Vestige’s offline database: approximate, never proof. Very small countries may not show on the map; the list names them all.
+traffic-map-credit = Map: Natural Earth (public domain).
+traffic-map-label = { $count ->
+    [one] World map: servers in { $count } country. The list next to it names it.
+   *[other] World map: servers in { $count } countries. The list next to it names them.
+}
+traffic-servers-count = { $count ->
+    [one] { $count } server
+   *[other] { $count } servers
+}
+traffic-services-title = Services
+traffic-services-note = Guessed from each server’s port. A port says what a server usually offers, not what it really did.
+traffic-service-ports = Ports: { $ports }
+service-secure-web = Secure web (HTTPS)
+service-web = Web without encryption
+service-dns = Name lookups (DNS)
+service-secure-dns = Encrypted name lookups (DNS over TLS)
+service-time = Clock time (NTP)
+service-mail-send = Sending email (SMTP)
+service-mail-read = Reading email (IMAP, POP3)
+service-remote-shell = Remote access (SSH)
+service-vpn = VPN
+service-calls = Calls and video (STUN, TURN)
+service-other = Other ports
+traffic-events-title = What happened
+traffic-events-none = Nothing new since you started watching.
+traffic-filter-country = New country
+traffic-event-first = First time on the internet: { $program }
+traffic-event-look = Worth a look: { $program }
+traffic-event-country = New country: { $country }, by { $program }
+traffic-more-title = Get more detail
+traffic-more-body = With a packet-capture library on this computer, the same cards fill with more:
+traffic-more-1 = Data per program and per server, on Windows too.
+traffic-more-2 = UDP traffic, such as calls and video, in the totals.
+traffic-more-3 = Server names, read from the DNS answers this computer receives.
+traffic-more-never = Vestige never installs it. It never downloads it or ships it. You install it yourself, from its official site.
+traffic-more-windows = On Windows, the library is Npcap. Its free licence allows up to 5 computers and no redistribution.
+traffic-more-open = Open the Npcap site
+traffic-more-linux = On Linux, the library is libpcap, from your system’s packages. It is often already installed. Copy the command for your system into a terminal:
+traffic-more-linux-ubuntu-new = Ubuntu 24.04 and newer, Debian 13
+traffic-more-linux-ubuntu-old = Older Ubuntu and Debian
+traffic-more-linux-fedora = Fedora
+traffic-more-linux-arch = Arch Linux
+traffic-more-then = Then turn on “{ $switch }” in Settings. Capture runs only while you watch.
+traffic-more-turn-on = Turn on “{ $switch }” in Settings to use it. Capture runs only while you watch.
 traffic-strip-label = Activity in the last { $seconds } seconds: busy { $busy ->
         [one] once
        *[other] { $busy } times

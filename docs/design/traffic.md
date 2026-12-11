@@ -446,6 +446,32 @@ Wording: "The firewall decides which connections are allowed. Vestige only reads
 it never changes them." / « Le pare-feu décide quelles connexions sont permises. Vestige lit
 seulement ses réglages ; il ne les change jamais. »
 
+## 14. The Dashboard (built 2026-12-11)
+
+My computer opens on **Dashboard** (the Traffic view, redesigned; ideas from network monitors
+in general, no code or look copied). Nothing changed in what is read: watching starts only
+from a click, lives in memory and sends nothing.
+
+- **Top bar**: Start or Stop, time watching, the first plain line of the Explainer, and
+  "Detail level: Basic" or "Detailed" (Detailed only while packet capture really runs).
+- **Chart**: the whole computer's data per bar, received above the line and sent below on one
+  scale, with words and a text equivalent. It comes from the busiest network adapter on both
+  systems, so it is honest on Windows without Npcap too; per program, Windows shows activity.
+- **Simple**: the top bar, the chart and Worth a look. **Advanced**: every program with
+  filters, Where it goes, Services, What happened, the capture card and Get more detail.
+- **Where it goes** (`TrafficView::countries`): every placed server by country, from all
+  servers watched (not only the 50 a program row shows); a bundled world map
+  (`app/ui/data/world-map.tsv`, Natural Earth 1:110m, public domain) coloured in three steps by
+  server count, with the list as its text equivalent.
+- **Services** (`TrafficView::services`, `Service::of`): servers grouped by well-known port
+  (IANA names); a port says what a server usually offers, not what it did.
+- **What happened** (`TrafficView::events`, at most 50, newest first): first time on the
+  internet, the first server in a new country, worth a look. What was there at the first
+  reading is not new.
+- **Get more detail**: what a capture library adds, Npcap's official page through the
+  two-step link (id `npcap`), the Linux package commands to copy, and the Settings switch.
+  Checks only whether the library file exists (as Settings does).
+
 ## 13. Expert mode: packet-level detail (built 2026-12-06)
 
 - **Never bundled, never installed by Vestige.** Vestige only detects a capture library that the

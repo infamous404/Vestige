@@ -8,6 +8,24 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 Older sections below use the page names of their time (My connections is now My computer,
 Network ledger is now Requests sent, Dashboard is now Home).
 
+### Learn published, My computer dashboard
+- Learn: the reviewed catalogue is published (71 entries); Chrome Safety Check removed. The
+  search and filters sit on one aligned row, topic tiles have one height, and every card shows
+  name, badges, description, what it replaces, warnings, details (Advanced), then a button
+  sized to its text.
+- My computer opens on a **Dashboard**: a top bar (Start or Stop, time watching, one plain
+  sentence, "Detail level: Basic / Detailed"), a two-way chart (received above, sent below,
+  for the whole computer), and "Worth a look". Advanced adds every program with filters,
+  **Where it goes** (countries on a bundled world map from Natural Earth, public domain, no
+  internet), **Services** (from server ports) and **What happened** (first time on the
+  internet, new country, worth a look).
+- Advanced: a **Get more detail** card explains what Npcap (Windows) or libpcap (Linux) adds,
+  how to install it yourself (Npcap's official site through the two-step "leaves Vestige"
+  link; the exact Linux package commands to copy) and that Vestige never installs, downloads
+  or bundles it. With the library and the opt-in, the same cards fill with more data.
+- Nothing new is read: watching still starts only from a click, stays in memory and sends
+  nothing.
+
 ### First run, universal texts, Learn catalogue
 - First run is one welcome screen: what Vestige does, the language and the agreement, then
   Home. Home's empty state says to add an email, username or phone number.
@@ -16,6 +34,7 @@ Network ledger is now Requests sent, Dashboard is now Home).
 - Learn: a much larger catalogue of open-source tools and replacements (drafts for review),
   new topics, platforms, "Replaces", search in both views and Advanced filters by topic,
   platform and open source. Tools that change a device carry a backup warning.
+  (Published after the owner's review; see the section above.)
 
 ### Final audit and release preparation
 - Removing an item from Your information shows **Removed. Undo** for 10 seconds (keyboard and

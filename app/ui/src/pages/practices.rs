@@ -34,23 +34,23 @@ fn open_source_key(o: OpenSource) -> &'static str {
     }
 }
 
-fn entry_view(tr: Tr, p: Practice) -> impl IntoView {
+/// "Open the page", then "this leaves Vestige" with "Open in my browser" and "Cancel". The
+/// window sends only `id`; the backend opens the link it knows for that id. `link` gives the
+/// address in the current language, to name its host; `name` names the button per page.
+pub(crate) fn leave_link(
+    tr: Tr,
+    id: String,
+    name: String,
+    link: impl Fn(bool) -> String + Send + Sync + 'static,
+    button: &'static str,
+) -> impl IntoView {
     let errors = Errors::get();
     let asking = RwSignal::new(false);
     let opened = RwSignal::new(false);
-    let p = StoredValue::new(p);
+    let id = StoredValue::new(id);
     let french = move || tr.locale.get() == Locale::FrCa;
-    let link = move || {
-        p.with_value(|p| {
-            if french() {
-                p.url_fr.clone().unwrap_or_else(|| p.url.clone())
-            } else {
-                p.url.clone()
-            }
-        })
-    };
     let open = move |_| {
-        let id = p.with_value(|p| p.id.clone());
+        let id = id.get_value();
         let fr = french();
         spawn_local(async move {
             match ipc::open_practice_link(id, fr).await {
@@ -62,14 +62,97 @@ fn entry_view(tr: Tr, p: Practice) -> impl IntoView {
             }
         });
     };
+    view! {
+        <div class="bp-link">
+            {move || {
+                if asking.get() {
+                    view! {
+                        <p class="banner banner-info" role="note">
+                            {icon(Icon::External)}
+                            <span>
+                                {tr.t_strings("bp-leave", &[("host", link_host(&link(french())).to_owned())])}
+                            </span>
+                        </p>
+                        <div class="btn-row">
+                            <button type="button" class="btn btn-primary" on:click=open>
+                                {tr.t("bp-continue")}
+                            </button>
+                            <button
+                                type="button"
+                                class="btn btn-outline"
+                                on:click=move |_| asking.set(false)
+                            >
+                                {tr.t("bp-cancel")}
+                            </button>
+                        </div>
+                    }
+                        .into_any()
+                } else {
+                    view! {
+                        <div class="btn-row">
+                            // Several cards have this button: its name says which page.
+                            <button
+                                type="button"
+                                class="btn btn-outline"
+                                aria-label=tr.t_strings("bp-open-named", &[("name", name.clone())])
+                                on:click=move |_| {
+                                    opened.set(false);
+                                    asking.set(true);
+                                }
+                            >
+                                {icon(Icon::External)}
+                                <span>{tr.t(button)}</span>
+                            </button>
+                            {opened.get().then(|| view! { <span class="subtle">{tr.t("bp-opened")}</span> })}
+                        </div>
+                    }
+                        .into_any()
+                }
+            }}
+        </div>
+    }
+}
+
+fn entry_view(tr: Tr, p: Practice) -> impl IntoView {
+    let p = StoredValue::new(p);
+    let link = move |french: bool| {
+        p.with_value(|p| {
+            if french {
+                p.url_fr.clone().unwrap_or_else(|| p.url.clone())
+            } else {
+                p.url.clone()
+            }
+        })
+    };
     let title_id = p.with_value(|p| format!("bp-{}", p.id));
     let labelled_by = title_id.clone();
     let names = |list: &[String]| list.join(", ");
     view! {
         <article class="card bp-entry" aria-labelledby=labelled_by>
+            // A clear order: name, badges, description, what it replaces, warnings, details
+            // (Advanced), then the button.
             <h3 id=title_id>{p.with_value(|p| p.name.clone())}</h3>
-            {p.with_value(|p| p.draft)
-                .then(|| view! { <p class="bp-draft">{move || tr.t("bp-draft")}</p> })}
+            <p class="bp-badges">
+                {p.with_value(|p| p.draft)
+                    .then(|| view! { <span class="bp-draft">{move || tr.t("bp-draft")}</span> })}
+                {move || {
+                    p.with_value(|p| p.region.clone())
+                        .map(|r| {
+                            view! {
+                                <span class="badge badge-neutral">
+                                    {tr.t_strings("bp-region", &[("region", text(tr, &r))])}
+                                </span>
+                            }
+                        })
+                }}
+                {(p.with_value(|p| p.open_source) == OpenSource::Yes)
+                    .then(|| view! { <span class="badge badge-neutral">{move || tr.t("bp-open-source")}</span> })}
+            </p>
+            <p class="bp-purpose">{move || p.with_value(|p| text(tr, &p.purpose))}</p>
+            {move || {
+                p.with_value(|p| (!p.replaces.is_empty()).then(|| names(&p.replaces)))
+                    .map(|list| view! { <p class="bp-meta">{tr.t_strings("bp-replaces", &[("names", list)])}</p> })
+            }}
             {p.with_value(|p| p.changes_device)
                 .then(|| {
                     view! {
@@ -87,15 +170,6 @@ fn entry_view(tr: Tr, p: Practice) -> impl IntoView {
                             </p>
                         }
                     })
-            }}
-            <p>{move || p.with_value(|p| text(tr, &p.purpose))}</p>
-            {move || {
-                p.with_value(|p| p.region.clone())
-                    .map(|r| view! { <p class="bp-meta">{tr.t_strings("bp-region", &[("region", text(tr, &r))])}</p> })
-            }}
-            {move || {
-                p.with_value(|p| (!p.replaces.is_empty()).then(|| names(&p.replaces)))
-                    .map(|list| view! { <p class="bp-meta">{tr.t_strings("bp-replaces", &[("names", list)])}</p> })
             }}
             <AdvancedOnly>
             <dl class="conn-advanced bp-facts">
@@ -147,53 +221,13 @@ fn entry_view(tr: Tr, p: Practice) -> impl IntoView {
                 </ul>
             </details>
             </AdvancedOnly>
-            <div class="bp-link">
-                {move || {
-                    if asking.get() {
-                        view! {
-                            <p class="banner banner-info" role="note">
-                                {icon(Icon::External)}
-                                <span>
-                                    {tr.t_strings("bp-leave", &[("host", link_host(&link()).to_owned())])}
-                                </span>
-                            </p>
-                            <div class="btn-row">
-                                <button type="button" class="btn btn-primary" on:click=open>
-                                    {tr.t("bp-continue")}
-                                </button>
-                                <button
-                                    type="button"
-                                    class="btn btn-outline"
-                                    on:click=move |_| asking.set(false)
-                                >
-                                    {tr.t("bp-cancel")}
-                                </button>
-                            </div>
-                        }
-                            .into_any()
-                    } else {
-                        view! {
-                            <div class="btn-row">
-                                // Several cards have this button: its name says which page.
-                                <button
-                                    type="button"
-                                    class="btn btn-outline"
-                                    aria-label=tr.t_strings("bp-open-named", &[("name", p.with_value(|p| p.name.clone()))])
-                                    on:click=move |_| {
-                                        opened.set(false);
-                                        asking.set(true);
-                                    }
-                                >
-                                    {icon(Icon::External)}
-                                    <span>{tr.t("bp-open")}</span>
-                                </button>
-                                {opened.get().then(|| view! { <span class="subtle">{tr.t("bp-opened")}</span> })}
-                            </div>
-                        }
-                            .into_any()
-                    }
-                }}
-            </div>
+            {leave_link(
+                tr,
+                p.with_value(|p| p.id.clone()),
+                p.with_value(|p| p.name.clone()),
+                link,
+                "bp-open",
+            )}
         </article>
     }
 }
@@ -240,7 +274,9 @@ fn category_view(tr: Tr, cat: PracticeCategory, items: Vec<Practice>) -> impl In
                     }
                 })}
             {(cat == PracticeCategory::Rights).then(|| rights_intro(tr))}
-            {items.into_iter().map(|p| entry_view(tr, p)).collect_view()}
+            <div class="bp-entries">
+                {items.into_iter().map(|p| entry_view(tr, p)).collect_view()}
+            </div>
         </section>
     }
 }
@@ -281,7 +317,7 @@ pub(crate) fn PracticesPage() -> impl IntoView {
 
     view! {
         <PageFrame title="simple-nav-learn" purpose="page-purpose-learn">
-            <div class="list-tools">
+            <div class="list-tools bp-tools">
                 <label class="visually-hidden" for="bp-search">{move || tr.t("bp-search")}</label>
                 <input
                     id="bp-search"
@@ -342,7 +378,7 @@ pub(crate) fn PracticesPage() -> impl IntoView {
                                 .collect_view()}
                         </select>
                     </label>
-                    <label class="checkbox">
+                    <label class="checkbox checkbox-inline">
                         <input
                             type="checkbox"
                             prop:checked=move || open_source_only.get()

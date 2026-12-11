@@ -50,6 +50,25 @@ The short list is `DATA_SOURCES.md`. Online services Vestige contacts are listed
   open.canada.ca, read 2026-11-28), Open Government Licence – Canada.
 - Read offline only; never downloaded by the app. Refresh: `docs/release-checklist.md`.
 
+## Natural Earth (world map)
+
+- **What:** `app/ui/data/world-map.tsv`, the map of "Where it goes" on My computer
+  (Dashboard). One line per country: its ISO 3166-1 alpha-2 code and one SVG path.
+- **Source:** Natural Earth's 1:110m Admin 0 countries,
+  `geojson/ne_110m_admin_0_countries.geojson` of the official repository
+  <https://github.com/nvkelso/natural-earth-vector>, downloaded once on 2026-12-11 as a
+  developer step (SHA-256
+  `6866c877d39cba9c357620878839b336d569f8c662d3cfab4cb1dbe2d39c977f`).
+- **Licence:** public domain (<https://www.naturalearthdata.com/about/terms-of-use/>). No
+  credit is required; Vestige says "Map: Natural Earth (public domain)" under the map.
+- **How it was made:** country code from `ISO_A2_EH`; Antarctica left out; outer ring of each
+  polygon only; longitude -180 to 180 and latitude 84 to -58 projected flat (2.5 units per
+  degree, viewBox `0 0 900 355`); Douglas-Peucker simplification at 0.7 units; whole units
+  and relative moves. 174 countries, about 25 kB. Very small countries (for example
+  Singapore) are not in the 1:110m file; the list next to the map names every country.
+- Drawn offline only; the app never downloads map data. Refresh: not needed (borders change
+  rarely); if ever, redo the steps above from the same file.
+
 ## WhatsMyName
 
 See `crates/wmn-data/README.md` (CC BY-SA 4.0, final dataset of 2026-11-09, unmodified).
