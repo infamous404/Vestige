@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 pub enum Purpose {
     /// Home's "Check": is this email address in known breaches?
     BreachLookup,
-    /// "Is my password safe?" (Password maker) or first run, optional: is this password in
-    /// breach lists?
+    /// "Is my password safe?" (Password maker) or the command line
+    /// (`vestige check --password-stdin`), optional: is this password in breach lists?
     PasswordCheck,
     /// Home's "Check" or "Check a name once": is there a public profile under this username?
     UsernameCheck,

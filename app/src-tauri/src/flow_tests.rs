@@ -275,7 +275,6 @@ impl Flow {
             },
         )
         .unwrap();
-        cmd::finish_walkthrough(self.state()).unwrap();
     }
 
     fn add_email(&self, email: &str) -> Result<vestige_ipc::Profile, IpcError> {
@@ -357,7 +356,7 @@ fn contains(haystack: &[u8], needle: &str) -> bool {
 async fn first_run_needs_consent_before_any_lookup() {
     let flow = Flow::start().await;
     let status = cmd::app_status(flow.state());
-    assert!(!status.consent_accepted && !status.walkthrough_done);
+    assert!(!status.consent_accepted);
     assert!(
         status.test_data,
         "a throwaway folder is flagged as test data"
@@ -378,7 +377,7 @@ async fn first_run_needs_consent_before_any_lookup() {
 
     flow.first_run();
     let status = cmd::app_status(flow.state());
-    assert!(status.consent_accepted && status.walkthrough_done);
+    assert!(status.consent_accepted);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -977,7 +976,7 @@ async fn delete_all_my_data_returns_to_first_run_and_leaves_nothing() {
     assert!(data::delete_all_data(flow.state(), DeleteAll { confirmed: false }).is_err());
     assert!(cmd::latest_scan(flow.state()).unwrap().is_some());
     let status = data::delete_all_data(flow.state(), DeleteAll { confirmed: true }).unwrap();
-    assert!(!status.consent_accepted && !status.walkthrough_done);
+    assert!(!status.consent_accepted);
     assert!(!status.offline && !status.demo && !status.username_notice_accepted);
     assert_eq!(status.storage_problem, None);
     let profile = cmd::get_profile(flow.state()).unwrap();

@@ -93,7 +93,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::app_status,
             commands::accept_consent,
-            commands::finish_walkthrough,
             commands::set_theme,
             commands::set_display_mode,
             commands::set_bigger_text,

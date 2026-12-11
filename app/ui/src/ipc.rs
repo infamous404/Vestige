@@ -84,7 +84,6 @@ thread_local! {
             storage_problem: preview_storage_problem(),
             cipher_version: None,
             consent_accepted: preview_flag("skip-intro"),
-            walkthrough_done: preview_flag("skip-intro"),
             theme: if preview_flag("light") { Theme::Light } else { Theme::Dark },
             locale: if preview_flag("fr") {
                 Some("fr-CA".to_owned())
@@ -266,15 +265,6 @@ pub(crate) async fn accept_consent(own_data: bool) -> IpcResult<()> {
     }
 }
 
-pub(crate) async fn finish_walkthrough() -> IpcResult<()> {
-    if in_tauri() {
-        call(cmd::FINISH_WALKTHROUGH, None::<()>).await
-    } else {
-        preview(|p| p.status.walkthrough_done = true);
-        Ok(())
-    }
-}
-
 pub(crate) async fn set_theme(theme: Theme) -> IpcResult<()> {
     if in_tauri() {
         call(cmd::SET_THEME, Some(SetTheme { theme })).await
@@ -320,7 +310,6 @@ pub(crate) async fn reset_storage(confirmed: bool) -> IpcResult<AppStatus> {
         Ok(preview(|p| {
             p.status.storage_problem = None;
             p.status.consent_accepted = false;
-            p.status.walkthrough_done = false;
             p.status.clone()
         }))
     } else {
@@ -891,7 +880,6 @@ pub(crate) async fn delete_all_data(confirmed: bool) -> IpcResult<AppStatus> {
             p.scan = None;
             p.resolved.clear();
             p.status.consent_accepted = false;
-            p.status.walkthrough_done = false;
             p.status.offline = false;
             p.status.demo = false;
             p.status.username_notice_accepted = false;
@@ -1276,11 +1264,11 @@ pub(crate) async fn best_practices() -> IpcResult<Vec<vestige_core::practices::P
     }
 }
 
-/// Browser preview, development builds: the same file the app bundles. Release builds have no
-/// preview data (the window always runs inside Vestige).
+/// Browser preview, development builds: the same file the app bundles, drafts included (as in
+/// any build outside the real data folder). Release builds have no preview data.
 #[cfg(debug_assertions)]
 fn preview_practices() -> IpcResult<Vec<vestige_core::practices::Practice>> {
-    vestige_practices::published().map_err(|_| IpcError::Internal)
+    vestige_practices::load().map_err(|_| IpcError::Internal)
 }
 
 #[cfg(not(debug_assertions))]

@@ -2546,12 +2546,6 @@ details > summary {
   margin: 0.2rem 0 0.6rem;
 }
 
-.first-run-step {
-  margin: 0;
-  color: var(--text-2);
-  font-size: 0.9rem;
-}
-
 .first-run-lead {
   font-size: 1.15rem;
   color: var(--text);
@@ -2562,21 +2556,9 @@ details > summary {
   align-items: center;
 }
 
-.first-run-busy {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
 .checkbox-large span {
   font-size: 1.05rem;
   color: var(--text);
-}
-
-.input-large {
-  min-height: 52px;
-  font-size: 1.1rem;
-  width: 100%;
 }
 
 /* Status and level: a shape and a word, never colour alone. */
@@ -2786,6 +2768,34 @@ details > summary {
   margin: 0;
 }
 
+.field-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+}
+
+.list-tools .field-inline .input {
+  flex: 0 1 auto;
+  max-width: 240px;
+}
+
+/* Learn: a draft waiting for the owner's review, and the region / "replaces" lines. */
+.bp-draft {
+  display: inline-block;
+  margin: 0 0 0.4rem;
+  padding: 2px 10px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 0.85rem;
+}
+
+.bp-meta {
+  margin: 0.3rem 0;
+  color: var(--text-2);
+}
+
 /* Learn in Simple: one large tile per topic. */
 .topic-tiles {
   list-style: none;
@@ -2858,7 +2868,7 @@ details > summary {
 
 :root[data-display="simple"] :is(.wordmark, .trust-chip span, .segmented .seg-btn, .gauge-caption,
   .status span, .gauge-labels span, .next-step-label, .who span, .tag, .section-label,
-  .profile-url, .attribution, .attribution span, .attribution-notice) {
+  .profile-url, .attribution, .attribution span, .attribution-notice, .bp-draft) {
   font-size: var(--simple-min);
 }
 

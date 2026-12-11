@@ -100,7 +100,8 @@ Vestige → Uninstall**; Debian or Ubuntu `sudo apt remove vestige`; AppImage: d
 - **Clean a file:** shows what photos, videos and documents reveal (place, dates, camera, names,
   hidden thumbnails, comments) and writes a clean copy next to them. JPEG, PNG, WebP, HEIC,
   MP4, MOV, PDF, Word, Excel, PowerPoint and OpenDocument. Nothing is sent.
-- **Learn:** best practices from trusted tools and official Canadian sources.
+- **Learn:** trusted open-source tools and replacements, good habits, and official sources
+  for your privacy rights in several regions.
 - **Requests sent:** every request Vestige sent this session, and a count in the top bar.
 - **Settings:** Simple or Advanced view, bigger text, light or dark theme, offline mode, demo
   mode (made-up data), PDF and JSON export, and **Delete all my data**.

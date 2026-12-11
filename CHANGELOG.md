@@ -8,6 +8,15 @@ and versions follow [Semantic Versioning](https://semver.org/). Nothing has been
 Older sections below use the page names of their time (My connections is now My computer,
 Network ledger is now Requests sent, Dashboard is now Home).
 
+### First run, universal texts, Learn catalogue
+- First run is one welcome screen: what Vestige does, the language and the agreement, then
+  Home. Home's empty state says to add an email, username or phone number.
+- Learn: **Your privacy rights** replaces the Canada-only section, with official sources
+  labelled by region (EU, France, UK, California, Canada, Quebec). Canadian tips are labelled.
+- Learn: a much larger catalogue of open-source tools and replacements (drafts for review),
+  new topics, platforms, "Replaces", search in both views and Advanced filters by topic,
+  platform and open source. Tools that change a device carry a backup warning.
+
 ### Final audit and release preparation
 - Removing an item from Your information shows **Removed. Undo** for 10 seconds (keyboard and
   screen-reader friendly); the remove buttons are greyed out while a check runs.

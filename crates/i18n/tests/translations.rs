@@ -301,14 +301,14 @@ fn unverified_breaches_are_labelled_in_both_languages() {
 fn numeric_messages() {
     let en = I18n::new(Locale::EnCa).unwrap();
     let fr = I18n::new(Locale::FrCa).unwrap();
-    let args = [("current", 2), ("total", 4)];
+    let args = [("points", 2), ("cap", 4)];
     assert_eq!(
-        en.text_with_counts("walkthrough-step", &args),
-        "Step 2 of 4"
+        en.text_with_counts("why-factor-points", &args),
+        "2 of 4 points"
     );
     assert_eq!(
-        fr.text_with_counts("walkthrough-step", &args),
-        "Étape 2 sur 4"
+        fr.text_with_counts("why-factor-points", &args),
+        "2 sur 4 points"
     );
 }
 

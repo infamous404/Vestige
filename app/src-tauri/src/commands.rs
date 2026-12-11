@@ -53,7 +53,6 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
             storage_problem: storage.problem,
             cipher_version: None,
             consent_accepted: false,
-            walkthrough_done: false,
             theme: Theme::default(),
             locale: None,
             offline,
@@ -81,7 +80,6 @@ pub(crate) fn status(state: &AppState) -> AppStatus {
         storage_problem: None,
         cipher_version: storage.cipher_version.clone(),
         consent_accepted,
-        walkthrough_done: flag(db, SettingKey::WalkthroughDone),
         theme: read(db, SettingKey::Theme)
             .as_deref()
             .and_then(Theme::parse)
@@ -147,12 +145,6 @@ pub(crate) fn accept_consent(state: State<'_, AppState>, payload: AcceptConsent)
         return Err(IpcError::ConsentRequired);
     }
     with_db(&state, vestige_session::profile::accept_consent)
-}
-
-#[tauri::command]
-pub(crate) fn finish_walkthrough(state: State<'_, AppState>) -> CmdResult<()> {
-    tracing::debug!("finish_walkthrough");
-    with_db(&state, |db| save(db, SettingKey::WalkthroughDone, "true"))
 }
 
 #[tauri::command]

@@ -23,7 +23,7 @@ fn purpose_text(purpose: Purpose) -> &'static str {
     match purpose {
         Purpose::BreachLookup => "Breach lookup (Home, \"Check\")",
         Purpose::PasswordCheck => {
-            "Password check (Password maker, \"Is my password safe?\", or first run; optional)"
+            "Password check (Password maker, \"Is my password safe?\", or the command line; optional)"
         }
         Purpose::UsernameCheck => "Username check (Home, \"Check\", or \"Check a name once\")",
     }

@@ -13,34 +13,47 @@ use crate::connections::Localized;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PracticeCategory {
-    /// Password manager, two-step verification, passkeys, after a breach.
+    /// Password managers, two-step verification apps.
     Accounts,
     Browser,
-    /// VPN, DNS, router, public Wi-Fi.
-    Network,
     MessagingEmail,
-    /// Disk encryption, updates, backups.
-    Devices,
+    /// File sync, cloud storage, photos, file sharing.
+    CloudFiles,
+    /// Office suites, notes, image, video and sound editing.
+    OfficeCreative,
+    /// Players, media servers, video front-ends.
+    MusicMedia,
+    /// Android, phone operating systems, app stores, parental controls.
     PhoneFamily,
-    CheckingTools,
-    RightsCanada,
-    Learning,
-    /// Debloat and OS privacy (Windows, Linux, Android, TV). Shown with warnings first.
+    Tv,
+    /// VPN, DNS, network-wide blocking.
+    Network,
+    /// Disk encryption, cleaning, backups.
+    Devices,
+    /// Debloat and OS privacy (Windows, Android, TV). Shown with warnings first.
     Debloat,
+    CheckingTools,
+    /// Official privacy regulators and rights pages, each labelled with its region.
+    Rights,
+    Learning,
 }
 
 impl PracticeCategory {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 14] = [
         Self::Accounts,
         Self::Browser,
-        Self::Network,
         Self::MessagingEmail,
-        Self::Devices,
+        Self::CloudFiles,
+        Self::OfficeCreative,
+        Self::MusicMedia,
         Self::PhoneFamily,
-        Self::CheckingTools,
-        Self::RightsCanada,
-        Self::Learning,
+        Self::Tv,
+        Self::Network,
+        Self::Devices,
         Self::Debloat,
+        Self::CheckingTools,
+        Self::Rights,
+        Self::Learning,
     ];
 
     /// Fluent message id of the section title.
@@ -49,14 +62,57 @@ impl PracticeCategory {
         match self {
             Self::Accounts => "bp-cat-accounts",
             Self::Browser => "bp-cat-browser",
-            Self::Network => "bp-cat-network",
             Self::MessagingEmail => "bp-cat-messaging-email",
-            Self::Devices => "bp-cat-devices",
+            Self::CloudFiles => "bp-cat-cloud-files",
+            Self::OfficeCreative => "bp-cat-office-creative",
+            Self::MusicMedia => "bp-cat-music-media",
             Self::PhoneFamily => "bp-cat-phone-family",
-            Self::CheckingTools => "bp-cat-checking-tools",
-            Self::RightsCanada => "bp-cat-rights-canada",
-            Self::Learning => "bp-cat-learning",
+            Self::Tv => "bp-cat-tv",
+            Self::Network => "bp-cat-network",
+            Self::Devices => "bp-cat-devices",
             Self::Debloat => "bp-cat-debloat",
+            Self::CheckingTools => "bp-cat-checking-tools",
+            Self::Rights => "bp-cat-rights",
+            Self::Learning => "bp-cat-learning",
+        }
+    }
+}
+
+/// Where a tool runs. `Web`: in a web browser (a site or a browser extension).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Platform {
+    Windows,
+    Macos,
+    Linux,
+    Android,
+    Ios,
+    Tv,
+    Web,
+}
+
+impl Platform {
+    pub const ALL: [Self; 7] = [
+        Self::Windows,
+        Self::Macos,
+        Self::Linux,
+        Self::Android,
+        Self::Ios,
+        Self::Tv,
+        Self::Web,
+    ];
+
+    /// Fluent message id of the platform's name.
+    #[must_use]
+    pub fn title_id(self) -> &'static str {
+        match self {
+            Self::Windows => "bp-platform-windows",
+            Self::Macos => "bp-platform-macos",
+            Self::Linux => "bp-platform-linux",
+            Self::Android => "bp-platform-android",
+            Self::Ios => "bp-platform-ios",
+            Self::Tv => "bp-platform-tv",
+            Self::Web => "bp-platform-web",
         }
     }
 }
@@ -93,6 +149,24 @@ pub struct Practice {
     /// Shown before anything else when present (risks, what is shared).
     #[serde(default)]
     pub warning: Option<Localized>,
+    /// `changes_device: true`: it changes the system (needs ADB, root or administrator rights,
+    /// or replaces the operating system). The page then shows "This changes your device; make
+    /// a backup first." Required for every debloat entry.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub changes_device: bool,
+    /// Where it runs. Empty for guides and official sites.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub platforms: Vec<Platform>,
+    /// Well-known products it can replace, as their makers write them ("Google Photos").
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub replaces: Vec<String>,
+    /// `YYYY-MM-DD`: the latest release or change seen when the entry was checked.
+    #[serde(default)]
+    pub last_activity: Option<String>,
+    /// For official sources: the country or region they cover ("European Union"). Required for
+    /// the rights section.
+    #[serde(default)]
+    pub region: Option<Localized>,
     /// The page the link opens (English, or the only language).
     pub url: String,
     /// The French page, when there is one.
@@ -221,6 +295,29 @@ pub fn validate(entries: &[Practice]) -> Vec<String> {
         if !valid_date(&p.last_verified) {
             out.push(format!("{id}: last_verified must be YYYY-MM-DD"));
         }
+        if let Some(day) = &p.last_activity
+            && (!valid_date(day) || day.as_str() > p.last_verified.as_str())
+        {
+            out.push(format!(
+                "{id}: last_activity must be YYYY-MM-DD, not after last_verified"
+            ));
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        if !p.platforms.iter().all(|pl| seen.insert(*pl)) {
+            out.push(format!("{id}: a platform is listed twice"));
+        }
+        if p.replaces.iter().any(|r| r.trim().is_empty()) {
+            out.push(format!("{id}: replaces has an empty name"));
+        }
+        if let Some(r) = &p.region {
+            text_problems(id, "region", r, &mut out);
+        }
+        if p.category == PracticeCategory::Rights && p.region.is_none() {
+            out.push(format!("{id}: rights entries need a region (en + fr)"));
+        }
+        if p.category == PracticeCategory::Debloat && !p.changes_device {
+            out.push(format!("{id}: debloat entries need changes_device: true"));
+        }
     }
     out
 }
@@ -244,6 +341,11 @@ mod tests {
             maintenance: t("Release 1.0 on 2026-11-01."),
             audit: t("None found."),
             warning: None,
+            changes_device: false,
+            platforms: vec![Platform::Windows, Platform::Linux],
+            replaces: vec!["Example Cloud".into()],
+            last_activity: Some("2026-11-01".into()),
+            region: None,
             url: "https://example.com/tool".into(),
             url_fr: Some("https://example.com/fr/outil".into()),
             source: vec!["https://example.com/license".into()],
@@ -281,6 +383,39 @@ mod tests {
                 "{needle}: {problems:#?}"
             );
         }
+    }
+
+    #[test]
+    fn new_fields_are_checked() {
+        let mut e = entry();
+        e.last_activity = Some("2026-12-01".into());
+        e.platforms.push(Platform::Linux);
+        e.replaces.push(" ".into());
+        e.category = PracticeCategory::Debloat;
+        let mut rights = entry();
+        rights.id = "regulator".into();
+        rights.category = PracticeCategory::Rights;
+        rights.last_activity = Some("1 Nov".into());
+        let problems = validate(&[e, rights.clone()]);
+        for needle in [
+            "example-tool: last_activity",
+            "listed twice",
+            "empty name",
+            "changes_device",
+            "need a region",
+            "regulator: last_activity",
+        ] {
+            assert!(
+                problems.iter().any(|p| p.contains(needle)),
+                "{needle}: {problems:#?}"
+            );
+        }
+        rights.last_activity = None;
+        rights.region = Some(Localized {
+            en: "Canada".into(),
+            fr: "Canada".into(),
+        });
+        assert!(validate(&[rights]).is_empty());
     }
 
     #[test]

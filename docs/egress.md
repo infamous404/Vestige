@@ -12,7 +12,7 @@ Not covered: the window is drawn by Microsoft Edge WebView2, which can make conn
 | Host | Purpose | Personal data sent |
 |---|---|---|
 | `api.xposedornot.com` | Breach lookup (Home, "Check") | one email address per request |
-| `api.pwnedpasswords.com` | Password check (Password maker, "Is my password safe?", or first run; optional) | the first 5 characters of the password's SHA-1 fingerprint (never the password) |
+| `api.pwnedpasswords.com` | Password check (Password maker, "Is my password safe?", or the command line; optional) | the first 5 characters of the password's SHA-1 fingerprint (never the password) |
 
 Every request also reveals the user's IP address to the host. `haveibeenpwned.com` (Have I Been Pwned's breach API) is in the code for a future "own API key" option but is **not** on the allowlist: Vestige cannot contact it.
 

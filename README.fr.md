@@ -108,8 +108,8 @@ Debian ou Ubuntu `sudo apt remove vestige`; AppImage : supprimez le fichier.
 - **Nettoyer un fichier :** montre ce que les photos, vidéos et documents révèlent (lieu, dates,
   appareil, noms, miniatures cachées, commentaires) et écrit une copie propre à côté. JPEG,
   PNG, WebP, HEIC, MP4, MOV, PDF, Word, Excel, PowerPoint et OpenDocument. Rien n’est envoyé.
-- **Apprendre :** de bonnes pratiques, avec des outils fiables et des sources canadiennes
-  officielles.
+- **Apprendre :** des outils libres fiables et des solutions de rechange, de bonnes habitudes,
+  et des sources officielles sur vos droits dans plusieurs régions.
 - **Demandes envoyées :** chaque demande envoyée par Vestige pendant la session, et un compteur
   dans la barre du haut.
 - **Paramètres :** vue Simple ou Avancée, texte plus grand, thème clair ou sombre, mode hors

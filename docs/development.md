@@ -158,7 +158,7 @@ Shortcuts in the URL hash (browser preview only; the real app ignores them), com
 
 | Shortcut | Effect |
 |---|---|
-| `#skip-intro` | Skip the consent screen and the walkthrough |
+| `#skip-intro` | Skip the welcome and agreement screen |
 | `#light` | Light theme |
 | `#fr` / `#en` | Language |
 | `#page=design` | Design preview (all components with fake data; development builds only) |

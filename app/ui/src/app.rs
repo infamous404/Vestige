@@ -9,7 +9,7 @@ use vestige_ipc::{AppStatus, StorageProblem, Theme};
 use crate::display::DisplayCtx;
 use crate::i18n::{Tr, system_locale, use_tr};
 use crate::ipc;
-use crate::pages::{ConsentScreen, FirstCheck, MainShell, StorageErrorScreen};
+use crate::pages::{ConsentScreen, MainShell, StorageErrorScreen};
 
 /// The active theme, provided as context.
 #[derive(Clone, Copy)]
@@ -24,10 +24,8 @@ enum Phase {
     Loading,
     LoadFailed,
     Storage(StorageProblem),
-    /// First-run step 1: what Vestige does and the "this is my own information" agreement.
+    /// First run: what Vestige does, the language and the "this is my own information" agreement.
     Consent,
-    /// First-run step 2: the email address and the first check (step 3 is the result on Home).
-    FirstCheck,
     Main,
 }
 
@@ -83,9 +81,6 @@ pub(crate) fn App() -> impl IntoView {
             Some(s) => match s.storage_problem {
                 Some(problem) => Phase::Storage(problem),
                 None if !s.consent_accepted => Phase::Consent,
-                // `walkthrough_done` now means "the first run is finished" (first check done or
-                // skipped). Simple is the default view; there is no first-run question.
-                None if !s.walkthrough_done => Phase::FirstCheck,
                 None => Phase::Main,
             },
         }
@@ -95,13 +90,6 @@ pub(crate) fn App() -> impl IntoView {
         status.update(|s| {
             if let Some(s) = s {
                 s.consent_accepted = true;
-            }
-        });
-    });
-    let on_walkthrough_done = Callback::new(move |()| {
-        status.update(|s| {
-            if let Some(s) = s {
-                s.walkthrough_done = true;
             }
         });
     });
@@ -125,7 +113,6 @@ pub(crate) fn App() -> impl IntoView {
             Phase::LoadFailed => view! { <StorageErrorScreen problem=StorageProblem::Other /> }.into_any(),
             Phase::Storage(problem) => view! { <StorageErrorScreen problem=problem /> }.into_any(),
             Phase::Consent => view! { <ConsentScreen on_accepted=on_consent /> }.into_any(),
-            Phase::FirstCheck => view! { <FirstCheck on_done=on_walkthrough_done /> }.into_any(),
             Phase::Main => view! { <MainShell /> }.into_any(),
         }}
     }

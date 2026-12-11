@@ -8,7 +8,7 @@
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use vestige_core::connections::Localized;
-use vestige_core::practices::{OpenSource, Practice, PracticeCategory, link_host};
+use vestige_core::practices::{OpenSource, Platform, Practice, PracticeCategory, link_host};
 use vestige_i18n::Locale;
 
 use crate::app::Errors;
@@ -64,9 +64,20 @@ fn entry_view(tr: Tr, p: Practice) -> impl IntoView {
     };
     let title_id = p.with_value(|p| format!("bp-{}", p.id));
     let labelled_by = title_id.clone();
+    let names = |list: &[String]| list.join(", ");
     view! {
         <article class="card bp-entry" aria-labelledby=labelled_by>
             <h3 id=title_id>{p.with_value(|p| p.name.clone())}</h3>
+            {p.with_value(|p| p.draft)
+                .then(|| view! { <p class="bp-draft">{move || tr.t("bp-draft")}</p> })}
+            {p.with_value(|p| p.changes_device)
+                .then(|| {
+                    view! {
+                        <p class="callout callout-warning bp-warning" role="note">
+                            {icon(Icon::Warning)} <span>{move || tr.t("bp-changes-device")}</span>
+                        </p>
+                    }
+                })}
             {move || {
                 p.with_value(|p| p.warning.clone())
                     .map(|w| {
@@ -78,12 +89,39 @@ fn entry_view(tr: Tr, p: Practice) -> impl IntoView {
                     })
             }}
             <p>{move || p.with_value(|p| text(tr, &p.purpose))}</p>
+            {move || {
+                p.with_value(|p| p.region.clone())
+                    .map(|r| view! { <p class="bp-meta">{tr.t_strings("bp-region", &[("region", text(tr, &r))])}</p> })
+            }}
+            {move || {
+                p.with_value(|p| (!p.replaces.is_empty()).then(|| names(&p.replaces)))
+                    .map(|list| view! { <p class="bp-meta">{tr.t_strings("bp-replaces", &[("names", list)])}</p> })
+            }}
             <AdvancedOnly>
             <dl class="conn-advanced bp-facts">
+                {move || {
+                    (!p.with_value(|p| p.platforms.is_empty()))
+                        .then(|| {
+                            let list = p.with_value(|p| {
+                                p.platforms.iter().map(|pl| tr.t(pl.title_id())).collect::<Vec<_>>()
+                            });
+                            view! {
+                                <dt>{tr.t("bp-platforms")}</dt>
+                                <dd>{names(&list)}</dd>
+                            }
+                        })
+                }}
                 <dt>{move || tr.t("bp-open-source")}</dt>
                 <dd>{move || tr.t(p.with_value(|p| open_source_key(p.open_source)))}</dd>
                     <dt>{move || tr.t("bp-licence")}</dt>
                     <dd>{p.with_value(|p| p.licence.clone())}</dd>
+                    {p.with_value(|p| p.last_activity.clone())
+                        .map(|day| {
+                            view! {
+                                <dt>{move || tr.t("bp-last-activity")}</dt>
+                                <dd>{day}</dd>
+                            }
+                        })}
                     <dt>{move || tr.t("bp-maintenance")}</dt>
                     <dd>{move || p.with_value(|p| text(tr, &p.maintenance))}</dd>
                     <dt>{move || tr.t("bp-audit")}</dt>
@@ -160,7 +198,25 @@ fn entry_view(tr: Tr, p: Practice) -> impl IntoView {
     }
 }
 
-/// One category: its heading, the debloat warning where it applies, and its entries.
+/// The rights many privacy laws give, shown above the regulators of several regions.
+fn rights_intro(tr: Tr) -> impl IntoView {
+    view! {
+        <div class="callout bp-rights" role="note">
+            <p class="callout-title">{tr.t("bp-rights-title")}</p>
+            <ul class="plain-list">
+                {["bp-rights-1", "bp-rights-2", "bp-rights-3", "bp-rights-4"]
+                    .into_iter()
+                    .map(|k| view! { <li>{tr.t(k)}</li> })
+                    .collect_view()}
+            </ul>
+            <p>{tr.t("bp-rights-5")}</p>
+            <p class="subtle">{tr.t("bp-rights-6")}</p>
+        </div>
+    }
+}
+
+/// One category: its heading, the debloat warning or the rights summary where it applies, and
+/// its entries.
 fn category_view(tr: Tr, cat: PracticeCategory, items: Vec<Practice>) -> impl IntoView {
     let heading = format!("section-{}", cat.title_id());
     let labelled_by = heading.clone();
@@ -183,16 +239,22 @@ fn category_view(tr: Tr, cat: PracticeCategory, items: Vec<Practice>) -> impl In
                         </div>
                     }
                 })}
+            {(cat == PracticeCategory::Rights).then(|| rights_intro(tr))}
             {items.into_iter().map(|p| entry_view(tr, p)).collect_view()}
         </section>
     }
 }
 
-/// Advanced search: name, purpose (current language) or licence contains the text.
+/// Search: name, purpose (current language), what it replaces, region or licence contains the
+/// text.
 fn matches_search(tr: Tr, p: &Practice, needle: &str) -> bool {
     needle.is_empty()
         || p.name.to_lowercase().contains(needle)
         || text(tr, &p.purpose).to_lowercase().contains(needle)
+        || p.replaces.iter().any(|r| r.to_lowercase().contains(needle))
+        || p.region
+            .as_ref()
+            .is_some_and(|r| text(tr, r).to_lowercase().contains(needle))
         || p.licence.to_lowercase().contains(needle)
 }
 
@@ -201,12 +263,13 @@ pub(crate) fn PracticesPage() -> impl IntoView {
     let tr = use_tr();
     let errors = Errors::get();
     let entries = RwSignal::new(Vec::<Practice>::new());
-    // The open topic tile (None = the tiles); Advanced adds search and a filter. Local only,
-    // reset when leaving the page.
+    // The open topic tile (None = the tiles) and a search, in both views; Advanced adds platform
+    // and open-source filters. Local only, reset when leaving the page.
     let topic = RwSignal::new(None::<PracticeCategory>);
     let search = RwSignal::new(String::new());
     let advanced = crate::display::use_advanced();
     let open_source_only = RwSignal::new(false);
+    let platform = RwSignal::new(None::<Platform>);
     spawn_local(async move {
         if let Some(list) = errors.loaded(ipc::best_practices().await) {
             entries.set(list);
@@ -218,19 +281,67 @@ pub(crate) fn PracticesPage() -> impl IntoView {
 
     view! {
         <PageFrame title="simple-nav-learn" purpose="page-purpose-learn">
-            <AdvancedOnly>
-                <div class="list-tools">
-                    <label class="visually-hidden" for="bp-search">{move || tr.t("bp-search")}</label>
-                    <input
-                        id="bp-search"
-                        class="input"
-                        type="search"
-                        autocomplete="off"
-                        spellcheck="false"
-                        placeholder=move || tr.t("bp-search")
-                        prop:value=move || search.get()
-                        on:input=move |ev| search.set(event_target_value(&ev))
-                    />
+            <div class="list-tools">
+                <label class="visually-hidden" for="bp-search">{move || tr.t("bp-search")}</label>
+                <input
+                    id="bp-search"
+                    class="input"
+                    type="search"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder=move || tr.t("bp-search")
+                    prop:value=move || search.get()
+                    on:input=move |ev| search.set(event_target_value(&ev))
+                />
+                <AdvancedOnly>
+                    <label class="field-inline">
+                        <span>{move || tr.t("bp-filter-topic")}</span>
+                        <select
+                            class="input"
+                            on:change=move |ev| {
+                                let v = event_target_value(&ev);
+                                topic.set(PracticeCategory::ALL.into_iter().find(|c| c.title_id() == v));
+                            }
+                        >
+                            <option value="" selected=move || topic.get().is_none()>
+                                {move || tr.t("simple-all-topics")}
+                            </option>
+                            {PracticeCategory::ALL
+                                .into_iter()
+                                .map(|c| {
+                                    view! {
+                                        <option value=c.title_id() selected=move || topic.get() == Some(c)>
+                                            {move || tr.t(c.title_id())}
+                                        </option>
+                                    }
+                                })
+                                .collect_view()}
+                        </select>
+                    </label>
+                    <label class="field-inline">
+                        <span>{move || tr.t("bp-filter-platform")}</span>
+                        <select
+                            class="input"
+                            on:change=move |ev| {
+                                let v = event_target_value(&ev);
+                                platform.set(Platform::ALL.into_iter().find(|p| p.title_id() == v));
+                            }
+                        >
+                            <option value="" selected=move || platform.get().is_none()>
+                                {move || tr.t("bp-filter-platform-all")}
+                            </option>
+                            {Platform::ALL
+                                .into_iter()
+                                .map(|pl| {
+                                    view! {
+                                        <option value=pl.title_id() selected=move || platform.get() == Some(pl)>
+                                            {move || tr.t(pl.title_id())}
+                                        </option>
+                                    }
+                                })
+                                .collect_view()}
+                        </select>
+                    </label>
                     <label class="checkbox">
                         <input
                             type="checkbox"
@@ -239,22 +350,25 @@ pub(crate) fn PracticesPage() -> impl IntoView {
                         />
                         <span>{move || tr.t("bp-filter-open-source")}</span>
                     </label>
-                </div>
-            </AdvancedOnly>
-            // One layout for both views: topic tiles; a tile opens its topic. In Advanced, a search
-            // or the open-source filter lists the matching entries of every topic.
+                </AdvancedOnly>
+            </div>
+            // One layout for both views: topic tiles; a tile opens its topic. A search (both views)
+            // or an Advanced filter lists the matching entries of every topic.
             {move || {
                 let needle = search.get().trim().to_lowercase();
                 let open = open_source_only.get() && advanced.get();
-                let filtering = advanced.get() && (!needle.is_empty() || open);
+                let on = platform.get().filter(|_| advanced.get());
+                let filtering = !needle.is_empty() || open || on.is_some();
                 let keep = move |p: &Practice| {
-                    (!open || p.open_source == OpenSource::Yes) && matches_search(tr, p, &needle)
+                    (!open || p.open_source == OpenSource::Yes)
+                        && on.is_none_or(|pl| p.platforms.contains(&pl))
+                        && matches_search(tr, p, &needle)
                 };
                 if filtering || topic.get().is_some() {
                     let only = topic.get();
                     let sections: Vec<(PracticeCategory, Vec<Practice>)> = PracticeCategory::ALL
                         .into_iter()
-                        .filter(|cat| filtering || only == Some(*cat))
+                        .filter(|cat| only.is_none_or(|o| o == *cat))
                         .map(|cat| (cat, by_category(cat).into_iter().filter(|p| keep(p)).collect::<Vec<_>>()))
                         // A topic with no entries is hidden.
                         .filter(|(_, items)| !items.is_empty())
@@ -309,7 +423,7 @@ pub(crate) fn PracticesPage() -> impl IntoView {
             <details class="card simple-fold">
                 <summary>{move || tr.t("bp-how-title")}</summary>
                 <ul class="plain-list">
-                    {["bp-how-1", "bp-how-2", "bp-how-3", "bp-how-4", "bp-how-5", "bp-how-6"]
+                    {["bp-how-1", "bp-how-2", "bp-how-3", "bp-how-4", "bp-how-5", "bp-how-6", "bp-how-7"]
                         .into_iter()
                         .map(|k| view! { <li>{move || tr.t(k)}</li> })
                         .collect_view()}

@@ -6,6 +6,8 @@
 # Rules (enforced): name, purpose (en + fr), licence, open_source, maintenance (en + fr),
 # audit (en + fr), url, at least one source page and last_verified (the day you read the
 # source) are required. Links must be https with no tracking parameters. Never write "best".
+# Optional: warning, changes_device, platforms, replaces, last_activity, region, url_fr, draft.
+# Debloat entries need `changes_device: true`; "Your privacy rights" entries need a region.
 # No affiliate links, no sponsors. Vestige never runs, installs or downloads anything listed.
 
 - id: bitwarden
@@ -22,6 +24,8 @@
   audit:
     en: "2025: Cure53 (browser extension, core application, desktop app, RustCrypto, web vault), ETH Zurich (cryptography report), Unit 42 (mobile app), Fracture Labs (web app and network)."
     fr: "2025 : Cure53 (extension de navigateur, application principale, application de bureau, RustCrypto, coffre Web), ETH Zurich (rapport de cryptographie), Unit 42 (application mobile), Fracture Labs (application Web et réseau)."
+  platforms: [windows, macos, linux, android, ios, web]
+  replaces: ["LastPass", "1Password"]
   url: https://bitwarden.com/
   source:
     - https://github.com/bitwarden/clients/blob/main/LICENSE_GPL.txt
@@ -43,6 +47,9 @@
   audit:
     en: French ANSSI security visa CSPN-2025/16 for version 2.7.9 on Windows 10 (valid until 2028); independent security review of version 2.7.4 (2023).
     fr: Visa de sécurité de l’ANSSI (France) CSPN-2025/16 pour la version 2.7.9 sous Windows 10 (valide jusqu’en 2028); revue de sécurité indépendante de la version 2.7.4 (2023).
+  platforms: [windows, macos, linux]
+  replaces: ["LastPass", "1Password"]
+  last_activity: 2026-10-21
   url: https://keepassxc.org/
   source:
     - https://github.com/keepassxreboot/keepassxc/blob/develop/COPYING
@@ -68,6 +75,8 @@
   warning:
     en: A VPN moves trust from your internet provider to the VPN company, which can see where your traffic goes. It does not make you anonymous on its own.
     fr: Un RPV déplace la confiance de votre fournisseur Internet vers l’entreprise du RPV, qui peut voir où va votre trafic. Il ne vous rend pas anonyme à lui seul.
+  platforms: [windows, macos, linux, android, ios]
+  last_activity: 2026-09-14
   url: https://mullvad.net/
   source:
     - https://github.com/mullvad/mullvadvpn-app/blob/main/LICENSE.md
@@ -89,6 +98,9 @@
   audit:
     en: Its encryption protocols have published formal analyses. We found no public audit that covers the whole Signal system (apps, server and infrastructure) at once.
     fr: Ses protocoles de chiffrement ont fait l’objet d’analyses formelles publiées. Nous n’avons trouvé aucun audit public qui couvre tout le système Signal (applications, serveur et infrastructure) à la fois.
+  platforms: [windows, macos, linux, android, ios]
+  replaces: ["WhatsApp", "Facebook Messenger"]
+  last_activity: 2026-11-11
   url: https://signal.org/
   url_fr: https://signal.org/fr/
   source:
@@ -117,6 +129,8 @@
   warning:
     en: If you forget the password, the data cannot be recovered. Keep a backup.
     fr: Si vous oubliez le mot de passe, les données ne peuvent pas être récupérées. Gardez une copie de sauvegarde.
+  platforms: [windows, macos, linux]
+  last_activity: 2026-11-02
   url: https://veracrypt.io/
   source:
     - https://veracrypt.io/en/VeraCrypt%20License.html
@@ -141,6 +155,7 @@
   warning:
     en: Do not upload private files. Scan reports are shared with the VirusTotal community and the contents of submitted files may be shared with paying customers. Searching by a file’s hash is safer than uploading it.
     fr: Ne téléversez pas de fichiers privés. Les rapports d’analyse sont partagés avec la communauté VirusTotal et le contenu des fichiers soumis peut être partagé avec des clients payants. Chercher l’empreinte (hachage) d’un fichier est plus sûr que de le téléverser.
+  platforms: [web]
   url: https://www.virustotal.com/
   source:
     - https://docs.virustotal.com/docs/how-it-works
@@ -205,6 +220,9 @@
   audit:
     en: Not applicable (official source).
     fr: Sans objet (source officielle).
+  region:
+    en: Canada
+    fr: Canada
   url: https://www.cyber.gc.ca/en/individuals
   url_fr: https://www.cyber.gc.ca/fr/grand-public
   source:
@@ -227,6 +245,9 @@
   audit:
     en: Not applicable (official source).
     fr: Sans objet (source officielle).
+  region:
+    en: Canada
+    fr: Canada
   url: https://www.getcybersafe.gc.ca/en
   url_fr: https://www.pensezcybersecurite.gc.ca/fr
   source:
@@ -236,7 +257,7 @@
   last_verified: 2026-11-17
 
 - id: opc
-  category: rights-canada
+  category: rights
   name: Office of the Privacy Commissioner of Canada
   purpose:
     en: Oversees Canada’s federal privacy laws (the Privacy Act and PIPEDA) and takes complaints from individuals about how organizations handle their personal information.
@@ -249,6 +270,9 @@
   audit:
     en: Not applicable (official source).
     fr: Sans objet (source officielle).
+  region:
+    en: Canada
+    fr: Canada
   url: https://www.priv.gc.ca/en/for-individuals/
   url_fr: https://www.priv.gc.ca/fr/pour-les-individus/
   source:
@@ -274,6 +298,9 @@
   warning:
     en: It runs as administrator from PowerShell with a command that downloads a script from the internet and runs it at once. Read the script first, create a restore point and a backup, and only change what you understand. Vestige never runs it.
     fr: Il s’exécute en administrateur depuis PowerShell, avec une commande qui télécharge un script d’Internet et l’exécute aussitôt. Lisez d’abord le script, créez un point de restauration et une sauvegarde, et ne changez que ce que vous comprenez. Vestige ne l’exécute jamais.
+  changes_device: true
+  platforms: [windows]
+  last_activity: 2026-11-13
   url: https://github.com/ChrisTitusTech/winutil
   source:
     - https://github.com/ChrisTitusTech/winutil
@@ -302,6 +329,9 @@
   audit:
     en: No public independent audit report found on the official pages read.
     fr: Aucun rapport d’audit indépendant public trouvé sur les pages officielles lues.
+  platforms: [windows, macos, linux, android, ios]
+  replaces: ["Google Chrome", "Microsoft Edge"]
+  last_activity: 2026-11-17
   url: https://www.firefox.com/en-US/
   source:
     - https://www.mozilla.org/en-US/foundation/licensing/
@@ -327,6 +357,7 @@
   warning:
     en: With Safe Browsing’s Enhanced protection, Chrome sends the address of each site you visit and a small sample of page content to Google; Standard protection sends full addresses only when a site does something suspicious.
     fr: Avec la protection renforcée de la navigation sécurisée, Chrome envoie à Google l’adresse de chaque site visité et un petit extrait du contenu de la page; la protection standard n’envoie l’adresse complète que si un site fait quelque chose de suspect.
+  platforms: [windows, macos, linux, android, ios]
   url: https://support.google.com/chrome/answer/10468685?hl=en
   source:
     - https://support.google.com/chrome/answer/10468685?hl=en
@@ -349,6 +380,9 @@
   audit:
     en: Not applicable (official source).
     fr: Sans objet (source officielle).
+  region:
+    en: Canada
+    fr: Canada
   url: https://www.cyber.gc.ca/en/guidance/using-your-mobile-device-securely-itsap00001
   url_fr: https://www.cyber.gc.ca/fr/orientation/utiliser-son-dispositif-mobile-en-toute-securite-itsap00001
   source:
@@ -370,6 +404,7 @@
   audit:
     en: Not applicable (official guide).
     fr: Sans objet (guide officiel).
+  platforms: [ios]
   url: https://support.apple.com/en-ca/105121
   url_fr: https://support.apple.com/fr-ca/105121
   source:
@@ -395,7 +430,1412 @@
   warning:
     en: Family Link can show your child’s location. iPhones, iPads and computers other than Chromebooks can’t be supervised with it, and it may not be available in every country.
     fr: Family Link peut afficher la position de votre enfant. Il ne permet pas de superviser les iPhone, les iPad ni les ordinateurs autres que les Chromebooks, et il n’est peut-être pas offert dans tous les pays.
+  platforms: [android]
   url: https://support.google.com/families/answer/7101025?hl=en
   source:
     - https://support.google.com/families/answer/7101025?hl=en
   last_verified: 2026-11-21
+
+# ---------------------------------------------------------------------------------------------
+# DRAFTS for the owner's review (2026-12-11): the open-source catalogue and the privacy rights of
+# several regions. Each was checked on its official site and its public repository (licence,
+# latest release, archived or not) on 2026-12-11; audits were not looked up yet. Shown only in
+# development builds and throwaway folders, marked "Draft". Delete `draft: true` to publish.
+# ---------------------------------------------------------------------------------------------
+
+- id: proton-pass
+  draft: true
+  category: accounts
+  name: "Proton Pass"
+  purpose:
+    en: "Password manager with end-to-end encryption and email aliases that hide your real address."
+    fr: "Gestionnaire de mots de passe chiffré de bout en bout, avec des alias de courriel qui cachent votre vraie adresse."
+  licence: "GPL-3.0 (apps)"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Proton. Release 1.43.0 (Android) on 2026-11-27 (read on 2026-12-11)."
+    fr: "Maintenu par Proton. Version 1.43.0 (Android) parue le 2026-11-27 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux, android, ios, web]
+  replaces: ["LastPass", "1Password"]
+  last_activity: 2026-11-27
+  url: https://proton.me/pass
+  source:
+    - https://github.com/protonpass/android-pass
+    - https://github.com/protonpass/android-pass/blob/HEAD/LICENSE
+    - https://github.com/protonpass/android-pass/releases
+  last_verified: 2026-12-11
+
+- id: keepassdx
+  draft: true
+  category: accounts
+  name: "KeePassDX"
+  purpose:
+    en: "Password manager for Android that opens KeePass files, with no account and no cloud."
+    fr: "Gestionnaire de mots de passe pour Android qui ouvre les fichiers KeePass, sans compte ni nuage."
+  licence: "GPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Kunzisoft. Release “Glossy Glide” on 2026-12-06 (read on 2026-12-11)."
+    fr: "Maintenu par Kunzisoft. Version “Glossy Glide” parue le 2026-12-06 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [android]
+  replaces: ["LastPass"]
+  last_activity: 2026-12-06
+  url: https://www.keepassdx.com/
+  source:
+    - https://github.com/Kunzisoft/KeePassDX
+    - https://github.com/Kunzisoft/KeePassDX/blob/HEAD/LICENSE
+    - https://github.com/Kunzisoft/KeePassDX/releases
+  last_verified: 2026-12-11
+
+- id: aegis
+  draft: true
+  category: accounts
+  name: "Aegis Authenticator"
+  purpose:
+    en: "Two-step verification codes on Android, kept in an encrypted vault you can back up."
+    fr: "Codes de vérification en deux étapes sur Android, gardés dans un coffre chiffré que vous pouvez sauvegarder."
+  licence: "GPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Beem Development. Release 3.4.3 on 2026-09-06 (read on 2026-12-11)."
+    fr: "Maintenu par Beem Development. Version 3.4.3 parue le 2026-09-06 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [android]
+  replaces: ["Google Authenticator", "Authy"]
+  last_activity: 2026-09-06
+  url: https://getaegis.app/
+  source:
+    - https://github.com/beemdevelopment/Aegis
+    - https://github.com/beemdevelopment/Aegis/blob/HEAD/LICENSE
+    - https://github.com/beemdevelopment/Aegis/releases
+  last_verified: 2026-12-11
+
+- id: mullvad-browser
+  draft: true
+  category: browser
+  name: "Mullvad Browser"
+  purpose:
+    en: "Browser made with the Tor Project that makes every user look alike, to resist tracking. It works without the Tor network."
+    fr: "Navigateur fait avec le Tor Project pour que tous les utilisateurs se ressemblent et résister au pistage. Il fonctionne sans le réseau Tor."
+  licence: "MPL-2.0 (based on Firefox)"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Mullvad and the Tor Project. Release 16.0.4 on 2026-12-08 (read on 2026-12-11)."
+    fr: "Maintenu par Mullvad et le Tor Project. Version 16.0.4 parue le 2026-12-08 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux]
+  replaces: ["Google Chrome", "Microsoft Edge"]
+  last_activity: 2026-12-08
+  url: https://mullvad.net/en/browser
+  source:
+    - https://github.com/mullvad/mullvad-browser
+    - https://github.com/mullvad/mullvad-browser/releases
+  last_verified: 2026-12-11
+
+- id: tor-browser
+  draft: true
+  category: browser
+  name: "Tor Browser"
+  purpose:
+    en: "Browser that sends your traffic through the Tor network, so sites do not see your IP address."
+    fr: "Navigateur qui fait passer votre trafic par le réseau Tor, pour que les sites ne voient pas votre adresse IP."
+  licence: "MPL-2.0 (based on Firefox); Tor under a BSD-style licence"
+  open_source: yes
+  maintenance:
+    en: "Maintained by the Tor Project. Release 16.0.4 on 2026-12-08 (read on 2026-12-11)."
+    fr: "Maintenu par le Tor Project. Version 16.0.4 parue le 2026-12-08 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "Some sites block Tor or ask for more checks. Tor hides where you connect from, not what you type into a site."
+    fr: "Certains sites bloquent Tor ou demandent plus de vérifications. Tor cache d’où vous vous connectez, pas ce que vous écrivez sur un site."
+  platforms: [windows, macos, linux, android]
+  replaces: ["Google Chrome"]
+  last_activity: 2026-12-08
+  url: https://www.torproject.org/
+  source:
+    - https://www.torproject.org/
+    - https://gitlab.torproject.org/tpo/applications/tor-browser-build/-/tags
+  last_verified: 2026-12-11
+
+- id: brave
+  draft: true
+  category: browser
+  name: "Brave"
+  purpose:
+    en: "Browser based on Chromium that blocks ads and trackers by default."
+    fr: "Navigateur basé sur Chromium qui bloque les publicités et les traqueurs par défaut."
+  licence: "MPL-2.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Brave Software. Release 1.103.34 on 2026-12-11 (read on 2026-12-11)."
+    fr: "Maintenu par Brave Software. Version 1.103.34 parue le 2026-12-11 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "It includes optional services (rewards, crypto wallet, AI assistant, VPN). Turn off the ones you do not use."
+    fr: "Il inclut des services facultatifs (récompenses, portefeuille de cryptomonnaie, assistant IA, RPV). Désactivez ceux que vous n’utilisez pas."
+  platforms: [windows, macos, linux, android, ios]
+  replaces: ["Google Chrome"]
+  last_activity: 2026-12-11
+  url: https://brave.com/
+  source:
+    - https://github.com/brave/brave-browser
+    - https://github.com/brave/brave-browser/blob/HEAD/LICENSE
+    - https://github.com/brave/brave-browser/releases
+  last_verified: 2026-12-11
+
+- id: ublock-origin
+  draft: true
+  category: browser
+  name: "uBlock Origin"
+  purpose:
+    en: "Browser extension that blocks ads, trackers and harmful sites. Full version in Firefox; Chrome offers only uBlock Origin Lite."
+    fr: "Extension de navigateur qui bloque les publicités, les traqueurs et les sites nuisibles. Version complète dans Firefox; Chrome n’offre que uBlock Origin Lite."
+  licence: "GPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Raymond Hill and contributors. Release 1.77.5b9 on 2026-12-08 (read on 2026-12-11)."
+    fr: "Maintenu par Raymond Hill et des contributeurs. Version 1.77.5b9 parue le 2026-12-08 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [web]
+  last_activity: 2026-12-08
+  url: https://github.com/gorhill/uBlock
+  source:
+    - https://github.com/gorhill/uBlock
+    - https://github.com/gorhill/uBlock/blob/HEAD/LICENSE.txt
+    - https://github.com/gorhill/uBlock/releases
+  last_verified: 2026-12-11
+
+- id: proton-mail
+  draft: true
+  category: messaging-email
+  name: "Proton Mail"
+  purpose:
+    en: "Email with end-to-end encryption between Proton users and encrypted storage of your mailbox."
+    fr: "Courriel chiffré de bout en bout entre utilisateurs de Proton, avec une boîte aux lettres stockée chiffrée."
+  licence: "GPL-3.0 (apps)"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Proton. Its web apps changed on 2026-12-11 (read on 2026-12-11)."
+    fr: "Maintenu par Proton. Ses applications Web ont changé le 2026-12-11 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux, android, ios, web]
+  replaces: ["Gmail", "Outlook.com"]
+  last_activity: 2026-12-11
+  url: https://proton.me/mail
+  source:
+    - https://github.com/ProtonMail/WebClients
+    - https://github.com/ProtonMail/WebClients/blob/HEAD/LICENSE
+  last_verified: 2026-12-11
+
+- id: tuta
+  draft: true
+  category: messaging-email
+  name: "Tuta"
+  purpose:
+    en: "Encrypted email and calendar; subjects and contacts are encrypted too."
+    fr: "Courriel et calendrier chiffrés; les objets et les contacts le sont aussi."
+  licence: "GPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Tutao. Release 376.261210.1 on 2026-12-11 (read on 2026-12-11)."
+    fr: "Maintenu par Tutao. Version 376.261210.1 parue le 2026-12-11 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux, android, ios, web]
+  replaces: ["Gmail", "Outlook.com"]
+  last_activity: 2026-12-11
+  url: https://tuta.com/
+  source:
+    - https://github.com/tutao/tutanota
+    - https://github.com/tutao/tutanota/blob/HEAD/LICENSE.txt
+    - https://github.com/tutao/tutanota/releases
+  last_verified: 2026-12-11
+
+- id: thunderbird
+  draft: true
+  category: messaging-email
+  name: "Thunderbird"
+  purpose:
+    en: "Email, calendar and contacts app that works with any email account."
+    fr: "Application de courriel, de calendrier et de contacts qui fonctionne avec tout compte de courriel."
+  licence: "MPL-2.0 (desktop); Apache-2.0 (Android)"
+  open_source: yes
+  maintenance:
+    en: "Maintained by MZLA Technologies, part of Mozilla. Release 27.0b2 (Android, beta) on 2026-12-07 (read on 2026-12-11)."
+    fr: "Maintenu par MZLA Technologies, qui fait partie de Mozilla. Version 27.0b2 (Android, beta) parue le 2026-12-07 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux, android]
+  replaces: ["Microsoft Outlook"]
+  last_activity: 2026-12-07
+  url: https://www.thunderbird.net/
+  source:
+    - https://github.com/thunderbird/thunderbird-android
+    - https://github.com/thunderbird/thunderbird-android/blob/HEAD/LICENSE
+    - https://github.com/thunderbird/thunderbird-android/releases
+  last_verified: 2026-12-11
+
+- id: element
+  draft: true
+  category: messaging-email
+  name: "Element"
+  purpose:
+    en: "Chat and calls on the open Matrix network, with end-to-end encryption."
+    fr: "Clavardage et appels sur le réseau ouvert Matrix, chiffrés de bout en bout."
+  licence: "AGPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Element. Release 1.12.37-rc.1 on 2026-12-08 (read on 2026-12-11)."
+    fr: "Maintenu par Element. Version 1.12.37-rc.1 parue le 2026-12-08 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux, android, ios, web]
+  replaces: ["Slack", "Discord"]
+  last_activity: 2026-12-08
+  url: https://element.io/
+  source:
+    - https://github.com/element-hq/element-web
+    - https://github.com/element-hq/element-web/blob/HEAD/LICENSE-AGPL-3.0
+    - https://github.com/element-hq/element-web/releases
+  last_verified: 2026-12-11
+
+- id: nextcloud
+  draft: true
+  category: cloud-files
+  name: "Nextcloud"
+  purpose:
+    en: "Files, calendar and contacts on a server you run or choose, with apps for computers and phones."
+    fr: "Fichiers, calendrier et contacts sur un serveur que vous gérez ou choisissez, avec des applications pour ordinateur et téléphone."
+  licence: "AGPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Nextcloud GmbH and contributors. Release 35.0.4 on 2026-12-10 (read on 2026-12-11)."
+    fr: "Maintenu par Nextcloud GmbH et des contributeurs. Version 35.0.4 parue le 2026-12-10 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "Someone has to run and update the server. If you host it yourself, keep backups."
+    fr: "Quelqu’un doit gérer et mettre à jour le serveur. Si vous l’hébergez vous-même, gardez des sauvegardes."
+  platforms: [windows, macos, linux, android, ios, web]
+  replaces: ["Google Drive", "Dropbox"]
+  last_activity: 2026-12-10
+  url: https://nextcloud.com/
+  source:
+    - https://github.com/nextcloud/server
+    - https://github.com/nextcloud/server/blob/HEAD/COPYING
+    - https://github.com/nextcloud/server/releases
+  last_verified: 2026-12-11
+
+- id: syncthing
+  draft: true
+  category: cloud-files
+  name: "Syncthing"
+  purpose:
+    en: "Keeps folders in sync between your own computers, directly, with no cloud account."
+    fr: "Synchronise des dossiers entre vos propres ordinateurs, directement, sans compte infonuagique."
+  licence: "MPL-2.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by the Syncthing Foundation. Release 2.2.0 on 2026-12-08 (read on 2026-12-11)."
+    fr: "Maintenu par la Syncthing Foundation. Version 2.2.0 parue le 2026-12-08 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux]
+  replaces: ["Dropbox"]
+  last_activity: 2026-12-08
+  url: https://syncthing.net/
+  source:
+    - https://github.com/syncthing/syncthing
+    - https://github.com/syncthing/syncthing/blob/HEAD/LICENSE
+    - https://github.com/syncthing/syncthing/releases
+  last_verified: 2026-12-11
+
+- id: cryptomator
+  draft: true
+  category: cloud-files
+  name: "Cryptomator"
+  purpose:
+    en: "Encrypts your files before they go to any cloud storage you already use."
+    fr: "Chiffre vos fichiers avant qu’ils aillent dans le stockage infonuagique que vous utilisez déjà."
+  licence: "GPL-3.0 (desktop)"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Skymatic. Release 1.20.0-beta3 on 2026-12-09 (read on 2026-12-11)."
+    fr: "Maintenu par Skymatic. Version 1.20.0-beta3 parue le 2026-12-09 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux, android, ios]
+  replaces: ["Boxcryptor"]
+  last_activity: 2026-12-09
+  url: https://cryptomator.org/
+  source:
+    - https://github.com/cryptomator/cryptomator
+    - https://github.com/cryptomator/cryptomator/blob/HEAD/LICENSE.txt
+    - https://github.com/cryptomator/cryptomator/releases
+  last_verified: 2026-12-11
+
+- id: immich
+  draft: true
+  category: cloud-files
+  name: "Immich"
+  purpose:
+    en: "Photo and video backup on a server you run, with phone apps that upload your pictures."
+    fr: "Sauvegarde de photos et de vidéos sur un serveur que vous gérez, avec des applications mobiles qui envoient vos images."
+  licence: "AGPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by FUTO and contributors. Release 4.0.0-rc.1 on 2026-12-07 (read on 2026-12-11)."
+    fr: "Maintenu par FUTO et des contributeurs. Version 4.0.0-rc.1 parue le 2026-12-07 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "You run the server yourself. Keep another backup of your photos."
+    fr: "Vous gérez le serveur vous-même. Gardez une autre sauvegarde de vos photos."
+  platforms: [android, ios, web]
+  replaces: ["Google Photos", "iCloud Photos"]
+  last_activity: 2026-12-07
+  url: https://immich.app/
+  source:
+    - https://github.com/immich-app/immich
+    - https://github.com/immich-app/immich/blob/HEAD/LICENSE
+    - https://github.com/immich-app/immich/releases
+  last_verified: 2026-12-11
+
+- id: ente
+  draft: true
+  category: cloud-files
+  name: "Ente"
+  purpose:
+    en: "End-to-end encrypted photo backup (Ente Photos) and two-step verification codes (Ente Auth)."
+    fr: "Sauvegarde de photos chiffrée de bout en bout (Ente Photos) et codes de vérification en deux étapes (Ente Auth)."
+  licence: "AGPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Ente Technologies. Its repository changed on 2026-12-11 (read on 2026-12-11)."
+    fr: "Maintenu par Ente Technologies. Son dépôt a changé le 2026-12-11 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux, android, ios, web]
+  replaces: ["Google Photos", "Google Authenticator"]
+  last_activity: 2026-12-11
+  url: https://ente.com/
+  source:
+    - https://github.com/ente-io/ente
+    - https://github.com/ente-io/ente/blob/HEAD/LICENSE
+    - https://github.com/ente-io/ente/releases
+  last_verified: 2026-12-11
+
+- id: localsend
+  draft: true
+  category: cloud-files
+  name: "LocalSend"
+  purpose:
+    en: "Sends files between nearby devices over your own Wi-Fi, with no account and no internet."
+    fr: "Envoie des fichiers entre appareils proches par votre propre Wi-Fi, sans compte ni Internet."
+  licence: "Apache-2.0"
+  open_source: yes
+  maintenance:
+    en: "Community project. Release 1.19.0 on 2026-11-24 (read on 2026-12-11)."
+    fr: "Projet communautaire. Version 1.19.0 parue le 2026-11-24 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux, android, ios]
+  replaces: ["AirDrop"]
+  last_activity: 2026-11-24
+  url: https://localsend.org/
+  source:
+    - https://github.com/localsend/localsend
+    - https://github.com/localsend/localsend/blob/HEAD/LICENSE
+    - https://github.com/localsend/localsend/releases
+  last_verified: 2026-12-11
+
+- id: libreoffice
+  draft: true
+  category: office-creative
+  name: "LibreOffice"
+  purpose:
+    en: "Office suite: documents, spreadsheets, presentations. Opens and saves Microsoft Office files."
+    fr: "Suite bureautique : documents, tableurs, présentations. Ouvre et enregistre les fichiers Microsoft Office."
+  licence: "MPL-2.0 (see the licence page)"
+  open_source: yes
+  maintenance:
+    en: "Maintained by The Document Foundation and contributors. Release 27.2.0 beta 1 on 2026-12-10 (read on 2026-12-11)."
+    fr: "Maintenu par The Document Foundation et des contributeurs. Version 27.2.0 beta 1 parue le 2026-12-10 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux]
+  replaces: ["Microsoft Office"]
+  last_activity: 2026-12-10
+  url: https://www.libreoffice.org/
+  source:
+    - https://www.libreoffice.org/about-us/licenses/
+    - https://github.com/LibreOffice/core
+  last_verified: 2026-12-11
+
+- id: onlyoffice
+  draft: true
+  category: office-creative
+  name: "ONLYOFFICE Desktop Editors"
+  purpose:
+    en: "Office suite with a layout close to Microsoft Office."
+    fr: "Suite bureautique à la présentation proche de Microsoft Office."
+  licence: "AGPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Ascensio System. Release 10.0.0 on 2026-10-22 (read on 2026-12-11)."
+    fr: "Maintenu par Ascensio System. Version 10.0.0 parue le 2026-10-22 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux]
+  replaces: ["Microsoft Office"]
+  last_activity: 2026-10-22
+  url: https://www.onlyoffice.com/
+  source:
+    - https://github.com/ONLYOFFICE/DesktopEditors
+    - https://github.com/ONLYOFFICE/DesktopEditors/blob/HEAD/LICENSE
+    - https://github.com/ONLYOFFICE/DesktopEditors/releases
+  last_verified: 2026-12-11
+
+- id: joplin
+  draft: true
+  category: office-creative
+  name: "Joplin"
+  purpose:
+    en: "Notes and to-do lists, with optional end-to-end encrypted sync."
+    fr: "Notes et listes de tâches, avec une synchronisation facultative chiffrée de bout en bout."
+  licence: "AGPL-3.0-or-later"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Laurent Cozic and contributors. Release 3.8.5 on 2026-11-27 (read on 2026-12-11)."
+    fr: "Maintenu par Laurent Cozic et des contributeurs. Version 3.8.5 parue le 2026-11-27 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux, android, ios]
+  replaces: ["Evernote", "Microsoft OneNote"]
+  last_activity: 2026-11-27
+  url: https://joplinapp.org/
+  source:
+    - https://github.com/laurent22/joplin
+    - https://github.com/laurent22/joplin/blob/HEAD/LICENSE
+    - https://github.com/laurent22/joplin/releases
+  last_verified: 2026-12-11
+
+- id: gimp
+  draft: true
+  category: office-creative
+  name: "GIMP"
+  purpose:
+    en: "Photo editing and image creation."
+    fr: "Retouche de photos et création d’images."
+  licence: "GPL-3.0-or-later"
+  open_source: yes
+  maintenance:
+    en: "Maintained by the GIMP team. Release 3.2.8 on 2026-11-02 (read on 2026-12-11)."
+    fr: "Maintenu par l’équipe de GIMP. Version 3.2.8 parue le 2026-11-02 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux]
+  replaces: ["Adobe Photoshop"]
+  last_activity: 2026-11-02
+  url: https://www.gimp.org/
+  source:
+    - https://github.com/GNOME/gimp
+    - https://gitlab.gnome.org/GNOME/gimp
+  last_verified: 2026-12-11
+
+- id: inkscape
+  draft: true
+  category: office-creative
+  name: "Inkscape"
+  purpose:
+    en: "Vector drawing for logos, illustrations and diagrams."
+    fr: "Dessin vectoriel pour logos, illustrations et diagrammes."
+  licence: "GPL-2.0-or-later"
+  open_source: yes
+  maintenance:
+    en: "Maintained by the Inkscape project. Version 1.4.4 was tagged on 2026-05-05; 1.5 is in alpha (read on 2026-12-11)."
+    fr: "Maintenu par le projet Inkscape. La version 1.4.4 a été marquée le 2026-05-05; la 1.5 est en alpha (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux]
+  replaces: ["Adobe Illustrator"]
+  last_activity: 2026-11-26
+  url: https://inkscape.org/
+  source:
+    - https://gitlab.com/inkscape/inkscape
+    - https://gitlab.com/inkscape/inkscape/-/tags
+  last_verified: 2026-12-11
+
+- id: krita
+  draft: true
+  category: office-creative
+  name: "Krita"
+  purpose:
+    en: "Digital painting and drawing."
+    fr: "Peinture et dessin numériques."
+  licence: "GPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by the Krita Foundation and KDE. Release 6.0.5 (hotfix 1) on 2026-11-25 (read on 2026-12-11)."
+    fr: "Maintenu par la Krita Foundation et KDE. Version 6.0.5 (correctif 1) parue le 2026-11-25 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux, android]
+  replaces: ["Adobe Photoshop", "Clip Studio Paint"]
+  last_activity: 2026-11-25
+  url: https://krita.org/
+  source:
+    - https://github.com/KDE/krita
+    - https://invent.kde.org/graphics/krita
+  last_verified: 2026-12-11
+
+- id: blender
+  draft: true
+  category: office-creative
+  name: "Blender"
+  purpose:
+    en: "3D modelling, animation, rendering and video editing."
+    fr: "Modélisation 3D, animation, rendu et montage vidéo."
+  licence: "GPL (see COPYING)"
+  open_source: yes
+  maintenance:
+    en: "Maintained by the Blender Foundation. Release 5.3.1 on 2026-12-07 (read on 2026-12-11)."
+    fr: "Maintenu par la Blender Foundation. Version 5.3.1 parue le 2026-12-07 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux]
+  replaces: ["Autodesk Maya", "Autodesk 3ds Max"]
+  last_activity: 2026-12-07
+  url: https://www.blender.org/
+  source:
+    - https://github.com/blender/blender
+    - https://github.com/blender/blender/blob/HEAD/COPYING
+  last_verified: 2026-12-11
+
+- id: kdenlive
+  draft: true
+  category: office-creative
+  name: "Kdenlive"
+  purpose:
+    en: "Video editing with many tracks and effects."
+    fr: "Montage vidéo avec de nombreuses pistes et effets."
+  licence: "GPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by KDE. Release 26.12.0 on 2026-12-10 (read on 2026-12-11)."
+    fr: "Maintenu par KDE. Version 26.12.0 parue le 2026-12-10 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux]
+  replaces: ["Adobe Premiere Pro"]
+  last_activity: 2026-12-10
+  url: https://kdenlive.org/
+  source:
+    - https://github.com/KDE/kdenlive
+    - https://invent.kde.org/multimedia/kdenlive
+  last_verified: 2026-12-11
+
+- id: audacity
+  draft: true
+  category: office-creative
+  name: "Audacity"
+  purpose:
+    en: "Records and edits sound."
+    fr: "Enregistre et modifie du son."
+  licence: "GPL-3.0 (some files GPL-2.0-or-later)"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Muse Group and contributors. Release 4.0.2 on 2026-11-02 (read on 2026-12-11)."
+    fr: "Maintenu par Muse Group et des contributeurs. Version 4.0.2 parue le 2026-11-02 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux]
+  replaces: ["Adobe Audition"]
+  last_activity: 2026-11-02
+  url: https://www.audacityteam.org/
+  source:
+    - https://github.com/audacity/audacity
+    - https://github.com/audacity/audacity/blob/HEAD/LICENSE.txt
+    - https://github.com/audacity/audacity/releases
+  last_verified: 2026-12-11
+
+- id: obs-studio
+  draft: true
+  category: office-creative
+  name: "OBS Studio"
+  purpose:
+    en: "Records your screen and streams video."
+    fr: "Enregistre votre écran et diffuse de la vidéo en direct."
+  licence: "GPL-2.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by the OBS Project. Release 33.1.0-beta1 on 2026-12-04 (read on 2026-12-11)."
+    fr: "Maintenu par le projet OBS. Version 33.1.0-beta1 parue le 2026-12-04 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux]
+  last_activity: 2026-12-04
+  url: https://obsproject.com/
+  source:
+    - https://github.com/obsproject/obs-studio
+    - https://github.com/obsproject/obs-studio/blob/HEAD/COPYING
+    - https://github.com/obsproject/obs-studio/releases
+  last_verified: 2026-12-11
+
+- id: vlc
+  draft: true
+  category: music-media
+  name: "VLC media player"
+  purpose:
+    en: "Plays almost any video or music file, and discs."
+    fr: "Lit presque tous les fichiers vidéo ou audio, et les disques."
+  licence: "GPL-2.0 (player); LGPL-2.1 (engine)"
+  open_source: yes
+  maintenance:
+    en: "Maintained by VideoLAN. Release 3.0.24 on 2026-09-22 (read on 2026-12-11)."
+    fr: "Maintenu par VideoLAN. Version 3.0.24 parue le 2026-09-22 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux, android, ios]
+  replaces: ["Windows Media Player"]
+  last_activity: 2026-09-22
+  url: https://www.videolan.org/vlc/
+  source:
+    - https://github.com/videolan/vlc
+    - https://github.com/videolan/vlc/blob/HEAD/COPYING
+    - https://code.videolan.org/videolan/vlc
+  last_verified: 2026-12-11
+
+- id: mpv
+  draft: true
+  category: music-media
+  name: "mpv"
+  purpose:
+    en: "Light video player driven by the keyboard."
+    fr: "Lecteur vidéo léger, piloté au clavier."
+  licence: "GPL-2.0-or-later (LGPL build available)"
+  open_source: yes
+  maintenance:
+    en: "Community project. Release 0.42.0 on 2026-11-17 (read on 2026-12-11)."
+    fr: "Projet communautaire. Version 0.42.0 parue le 2026-11-17 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux]
+  last_activity: 2026-11-17
+  url: https://mpv.io/
+  source:
+    - https://github.com/mpv-player/mpv
+    - https://github.com/mpv-player/mpv/blob/HEAD/Copyright
+    - https://github.com/mpv-player/mpv/releases
+  last_verified: 2026-12-11
+
+- id: jellyfin
+  draft: true
+  category: music-media
+  name: "Jellyfin"
+  purpose:
+    en: "Your own media server: films, series and music from your computer to your TV and phone."
+    fr: "Votre propre serveur multimédia : films, séries et musique de votre ordinateur vers votre télé et votre téléphone."
+  licence: "GPL-2.0"
+  open_source: yes
+  maintenance:
+    en: "Community project. Latest server release seen on 2026-10-26 (read on 2026-12-11)."
+    fr: "Projet communautaire. Dernière version du serveur vue le 2026-10-26 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux, android, ios, tv, web]
+  replaces: ["Plex"]
+  last_activity: 2026-10-26
+  url: https://jellyfin.org/
+  source:
+    - https://github.com/jellyfin/jellyfin
+    - https://github.com/jellyfin/jellyfin/blob/HEAD/LICENSE
+    - https://github.com/jellyfin/jellyfin/releases
+  last_verified: 2026-12-11
+
+- id: navidrome
+  draft: true
+  category: music-media
+  name: "Navidrome"
+  purpose:
+    en: "Music server for your own collection, playable from many apps."
+    fr: "Serveur de musique pour votre propre collection, à écouter depuis de nombreuses applications."
+  licence: "GPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Community project. Release 0.65.0 on 2026-12-06 (read on 2026-12-11)."
+    fr: "Projet communautaire. Version 0.65.0 parue le 2026-12-06 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux, web]
+  replaces: ["Spotify"]
+  last_activity: 2026-12-06
+  url: https://www.navidrome.org/
+  source:
+    - https://github.com/navidrome/navidrome
+    - https://github.com/navidrome/navidrome/blob/HEAD/LICENSE
+    - https://github.com/navidrome/navidrome/releases
+  last_verified: 2026-12-11
+
+- id: newpipe
+  draft: true
+  category: music-media
+  name: "NewPipe"
+  purpose:
+    en: "Watches YouTube on Android without a Google account and without Google Play Services."
+    fr: "Regarde YouTube sur Android sans compte Google ni services Google Play."
+  licence: "GPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Community project. Release 0.29.3 on 2026-11-14 (read on 2026-12-11)."
+    fr: "Projet communautaire. Version 0.29.3 parue le 2026-11-14 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "Unofficial YouTube client: it can stop working when YouTube changes, and using it may go against YouTube’s terms."
+    fr: "Client YouTube non officiel : il peut cesser de fonctionner quand YouTube change, et l’utiliser peut aller contre les conditions de YouTube."
+  platforms: [android]
+  replaces: ["YouTube app"]
+  last_activity: 2026-11-14
+  url: https://newpipe.net/
+  source:
+    - https://github.com/TeamNewPipe/NewPipe
+    - https://github.com/TeamNewPipe/NewPipe/blob/HEAD/LICENSE
+    - https://github.com/TeamNewPipe/NewPipe/releases
+  last_verified: 2026-12-11
+
+- id: freetube
+  draft: true
+  category: music-media
+  name: "FreeTube"
+  purpose:
+    en: "Watches YouTube on a computer without a Google account; subscriptions stay on your computer."
+    fr: "Regarde YouTube sur ordinateur sans compte Google; les abonnements restent sur votre ordinateur."
+  licence: "AGPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Community project. Release 0.26.1 beta on 2026-12-11 (read on 2026-12-11)."
+    fr: "Projet communautaire. Version 0.26.1 beta parue le 2026-12-11 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "Unofficial YouTube client: it can stop working when YouTube changes, and using it may go against YouTube’s terms."
+    fr: "Client YouTube non officiel : il peut cesser de fonctionner quand YouTube change, et l’utiliser peut aller contre les conditions de YouTube."
+  platforms: [windows, macos, linux]
+  replaces: ["YouTube website"]
+  last_activity: 2026-12-11
+  url: https://freetubeapp.io/
+  source:
+    - https://github.com/FreeTubeApp/FreeTube
+    - https://github.com/FreeTubeApp/FreeTube/blob/HEAD/LICENSE
+    - https://github.com/FreeTubeApp/FreeTube/releases
+  last_verified: 2026-12-11
+
+- id: grapheneos
+  draft: true
+  category: phone-family
+  name: "GrapheneOS"
+  purpose:
+    en: "Hardened Android system, without Google apps unless you add them, for supported Google Pixel phones."
+    fr: "Système Android renforcé, sans applications Google sauf si vous les ajoutez, pour les téléphones Google Pixel pris en charge."
+  licence: "MIT (its own code); Android Open Source Project parts under their own licences"
+  open_source: yes
+  maintenance:
+    en: "Maintained by the GrapheneOS Foundation. New builds every few days; latest seen 2026121000 on 2026-12-11."
+    fr: "Maintenu par la GrapheneOS Foundation. Nouvelles versions à quelques jours d’intervalle; dernière vue 2026121000 le 2026-12-11."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "Installing it erases the phone. Follow only the official install guide."
+    fr: "L’installer efface le téléphone. Suivez seulement le guide d’installation officiel."
+  changes_device: true
+  platforms: [android]
+  replaces: ["stock Android"]
+  last_activity: 2026-12-11
+  url: https://grapheneos.org/
+  source:
+    - https://grapheneos.org/install/
+    - https://github.com/GrapheneOS/platform_manifest
+    - https://github.com/GrapheneOS/grapheneos.org/blob/HEAD/LICENSE
+  last_verified: 2026-12-11
+
+- id: f-droid
+  draft: true
+  category: phone-family
+  name: "F-Droid"
+  purpose:
+    en: "App store for Android with only free and open-source apps, built from their source code."
+    fr: "Magasin d’applications Android avec seulement des applications libres, compilées à partir de leur code source."
+  licence: "GPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by the F-Droid community. Client 2.0.3 tagged on 2026-10-29 (read on 2026-12-11)."
+    fr: "Maintenu par la communauté F-Droid. Client 2.0.3 marqué le 2026-10-29 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [android]
+  replaces: ["Google Play Store"]
+  last_activity: 2026-10-29
+  url: https://f-droid.org/
+  source:
+    - https://gitlab.com/fdroid/fdroidclient
+    - https://gitlab.com/fdroid/fdroidclient/-/tags
+  last_verified: 2026-12-11
+
+- id: organic-maps
+  draft: true
+  category: phone-family
+  name: "Organic Maps"
+  purpose:
+    en: "Offline maps and navigation with no ads and no tracking."
+    fr: "Cartes et navigation hors ligne, sans publicité ni pistage."
+  licence: "Apache-2.0"
+  open_source: yes
+  maintenance:
+    en: "Community project. Release 2026.12.02 on 2026-12-02 (read on 2026-12-11)."
+    fr: "Projet communautaire. Version 2026.12.02 parue le 2026-12-02 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [android, ios]
+  replaces: ["Google Maps"]
+  last_activity: 2026-12-02
+  url: https://organicmaps.app/
+  source:
+    - https://github.com/organicmaps/organicmaps
+    - https://github.com/organicmaps/organicmaps/blob/HEAD/LICENSE
+    - https://github.com/organicmaps/organicmaps/releases
+  last_verified: 2026-12-11
+
+- id: obtainium
+  draft: true
+  category: phone-family
+  name: "Obtainium"
+  purpose:
+    en: "Installs and updates Android apps straight from where their developers publish them."
+    fr: "Installe et met à jour des applications Android directement depuis l’endroit où leurs développeurs les publient."
+  licence: "GPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Imran Remtulla. Release 1.7.5 on 2026-11-23 (read on 2026-12-11)."
+    fr: "Maintenu par Imran Remtulla. Version 1.7.5 parue le 2026-11-23 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "You decide which sources to trust. Add only the official page of each app."
+    fr: "C’est vous qui choisissez les sources de confiance. N’ajoutez que la page officielle de chaque application."
+  platforms: [android]
+  replaces: ["Google Play Store"]
+  last_activity: 2026-11-23
+  url: https://obtainium.imranr.dev/
+  source:
+    - https://github.com/ImranR98/Obtainium
+    - https://github.com/ImranR98/Obtainium/blob/HEAD/LICENSE.txt
+    - https://github.com/ImranR98/Obtainium/releases
+  last_verified: 2026-12-11
+
+- id: aurora-store
+  draft: true
+  category: phone-family
+  name: "Aurora Store"
+  purpose:
+    en: "Installs apps from Google Play without signing in to a Google account."
+    fr: "Installe des applications de Google Play sans vous connecter à un compte Google."
+  licence: "GPL-3.0-or-later"
+  open_source: yes
+  maintenance:
+    en: "Maintained by the AuroraOSS team. Release 4.8.5 on 2026-11-28 (read on 2026-12-11)."
+    fr: "Maintenu par l’équipe AuroraOSS. Version 4.8.5 parue le 2026-11-28 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "Google still sees which apps are downloaded, and using it may go against Google Play’s terms."
+    fr: "Google voit quand même quelles applications sont téléchargées, et l’utiliser peut aller contre les conditions de Google Play."
+  platforms: [android]
+  replaces: ["Google Play Store"]
+  last_activity: 2026-11-28
+  url: https://auroraoss.com/
+  source:
+    - https://gitlab.com/AuroraOSS/AuroraStore
+    - https://gitlab.com/AuroraOSS/AuroraStore/-/releases
+  last_verified: 2026-12-11
+
+- id: heliboard
+  draft: true
+  category: phone-family
+  name: "HeliBoard"
+  purpose:
+    en: "Android keyboard that works without internet access."
+    fr: "Clavier Android qui fonctionne sans accès à Internet."
+  licence: "GPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Community project. Release 4.3-beta2 on 2026-11-15 (read on 2026-12-11)."
+    fr: "Projet communautaire. Version 4.3-beta2 parue le 2026-11-15 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [android]
+  replaces: ["Gboard"]
+  last_activity: 2026-11-15
+  url: https://github.com/Helium314/HeliBoard
+  source:
+    - https://github.com/Helium314/HeliBoard
+    - https://github.com/Helium314/HeliBoard/blob/HEAD/LICENSE
+    - https://github.com/Helium314/HeliBoard/releases
+  last_verified: 2026-12-11
+
+- id: kodi
+  draft: true
+  category: tv
+  name: "Kodi"
+  purpose:
+    en: "Media centre for your TV: plays your own films, music and photos."
+    fr: "Centre multimédia pour votre télé : lit vos propres films, musique et photos."
+  licence: "GPL-2.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by the Kodi Foundation. Release 22.0 RC2 on 2026-11-10 (read on 2026-12-11)."
+    fr: "Maintenu par la Kodi Foundation. Version 22.0 RC2 parue le 2026-11-10 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "Kodi comes with no content. Install add-ons only from its official repository: other add-ons can carry malware."
+    fr: "Kodi ne vient avec aucun contenu. N’installez des extensions que depuis son dépôt officiel : les autres peuvent contenir des logiciels malveillants."
+  platforms: [windows, macos, linux, android, tv]
+  last_activity: 2026-11-10
+  url: https://kodi.tv/
+  source:
+    - https://github.com/xbmc/xbmc
+    - https://github.com/xbmc/xbmc/blob/HEAD/LICENSE.md
+    - https://github.com/xbmc/xbmc/releases
+  last_verified: 2026-12-11
+
+- id: proton-vpn
+  draft: true
+  category: network
+  name: "Proton VPN"
+  purpose:
+    en: "VPN that hides your IP address from the sites you visit; it has a free plan."
+    fr: "RPV qui cache votre adresse IP aux sites que vous visitez; il a une offre gratuite."
+  licence: "GPL-3.0 (apps)"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Proton. Release 5.22.3 (Android) on 2026-12-02 (read on 2026-12-11)."
+    fr: "Maintenu par Proton. Version 5.22.3 (Android) parue le 2026-12-02 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "A VPN moves trust from your internet provider to the VPN company, which can see where your traffic goes. It does not make you anonymous on its own."
+    fr: "Un RPV déplace la confiance de votre fournisseur Internet vers l’entreprise du RPV, qui peut voir où va votre trafic. Il ne vous rend pas anonyme à lui seul."
+  platforms: [windows, macos, linux, android, ios]
+  last_activity: 2026-12-02
+  url: https://protonvpn.com/
+  source:
+    - https://github.com/ProtonVPN/android-app
+    - https://github.com/ProtonVPN/android-app/blob/HEAD/LICENSE
+    - https://github.com/ProtonVPN/android-app/releases
+  last_verified: 2026-12-11
+
+- id: adguard-home
+  draft: true
+  category: network
+  name: "AdGuard Home"
+  purpose:
+    en: "Blocks ads and trackers for every device on your home network, at the DNS level."
+    fr: "Bloque publicités et traqueurs pour tous les appareils de votre réseau domestique, au niveau du DNS."
+  licence: "GPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by AdGuard. Release 1.1.0-b.2 on 2026-12-07 (read on 2026-12-11)."
+    fr: "Maintenu par AdGuard. Version 1.1.0-b.2 parue le 2026-12-07 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [windows, macos, linux]
+  last_activity: 2026-12-07
+  url: https://adguard.com/en/adguard-home/overview.html
+  source:
+    - https://github.com/AdguardTeam/AdGuardHome
+    - https://github.com/AdguardTeam/AdGuardHome/blob/HEAD/LICENSE.txt
+    - https://github.com/AdguardTeam/AdGuardHome/releases
+  last_verified: 2026-12-11
+
+- id: pi-hole
+  draft: true
+  category: network
+  name: "Pi-hole"
+  purpose:
+    en: "Blocks ads and trackers for your whole home network, on a small Linux computer."
+    fr: "Bloque publicités et traqueurs pour tout votre réseau domestique, sur un petit ordinateur Linux."
+  licence: "EUPL-1.2"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Pi-hole LLC and contributors. Release 6.6 on 2026-11-11 (read on 2026-12-11)."
+    fr: "Maintenu par Pi-hole LLC et des contributeurs. Version 6.6 parue le 2026-11-11 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [linux]
+  last_activity: 2026-11-11
+  url: https://pi-hole.net/
+  source:
+    - https://github.com/pi-hole/pi-hole
+    - https://github.com/pi-hole/pi-hole/blob/HEAD/LICENSE
+    - https://github.com/pi-hole/pi-hole/releases
+  last_verified: 2026-12-11
+
+- id: rethink-dns
+  draft: true
+  category: network
+  name: "Rethink DNS + Firewall"
+  purpose:
+    en: "Android firewall and encrypted DNS: choose which apps may use the internet."
+    fr: "Pare-feu et DNS chiffré pour Android : choisissez quelles applications peuvent utiliser Internet."
+  licence: "Apache-2.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Celzero. Release 0.5.8 on 2026-10-13 (read on 2026-12-11)."
+    fr: "Maintenu par Celzero. Version 0.5.8 parue le 2026-10-13 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  platforms: [android]
+  last_activity: 2026-10-13
+  url: https://rethinkfirewall.com/
+  source:
+    - https://github.com/celzero/rethink-app
+    - https://github.com/celzero/rethink-app/blob/HEAD/LICENSE
+    - https://github.com/celzero/rethink-app/releases
+  last_verified: 2026-12-11
+
+- id: bleachbit
+  draft: true
+  category: devices
+  name: "BleachBit"
+  purpose:
+    en: "Frees disk space and deletes caches, histories and temporary files."
+    fr: "Libère de l’espace disque et efface les caches, les historiques et les fichiers temporaires."
+  licence: "GPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Andrew Ziem and contributors. Release 6.0.7 on 2026-12-11 (read on 2026-12-11)."
+    fr: "Maintenu par Andrew Ziem et des contributeurs. Version 6.0.7 parue le 2026-12-11 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "It deletes files for good. Read each option before you clean."
+    fr: "Il efface des fichiers pour de bon. Lisez chaque option avant de nettoyer."
+  platforms: [windows, linux]
+  replaces: ["CCleaner"]
+  last_activity: 2026-12-11
+  url: https://www.bleachbit.org/
+  source:
+    - https://github.com/bleachbit/bleachbit
+    - https://github.com/bleachbit/bleachbit/blob/HEAD/COPYING
+    - https://github.com/bleachbit/bleachbit/releases
+  last_verified: 2026-12-11
+
+- id: canta
+  draft: true
+  category: debloat
+  name: "Canta (with Shizuku)"
+  purpose:
+    en: "Removes or disables preinstalled Android apps without root. It needs Shizuku, which gives it ADB rights."
+    fr: "Retire ou désactive des applications Android préinstallées sans root. Il a besoin de Shizuku, qui lui donne des droits ADB."
+  licence: "LGPL-3.0 (Canta); Apache-2.0 (Shizuku)"
+  open_source: yes
+  maintenance:
+    en: "Canta 4.1.0 on 2026-10-29 (Samolego); Shizuku 13.6.0 on 2026-11-12 (RikkaApps) (read on 2026-12-11)."
+    fr: "Canta 4.1.0 le 2026-10-29 (Samolego); Shizuku 13.6.0 le 2026-11-12 (RikkaApps) (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "Removing the wrong app can break calls, updates or the phone’s start-up. Remove one app at a time."
+    fr: "Retirer la mauvaise application peut briser les appels, les mises à jour ou le démarrage du téléphone. Retirez une application à la fois."
+  changes_device: true
+  platforms: [android]
+  last_activity: 2026-11-12
+  url: https://samolego.github.io/Canta/
+  source:
+    - https://github.com/samolego/Canta
+    - https://github.com/samolego/Canta/blob/HEAD/LICENSE
+    - https://github.com/samolego/Canta/releases
+    - https://github.com/RikkaApps/Shizuku
+    - https://github.com/RikkaApps/Shizuku/releases
+  last_verified: 2026-12-11
+
+- id: uad-ng
+  draft: true
+  category: debloat
+  name: "Universal Android Debloater (UAD-ng)"
+  purpose:
+    en: "Computer program that lists an Android phone’s preinstalled apps with advice, and disables them over ADB."
+    fr: "Programme pour ordinateur qui liste les applications préinstallées d’un téléphone Android, avec des conseils, et les désactive par ADB."
+  licence: "GPL-3.0"
+  open_source: yes
+  maintenance:
+    en: "Maintained by the Universal Debloater Alliance. Release 1.3.1 on 2026-11-24 (read on 2026-12-11)."
+    fr: "Maintenu par la Universal Debloater Alliance. Version 1.3.1 parue le 2026-11-24 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "Follow its “recommended” list only, and keep its backup so you can restore apps."
+    fr: "Suivez seulement sa liste « recommandée » et gardez sa sauvegarde pour pouvoir rétablir des applications."
+  changes_device: true
+  platforms: [windows, macos, linux]
+  last_activity: 2026-11-24
+  url: https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation
+  source:
+    - https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation
+    - https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/HEAD/LICENSE
+    - https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/releases
+  last_verified: 2026-12-11
+
+- id: win11debloat
+  draft: true
+  category: debloat
+  name: "Win11Debloat"
+  purpose:
+    en: "PowerShell script that removes preinstalled Windows apps and turns off telemetry, ads and suggestions."
+    fr: "Script PowerShell qui retire des applications Windows préinstallées et désactive la télémétrie, les publicités et les suggestions."
+  licence: "MIT"
+  open_source: yes
+  maintenance:
+    en: "Maintained by Raphire. Release 2026.12.09 on 2026-12-09 (read on 2026-12-11)."
+    fr: "Maintenu par Raphire. Version 2026.12.09 parue le 2026-12-09 (lu le 2026-12-11)."
+  audit:
+    en: "Not looked up for this draft."
+    fr: "Pas encore vérifié pour ce brouillon."
+  warning:
+    en: "It runs as administrator. Read the script, create a restore point, and choose your changes one by one."
+    fr: "Il s’exécute en administrateur. Lisez le script, créez un point de restauration et choisissez vos changements un par un."
+  changes_device: true
+  platforms: [windows]
+  last_activity: 2026-12-09
+  url: https://github.com/Raphire/Win11Debloat
+  source:
+    - https://github.com/Raphire/Win11Debloat
+    - https://github.com/Raphire/Win11Debloat/blob/HEAD/LICENSE
+    - https://github.com/Raphire/Win11Debloat/releases
+  last_verified: 2026-12-11
+
+- id: edpb-rights
+  draft: true
+  category: rights
+  name: "European Data Protection Board"
+  purpose:
+    en: "Explains the GDPR rights: to be informed, access, correction, deletion, portability and to object. Its members page lists each country’s regulator, where you can complain."
+    fr: "Explique les droits du RGPD : être informé, accès, rectification, effacement, portabilité et opposition. Sa page des membres liste l’autorité de chaque pays, où vous pouvez porter plainte."
+  licence: "Official EU site"
+  open_source: not-applicable
+  maintenance:
+    en: "Official site of the EU body that brings the national regulators together (read on 2026-12-11)."
+    fr: "Site officiel de l’organe de l’UE qui réunit les autorités nationales (lu le 2026-12-11)."
+  audit:
+    en: "Not applicable (official source)."
+    fr: "Sans objet (source officielle)."
+  region:
+    en: "European Union (GDPR)"
+    fr: "Union européenne (RGPD)"
+  url: https://www.edpb.europa.eu/sme-data-protection-guide/respect-individuals-rights_en
+  url_fr: https://www.edpb.europa.eu/sme-data-protection-guide/respect-individuals-rights_fr
+  source:
+    - https://www.edpb.europa.eu/sme-data-protection-guide/respect-individuals-rights_en
+    - https://www.edpb.europa.eu/about-edpb/about-edpb/members_en
+  last_verified: 2026-12-11
+
+- id: cnil
+  draft: true
+  category: rights
+  name: "CNIL"
+  purpose:
+    en: "France’s data protection authority: explains your rights and how to use them, with model letters."
+    fr: "L’autorité française de protection des données : explique vos droits et comment les exercer, avec des modèles de lettres."
+  licence: "Official French government site"
+  open_source: not-applicable
+  maintenance:
+    en: "Official site (read on 2026-12-11)."
+    fr: "Site officiel (lu le 2026-12-11)."
+  audit:
+    en: "Not applicable (official source)."
+    fr: "Sans objet (source officielle)."
+  region:
+    en: "France"
+    fr: "France"
+  url: https://www.cnil.fr/en/home
+  url_fr: https://www.cnil.fr/fr/les-droits-pour-maitriser-vos-donnees-personnelles
+  source:
+    - https://www.cnil.fr/fr/les-droits-pour-maitriser-vos-donnees-personnelles
+    - https://www.cnil.fr/en/home
+  last_verified: 2026-12-11
+
+- id: ico
+  draft: true
+  category: rights
+  name: "Information Commissioner’s Office (ICO)"
+  purpose:
+    en: "The UK regulator: explains your data rights, such as access and deletion, and takes complaints."
+    fr: "L’autorité du Royaume-Uni : explique vos droits sur vos données, comme l’accès et l’effacement, et reçoit les plaintes."
+  licence: "Official UK government site"
+  open_source: not-applicable
+  maintenance:
+    en: "Official site. Its pages showed a maintenance notice when read on 2026-12-11."
+    fr: "Site officiel. Ses pages affichaient un avis de maintenance lors de la lecture du 2026-12-11."
+  audit:
+    en: "Not applicable (official source)."
+    fr: "Sans objet (source officielle)."
+  region:
+    en: "United Kingdom"
+    fr: "Royaume-Uni"
+  url: https://ico.org.uk/for-the-public/
+  source:
+    - https://ico.org.uk/for-the-public/
+  last_verified: 2026-12-11
+
+- id: cppa
+  draft: true
+  category: rights
+  name: "California Privacy Protection Agency"
+  purpose:
+    en: "Explains Californians’ rights: to know, delete, correct, and opt out of the sale or sharing of their information."
+    fr: "Explique les droits des Californiens : savoir, effacer, corriger, et refuser la vente ou le partage de leurs renseignements."
+  licence: "Official State of California site"
+  open_source: not-applicable
+  maintenance:
+    en: "Official site; its FAQ lists these rights (read on 2026-12-11)."
+    fr: "Site officiel; sa foire aux questions liste ces droits (lu le 2026-12-11)."
+  audit:
+    en: "Not applicable (official source)."
+    fr: "Sans objet (source officielle)."
+  region:
+    en: "United States (California)"
+    fr: "États-Unis (Californie)"
+  url: https://cppa.ca.gov/faq.html
+  source:
+    - https://cppa.ca.gov/faq.html
+    - https://cppa.ca.gov/regulations/
+  last_verified: 2026-12-11
+
+- id: cai-quebec
+  draft: true
+  category: rights
+  name: "Commission d’accès à l’information du Québec"
+  purpose:
+    en: "Quebec’s regulator: explains your rights over your personal information and takes complaints."
+    fr: "L’autorité du Québec : explique vos droits sur vos renseignements personnels et reçoit les plaintes."
+  licence: "Official Government of Quebec site"
+  open_source: not-applicable
+  maintenance:
+    en: "Official site (read on 2026-12-11)."
+    fr: "Site officiel (lu le 2026-12-11)."
+  audit:
+    en: "Not applicable (official source)."
+    fr: "Sans objet (source officielle)."
+  region:
+    en: "Canada (Quebec)"
+    fr: "Canada (Québec)"
+  url: https://www.cai.gouv.qc.ca/english
+  url_fr: https://www.cai.gouv.qc.ca/
+  source:
+    - https://www.cai.gouv.qc.ca/
+    - https://www.cai.gouv.qc.ca/english
+  last_verified: 2026-12-11
+
+- id: ncsc-tips
+  draft: true
+  category: learning
+  name: "Top tips for staying secure online (NCSC)"
+  purpose:
+    en: "The UK National Cyber Security Centre’s short advice on passwords, two-step verification, updates and backups."
+    fr: "Les conseils courts du National Cyber Security Centre du Royaume-Uni sur les mots de passe, la vérification en deux étapes, les mises à jour et les sauvegardes."
+  licence: "Official UK government site"
+  open_source: not-applicable
+  maintenance:
+    en: "Official guidance (read on 2026-12-11)."
+    fr: "Orientation officielle (lu le 2026-12-11)."
+  audit:
+    en: "Not applicable (official source)."
+    fr: "Sans objet (source officielle)."
+  region:
+    en: "United Kingdom"
+    fr: "Royaume-Uni"
+  url: https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online
+  source:
+    - https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online
+  last_verified: 2026-12-11
+
+- id: cisa-secure-our-world
+  draft: true
+  category: learning
+  name: "Secure Our World (CISA)"
+  purpose:
+    en: "The US Cybersecurity and Infrastructure Security Agency’s campaign: four simple steps to stay safe online."
+    fr: "La campagne de l’agence américaine de cybersécurité (CISA) : quatre gestes simples pour rester en sécurité en ligne."
+  licence: "Official US government site"
+  open_source: not-applicable
+  maintenance:
+    en: "Official site (read on 2026-12-11)."
+    fr: "Site officiel (lu le 2026-12-11)."
+  audit:
+    en: "Not applicable (official source)."
+    fr: "Sans objet (source officielle)."
+  region:
+    en: "United States"
+    fr: "États-Unis"
+  url: https://www.cisa.gov/secure-our-world
+  source:
+    - https://www.cisa.gov/secure-our-world
+  last_verified: 2026-12-11

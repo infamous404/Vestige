@@ -13,7 +13,6 @@ pub const CONSENT_VERSION: u32 = 1;
 pub mod cmd {
     pub const APP_STATUS: &str = "app_status";
     pub const ACCEPT_CONSENT: &str = "accept_consent";
-    pub const FINISH_WALKTHROUGH: &str = "finish_walkthrough";
     pub const SET_THEME: &str = "set_theme";
     pub const SET_DISPLAY_MODE: &str = "set_display_mode";
     pub const SET_BIGGER_TEXT: &str = "set_bigger_text";
@@ -227,7 +226,6 @@ pub struct AppStatus {
     /// SQLCipher version, shown in Settings/About as proof the database is encrypted.
     pub cipher_version: Option<String>,
     pub consent_accepted: bool,
-    pub walkthrough_done: bool,
     pub theme: Theme,
     /// "fr-CA" / "en-CA"; `None` until the user picks one (the UI then follows the system).
     pub locale: Option<String>,
@@ -417,7 +415,7 @@ mod tests {
         assert_eq!(DisplayMode::default(), DisplayMode::Simple);
         let old: AppStatus = serde_json::from_str(
             r#"{"app_version":"0.1.0","storage_problem":null,"cipher_version":null,
-            "consent_accepted":true,"walkthrough_done":true,"theme":"dark","locale":null,
+            "consent_accepted":true,"theme":"dark","locale":null,
             "offline":false,"demo":false}"#,
         )
         .unwrap();
@@ -433,7 +431,6 @@ mod tests {
             storage_problem: Some(StorageProblem::KeyMissing),
             cipher_version: None,
             consent_accepted: false,
-            walkthrough_done: false,
             theme: Theme::Light,
             locale: Some("fr-CA".into()),
             offline: false,

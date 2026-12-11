@@ -88,7 +88,7 @@ Only when you start a check, and never in offline mode:
 | Check | Sent to | What they receive |
 |---|---|---|
 | Home, "Check": email addresses | XposedOrNot (`api.xposedornot.com`) | Each email address you added, and your IP address. |
-| Password maker, "Is my password safe?" (or first run), optional | Pwned Passwords (`api.pwnedpasswords.com`) | A 5-character hash prefix and your IP address. Never the password. |
+| Password maker, "Is my password safe?" (or `vestige check --password-stdin`), optional | Pwned Passwords (`api.pwnedpasswords.com`) | A 5-character hash prefix and your IP address. Never the password. |
 | Home, "Check": saved usernames, or "Check a name once" (Advanced) | Each website in the WhatsMyName list, directly | A request for that username's public profile page, and your IP address. |
 
 The username check is the one with the widest reach: **each site sees a request for your
@@ -371,6 +371,13 @@ all 8 flags present, real data folder unchanged. This time the profile folder wa
 right after the app closed (WebView2 had not released it yet); it is deleted at the next start.
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
+
+**Measurement of 2026-12-11, after the one-screen first run and the Learn catalogue**
+(`cargo xtask release --no-bundle`, then `cargo xtask netcheck`, 120 s, throwaway data folder):
+Vestige 0 connections; WebView2 1, to the Office front door (`52.96.0.0/14`, see above);
+Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`. All 8 flags present, real
+data folder unchanged. Built files scanned: nothing found. Learn lists links only; nothing is
+fetched, and a link opens only after the two-step "leaves Vestige" notice (checked in the window).
 
 **Measurement of 2026-12-06 (night), after packet capture (expert mode)** (`cargo xtask
 release --no-bundle`, then `cargo xtask netcheck`, 120 s, throwaway data folder): Vestige 0

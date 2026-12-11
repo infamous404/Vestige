@@ -187,7 +187,7 @@ fn check_practices() -> Result<(), String> {
         );
         if !drafts.is_empty() {
             println!(
-                "    {} draft(s), hidden in the app until `draft: true` is removed: {}",
+                "    {} draft(s), shown only in development builds and throwaway folders: {}",
                 drafts.len(),
                 drafts.join(", ")
             );

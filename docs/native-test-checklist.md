@@ -28,8 +28,9 @@ values only (`test@example.com`, `zz_vestige_tester_42`, `+1 514 555 0123`).
 
 ### F1. First run and the frame
 - [ ] A banner says the window is not using your real data.
-- [ ] Agree (box required), then email and optional password, then the result. Nothing is
-      sent before **Check**.
+- [ ] One welcome screen: two sentences, language, the agreement (box required), Continue
+      opens Home. Home's empty state asks for an email, username or phone number in Your
+      information. Nothing is sent before **Check**.
 - [ ] Sidebar, Simple: Home, My plan, My computer, Password maker, Clean a file, Learn,
       Settings. Advanced adds the group headings and Past checks, Requests sent.
 - [ ] French: Accueil, Mon plan, Mon ordinateur, Mot de passe, Nettoyer, Apprendre, Paramètres.
@@ -496,8 +497,8 @@ service `Vestige-dev`; never the installed app's data). The exact commands are i
 Release build in a throwaway folder (`cargo xtask release --no-bundle`, then `cargo xtask demo`);
 fake data only (`test@example.com`, demo mode for a result). Design: `docs/design/simple-mode-v2.md`.
 
-- [ ] First run in 3 screens: agree (step 1 of 3), email (step 2 of 3), result. No Simple or
-      Advanced question. "Also check a password (optional)" opens a second field. Skip works.
+- [ ] First run in one screen (since 2026-12-11): welcome, language, agreement, Continue to
+      Home. No Simple or Advanced question.
 - [ ] Simple Home: one sentence, the level as a word and a shape (no number), **Why?** opens the
       points (whole numbers, adding up to the score), one next step. Advanced shows the gauge,
       the number and points with decimals.

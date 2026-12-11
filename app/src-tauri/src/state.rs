@@ -263,10 +263,19 @@ impl AppState {
             traffic_wiring: wiring.traffic,
             firewall: wiring.firewall,
             open_link: wiring.open_link,
-            practices: Arc::new(vestige_practices::published().unwrap_or_else(|_| {
-                tracing::warn!("best-practices file could not be read");
-                Vec::new()
-            })),
+            // Drafts wait for the owner's review: shown only outside the real data folder
+            // (development builds and throwaway folders), with a "Draft" mark.
+            practices: Arc::new(
+                if mode == DataMode::Real {
+                    vestige_practices::published()
+                } else {
+                    vestige_practices::load()
+                }
+                .unwrap_or_else(|_| {
+                    tracing::warn!("best-practices file could not be read");
+                    Vec::new()
+                }),
+            ),
             geo: Arc::new(std::sync::OnceLock::new()),
             known_programs: Arc::new(vestige_connections::known::load().unwrap_or_else(|_| {
                 tracing::warn!("known-programs list could not be read");

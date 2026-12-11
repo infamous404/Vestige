@@ -63,8 +63,6 @@ pub enum SettingKey {
     ConsentVersion,
     /// Date (YYYY-MM-DD, UTC) the disclaimer was accepted.
     ConsentDate,
-    /// The first-run walkthrough was completed or skipped.
-    WalkthroughDone,
     /// "dark" or "light".
     Theme,
     /// "fr-CA" or "en-CA".
@@ -111,7 +109,6 @@ impl SettingKey {
         match self {
             Self::ConsentVersion => "consent.version",
             Self::ConsentDate => "consent.date",
-            Self::WalkthroughDone => "walkthrough.done",
             Self::Theme => "ui.theme",
             Self::Locale => "ui.locale",
             Self::OfflineMode => "mode.offline",

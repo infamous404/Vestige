@@ -12,7 +12,7 @@ Only when you press a button that starts a check, and never in offline mode:
 |---|---|---|
 | Home, **Check**: email addresses | XposedOrNot | Each email address you added, and your IP address |
 | Home, **Check**: usernames (after a one-time notice) | Each website of the WhatsMyName list, directly | A request for that username's public page, and your IP address |
-| Password maker, **Is my password safe?** (or the first run), optional | Pwned Passwords | A 5-character part of the password's SHA-1 fingerprint, and your IP address. Never the password |
+| Password maker, **Is my password safe?** (or the command line), optional | Pwned Passwords | A 5-character part of the password's SHA-1 fingerprint, and your IP address. Never the password |
 
 Nothing else sends anything:
 

@@ -1,5 +1,5 @@
-//! First run, step 1 of 3: what Vestige does, in two sentences, and the required "this is my
-//! own information" agreement (the ethical-use disclaimer). Language switch on the same screen.
+//! First run, one screen: what Vestige does, in two sentences, the language, and the required
+//! "this is my own information" agreement (the ethical-use disclaimer). Continue opens Home.
 
 use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
@@ -45,9 +45,6 @@ pub(crate) fn ConsentScreen(on_accepted: Callback<()>) -> impl IntoView {
                     <Wordmark />
                     <LanguageSwitch />
                 </div>
-                <p class="first-run-step">
-                    {move || tr.t_counts("walkthrough-step", &[("current", 1), ("total", 3)])}
-                </p>
                 <h1 id="consent-title">{move || tr.t("firstrun-welcome-title")}</h1>
                 <p class="first-run-lead">{move || tr.t("firstrun-welcome-body")}</p>
                 <label class="checkbox checkbox-large">
