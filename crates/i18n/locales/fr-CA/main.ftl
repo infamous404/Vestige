@@ -733,8 +733,8 @@ conn-note-windows-system = C’est le programme « System » de Windows. Il fait
 
 ## Mes connexions, revue 2 : où elles vont, Wi-Fi
 
-attribution-dbip = Pays et propriétaires de réseau : IP Geolocation by DB-IP (db-ip.com), CC BY 4.0, édition 2026-11; une partie des données de DB-IP provient de GeoNames (geonames.org), CC BY 3.0
-conn-attribution = IP Geolocation by DB-IP (db-ip.com), CC BY 4.0, édition 2026-11. Une partie des données de DB-IP provient de GeoNames (geonames.org), CC BY 3.0. Recherche faite sur cet ordinateur : aucune adresse n’en sort.
+attribution-dbip = Pays et propriétaires de réseau : IP Geolocation by DB-IP (db-ip.com), CC BY 4.0, édition 2026-12; une partie des données de DB-IP provient de GeoNames (geonames.org), CC BY 3.0
+conn-attribution = IP Geolocation by DB-IP (db-ip.com), CC BY 4.0, édition 2026-12. Une partie des données de DB-IP provient de GeoNames (geonames.org), CC BY 3.0. Recherche faite sur cet ordinateur : aucune adresse n’en sort.
 conn-approximate = Approximatif, jamais une preuve : le pays est celui où une adresse est située ou inscrite. Il ne dit pas à qui est le serveur ni qui le gère. Les réseaux de contenu, le nuage et les RPV le rendent souvent trompeur.
 conn-where-title = Où vont vos connexions?
 conn-where-countries = Par pays

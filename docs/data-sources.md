@@ -8,13 +8,16 @@ The short list is `DATA_SOURCES.md`. Online services Vestige contacts are listed
 
 - **Used for:** the approximate country and the network owner (AS number and organisation) of
   the addresses on My computer (Connections and Traffic). Read offline; no lookup is ever sent anywhere.
-- **Files:** `crates/dbip-data/data/dbip-country-lite-2026-11.mmdb`,
-  `crates/dbip-data/data/dbip-asn-lite-2026-11.mmdb` (MMDB, unchanged).
+- **Files:** `crates/dbip-data/data/dbip-country-lite-2026-12.mmdb`,
+  `crates/dbip-data/data/dbip-asn-lite-2026-12.mmdb` (MMDB, unchanged).
 - **Source URLs:** <https://db-ip.com/db/download/ip-to-country-lite>,
   <https://db-ip.com/db/download/ip-to-asn-lite>; files from
-  `https://download.db-ip.com/free/dbip-country-lite-2026-11.mmdb.gz` and
-  `https://download.db-ip.com/free/dbip-asn-lite-2026-11.mmdb.gz`.
-- **Downloaded:** 2026-11-17, once, by a developer (not by the app). Edition: November 2026.
+  `https://download.db-ip.com/free/dbip-country-lite-2026-12.mmdb.gz` and
+  `https://download.db-ip.com/free/dbip-asn-lite-2026-12.mmdb.gz`.
+- **Downloaded:** 2026-12-11 by a developer (not by the app; first edition 2026-11-17). Edition:
+  December 2026. SHA-256: country
+  `83d74f5ddede7aa8a842e4025318f5428e06db969593a9210b92c80b17c09c1d`, ASN
+  `c9d3c3f57a9dc394e754094f5ff8d596857066efd4a5a862afe817bc97b98f66`.
 - **Licence:** Creative Commons Attribution 4.0 International (CC BY 4.0),
   <https://creativecommons.org/licenses/by/4.0/>.
 - **Attribution DB-IP asks for:** credit to DB-IP.com for the data; for pages that show results,
@@ -39,9 +42,11 @@ The short list is `DATA_SOURCES.md`. Online services Vestige contacts are listed
 ## libphonenumber (phone numbers)
 
 - **Metadata** (validity, line type, region, formats): built into the `rlibphonenumber` crate
-  2.2.17 (Apache-2.0), libphonenumber metadata v9.0.44.
+  2.2.18 (Apache-2.0), libphonenumber metadata v9.0.45.
 - **Geocoding, carrier and time-zone files:** `crates/phone-data` (see its README), Google's
-  libphonenumber v9.0.44 of 2026-11-20, unmodified, Apache-2.0, SHA-256 checked.
+  libphonenumber v9.0.45 of 2026-12-04 (downloaded 2026-12-11; source archive SHA-256
+  `8d852f586cf0288cc3fefae45301c9b97e50d6d4158882a021217ec9c344ab52`), unmodified, Apache-2.0,
+  SHA-256 of every file in `crates/phone-data/data/SHA256SUMS`.
 - **Country names:** `crates/dbip-data/data/country-names.tsv`, derived from the bundled DB-IP
   country database (same licence and attribution), by
   `crates/connections/examples/country_names.rs`.
@@ -72,3 +77,5 @@ The short list is `DATA_SOURCES.md`. Online services Vestige contacts are listed
 ## WhatsMyName
 
 See `crates/wmn-data/README.md` (CC BY-SA 4.0, final dataset of 2026-11-09, unmodified).
+Re-checked 2026-12-11: the project is archived, and the three files on its `main` branch have
+the same SHA-256 as the bundled copies, so nothing newer exists.

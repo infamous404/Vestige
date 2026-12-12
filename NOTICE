@@ -19,7 +19,7 @@ kept apart from Vestige's code:
 
 - libphonenumber geocoding, carrier and time-zone files (crates/phone-data), Copyright The
   Libphonenumber Authors (https://github.com/google/libphonenumber), Apache License 2.0
-  (crates/phone-data/data/LICENSE), release 9.0.44 of 2026-11-20, bundled unmodified. The
+  (crates/phone-data/data/LICENSE), release 9.0.45 of 2026-12-04, bundled unmodified. The
   phone metadata itself comes from the rlibphonenumber crate (Apache-2.0).
 
 - Official French names of Canada's provinces and territories (crates/phone/src/lib.rs), from

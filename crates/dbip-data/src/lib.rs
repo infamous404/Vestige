@@ -10,15 +10,15 @@
 
 #![no_std]
 
-/// `dbip-country-lite-2026-11.mmdb`, byte for byte as published (after un-gzipping).
-pub const COUNTRY_MMDB: &[u8] = include_bytes!("../data/dbip-country-lite-2026-11.mmdb");
+/// `dbip-country-lite-2026-12.mmdb`, byte for byte as published (after un-gzipping).
+pub const COUNTRY_MMDB: &[u8] = include_bytes!("../data/dbip-country-lite-2026-12.mmdb");
 
-/// `dbip-asn-lite-2026-11.mmdb`, byte for byte as published (after un-gzipping).
-pub const ASN_MMDB: &[u8] = include_bytes!("../data/dbip-asn-lite-2026-11.mmdb");
+/// `dbip-asn-lite-2026-12.mmdb`, byte for byte as published (after un-gzipping).
+pub const ASN_MMDB: &[u8] = include_bytes!("../data/dbip-asn-lite-2026-12.mmdb");
 
 /// SHA-256 of [`COUNTRY_MMDB`] and [`ASN_MMDB`] (checked by tests, so the files stay unmodified).
-pub const COUNTRY_SHA256: &str = "145ce5dfb812d8de28547e6289bb5c5f8b3df2f1dea21d324d5b575e0431311f";
-pub const ASN_SHA256: &str = "81565a450281c949fc83745f5ec9cfea70b035163b1152b055645884765d153d";
+pub const COUNTRY_SHA256: &str = "83d74f5ddede7aa8a842e4025318f5428e06db969593a9210b92c80b17c09c1d";
+pub const ASN_SHA256: &str = "c9d3c3f57a9dc394e754094f5ff8d596857066efd4a5a862afe817bc97b98f66";
 
 /// ISO code → English and French country names, derived from [`COUNTRY_MMDB`] by
 /// `crates/connections/examples/country_names.rs` (`code<TAB>en<TAB>fr` lines, `#` comments).
@@ -26,7 +26,7 @@ pub const ASN_SHA256: &str = "81565a450281c949fc83745f5ec9cfea70b035163b1152b055
 pub const COUNTRY_NAMES: &str = include_str!("../data/country-names.tsv");
 
 /// Edition (DB-IP releases the Lite databases monthly).
-pub const EDITION: &str = "2026-11";
+pub const EDITION: &str = "2026-12";
 
 /// Attribution text and link, as DB-IP suggests.
 pub const ATTRIBUTION: &str = "IP Geolocation by DB-IP";

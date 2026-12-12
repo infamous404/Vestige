@@ -8,12 +8,12 @@ approximate country and the network owner of the addresses on the My connections
 
 **IP Geolocation by DB-IP** (<https://db-ip.com>).
 
-- **Files:** `data/dbip-country-lite-2026-11.mmdb` and `data/dbip-asn-lite-2026-11.mmdb`
+- **Files:** `data/dbip-country-lite-2026-12.mmdb` and `data/dbip-asn-lite-2026-12.mmdb`
 - **Source:** <https://db-ip.com/db/download/ip-to-country-lite> and
-  <https://db-ip.com/db/download/ip-to-asn-lite>, downloaded once on 2026-11-17 as a developer
+  <https://db-ip.com/db/download/ip-to-asn-lite>, downloaded on 2026-12-11 as a developer
   step (`.mmdb.gz` from `https://download.db-ip.com/free/`), then un-gzipped. The app never
   downloads anything.
-- **Edition:** November 2026 (DB-IP updates the Lite databases monthly).
+- **Edition:** December 2026 (DB-IP updates the Lite databases monthly).
 - **License:** Creative Commons Attribution 4.0 International (CC BY 4.0),
   <https://creativecommons.org/licenses/by/4.0/>. DB-IP's terms of service
   (<https://db-ip.com/tos.php>) say the paid-licence restrictions do not apply to these free
@@ -30,8 +30,8 @@ approximate country and the network owner of the addresses on the My connections
 
 | File | Size | MD5 (DB-IP's page) | SHA-1 (DB-IP's page) | SHA-256 (pinned by our test) |
 |---|---|---|---|---|
-| `dbip-country-lite-2026-11.mmdb` | 8,515,063 bytes | `5974b336a7409ec854f67eacd52c2061` | `09eea8433fe3eed71984fd6aac9d8ab3d9ca51f0` | `145ce5dfb812d8de28547e6289bb5c5f8b3df2f1dea21d324d5b575e0431311f` |
-| `dbip-asn-lite-2026-11.mmdb` | 9,648,279 bytes | `292c9c1123635127fff445342ddfa3a8` | `b8f3693d20560dcd0ccee556833ad2d362dec951` | `81565a450281c949fc83745f5ec9cfea70b035163b1152b055645884765d153d` |
+| `dbip-country-lite-2026-12.mmdb` | 8,412,283 bytes | `7e1ded689363cdb717d68a6fa678accb` | `4b021e5c70e810a04ef3eee0eafe85b4b232dd9c` | `83d74f5ddede7aa8a842e4025318f5428e06db969593a9210b92c80b17c09c1d` |
+| `dbip-asn-lite-2026-12.mmdb` | 9,732,632 bytes | `983d8fd3a2f05b0fb691fd7a08c5426a` | `3676b2c5b9f79112809a7338ad95c38186782224` | `c9d3c3f57a9dc394e754094f5ff8d596857066efd4a5a862afe817bc97b98f66` |
 
 `tests/unmodified.rs` fails if either file changes.
 

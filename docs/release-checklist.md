@@ -20,16 +20,16 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
 
 ## 2. Data refreshed and pinned
 
-- [ ] **DB-IP Lite files and SHA-256 pin.** Download the current month's country and ASN
+- [x] **DB-IP Lite files and SHA-256 pin** (December 2026 edition, 2026-12-11). Download the current month's country and ASN
       `.mmdb.gz` from DB-IP's pages (accepting their terms), un-gzip, check MD5 and SHA-1
       against the page, replace `crates/dbip-data/data/`, update the file names, `EDITION`
       and the SHA-256 constants in `crates/dbip-data/src/lib.rs`, the table in
       `crates/dbip-data/README.md`, `docs/data-sources.md`, and the edition in the
       `attribution-dbip` / `conn-attribution` messages (fr and en; a test checks they match).
       Re-measure the installer size.
-- [ ] **Country names** (phone results): after the DB-IP refresh, run
+- [x] **Country names** (phone results): after the DB-IP refresh, run
       `cargo run --release -p vestige-connections --example country_names > crates/dbip-data/data/country-names.tsv`.
-- [ ] **Phone data (libphonenumber).** Check crates.io for a newer `rlibphonenumber`; if there
+- [x] **Phone data (libphonenumber)** (v9.0.45 with `rlibphonenumber` 2.2.18, 2026-12-11). Check crates.io for a newer `rlibphonenumber`; if there
       is one, read its change log, run `cargo deny check` and `cargo audit`, and bump the exact
       pin in `crates/phone/Cargo.toml`. Note the libphonenumber version its README names
       ("Used metadata version"). Download that tag of `google/libphonenumber` from GitHub
@@ -44,7 +44,7 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
       change, keep the data at the same tag (crate and data must match).
 - [ ] **French names of Canada's provinces and territories** (`CANADA_FR` in
       `crates/phone/src/lib.rs`): still as in the Government of Canada's reference data.
-- [ ] **WhatsMyName**: the project is archived; the pinned final dataset (`crates/wmn-data`,
+- [x] **WhatsMyName** (re-checked 2026-12-11, unchanged): the project is archived; the pinned final dataset (`crates/wmn-data`,
       2026-11-09) stays unless the owner picks a maintained fork (CC BY-SA 4.0, data-only
       crate, reviewed like a new dependency).
 - [ ] Remediation cards: sources re-checked, `last_verified` updated where menus changed;
@@ -52,20 +52,21 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
 - [ ] Best practices: each entry re-read on its official page and licence file;
       `last_verified` updated; no entry left as a draft (all reviewed and published by the
       owner on 2026-12-11); `cargo xtask check-practices`.
-- [ ] World map (`app/ui/data/world-map.tsv`, Natural Earth, public domain): nothing to
+- [x] World map (`app/ui/data/world-map.tsv`, Natural Earth, public domain): nothing to
       refresh unless a border changes; steps in `docs/data-sources.md`.
 - [ ] Known programs (`crates/connections/known-programs.yaml`): sources still valid;
       `cargo xtask check-programs`.
 
 ## 3. Version and records
 
-- [ ] Version `1.0.0` in the workspace `Cargo.toml` and `app/src-tauri/tauri.conf.json`;
+- [x] Version `1.0.0` in the workspace `Cargo.toml` and `app/src-tauri/tauri.conf.json`;
       `cargo check` updates `Cargo.lock`.
-- [ ] `CHANGELOG.md`: the 1.0.0 section complete and dated; "Nothing has been released yet"
+- [x] `CHANGELOG.md`: the 1.0.0 section complete and dated; "Nothing has been released yet"
       removed.
-- [ ] README (en/fr): the status line says 1.0.0 is out; the Download table's file names match
+- [ ] README (en/fr): the status line says 1.0.0 is ready (2026-12-11); change it to "out"
+      when the release is published; the Download table's file names match
       the draft's files.
-- [ ] CLAUDE.md status updated.
+- [x] CLAUDE.md status updated.
 
 ## 4. Final checks (local)
 

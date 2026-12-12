@@ -64,7 +64,7 @@ Taken from a real export of the demo example; arrays are cut after a few items.
 {
   "format": "vestige-export",
   "schema_version": 1,
-  "app_version": "0.1.0",
+  "app_version": "1.0.0",
   "exported_on": "2026-11-18",
   "demo": true,
   "score": { "value": 90, "level": "high", "weights_version": 3, "as_of": "2026-11-15" },

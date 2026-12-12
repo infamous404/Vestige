@@ -8,8 +8,8 @@ Vestige est une application de bureau libre et gratuite qui vérifie **votre pro
 en ligne et vous donne un plan clair pour la réduire. Aucun compte, aucune télémétrie, tout est
 conservé sur votre ordinateur, chiffré. Windows et Linux; français (Canada) et anglais (Canada).
 
-**État :** pas encore publiée. La version 1.0.0 est en préparation; les liens de
-téléchargement ci-dessous fonctionneront dès la publication de la première version.
+**État :** la version 1.0.0, la première, est prête. Les liens de téléchargement ci-dessous
+fonctionneront dès sa publication sur GitHub.
 
 Vestige sert uniquement à se vérifier soi-même. Elle ne sert pas à chercher d’autres personnes.
 

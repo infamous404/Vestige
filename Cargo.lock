@@ -5097,9 +5097,9 @@ dependencies = [
 
 [[package]]
 name = "rlibphonenumber"
-version = "2.2.17"
+version = "2.2.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "22de44d7a7333e45195488a3dfc7bd07b7ff0be9bc56004d0b68cc7ade8798ee"
+checksum = "07ccc4f1c2198122276dd8fd8a754f0f274049bd08ef5af260b6d2db2dc00b0b"
 dependencies = [
  "dashmap",
  "fast-cat",
@@ -7232,7 +7232,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vestige-app"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "async-trait",
  "getrandom 0.4.3",
@@ -7267,7 +7267,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-capture"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "libloading 0.9.1",
  "vestige-core",
@@ -7275,7 +7275,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-clean"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "flate2",
  "lopdf",
@@ -7287,7 +7287,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-cli"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "boon",
  "getrandom 0.4.3",
@@ -7313,7 +7313,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-clipboard"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "arboard",
  "windows",
@@ -7322,7 +7322,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-connections"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "maxminddb",
  "netlink-packet-core",
@@ -7342,7 +7342,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fastrand",
  "serde",
@@ -7353,7 +7353,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-dbip-data"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "hex",
  "sha2 0.11.1",
@@ -7361,7 +7361,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-i18n"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fluent-bundle",
  "fluent-syntax",
@@ -7372,7 +7372,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-ipc"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -7382,7 +7382,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-phone"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "log",
  "rlibphonenumber",
@@ -7394,7 +7394,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-phone-data"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "hex",
  "sha2 0.11.1",
@@ -7402,7 +7402,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-practices"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "serde-saphyr",
  "thiserror 2.0.21",
@@ -7411,7 +7411,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-providers"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "async-trait",
  "fastrand",
@@ -7438,7 +7438,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-remediation"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde-saphyr",
@@ -7448,7 +7448,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-report"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "boon",
  "krilla",
@@ -7463,7 +7463,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-session"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "async-trait",
  "secrecy",
@@ -7480,7 +7480,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-storage"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "dbus-secret-service",
  "dbus-secret-service-keyring-store",
@@ -7495,7 +7495,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-ui"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
@@ -7514,7 +7514,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-webview2"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "webview2-com",
  "windows",
@@ -7523,7 +7523,7 @@ dependencies = [
 
 [[package]]
 name = "vestige-wmn-data"
-version = "0.1.0"
+version = "1.0.0"
 
 [[package]]
 name = "vswhom"
@@ -8438,7 +8438,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "boon",
  "hex",

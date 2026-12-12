@@ -1168,7 +1168,7 @@ fn phone_numbers_stay_offline_and_out_of_logs() {
     }
     let phone = read("crates/phone/Cargo.toml");
     assert!(phone.contains("features = [\"max_level_off\", \"release_max_level_off\"]"));
-    assert!(phone.contains("rlibphonenumber = { version = \"=2.2.17\" }"));
+    assert!(phone.contains("rlibphonenumber = { version = \"=2.2.18\" }"));
     let lock = read("Cargo.lock");
     for logger in [
         "tracing-log",
@@ -1198,14 +1198,23 @@ fn phone_numbers_stay_offline_and_out_of_logs() {
     }
     let ui = read("app/ui/src/pages/dashboard/phones.rs");
     let data = read("crates/phone-data/src/lib.rs");
-    for (name, value) in [("DATA_VERSION", "9.0.44"), ("DATA_DATE", "2026-11-20")] {
-        assert!(
-            ui.contains(&format!("const {name}: &str = \"{value}\";")),
-            "{name}"
-        );
-        assert!(
-            data.contains(&format!("\"{value}\"")),
-            "{name} in the data crate"
+    // The window's copy of the data version must follow the data crate's constants.
+    let value_of = |src: &str, name: &str| {
+        let marker = format!("{name}: &str = \"");
+        let start = src
+            .find(&marker)
+            .unwrap_or_else(|| panic!("{name} missing"))
+            + marker.len();
+        src[start..start + src[start..].find('"').unwrap()].to_owned()
+    };
+    for (ui_name, data_name) in [
+        ("DATA_VERSION", "LIBPHONENUMBER_VERSION"),
+        ("DATA_DATE", "RELEASE_DATE"),
+    ] {
+        assert_eq!(
+            value_of(&ui, ui_name),
+            value_of(&data, data_name),
+            "{ui_name}"
         );
     }
 }

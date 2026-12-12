@@ -372,6 +372,13 @@ right after the app closed (WebView2 had not released it yet); it is deleted at 
 No check was started during the run. Built files (executable, installer, WebAssembly) scanned:
 nothing found.
 
+**Measurement of 2026-12-11 (night), version 1.0.0 with the refreshed data** (`cargo xtask
+release`, installer test passed, then `cargo xtask netcheck`, 120 s, throwaway data folder):
+Vestige 0 connections; WebView2 1, to the Office front door (`52.96.0.0/14`, see above);
+Chromium's log 0 hosts besides `tauri.localhost` / `ipc.localhost`. All 8 flags present,
+profile folder deleted at exit, real data folder unchanged. Built files (executable,
+installer, WebAssembly) scanned: nothing found.
+
 **Measurement of 2026-12-11 (evening), after Learn was published and the My computer
 Dashboard** (`cargo xtask release --no-bundle`, then `cargo xtask netcheck`, 120 s, throwaway
 data folder): Vestige 0 connections; WebView2 0; Chromium's log 0 hosts besides
@@ -921,7 +928,7 @@ Design: `docs/design/traffic.md`. What it reads, and what it never does:
 Your own phone numbers are read **entirely on this computer**, from data bundled in the program:
 the libphonenumber metadata inside the `rlibphonenumber` crate (validity, line type, region,
 formats) and Google's geocoding, carrier and time-zone files in `crates/phone-data`
-(libphonenumber 9.0.44, unmodified, SHA-256 checked). Nothing is sent: the phone crates have no
+(libphonenumber 9.0.45, unmodified, SHA-256 checked). Nothing is sent: the phone crates have no
 network crate (guard test), the flow test checks that no request reaches the mock server and
 that the Requests sent page stays empty, and offline mode does not block it.
 

@@ -19,10 +19,10 @@ pub const SHA256SUMS: &str = include_str!("../data/SHA256SUMS");
 
 /// The libphonenumber release the files come from. Must match the metadata version of the
 /// `rlibphonenumber` crate (checked by a test in `vestige-phone`).
-pub const LIBPHONENUMBER_VERSION: &str = "9.0.44";
+pub const LIBPHONENUMBER_VERSION: &str = "9.0.45";
 
 /// Release date of that tag (shown in Advanced).
-pub const RELEASE_DATE: &str = "2026-11-20";
+pub const RELEASE_DATE: &str = "2026-12-04";
 
 /// Credit line.
 pub const ATTRIBUTION: &str = "libphonenumber, The Libphonenumber Authors (Google)";

@@ -21,8 +21,8 @@ use crate::pages::shell::{Nav, Page};
 /// libphonenumber release of the bundled data (shown in Advanced). Kept equal to
 /// `vestige_phone_data::LIBPHONENUMBER_VERSION` by a guard test (the window does not link the
 /// data crate).
-const DATA_VERSION: &str = "9.0.44";
-const DATA_DATE: &str = "2026-11-20";
+const DATA_VERSION: &str = "9.0.45";
+const DATA_DATE: &str = "2026-12-04";
 
 /// More time zones than this are folded (a number for a whole country code can have dozens).
 const ZONES_SHOWN: usize = 3;

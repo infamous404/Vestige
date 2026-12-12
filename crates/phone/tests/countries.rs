@@ -162,10 +162,10 @@ fn bad_input_is_refused() {
 #[test]
 fn data_versions_match() {
     // The bundled files and rlibphonenumber's metadata come from the same libphonenumber tag.
-    assert_eq!(vestige_phone_data::LIBPHONENUMBER_VERSION, "9.0.44");
+    assert_eq!(vestige_phone_data::LIBPHONENUMBER_VERSION, "9.0.45");
     let lock = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../Cargo.lock"));
     assert!(
-        lock.contains("name = \"rlibphonenumber\"\nversion = \"2.2.17\""),
+        lock.contains("name = \"rlibphonenumber\"\nversion = \"2.2.18\""),
         "bump both together"
     );
 }

@@ -20,7 +20,7 @@ checked by `cargo deny` (see `deny.toml`) and listed in the SBOM attached to eac
 
 - **What:** Google's libphonenumber geocoding, carrier and time-zone files
   (`crates/phone-data/data/`), bundled in the app, read offline.
-- **Version:** release v9.0.44 (2026-11-20) of <https://github.com/google/libphonenumber>,
+- **Version:** release v9.0.45 (2026-12-04) of <https://github.com/google/libphonenumber>,
   unmodified; SHA-256 of every file in `crates/phone-data/data/SHA256SUMS`.
 - **Copyright:** The Libphonenumber Authors.
 - **License:** Apache License 2.0 (`crates/phone-data/data/LICENSE`).

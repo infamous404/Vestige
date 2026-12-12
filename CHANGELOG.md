@@ -1,12 +1,18 @@
 # Changelog
 
 All notable changes to Vestige. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and versions follow [Semantic Versioning](https://semver.org/). Nothing has been released yet.
+and versions follow [Semantic Versioning](https://semver.org/). 1.0.0 is the first release.
 
-## [Unreleased] — 1.0.0 (first release, in preparation)
+## [1.0.0] — 2026-12-11 (first release)
 
 Older sections below use the page names of their time (My connections is now My computer,
 Network ledger is now Requests sent, Dashboard is now Home).
+
+### Data refreshed for 1.0.0
+- DB-IP Lite country and ASN databases: December 2026 edition (was November).
+- libphonenumber data v9.0.45 (was v9.0.44), with `rlibphonenumber` 2.2.18 (same code and
+  dependencies as 2.2.17, newer metadata only).
+- WhatsMyName: re-checked; the archived project's final dataset is unchanged.
 
 ### Learn published, My computer dashboard
 - Learn: the reviewed catalogue is published (71 entries); Chrome Safety Check removed. The
