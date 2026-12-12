@@ -25,7 +25,7 @@ windows-native-keyring-store.workspace = true
 # `dbus-secret-service` is pinned to 4.1.0: 4.2.0 was one day old when this was added.
 [target.'cfg(target_os = "linux")'.dependencies]
 dbus-secret-service-keyring-store = { version = "=1.0.1", features = ["crypto-rust"] }
-dbus-secret-service = { version = "=4.1.0", features = ["crypto-rust"] }
+dbus-secret-service = { version = "=4.2.0", features = ["crypto-rust"] }
 
 [dev-dependencies]
 tempfile.workspace = true

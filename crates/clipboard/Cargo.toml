@@ -11,7 +11,7 @@ publish.workspace = true
 # Windows: WinRT clipboard through the `windows` crate (safe calls, same 0.62 as Tauri and
 # app/webview2).
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["ApplicationModel_DataTransfer", "Foundation"] }
+windows = { version = "0.101", features = ["ApplicationModel_DataTransfer", "Foundation"] }
 
 # Linux (approved by the owner on 2026-11-20): arboard, X11 and Wayland, no image support.
 # Pure Rust: X11 through x11rb's own protocol code, Wayland through wayland-backend's Rust

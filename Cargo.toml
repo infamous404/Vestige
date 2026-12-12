@@ -61,13 +61,13 @@ futures-util = { version = "0.3.34", default-features = false, features = ["std"
 fluent-bundle = "0.16.0"
 fluent-syntax = "0.12.0"
 getrandom = "0.4.3"
-resvg = "0.50.0"
+resvg = "0.51.0"
 hex = "0.4.3"
 hmac = "0.13.0"
 keyring-core = "1.0.1"
-serde-saphyr = { version = "=2.0.0" }
+serde-saphyr = { version = "=3.0.0" }
 maxminddb = { version = "=0.33.0", default-features = false }
-rusqlite = { version = "0.42.0", default-features = false, features = ["bundled-sqlcipher-vendored-openssl"] }
+rusqlite = { version = "0.43.0", default-features = false, features = ["bundled-sqlcipher-vendored-openssl"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2", "charset", "system-proxy", "json"] }
 secrecy = "0.10.3"
 serde = { version = "1.0.229", features = ["derive"] }
