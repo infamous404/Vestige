@@ -104,7 +104,8 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
       workflow runs only on `v*` tags.
 - [ ] The workflow builds: the Windows installer (with the installer test), the Linux `.deb`
       and AppImage (Ubuntu 22.04), all with `cargo xtask release --auditable` (paths remapped,
-      dependency list embedded, built files scanned); one merged `SHA256SUMS.txt`; the
+      dependency list embedded, built files scanned, the `.deb` and the AppImage unpacked and
+      every file inside scanned); one merged `SHA256SUMS.txt`; the
       CycloneDX SBOM; build-provenance attestations; a **draft** release.
 - [ ] Check the draft: every file present; `SHA256SUMS.txt` lists all of them and matches
       (`sha256sum --check`); `gh attestation verify <file> --repo infamous404/Vestige` passes;
@@ -156,5 +157,26 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
 - Actions are pinned to full commit SHAs (a guard test checks it). Update a pin deliberately:
   new SHA from the action's release tag, tag in the comment.
 - Build tools in the workflows are pinned too: trunk 0.22.1, tauri-cli 2.12.4,
-  wasm-bindgen-cli 0.2.130, with no third-party prebuilt binaries (a guard test checks it).
-  Bump them together with `docs/development.md`.
+  wasm-bindgen-cli 0.2.130 (and cargo-auditable 0.7.7 for releases), compiled from crates.io
+  source with `cargo install --locked` (no prebuilt binaries, no cargo-binstall; a guard test
+  checks it; rust-cache keeps them between runs). Bump them together with
+  `docs/development.md`.
+- AppImage tools. tauri-bundler 2.10.4 downloads them unless they are already in
+  `~/.cache/tauri`, and has no setting for their addresses. The Linux release job therefore
+  puts exact copies there first, checked with `sha256sum --check` against the SHA-256 digests
+  GitHub publishes for these release files (read on 2026-12-12 through GitHub's public API):
+
+  | File (in `~/.cache/tauri`) | Source | SHA-256 |
+  |---|---|---|
+  | `AppRun-x86_64` | tauri-apps/binary-releases, tag `apprun-old` (31,552 bytes) | `f30140a43a0a59e46db21bdefdf749b9e9f2c6946e92afabbacf98b8ae73fb4f` |
+  | `linuxdeploy-07333c6-x86_64.AppImage` | tauri-apps/binary-releases, tag `linuxdeploy-07333c6`, `linuxdeploy-x86_64.AppImage` (19,810,808 bytes) | `36a2d7e274d12e1050d0e9ecfe11d339ed54720b2bec464c286d53f8b07f5c62` |
+  | `linuxdeploy-plugin-appimage.AppImage` | linuxdeploy/linuxdeploy-plugin-appimage, tag `continuous` (2026-06-07 build, 16,529,912 bytes) | `31e9f25d8f6169cd27cf443facf36232f95a47dd890b007adcda375cacc1b098` |
+
+  After the build, the job fails if `~/.cache/tauri` holds any other file than these and
+  Tauri's two embedded plugin scripts, which would mean that something was downloaded.
+  The appimage plugin has no numbered release with a published digest, so its moving
+  `continuous` tag is pinned by content: when upstream rebuilds it, the checksum fails and the
+  release stops. Then read the new digest (`api.github.com/repos/linuxdeploy/linuxdeploy-plugin-appimage/releases/tags/continuous`),
+  look at what changed, and update `release.yml` and this table together. When tauri-cli is
+  bumped, check `src/bundle/linux/appimage/linuxdeploy.rs` in the matching tauri-bundler
+  for new file names or a new linuxdeploy tag.

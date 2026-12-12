@@ -6,6 +6,11 @@
 //!   commit messages and identities (run by the pre-push hook and in CI).
 //! - `privacy-scan --files <path>...` scans built files (executables, installers, wasm) for
 //!   the local user name, computer name and absolute build paths, as text and as UTF-16.
+//!   Linux packages are unpacked first and every file inside is scanned (a `.deb` with
+//!   `dpkg-deb -x`, an AppImage's squashfs with `unsquashfs`, nothing from the package is
+//!   run); their contents are
+//!   compressed, so scanning the package bytes alone would always say "clean". A package that
+//!   cannot be unpacked is an error, never "clean".
 //!
 //! What it looks for: the local user and computer names and home/repository paths (read from
 //! the environment at run time, never written anywhere), absolute user paths, public and
@@ -17,7 +22,7 @@
 use std::collections::HashSet;
 use std::io::{Read as _, Write as _};
 use std::net::{Ipv4Addr, Ipv6Addr};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 /// Exceptions: (path prefix, exact text, reason). Keep this list short and explained.
@@ -601,23 +606,23 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
                 return Err("usage: cargo xtask privacy-scan --files <path>...".into());
             }
             for path in &args[1..] {
-                let data = std::fs::read(path).map_err(|e| format!("cannot read {path}: {e}"))?;
-                let mut kinds = Vec::new();
-                identity.find_in_binary(&data, &mut kinds);
-                let lower = data.to_ascii_lowercase();
-                for (needle, kind) in [
-                    (&br"\users\"[..], "a \\Users\\ path"),
-                    (b":/users/", "a /Users/ path"),
-                ] {
-                    if contains(&lower, needle) {
-                        kinds.push(kind);
-                    }
+                let path = Path::new(path);
+                let data = std::fs::read(path)
+                    .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+                let mut kinds = built_file_kinds(&data, &identity);
+                let mut inside = String::new();
+                if let Some(unpack) = Unpack::of(path) {
+                    let files = unpack.scan(path, &identity, &mut kinds)?;
+                    inside = format!(", {files} files inside");
                 }
-                let name = Path::new(path)
-                    .file_name()
-                    .map_or_else(|| path.clone(), |n| n.to_string_lossy().into_owned());
+                kinds.sort_unstable();
+                kinds.dedup();
+                let name = path.file_name().map_or_else(
+                    || path.display().to_string(),
+                    |n| n.to_string_lossy().into(),
+                );
                 println!(
-                    "{name} ({} KiB): {}",
+                    "{name} ({} KiB{inside}): {}",
                     data.len() / 1024,
                     if kinds.is_empty() {
                         "clean".to_owned()
@@ -776,9 +781,222 @@ fn git_batch_check(ids: &[String]) -> Result<Vec<String>, String> {
     Ok(kinds)
 }
 
+/// What a built file reveals: local names and paths, as text and UTF-16.
+fn built_file_kinds(data: &[u8], identity: &LocalIdentity) -> Vec<&'static str> {
+    let mut kinds = Vec::new();
+    identity.find_in_binary(data, &mut kinds);
+    let lower = data.to_ascii_lowercase();
+    for (needle, kind) in [
+        (&br"\users\"[..], "a \\Users\\ path"),
+        (b":/users/", "a /Users/ path"),
+    ] {
+        if contains(&lower, needle) {
+            kinds.push(kind);
+        }
+    }
+    kinds
+}
+
+/// Linux packages whose files are compressed inside.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Unpack {
+    Deb,
+    AppImage,
+}
+
+impl Unpack {
+    fn of(path: &Path) -> Option<Self> {
+        match path.extension()?.to_str()? {
+            "deb" => Some(Self::Deb),
+            "AppImage" => Some(Self::AppImage),
+            _ => None,
+        }
+    }
+
+    /// Unpacks into a fresh temporary folder, scans every file, deletes the folder. Returns
+    /// how many files were scanned; at least one, or the package counts as unreadable.
+    fn scan(
+        self,
+        package: &Path,
+        identity: &LocalIdentity,
+        kinds: &mut Vec<&'static str>,
+    ) -> Result<usize, String> {
+        let dir = std::env::temp_dir().join(format!(
+            "vestige-scan-{}-{}",
+            std::process::id(),
+            package
+                .file_name()
+                .map_or_else(String::new, |n| n.to_string_lossy().into())
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        let result = self
+            .unpack(package, &dir)
+            .and_then(|root| scan_tree(&root, identity, kinds));
+        let _ = std::fs::remove_dir_all(&dir);
+        match result {
+            Ok(0) => Err(format!("{}: nothing inside to scan", package.display())),
+            other => other.map_err(|e| format!("cannot unpack {}: {e}", package.display())),
+        }
+    }
+
+    fn unpack(self, package: &Path, dir: &Path) -> Result<PathBuf, String> {
+        let package = std::fs::canonicalize(package).map_err(|e| e.to_string())?;
+        let mut command = match self {
+            Self::Deb => {
+                let mut c = Command::new("dpkg-deb");
+                c.arg("-x").arg(&package).arg(dir);
+                c
+            }
+            Self::AppImage => {
+                let data = std::fs::read(&package).map_err(|e| e.to_string())?;
+                let offset = squashfs_offset(&data).ok_or("not an AppImage (no squashfs)")?;
+                let mut c = Command::new("unsquashfs");
+                c.args(["-no-xattrs", "-quiet", "-no-progress", "-o"])
+                    .arg(offset.to_string())
+                    .arg("-d")
+                    .arg(dir.join("squashfs-root"))
+                    .arg(&package);
+                c
+            }
+        };
+        let output = command
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !output.status.success() {
+            return Err(format!("unpacking failed ({})", output.status));
+        }
+        Ok(match self {
+            Self::Deb => dir.to_path_buf(),
+            Self::AppImage => dir.join("squashfs-root"),
+        })
+    }
+}
+
+/// An AppImage is an ELF program (its runtime) followed by a squashfs image: the image starts
+/// where the ELF file ends, after its section headers (how the AppImage runtime finds it).
+fn squashfs_offset(data: &[u8]) -> Option<usize> {
+    if data.get(..5)? != b"\x7fELF\x02" || data.get(5)? != &1 {
+        return None; // 64-bit little-endian ELF only (x86_64)
+    }
+    let shoff = u64::from_le_bytes(data.get(0x28..0x30)?.try_into().ok()?);
+    let entsize = u16::from_le_bytes(data.get(0x3A..0x3C)?.try_into().ok()?);
+    let count = u16::from_le_bytes(data.get(0x3C..0x3E)?.try_into().ok()?);
+    let end = usize::try_from(shoff)
+        .ok()?
+        .checked_add(usize::from(entsize) * usize::from(count))?;
+    (data.get(end..end.checked_add(4)?)? == b"hsqs").then_some(end)
+}
+
+/// Scans every regular file under `root` (links are not followed). Returns the count.
+fn scan_tree(
+    root: &Path,
+    identity: &LocalIdentity,
+    kinds: &mut Vec<&'static str>,
+) -> Result<usize, String> {
+    let mut count = 0;
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let kind = entry.file_type().map_err(|e| e.to_string())?;
+            if kind.is_dir() {
+                stack.push(entry.path());
+            } else if kind.is_file() {
+                let data = std::fs::read(entry.path()).map_err(|e| e.to_string())?;
+                kinds.extend(built_file_kinds(&data, identity));
+                count += 1;
+            }
+        }
+    }
+    Ok(count)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A package is unpacked and the files inside are scanned: the leak is inside a
+    /// compressed archive, invisible in the package bytes. One that cannot be unpacked is an
+    /// error, never "clean".
+    #[test]
+    fn linux_packages_are_unpacked_before_scanning() {
+        let identity = LocalIdentity::with(&[("/home/zzperson", "local absolute path")]); // scan-fixture
+        let work = std::env::temp_dir().join(format!("vestige-unpack-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&work);
+        std::fs::create_dir_all(&work).unwrap();
+        assert_eq!(
+            Unpack::of(Path::new("a/vestige_amd64.deb")),
+            Some(Unpack::Deb)
+        );
+        assert_eq!(
+            Unpack::of(Path::new("Vestige-x86_64.AppImage")),
+            Some(Unpack::AppImage)
+        );
+        assert_eq!(Unpack::of(Path::new("vestige-app")), None);
+
+        // The squashfs is found right after the ELF part, and only with its magic.
+        let mut elf = vec![0u8; 0x40];
+        elf[..6].copy_from_slice(b"\x7fELF\x02\x01");
+        elf[0x28..0x30].copy_from_slice(&0x40u64.to_le_bytes());
+        elf[0x3A..0x3C].copy_from_slice(&0x40u16.to_le_bytes());
+        elf[0x3C..0x3E].copy_from_slice(&1u16.to_le_bytes());
+        elf.extend([0; 0x40]);
+        assert_eq!(squashfs_offset(&elf), None);
+        elf.extend(b"hsqs");
+        assert_eq!(squashfs_offset(&elf), Some(0x80));
+        assert_eq!(squashfs_offset(b"hsqs"), None);
+
+        // Not a real package: an error on every system, never zero findings.
+        let fake = work.join("broken.AppImage");
+        std::fs::write(&fake, b"not an AppImage").unwrap();
+        assert!(
+            Unpack::AppImage
+                .scan(&fake, &identity, &mut Vec::new())
+                .is_err()
+        );
+        let fake_deb = work.join("broken.deb");
+        std::fs::write(&fake_deb, b"not a deb").unwrap();
+        assert!(
+            Unpack::Deb
+                .scan(&fake_deb, &identity, &mut Vec::new())
+                .is_err()
+        );
+
+        // A real .deb (built with the system's dpkg-deb, as on the Linux release runner).
+        if cfg!(target_os = "linux") {
+            let tree = work.join("pkg");
+            std::fs::create_dir_all(tree.join("DEBIAN")).unwrap();
+            std::fs::create_dir_all(tree.join("usr/bin")).unwrap();
+            std::fs::write(
+                tree.join("DEBIAN/control"),
+                "Package: zz-test\nVersion: 1.0\nArchitecture: all\nMaintainer: Nobody <nobody@example.com>\nDescription: test\n",
+            )
+            .unwrap();
+            // Long and repetitive, so the archive's compression hides it from a plain search.
+            let leak = "built in /home/zzperson/src ".repeat(200); // scan-fixture
+            std::fs::write(tree.join("usr/bin/zz-test"), leak).unwrap();
+            let deb = work.join("zz-test.deb");
+            let built = Command::new("dpkg-deb")
+                .args(["--build", "--root-owner-group"])
+                .arg(&tree)
+                .arg(&deb)
+                .output()
+                .unwrap();
+            assert!(built.status.success(), "{built:?}");
+            let raw = std::fs::read(&deb).unwrap();
+            assert!(
+                built_file_kinds(&raw, &identity).is_empty(),
+                "the package bytes alone hide it"
+            );
+            let mut found = Vec::new();
+            let files = Unpack::Deb.scan(&deb, &identity, &mut found).unwrap();
+            assert!(files >= 1);
+            assert_eq!(found, ["local absolute path"]);
+        }
+        std::fs::remove_dir_all(&work).unwrap();
+    }
 
     fn kinds(line: &str) -> Vec<&'static str> {
         let identity = LocalIdentity::with(&[

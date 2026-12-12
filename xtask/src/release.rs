@@ -14,8 +14,15 @@
 //!
 //! - builds in a neutral folder outside the user profile (`VESTIGE_BUILD_DIR`, default
 //!   `C:\vestige-build` on Windows), so OpenSSL's recorded folder names no user;
-//! - remaps the Cargo home, the repository and the build folder in every Rust path
-//!   (`--remap-path-prefix`), for the Windows executable and the WebAssembly alike;
+//! - remaps the Cargo home, the rustup home, the repository, the build folder and (last) the
+//!   home folder in every Rust path (`--remap-path-prefix`), for the Windows and Linux
+//!   executables and the WebAssembly alike;
+//! - Windows: trims the same prefixes from C source paths (`/d1trimfile:`). Linux: no C path
+//!   flag at all, because OpenSSL's build records its whole compiler command line in the binary
+//!   (`OpenSSL_version(OPENSSL_CFLAGS)`), so `-ffile-prefix-map=<home path>=...` would itself
+//!   put the paths there (found by the first Linux release, 2026-12-12). None is needed: OpenSSL
+//!   builds from a copy in the build folder, aws-lc-sys maps its own folder, and SQLCipher uses
+//!   `__FILE__` only in debug tracing;
 //! - records only the debug file's name, not its path (`/PDBALTPATH:%_PDB%`);
 //! - copies the executable and the installer to `target/release/` (where `demo` and `netcheck`
 //!   look) and runs `privacy-scan --files` on them.
@@ -26,8 +33,6 @@ use std::process::Command;
 const WINDOWS_TRIPLE_ENV: &str = "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS";
 const WASM_TRIPLE_ENV: &str = "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS";
 const LINUX_TRIPLE_ENV: &str = "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS";
-/// Read by the `cc` crate for every C file built for the Linux target.
-const LINUX_C_FLAGS_ENV: &str = "CFLAGS_x86_64_unknown_linux_gnu";
 /// Read by the `cc` crate for every C file built for the Windows target.
 const C_FLAGS_ENV: &str = "CFLAGS_x86_64_pc_windows_msvc";
 /// Set when Tauri's build should run through `cargo auditable` (see [`auditable_runner`]).
@@ -138,19 +143,25 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
     std::fs::create_dir_all(&build)
         .map_err(|e| format!("cannot create {}: {e}", build.display()))?;
     let target_dir = build.join("target");
-    let cargo_home = std::env::var_os("CARGO_HOME")
-        .map(PathBuf::from)
-        .or_else(|| {
-            std::env::var_os("USERPROFILE")
-                .or_else(|| std::env::var_os("HOME"))
-                .map(|h| Path::new(&h).join(".cargo"))
-        });
+    let home = std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .map(PathBuf::from);
+    // The tools' own variables, else their default folders under the home folder.
+    let tool_home = |var: &str, default: &str| {
+        std::env::var_os(var)
+            .map(PathBuf::from)
+            .or_else(|| home.as_ref().map(|h| h.join(default)))
+    };
     let mut prefixes = vec![(build.clone(), "/build"), (repo.clone(), "/vestige")];
-    if let Some(home) = cargo_home {
-        prefixes.push((home, "/cargo"));
+    if let Some(cargo) = tool_home("CARGO_HOME", ".cargo") {
+        prefixes.push((cargo, "/cargo"));
     }
-    if let Some(rustup) = std::env::var_os("RUSTUP_HOME") {
-        prefixes.push((PathBuf::from(rustup), "/rustup"));
+    if let Some(rustup) = tool_home("RUSTUP_HOME", ".rustup") {
+        prefixes.push((rustup, "/rustup"));
+    }
+    // Anything else under the home folder (sorted last: it is the shortest).
+    if let Some(home) = home {
+        prefixes.push((home, "/home"));
     }
     // Longest first, so a nested folder is not cut by its parent's mapping.
     prefixes.sort_by_key(|(p, _)| std::cmp::Reverse(p.as_os_str().len()));
@@ -194,14 +205,8 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
             trims.len()
         );
         command.env(C_FLAGS_ENV, trims.join(" "));
-    } else {
-        // GCC and Clang: map every local prefix in recorded source paths.
-        let maps: Vec<String> = prefixes
-            .iter()
-            .map(|(path, neutral)| format!("-ffile-prefix-map={}={neutral}", path.display()))
-            .collect();
-        command.env(LINUX_C_FLAGS_ENV, maps.join(" "));
     }
+    // Linux: deliberately no C flag with a path (see the top of this file).
     command
         .env("CARGO_TARGET_DIR", &target_dir)
         .env(WINDOWS_TRIPLE_ENV, remap_flags(&prefixes, true)?)

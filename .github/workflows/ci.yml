@@ -133,10 +133,10 @@ jobs:
         with:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
-        with:
-          tool: cargo-binstall
-      - run: cargo binstall --no-confirm --locked --disable-strategies quick-install trunk@0.22.1 tauri-cli@2.12.4 wasm-bindgen-cli@0.2.130
+      # Build tools compiled from crates.io source at exact versions (no prebuilt binaries);
+      # rust-cache keeps ~/.cargo/bin, so later runs skip what is already installed.
+      - name: Build tools (cargo install --locked)
+        run: cargo install --locked trunk@0.22.1 tauri-cli@2.12.4 wasm-bindgen-cli@0.2.130
       # Release build without machine paths, built files scanned (same as a release).
       - run: cargo xtask release
       # Installs into %LOCALAPPDATA%\Vestige on the throwaway runner, checks the files,

@@ -1106,15 +1106,29 @@ fn every_crate_has_a_licence_and_the_notice_is_present() {
 fn workflows_are_pinned_read_only_and_release_only_on_tags() {
     for name in ["ci.yml", "release.yml"] {
         let text = read(&format!(".github/workflows/{name}"));
-        // Build tools: exact versions, never prebuilt binaries from a third-party host.
-        for line in text.lines().filter(|l| l.contains("cargo binstall ")) {
-            assert!(
-                line.contains("--disable-strategies quick-install")
-                    && ["trunk@", "tauri-cli@", "wasm-bindgen-cli@"]
-                        .iter()
-                        .all(|tool| line.contains(tool)),
-                "{name}: build tools must be pinned: {line}"
-            );
+        // Build tools: compiled from crates.io source at exact versions, never prebuilt
+        // binaries (no cargo-binstall; install-action only for tools that are not build tools).
+        assert!(
+            !text.contains("binstall"),
+            "{name}: no prebuilt build tools"
+        );
+        for line in text.lines().filter(|l| l.contains("run: cargo install ")) {
+            assert!(line.contains("--locked"), "{name}: {line}");
+            for tool in line.split_whitespace().skip(4) {
+                let version = tool.split_once('@').map(|(_, v)| v).unwrap_or_default();
+                assert!(
+                    version.split('.').count() == 3
+                        && version.split('.').all(|p| p.parse::<u32>().is_ok()),
+                    "{name}: {tool} needs an exact version"
+                );
+            }
+        }
+        for tool in [
+            "trunk@0.22.1",
+            "tauri-cli@2.12.4",
+            "wasm-bindgen-cli@0.2.130",
+        ] {
+            assert!(text.contains(tool), "{name}: {tool} not installed");
         }
         let mut uses = 0;
         for line in text.lines() {
