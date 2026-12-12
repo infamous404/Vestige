@@ -701,12 +701,13 @@ Shortcuts are **not** locked in development builds; that is expected here.
 
 - [ ] Windows: `cargo xtask release`, then `cargo xtask installer-test` (silent install, files,
       silent uninstall, real data folder unchanged). Then a normal install by double-click:
-      SmartScreen shows "Windows protected your PC" / Unknown publisher; **More info → Run
+      the finish page shows **Run Vestige** / **Lancer Vestige** ticked and opens Vestige; SmartScreen shows "Windows protected your PC" / Unknown publisher; **More info → Run
       anyway**; the Start menu entry opens Vestige; Settings → Apps → Vestige → Uninstall.
 - [ ] Linux (Ubuntu VM, from the release workflow's draft): `sha256sum --check --ignore-missing
-      SHA256SUMS.txt`; `sudo apt install ./Vestige_<version>_amd64.deb`, start it from the
+      SHA256SUMS.txt`; `sudo apt install ./vestige_amd64.deb`, start it from the
       menu, `sudo apt remove vestige` (check the package name); the AppImage after
-      `chmod +x` (note whether `libfuse2` was needed). File names as the README says.
+      `chmod +x` (note whether `libfuse2t64` / `libfuse2` was needed). File names as the README
+      says: `Vestige-Setup-x64.exe`, `vestige_amd64.deb`, `Vestige-x86_64.AppImage`.
 
 ## Report
 

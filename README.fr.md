@@ -2,6 +2,17 @@
 
 # Vestige
 
+<p align="center">
+  <a href="https://github.com/infamous404/Vestige/releases/latest/download/Vestige-Setup-x64.exe"><img src="docs/images/download-windows.svg" height="56" alt="Télécharger pour Windows (.exe)"></a>
+  &nbsp;
+  <a href="https://github.com/infamous404/Vestige/releases/latest/download/vestige_amd64.deb"><img src="docs/images/download-linux-deb.svg" height="56" alt="Télécharger pour Linux (.deb, recommandé pour Ubuntu et Debian)"></a>
+</p>
+<p align="center">
+  Windows 10 et 11 · Le .deb est recommandé pour Ubuntu et Debian.<br>
+  Autres Linux : <a href="https://github.com/infamous404/Vestige/releases/latest/download/Vestige-x86_64.AppImage">AppImage</a> (sous Ubuntu 24.04 et plus
+  récent, il faut <code>libfuse2t64</code>). Comment installer : <a href="#téléchargement">plus bas</a>.
+</p>
+
 *[English version](README.md)*
 
 Vestige est une application de bureau libre et gratuite qui vérifie **votre propre** exposition
@@ -15,14 +26,34 @@ Vestige sert uniquement à se vérifier soi-même. Elle ne sert pas à chercher 
 
 ## Téléchargement
 
-Prenez la dernière version sur la **[page des versions](https://github.com/infamous404/Vestige/releases/latest)**.
+Un fichier par système, toujours la dernière version, sur la
+**[page des versions](https://github.com/infamous404/Vestige/releases/latest)** de ce dépôt.
 Téléchargez uniquement à partir de là.
 
-| Système | Fichier | Installation |
-|---|---|---|
-| Windows 10 et 11 (64 bits) | `Vestige_<version>_x64-setup.exe` | Lancez-le. Il s’installe pour votre compte seulement (sans droits d’administrateur), dans `%LOCALAPPDATA%\Vestige`. |
-| Linux, Debian ou Ubuntu (64 bits) | `Vestige_<version>_amd64.deb` | `sudo apt install ./Vestige_<version>_amd64.deb` |
-| Linux, autres distributions (64 bits) | `Vestige_<version>_amd64.AppImage` | `chmod +x Vestige_<version>_amd64.AppImage`, puis lancez-le. |
+### Windows 10 et 11 (64 bits)
+
+1. Téléchargez **[Vestige-Setup-x64.exe](https://github.com/infamous404/Vestige/releases/latest/download/Vestige-Setup-x64.exe)**.
+2. Ouvrez-le. Windows peut afficher « Windows a protégé votre ordinateur » : cliquez sur
+   **Informations complémentaires**, puis sur **Exécuter quand même** (pourquoi :
+   [Windows SmartScreen](#windows-smartscreen) plus bas).
+3. Cliquez sur **Installer**. À la fin, **Lancer Vestige** est coché : cliquez sur **Fermer**
+   et Vestige s’ouvre.
+
+Il s’installe pour votre compte seulement (sans droits d’administrateur), dans
+`%LOCALAPPDATA%\Vestige`.
+
+### Linux : Ubuntu et Debian (recommandé)
+
+1. Téléchargez **[vestige_amd64.deb](https://github.com/infamous404/Vestige/releases/latest/download/vestige_amd64.deb)**.
+2. Dans un terminal, dans le dossier du téléchargement : `sudo apt install ./vestige_amd64.deb`
+3. Ouvrez **Vestige** depuis le menu des applications.
+
+### Linux : autres distributions (AppImage)
+
+1. Téléchargez **[Vestige-x86_64.AppImage](https://github.com/infamous404/Vestige/releases/latest/download/Vestige-x86_64.AppImage)**.
+2. Rendez-le exécutable : `chmod +x Vestige-x86_64.AppImage`. Sous Ubuntu 24.04 et plus
+   récent, faites d’abord `sudo apt install libfuse2t64` (Ubuntu plus ancien : `libfuse2`).
+3. Lancez-le : `./Vestige-x86_64.AppImage`
 
 Sous Linux, Vestige a besoin d’un trousseau en marche (GNOME Keyring ou KWallet) pour garder
 sa clé de chiffrement; sans trousseau, elle refuse de s’ouvrir et dit pourquoi. Les paquets
@@ -37,7 +68,7 @@ vôtre avant d’installer.
 Windows (PowerShell, dans le dossier du téléchargement) :
 
 ```powershell
-(Get-FileHash .\Vestige_<version>_x64-setup.exe -Algorithm SHA256).Hash.ToLower()
+(Get-FileHash .\Vestige-Setup-x64.exe -Algorithm SHA256).Hash.ToLower()
 ```
 
 Le résultat doit être identique à la ligne de ce fichier dans `SHA256SUMS.txt`.

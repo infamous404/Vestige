@@ -387,6 +387,23 @@ fn the_release_workflow_builds_through_xtask_release() {
     ] {
         assert!(wf.contains(needed), "release.yml lacks {needed}");
     }
+    // One fixed name per system: the READMEs link to releases/latest/download/<file>.
+    for file in [
+        "Vestige-Setup-x64.exe",
+        "vestige_amd64.deb",
+        "Vestige-x86_64.AppImage",
+    ] {
+        assert!(wf.contains(file), "release.yml does not publish {file}");
+        for readme in ["README.md", "README.fr.md"] {
+            let text = std::fs::read_to_string(root.join(readme)).unwrap();
+            assert!(
+                text.contains(&format!(
+                    "https://github.com/infamous404/Vestige/releases/latest/download/{file}"
+                )),
+                "{readme} lacks the download link for {file}"
+            );
+        }
+    }
 }
 
 /// The UI's Rust files, with their path relative to `app/ui/src`.

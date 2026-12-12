@@ -64,7 +64,8 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
 - [x] `CHANGELOG.md`: the 1.0.0 section complete and dated; "Nothing has been released yet"
       removed.
 - [ ] README (en/fr): the status line says 1.0.0 is ready (2026-12-11); change it to "out"
-      when the release is published; the Download table's file names match
+      when the release is published; the fixed download file names (`Vestige-Setup-x64.exe`,
+      `vestige_amd64.deb`, `Vestige-x86_64.AppImage`) match
       the draft's files.
 - [x] CLAUDE.md status updated.
 
@@ -97,6 +98,8 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
 
 ## 6. Tag and draft release (owner)
 
+- [ ] Check that the draft's files carry the fixed names and that the README buttons
+      (`releases/latest/download/<file>`) download them once the release is published.
 - [ ] **(owner)** Tag `v1.0.0` on the commit that passed CI and push the tag. The release
       workflow runs only on `v*` tags.
 - [ ] The workflow builds: the Windows installer (with the installer test), the Linux `.deb`

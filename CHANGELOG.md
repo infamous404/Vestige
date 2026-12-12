@@ -8,11 +8,19 @@ and versions follow [Semantic Versioning](https://semver.org/). 1.0.0 is the fir
 Older sections below use the page names of their time (My connections is now My computer,
 Network ledger is now Requests sent, Dashboard is now Home).
 
+### One download per system
+- Release files have fixed names: `Vestige-Setup-x64.exe`, `vestige_amd64.deb`,
+  `Vestige-x86_64.AppImage`, so the download buttons at the top of both READMEs
+  (`releases/latest/download/<file>`) always get the latest version. Three-step install notes
+  per system (fr/en); the AppImage needs `libfuse2t64` on Ubuntu 24.04 and later. The Windows
+  installer ends with "Run Vestige" ticked (Tauri's finish page).
+
 ### Data refreshed for 1.0.0
 - DB-IP Lite country and ASN databases: December 2026 edition (was November).
 - libphonenumber data v9.0.45 (was v9.0.44), with `rlibphonenumber` 2.2.18 (same code and
   dependencies as 2.2.17, newer metadata only).
 - WhatsMyName: re-checked; the archived project's final dataset is unchanged.
+- `serde` 1.0.230 (1.0.229 was yanked).
 
 ### Learn published, My computer dashboard
 - Learn: the reviewed catalogue is published (71 entries); Chrome Safety Check removed. The
