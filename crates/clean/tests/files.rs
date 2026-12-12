@@ -3,7 +3,7 @@
 //! "from the internet" zone but not the web addresses.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use vestige_clean::{Action, Group, Lang, clean, inspect, samples};
+use vestige_clean::{Action, Lang, clean, inspect, samples};
 
 fn sha(bytes: &[u8]) -> Vec<u8> {
     // A cheap stand-in: the bytes themselves are compared (files are small).
@@ -141,7 +141,7 @@ fn the_copy_keeps_the_internet_zone_but_not_the_addresses() {
     let download: Vec<_> = report
         .findings
         .iter()
-        .filter(|f| f.group == Group::Download)
+        .filter(|f| f.group == vestige_clean::Group::Download)
         .collect();
     assert!(download.iter().any(|f| f.field == "HostUrl"
         && f.value == "https://download.example.com/file.jpg"

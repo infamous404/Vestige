@@ -20,6 +20,8 @@ pub(crate) struct Zone {
     pub(crate) others: Vec<(String, String)>,
 }
 
+// Windows only (the mark is an NTFS stream); tests check it everywhere.
+#[cfg(any(windows, test))]
 pub(crate) fn parse(text: &str) -> Zone {
     let mut zone = Zone::default();
     for line in text.lines().map(str::trim) {
@@ -61,6 +63,7 @@ pub(crate) fn findings(zone: &Zone, out: &mut Vec<Finding>) {
 }
 
 /// The stream written on the copy: the zone alone.
+#[cfg(any(windows, test))]
 pub(crate) fn zone_only(zone: &Zone) -> Option<String> {
     let id = zone.zone_id.as_deref()?;
     // Only a number is a valid zone; anything else is not copied.
