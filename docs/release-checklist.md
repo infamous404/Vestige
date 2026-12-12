@@ -106,10 +106,11 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
       and AppImage (Ubuntu 22.04), all with `cargo xtask release --auditable` (paths remapped,
       dependency list embedded, built files scanned, the `.deb` and the AppImage unpacked and
       every file inside scanned); one merged `SHA256SUMS.txt`; the
-      CycloneDX SBOM; build-provenance attestations; a **draft** release.
+      CycloneDX SBOM; a **draft** release. Build-provenance attestations only once the
+      repository is public: GitHub refuses them on a user-owned private repository, so those
+      steps are skipped while it is private (see section 7).
 - [ ] Check the draft: every file present; `SHA256SUMS.txt` lists all of them and matches
-      (`sha256sum --check`); `gh attestation verify <file> --repo infamous404/Vestige` passes;
-      `cargo audit bin` on the Windows executable lists only the known warnings.
+      (`sha256sum --check`); `cargo audit bin` on the Windows executable lists only the known warnings.
 - [ ] Install the draft's files: Windows (SmartScreen as the README describes), Ubuntu VM
       (`.deb` and AppImage, native checklist Part D).
 - [ ] Release notes from the CHANGELOG, with the honest limits (unsigned, WebView2
@@ -117,7 +118,6 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
 
 ## 7. Publish and go public (owner)
 
-- [ ] **(owner)** Publish the draft release.
 - [ ] **(owner)** Before making the repository public: `cargo xtask privacy-scan --history`
       once more; review open issues, pull requests and Actions logs for personal details;
       delete leftover branches (Dependabot's included); the old repository is already deleted.
@@ -131,6 +131,13 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
       Clean a file reading every image and document. Every finding fixed (a history rewrite
       only with the owner's OK, after a backup bundle), then audited again.
 - [ ] **(owner)** Make the repository public.
+- [ ] **Attestations, before publishing.** Re-run the release workflow for the tag (Actions →
+      Release → the tag's run → Re-run all jobs), or move the tag again, so the attestation
+      steps run now that the repository is public. Delete any older draft for the same tag,
+      keep the newest; check its files and `SHA256SUMS.txt` again; then
+      `gh attestation verify <file> --repo infamous404/Vestige` passes for each installer and
+      package.
+- [ ] **(owner)** Publish the draft release.
 - [ ] Repository settings to turn on once public:
   - Private vulnerability reporting (SECURITY.md points to it).
   - Dependabot alerts and Dependabot security updates (version updates are already set in
@@ -159,7 +166,10 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
 - Build tools in the workflows are pinned too: trunk 0.22.1, tauri-cli 2.12.4,
   wasm-bindgen-cli 0.2.130 (and cargo-auditable 0.7.7 for releases), compiled from crates.io
   source with `cargo install --locked` (no prebuilt binaries, no cargo-binstall; a guard test
-  checks it; rust-cache keeps them between runs). Bump them together with
+  checks it). They are built once per system and kept with `actions/cache` under a key that
+  names every exact version, saved right after the build (a later failing step keeps them);
+  the CI installer job uses the same key, so a manual CI run on `main` fills the cache that
+  release tags then restore. A version bump changes the key and builds them once again. Bump them together with
   `docs/development.md`.
 - AppImage tools. tauri-bundler 2.10.4 downloads them unless they are already in
   `~/.cache/tauri`, and has no setting for their addresses. The Linux release job therefore

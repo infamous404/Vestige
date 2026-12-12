@@ -387,6 +387,17 @@ fn the_release_workflow_builds_through_xtask_release() {
     ] {
         assert!(wf.contains(needed), "release.yml lacks {needed}");
     }
+    // GitHub refuses attestations on user-owned private repositories: each attestation step
+    // runs only once the repository is public (re-run the release then, release checklist).
+    let lines: Vec<&str> = wf.lines().collect();
+    for (i, line) in lines.iter().enumerate() {
+        if line.contains("uses: actions/attest-build-provenance@") {
+            assert!(
+                i > 0 && lines[i - 1].contains("if: ${{ !github.event.repository.private }}"),
+                "release.yml: attestation must be skipped on a private repository"
+            );
+        }
+    }
     // One fixed name per system: the READMEs link to releases/latest/download/<file>.
     for file in [
         "Vestige-Setup-x64.exe",
@@ -1130,6 +1141,17 @@ fn workflows_are_pinned_read_only_and_release_only_on_tags() {
         ] {
             assert!(text.contains(tool), "{name}: {tool} not installed");
         }
+        // Built once per system, then restored from a cache keyed on the exact versions.
+        for step in ["actions/cache/restore@", "actions/cache/save@"] {
+            assert!(
+                text.contains(step),
+                "{name}: build tools not cached ({step})"
+            );
+        }
+        assert!(
+            text.contains("key: build-tools-${{ runner.os }}-trunk@0.22.1-tauri-cli@2.12.4-wasm-bindgen-cli@0.2.130-cargo-auditable@0.7.7"),
+            "{name}: build-tools cache key must name every exact version"
+        );
         let mut uses = 0;
         for line in text.lines() {
             let line = line.trim_start().trim_start_matches("- ");

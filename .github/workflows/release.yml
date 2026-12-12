@@ -33,10 +33,34 @@ jobs:
         with:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      # Build tools compiled from crates.io source at exact versions (no prebuilt binaries);
-      # rust-cache keeps ~/.cargo/bin, so later runs skip what is already installed.
+      # Build tools compiled from crates.io source at exact versions (no prebuilt binaries), built
+      # once per system and kept in a cache keyed on those versions. The cache is saved right after
+      # the build, so a later failing step does not throw the 45-minute Windows build away.
+      - name: Restore build tools
+        id: tools
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: build-tools-${{ runner.os }}-trunk@0.22.1-tauri-cli@2.12.4-wasm-bindgen-cli@0.2.130-cargo-auditable@0.7.7
+          path: |
+            ~/.cargo/bin/trunk*
+            ~/.cargo/bin/cargo-tauri*
+            ~/.cargo/bin/wasm-bindgen*
+            ~/.cargo/bin/wasm2es6js*
+            ~/.cargo/bin/cargo-auditable*
       - name: Build tools (cargo install --locked)
+        if: steps.tools.outputs.cache-hit != 'true'
         run: cargo install --locked trunk@0.22.1 tauri-cli@2.12.4 wasm-bindgen-cli@0.2.130 cargo-auditable@0.7.7
+      - name: Save build tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: build-tools-${{ runner.os }}-trunk@0.22.1-tauri-cli@2.12.4-wasm-bindgen-cli@0.2.130-cargo-auditable@0.7.7
+          path: |
+            ~/.cargo/bin/trunk*
+            ~/.cargo/bin/cargo-tauri*
+            ~/.cargo/bin/wasm-bindgen*
+            ~/.cargo/bin/wasm2es6js*
+            ~/.cargo/bin/cargo-auditable*
       # --auditable embeds the dependency list in the executable (cargo-auditable, CI only), so
       # `cargo audit bin` can check the shipped binary.
       - name: Release build (paths remapped, dependency list embedded, built files scanned)
@@ -50,7 +74,10 @@ jobs:
           mkdir -p target/release/bundle/upload
           cp target/release/bundle/nsis/Vestige_*_x64-setup.exe target/release/bundle/upload/Vestige-Setup-x64.exe
           cargo xtask checksums target/release/bundle/upload
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      # GitHub offers attestations only on public repositories (user-owned private ones are
+      # refused): skipped while private. Re-run the release once public (release checklist).
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             target/release/bundle/upload/Vestige-Setup-x64.exe
@@ -74,10 +101,34 @@ jobs:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf file squashfs-tools
-      # Build tools compiled from crates.io source at exact versions (no prebuilt binaries);
-      # rust-cache keeps ~/.cargo/bin, so later runs skip what is already installed.
+      # Build tools compiled from crates.io source at exact versions (no prebuilt binaries), built
+      # once per system and kept in a cache keyed on those versions. The cache is saved right after
+      # the build, so a later failing step does not throw the 45-minute Windows build away.
+      - name: Restore build tools
+        id: tools
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: build-tools-${{ runner.os }}-trunk@0.22.1-tauri-cli@2.12.4-wasm-bindgen-cli@0.2.130-cargo-auditable@0.7.7
+          path: |
+            ~/.cargo/bin/trunk*
+            ~/.cargo/bin/cargo-tauri*
+            ~/.cargo/bin/wasm-bindgen*
+            ~/.cargo/bin/wasm2es6js*
+            ~/.cargo/bin/cargo-auditable*
       - name: Build tools (cargo install --locked)
+        if: steps.tools.outputs.cache-hit != 'true'
         run: cargo install --locked trunk@0.22.1 tauri-cli@2.12.4 wasm-bindgen-cli@0.2.130 cargo-auditable@0.7.7
+      - name: Save build tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: build-tools-${{ runner.os }}-trunk@0.22.1-tauri-cli@2.12.4-wasm-bindgen-cli@0.2.130-cargo-auditable@0.7.7
+          path: |
+            ~/.cargo/bin/trunk*
+            ~/.cargo/bin/cargo-tauri*
+            ~/.cargo/bin/wasm-bindgen*
+            ~/.cargo/bin/wasm2es6js*
+            ~/.cargo/bin/cargo-auditable*
       # Tauri downloads its AppImage tools unless they are already in ~/.cache/tauri (no setting
       # for their addresses, tauri-bundler 2.10.4). Put exact copies there first, checked against
       # the SHA-256 digests GitHub publishes for these release files (docs/release-checklist.md).
@@ -109,7 +160,10 @@ jobs:
         run: |
           ls -1 ~/.cache/tauri | sort > /tmp/tools.txt
           printf '%s\n' AppRun-x86_64 linuxdeploy-07333c6-x86_64.AppImage linuxdeploy-plugin-appimage.AppImage linuxdeploy-plugin-gstreamer.sh linuxdeploy-plugin-gtk.sh | sort | diff - /tmp/tools.txt
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      # GitHub offers attestations only on public repositories (user-owned private ones are
+      # refused): skipped while private. Re-run the release once public (release checklist).
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             target/release/bundle/linux/vestige_amd64.deb

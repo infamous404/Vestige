@@ -8,6 +8,10 @@ and versions follow [Semantic Versioning](https://semver.org/). 1.0.0 is the fir
 Older sections below use the page names of their time (My connections is now My computer,
 Network ledger is now Requests sent, Dashboard is now Home).
 
+### Release workflow
+- Build-provenance attestations are made only once the repository is public (GitHub refuses
+  them on private repositories); build tools are built once per system and cached.
+
 ### One download per system
 - Release files have fixed names: `Vestige-Setup-x64.exe`, `vestige_amd64.deb`,
   `Vestige-x86_64.AppImage`, so the download buttons at the top of both READMEs
