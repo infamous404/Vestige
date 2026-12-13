@@ -68,6 +68,19 @@ struct PacketHeader {
     len: u32,
 }
 
+// `next` reads `caplen` through this struct, so its layout must be libpcap's own on every
+// system we build: 64-bit Windows (`long` is 4 bytes, `caplen` at 8) and 64-bit Linux
+// (`long` is 8 bytes, `caplen` at 16). Checked when compiling; any other system is refused.
+#[cfg(all(target_pointer_width = "64", any(windows, target_os = "linux")))]
+const _: () = {
+    let ts = if cfg!(windows) { 8 } else { 16 };
+    assert!(std::mem::offset_of!(PacketHeader, caplen) == ts);
+    assert!(std::mem::offset_of!(PacketHeader, len) == ts + 4);
+    assert!(std::mem::size_of::<PacketHeader>() == ts + 8);
+};
+#[cfg(not(all(target_pointer_width = "64", any(windows, target_os = "linux"))))]
+compile_error!("pcap_pkthdr layout is checked only for 64-bit Windows and Linux");
+
 type FindAllDevs = unsafe extern "C" fn(*mut *mut PcapIf, *mut c_char) -> c_int;
 type FreeAllDevs = unsafe extern "C" fn(*mut PcapIf);
 type OpenLive =
