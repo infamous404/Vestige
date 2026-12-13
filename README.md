@@ -52,8 +52,9 @@ It installs for your user only (no administrator rights), in `%LOCALAPPDATA%\Ves
 3. Run it: `./Vestige-x86_64.AppImage`
 
 On Linux, Vestige needs a running keyring (GNOME Keyring or KWallet) to keep its encryption
-key; without one it refuses to open and says why. The Linux packages have not yet been tested
-on a fresh install; that test is planned before the release.
+key; without one it refuses to open and says why. The Linux packages are built and tested
+automatically on Ubuntu, and the app was tested on Ubuntu 24.04 during development. If
+something doesn't work on your distribution, please open an issue.
 
 ### Check the download (recommended)
 

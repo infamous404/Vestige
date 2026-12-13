@@ -56,8 +56,9 @@ Il s’installe pour votre compte seulement (sans droits d’administrateur), da
 
 Sous Linux, Vestige a besoin d’un trousseau en marche (GNOME Keyring ou KWallet) pour garder
 sa clé de chiffrement; sans trousseau, elle refuse de s’ouvrir et dit pourquoi. Les paquets
-Linux n’ont pas encore été testés sur une installation neuve; ce test est prévu avant la
-publication.
+Linux sont construits et testés automatiquement sous Ubuntu, et l’application a été testée
+sous Ubuntu 24.04 pendant le développement. Si quelque chose ne fonctionne pas sur votre
+distribution, veuillez ouvrir une issue sur GitHub.
 
 ### Vérifier le téléchargement (recommandé)
 
