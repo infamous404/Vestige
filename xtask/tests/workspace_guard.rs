@@ -389,6 +389,9 @@ fn the_release_workflow_builds_through_xtask_release() {
         "rm target/sbom/xtask.cdx.json",
         "dist/sbom/vestige-sbom.zip",
         "fail_on_unmatched_files: true",
+        // Fresh draft every run: older drafts for the tag deleted, a published one never touched.
+        "select(.tag_name == $tag and .draft == true)",
+        "select(.tag_name == $tag and .draft == false)",
     ] {
         assert!(wf.contains(needed), "release.yml lacks {needed}");
     }

@@ -243,6 +243,25 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/SHA256SUMS.txt
+      # Always a fresh draft: an older draft for the same tag (a re-run, a moved tag) would keep
+      # its old files beside the new ones. Delete it first; a published release for this tag is
+      # never touched, and the job stops instead.
+      - name: Fresh draft (remove older drafts for this tag, stop if already published)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -s 'add // []' > releases.json
+          published=$(jq --arg tag "$TAG" '[.[] | select(.tag_name == $tag and .draft == false)] | length' releases.json)
+          if [ "$published" -ne 0 ]; then
+            echo "A published release already exists for $TAG: not touching it, no new draft." >&2
+            exit 1
+          fi
+          for id in $(jq --arg tag "$TAG" '.[] | select(.tag_name == $tag and .draft == true) | .id' releases.json); do
+            echo "Deleting older draft $id for $TAG"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done
+          rm releases.json
       - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           draft: true

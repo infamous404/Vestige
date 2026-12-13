@@ -137,8 +137,8 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
 - [ ] **(owner)** Make the repository public.
 - [ ] **Attestations, before publishing.** Re-run the release workflow for the tag (Actions →
       Release → the tag's run → Re-run all jobs), or move the tag again, so the attestation
-      steps run now that the repository is public. Delete any older draft for the same tag,
-      keep the newest; check its files and `SHA256SUMS.txt` again; then
+      steps run now that the repository is public. Each run deletes older drafts for its tag
+      first and makes a fresh one (it stops if that tag is already published); check its files and `SHA256SUMS.txt` again; then
       `gh attestation verify <file> --repo infamous404/Vestige` passes for each installer and
       package.
 - [ ] **(owner)** Publish the draft release.
