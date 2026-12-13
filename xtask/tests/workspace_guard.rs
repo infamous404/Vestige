@@ -384,6 +384,11 @@ fn the_release_workflow_builds_through_xtask_release() {
         "cargo xtask sbom",
         "attest-build-provenance",
         "draft: true",
+        "cargo xtask release-notes",
+        "body_path: dist/notes/release-notes.md",
+        "rm target/sbom/xtask.cdx.json",
+        "dist/sbom/vestige-sbom.zip",
+        "fail_on_unmatched_files: true",
     ] {
         assert!(wf.contains(needed), "release.yml lacks {needed}");
     }

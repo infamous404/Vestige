@@ -19,8 +19,7 @@ Vestige is a free, open-source desktop app that checks **your own** online expos
 you a plain plan to reduce it. No account, no telemetry, everything stored on your computer,
 encrypted. Windows and Linux; French (Canada) and English (Canada).
 
-**Status:** version 1.0.0, the first release, is ready. The download links below work once it
-is published on GitHub.
+**Status:** version 1.0.0, the first release, is out.
 
 Vestige is a self-check tool only. It is not for looking up other people.
 

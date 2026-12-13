@@ -105,15 +105,19 @@ owner's word at that moment; the release workflow only makes a **draft**. Steps 
 - [ ] The workflow builds: the Windows installer (with the installer test), the Linux `.deb`
       and AppImage (Ubuntu 22.04), all with `cargo xtask release --auditable` (paths remapped,
       dependency list embedded, built files scanned, the `.deb` and the AppImage unpacked and
-      every file inside scanned); one merged `SHA256SUMS.txt`; the
-      CycloneDX SBOM; a **draft** release. Build-provenance attestations only once the
+      every file inside scanned); the CycloneDX SBOM of the app's crates as one
+      `vestige-sbom.zip` (xtask left out); one merged `SHA256SUMS.txt` covering the four other
+      files; a **draft** release with exactly those five files, its text made by
+      `cargo xtask release-notes <tag>` (the READMEs' Download sections in English and French,
+      then the tag's CHANGELOG section; the job fails if the CHANGELOG has no section for the
+      tag). Build-provenance attestations, for all five files, only once the
       repository is public: GitHub refuses them on a user-owned private repository, so those
       steps are skipped while it is private (see section 7).
-- [ ] Check the draft: every file present; `SHA256SUMS.txt` lists all of them and matches
+- [ ] Check the draft: exactly the five files; `SHA256SUMS.txt` lists the other four and matches
       (`sha256sum --check`); `cargo audit bin` on the Windows executable lists only the known warnings.
 - [ ] Install the draft's files: Windows (SmartScreen as the README describes), Ubuntu VM
       (`.deb` and AppImage, native checklist Part D).
-- [ ] Release notes from the CHANGELOG, with the honest limits (unsigned, WebView2
+- [ ] Read the generated release notes; the honest limits (unsigned, WebView2
       connections, Linux traffic bytes and packet capture not confirmed if still so).
 
 ## 7. Publish and go public (owner)

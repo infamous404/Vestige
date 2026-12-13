@@ -1,8 +1,8 @@
 # Release: runs only when a version tag (v*) is pushed, never on an ordinary push. Builds the
 # Windows NSIS installer and the Linux .deb and AppImage with `cargo xtask release --auditable`
 # (neutral build folder, machine paths removed, dependency list embedded, built files scanned),
-# SHA-256 checksums, a CycloneDX SBOM and build-provenance attestations, and attaches them to a
-# DRAFT GitHub release. Nothing is published until the owner reviews and publishes the draft.
+# SHA-256 checksums, a CycloneDX SBOM (vestige-sbom.zip) and build-provenance attestations, and
+# attaches them to a DRAFT GitHub release, with notes made by `cargo xtask release-notes`. Nothing is published until the owner reviews and publishes the draft.
 # Releases are unsigned for now (SignPath once the repository is public).
 #
 # Every action is pinned to a full commit SHA; permissions are read-only except where a job
@@ -81,7 +81,6 @@ jobs:
         with:
           subject-path: |
             target/release/bundle/upload/Vestige-Setup-x64.exe
-            target/release/bundle/upload/SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
@@ -168,7 +167,6 @@ jobs:
           subject-path: |
             target/release/bundle/linux/vestige_amd64.deb
             target/release/bundle/linux/Vestige-x86_64.AppImage
-            target/release/bundle/linux/SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux
@@ -178,6 +176,10 @@ jobs:
   sbom:
     name: SBOM (CycloneDX, paths neutral, scanned)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -186,10 +188,33 @@ jobs:
         with:
           tool: cargo-cyclonedx
       - run: cargo xtask sbom
+      # One archive for the app's crates (xtask is build tooling, not part of the app), with its
+      # checksum. -X: no extra file attributes.
+      - name: vestige-sbom.zip and its checksum
+        run: |
+          rm target/sbom/xtask.cdx.json
+          mkdir -p target/release-sbom
+          cd target/sbom && zip -X -q ../release-sbom/vestige-sbom.zip *.cdx.json && cd ../..
+          unzip -l target/release-sbom/vestige-sbom.zip
+          cargo xtask checksums target/release-sbom
+      # GitHub offers attestations only on public repositories (user-owned private ones are
+      # refused): skipped while private. Re-run the release once public (release checklist).
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: target/release-sbom/vestige-sbom.zip
+      # The draft's text (en/fr): the READMEs' Download sections and the tag's CHANGELOG section.
+      - name: Release notes
+        run: cargo xtask release-notes "$GITHUB_REF_NAME" target/release-notes.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom
-          path: target/sbom/*.cdx.json
+          path: target/release-sbom/*
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notes
+          path: target/release-notes.md
           retention-days: 7
 
   draft:
@@ -198,21 +223,36 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # create the draft release
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
-      # Both jobs write a SHA256SUMS.txt: merge them into one file, or one would replace the other.
+      # The three jobs each write a SHA256SUMS.txt: merged into the one file the release carries
+      # (and attested, as published).
       - name: One checksum file for every installer and package
         run: |
-          cat dist/windows/SHA256SUMS.txt dist/linux/SHA256SUMS.txt > dist/SHA256SUMS.txt
-          rm dist/windows/SHA256SUMS.txt dist/linux/SHA256SUMS.txt
+          cat dist/windows/SHA256SUMS.txt dist/linux/SHA256SUMS.txt dist/sbom/SHA256SUMS.txt > dist/SHA256SUMS.txt
+          rm dist/windows/SHA256SUMS.txt dist/linux/SHA256SUMS.txt dist/sbom/SHA256SUMS.txt
           cat dist/SHA256SUMS.txt
+          test "$(wc -l < dist/SHA256SUMS.txt)" -eq 4
+      # GitHub offers attestations only on public repositories (user-owned private ones are
+      # refused): skipped while private. Re-run the release once public (release checklist).
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/SHA256SUMS.txt
       - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           draft: true
+          name: Vestige ${{ github.ref_name }}
+          body_path: dist/notes/release-notes.md
+          # Exactly five files: three installers and packages, the SBOM archive, the checksums.
           files: |
-            dist/windows/*
-            dist/linux/*
+            dist/windows/Vestige-Setup-x64.exe
+            dist/linux/vestige_amd64.deb
+            dist/linux/Vestige-x86_64.AppImage
+            dist/sbom/vestige-sbom.zip
             dist/SHA256SUMS.txt
-            dist/sbom/*.cdx.json
+          fail_on_unmatched_files: true

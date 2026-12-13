@@ -11,6 +11,9 @@ Network ledger is now Requests sent, Dashboard is now Home).
 ### Release workflow
 - Build-provenance attestations are made only once the repository is public (GitHub refuses
   them on private repositories); build tools are built once per system and cached.
+- The release carries five files: the three installers and packages, `vestige-sbom.zip` (the
+  CycloneDX SBOM of the app's crates) and one `SHA256SUMS.txt` for the other four, each with
+  an attestation. Its text, in English and French, is made from the READMEs and this file.
 
 ### One download per system
 - Release files have fixed names: `Vestige-Setup-x64.exe`, `vestige_amd64.deb`,

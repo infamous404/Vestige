@@ -656,6 +656,7 @@ sitting at the end. Throwaway data folder only (`VESTIGE_DATA_DIR`), fake data o
 | 2026-12-11 | **One download per system, serde 1.0.230** (owner). Release files get fixed names in `release.yml` (`Vestige-Setup-x64.exe`, `vestige_amd64.deb`, `Vestige-x86_64.AppImage`); both READMEs open with download buttons (own SVGs in `docs/images/`, no badge service) linking to `releases/latest/download/<file>`, the AppImage as a text link (needs `libfuse2t64` on Ubuntu 24.04+), three-step install notes and SmartScreen (fr/en); guard checks names and links match. Installer finish page: Tauri's own (bundler 2.10.4) already shows "Run Vestige" ticked; no custom NSIS template. `serde`, `serde_core`, `serde_derive` 1.0.229 (yanked) to 1.0.230, nothing else in the lock file; deny and audit pass. |
 | 2026-12-12 | **Release build fixes** (owner, after the first v1.0.0 release run). Linux binary: the built-file scan found the home, Cargo home, rustup home and repository paths; cause: openssl-src passes every cc flag to OpenSSL's Configure on non-MSVC targets, and OpenSSL records its compiler command line in the binary, so our `-ffile-prefix-map=<path>=...` C flags put the paths there. Fixed in `xtask/src/release.rs`: no C path flag on Linux (none needed: OpenSSL builds from a copy in the build folder, aws-lc-sys maps its own folder, SQLCipher's `__FILE__` is debug-only); Rust remapping now also covers the rustup home's default folder and, last, the home folder (both systems). Built-file scan unpacks Linux packages (`.deb` with `dpkg-deb -x`; AppImage: squashfs found after the ELF part, `unsquashfs`; nothing from the package is run) and scans every file; an unreadable package is an error (test with a real `.deb` on Linux). AppImage tools pinned by SHA-256 (placed in `~/.cache/tauri` before the build; table and re-pin steps in `docs/release-checklist.md`), and the job fails if Tauri downloaded anything else. Build tools (trunk, tauri-cli, wasm-bindgen-cli, cargo-auditable) installed with `cargo install --locked` at exact versions (cargo-binstall and install-action's prebuilt binaries dropped for them; the Windows job had failed on `unzip`). Not verified locally: the Linux build (no Linux toolchain here); the next release run checks it. |
 | 2026-12-12 | **Release run 2** (owner): build, built-file scans (inside the `.deb` and AppImage too), installer test and checksums passed on both systems; only `attest-build-provenance` failed (not offered on user-owned private repositories). Attestation steps now run only when the repository is public (`if: ${{ !github.event.repository.private }}`, guard test); the release checklist re-runs the release once public, before the draft is published. Build tools cached with `actions/cache` v6.1.0 (restore and save, pinned SHA) per system under a key naming every exact version, saved right after the build; CI's installer job installs the same four tools under the same key. Checked the release workflow for other public-only or one-system steps: none (the README's `releases/latest` links work only once the release is published and the repository public, as the checklist says). |
+| 2026-12-13 | **Repository public; release assets and notes** (owner). The release has exactly five files: `Vestige-Setup-x64.exe`, `vestige_amd64.deb`, `Vestige-x86_64.AppImage`, `vestige-sbom.zip` (the per-crate CycloneDX SBOMs, `xtask.cdx.json` left out as build tooling) and one `SHA256SUMS.txt` covering the other four (`fail_on_unmatched_files`); every one of them attested (the zip in the SBOM job, the merged checksum file in the draft job; the per-job checksum files are no longer attested). Draft text from `cargo xtask release-notes <tag> <out>` (`xtask/src/notes.rs`): both READMEs' Download sections (links, install steps, checksums and attestations, SmartScreen; in-page links made absolute) and the tag's CHANGELOG section; refused if the CHANGELOG has no section for the tag; tests. READMEs: 1.0.0 is out. |
 
 ## Commands
 
@@ -722,10 +723,11 @@ the privacy scans, the throwaway-data rule and the definition of done are never 
 
 ## Status
 
-Short form; details are in the decisions log. Updated 2026-12-11.
+Short form; details are in the decisions log. Updated 2026-12-13.
 
 - [x] Repository: branch `main` pushed to the private GitHub repository (2026-11-19); author
-      and committer `infamous404` with the GitHub noreply address. Private, not public.
+      and committer `infamous404` with the GitHub noreply address. The new repository is
+      public (owner, 2026-12-13); 1.0.0 is drafted by the release workflow, the owner publishes.
 - [x] Toolchain pinned in `rust-toolchain.toml` (Rust 1.100, wasm32 and Linux targets); setup
       steps in `docs/development.md`.
 - [x] Built: providers, scoring (weights v3), dashboard with profile and username checks,
@@ -783,7 +785,9 @@ Short form; details are in the decisions log. Updated 2026-12-11.
 - [x] Data refreshed (DB-IP December 2026, libphonenumber v9.0.45 with `rlibphonenumber`
       2.2.18, WhatsMyName re-checked unchanged) and version 1.0.0, 2026-12-11, committed
       locally; backup bundle made. New private repository is `origin`; not pushed.
-- [ ] **Now: the owner's steps in `docs/release-checklist.md`** (native final pass, Linux VM
-      session, data refresh, version 1.0.0, push to a **new** private repository and delete
-      the old one, tag, publish, final privacy audit, go public, SignPath). No push until the
-      owner says so.
+- [x] Repository public (owner, 2026-12-13). Release workflow: five files (installers,
+      `vestige-sbom.zip`, `SHA256SUMS.txt`), attestations, notes from the READMEs and the
+      CHANGELOG; READMEs say 1.0.0 is out.
+- [ ] **Now: the owner publishes the newest 1.0.0 draft** and deletes the older drafts; then
+      the rest of `docs/release-checklist.md` (repository settings, SignPath). No push until
+      the owner says so.

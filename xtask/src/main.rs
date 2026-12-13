@@ -20,6 +20,8 @@
 //!   installer (Windows CI runner).
 //! - `sbom`: CycloneDX SBOM of every workspace crate (`cargo cyclonedx`, a dev tool installed
 //!   separately), collected in `target/sbom/`, checked, and scanned for personal details.
+//! - `release-notes <tag> <out>`: the draft release's text (en/fr) from the READMEs' Download
+//!   sections and the tag's CHANGELOG section (see `notes.rs`).
 //! - `sync-blocks <doc> <generated>...`: replace each `<!-- BEGIN name -->…<!-- END name -->`
 //!   block in `<doc>` with the same-named block from the generated files (written by the docs
 //!   tests to `target/tmp/`).
@@ -35,6 +37,7 @@ use sha2::{Digest, Sha256};
 mod installer_test;
 #[cfg(windows)]
 mod netcheck;
+mod notes;
 mod privacy;
 mod release;
 mod sandbox;
@@ -139,6 +142,7 @@ fn main() -> ExitCode {
         Some("check-programs") => check_programs(),
         Some("installer-test") => installer_test::run_test(&args[1..]),
         Some("sbom") => sbom(),
+        Some("release-notes") => notes::run(&args[1..]),
         Some("release") => release::run(&args[1..]),
         Some("sync-blocks") if args.len() >= 3 => sync_blocks(Path::new(&args[1]), &args[2..]),
         Some("render-icon") if args.len() >= 3 => {
@@ -240,7 +244,7 @@ fn check_programs() -> Result<(), String> {
 }
 
 fn usage() -> String {
-    "usage: cargo xtask <ci | checksums <dir> | netcheck [--exe <path>] [--seconds <n>] | demo [--exe <path>] | privacy-scan [--history | --files <path>...] | check-practices | check-programs | installer-test [<setup.exe>] | sbom | release [--no-bundle] [--auditable] | sync-blocks <doc> <generated>... | render-icon <svg|png> <png> [size] [padding%]>".into()
+    "usage: cargo xtask <ci | checksums <dir> | netcheck [--exe <path>] [--seconds <n>] | demo [--exe <path>] | privacy-scan [--history | --files <path>...] | check-practices | check-programs | installer-test [<setup.exe>] | sbom | release-notes <tag> <out> | release [--no-bundle] [--auditable] | sync-blocks <doc> <generated>... | render-icon <svg|png> <png> [size] [padding%]>".into()
 }
 
 fn ci() -> Result<(), String> {
