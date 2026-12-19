@@ -22,7 +22,7 @@ vestige-core.workspace = true
 # so Vestige keeps `unsafe_code = "forbid"`. Dev tooling only, never shipped. Pinned to
 # releases at least two weeks old.
 [target.'cfg(windows)'.dependencies]
-sysinfo = { version = "=0.40.1", default-features = false, features = ["system"] }
+sysinfo = { version = "=0.40.5", default-features = false, features = ["system"] }
 netstat2 = "=0.11.2"
 
 [lints]

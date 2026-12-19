@@ -17,7 +17,7 @@ thiserror.workspace = true
 # Vestige installs no `log` logger anyway; this makes sure nothing can ever print them.
 log = { version = "0.4", features = ["max_level_off", "release_max_level_off"] }
 # Core metadata (validity, type, formats), libphonenumber 9.0.45. Owner approved 2026-11-28; 2.2.18 on 2026-12-11.
-rlibphonenumber = { version = "=2.2.18" }
+rlibphonenumber = { version = "=2.2.21" }
 
 [lints]
 workspace = true
