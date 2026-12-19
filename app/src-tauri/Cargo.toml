@@ -15,7 +15,7 @@ tauri-build = { version = "2.7.4", features = [] }
 [dependencies]
 tauri = { version = "2.12.5", features = [] }
 # "Choose files" on Clean a file: the dialog is opened from Rust only (no window permission).
-tauri-plugin-dialog = "=2.8.4"
+tauri-plugin-dialog = "=2.9.0"
 vestige-clean.workspace = true
 async-trait.workspace = true
 secrecy.workspace = true
