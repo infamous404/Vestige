@@ -11,8 +11,8 @@ publish.workspace = true
 # Same versions as Tauri's own (wry 0.57): the types must match exactly.
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
-windows-core = "0.62"
-windows = { version = "0.62", features = ["Win32_System_Com"] }
+windows-core = "0.101"
+windows = { version = "0.101", features = ["Win32_System_Com"] }
 
 # Like the workspace lints, except `unsafe_code`: WebView2 is a COM API, and every call into it
 # is unsafe in Rust. Each unsafe block here is small and commented.
