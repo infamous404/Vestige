@@ -17,7 +17,7 @@ krilla = { version = "=0.8.2", default-features = false }
 woff2-patched = "=0.4.0"
 # Reads the font: character to glyph mapping and glyph widths (MIT OR Apache-2.0). The version
 # krilla itself uses.
-skrifa = "0.42"
+skrifa = "0.50"
 thiserror.workspace = true
 # JSON export (already used across the workspace).
 serde.workspace = true
